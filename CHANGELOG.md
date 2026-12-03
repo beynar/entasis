@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.28.0 — 2026-12-03
+
 ### Added
 
 - Border beam (`entasis/border-beam`): `borderBeam(options)`, a Svelte attachment that sends a light
