@@ -207,6 +207,15 @@ export const ja: Messages = {
 	percentage: 'パーセント',
 	pickColorFromScreen: '画面から色を選択',
 	dragToReorder: 'ドラッグして並べ替え',
+	dragInstructions:
+		'SpaceまたはEnterで持ち上げます。矢印キーで移動し、SpaceまたはEnterで配置、Escapeでキャンセルします。',
+	dragPickedUp: (item: string | number) => `${item}を持ち上げました。`,
+	dragDropped: (item: string | number) => `${item}を配置しました。`,
+	dragCancelled: (item: string | number) =>
+		`移動をキャンセルしました。${item}は元の位置に戻りました。`,
+	dragCannotMove: (item: string | number) => `${item}は移動できません。`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`${total}件中${position}番目。`,
 	monthLabel: '月',
 	yearLabel: '年',
 	minimumLabel: '最小',
@@ -577,6 +586,21 @@ export const ja: Messages = {
 	dataTableRowsPerPage: 'ページあたりの行数',
 	// カンバン・差分・Markdown のタスクリスト
 	kanbanBoard: 'カンバンボード',
+	kanbanPickedUpCards: (count: string | number) => `${count}枚のカードを持ち上げました。`,
+	kanbanDroppedCards: (count: string | number) => `${count}枚のカードを配置しました。`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}、${total}件中${position}番目。`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}、${lane}、${total}件中${position}番目。`,
+	kanbanColumnFull: (column: string | number) => `${column}はいっぱいです。`,
+	kanbanTargetRefused: (column: string | number) => `${column}はこのカードを受け付けません。`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}、${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0 ? 'カードは選択されていません。' : `${count}枚のカードを選択中。`,
 	diffFileContent: (file: string | number) => `${file} の差分`,
 	taskComplete: '完了したタスク',
 	taskIncomplete: '未完了のタスク',

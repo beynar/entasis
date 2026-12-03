@@ -3,10 +3,10 @@ import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 import { selectedSolid } from '$lib/components/Theme/theme.recipes.js';
 
 const defaultInput = cva({
-	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-neutral/70 autofill:text-neutral appearance-none text-sm leading-normal',
+	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] autofill:text-neutral appearance-none text-sm leading-normal',
 	variants: {
 		size: {
-			small: 'text-xs',
+			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'text-sm',
 			large: 'text-sm'
 		},
@@ -21,10 +21,10 @@ const defaultInput = cva({
 });
 
 const defaultInputContainer = cva({
-	base: 'flex w-full items-center border border-neutral-muted bg-surface-raised px-lg text-neutral ring-0 transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'flex w-full items-center border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
-			small: 'h-control-sm text-xs',
+			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'h-control-md text-sm',
 			large: 'h-control-lg text-sm'
 		},
@@ -54,7 +54,7 @@ const defaultPickerLabel = cva({
 	base: 'text-neutral/70 px-sm pb-xs font-medium',
 	variants: {
 		size: {
-			small: 'text-xs',
+			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'text-xs',
 			large: 'text-sm'
 		}

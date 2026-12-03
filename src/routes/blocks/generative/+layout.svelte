@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useRuntimeThemePlayground } from '../../runtimeThemePlayground.svelte.js';
+	import InverseTokens from './sections/InverseTokens.svelte';
 	import { setSectionScope } from './sections/sectionScope.js';
 
 	let { children } = $props();
@@ -10,4 +11,5 @@
 	setSectionScope({ inverseStyle: () => playground.colorStyle || undefined });
 </script>
 
+<InverseTokens />
 {@render children()}

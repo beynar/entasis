@@ -14,7 +14,9 @@ import { motion, useComponentMotion } from '$lib/utils/motion/index.js';
 // The three active recipes, stacked behind `data-active-variant` so only the row's own attribute
 // decides which one paints. Shared by the menu rows and the submenu/tree rows.
 const activeVariants = {
-	soft: 'data-[active-variant=soft]:data-active:bg-selected-muted data-[active-variant=soft]:data-active:text-selected-muted-readable',
+	// `--sidebar-active-fill`, `-ink` and `-shadow` let a theme paint the soft active row apart from
+	// the selection role (an opaque nav pill); unset, they fall back to the same soft recipe.
+	soft: 'data-[active-variant=soft]:data-active:bg-selected-muted data-[active-variant=soft]:data-active:text-selected-muted-readable data-[active-variant=soft]:data-active:bg-[color:var(--sidebar-active-fill,color-mix(in_oklab,var(--color-selected,var(--color))_calc(var(--state-selected-opacity)*100%),transparent))] data-[active-variant=soft]:data-active:text-[color:var(--sidebar-active-ink,var(--color-selected-muted-readable,var(--color-muted-readable)))] data-[active-variant=soft]:data-active:shadow-[var(--sidebar-active-shadow,0_0_#0000)]',
 	solid:
 		'data-[active-variant=solid]:data-active:bg-selected data-[active-variant=solid]:data-active:text-selected-contrast',
 	outline:
@@ -47,7 +49,7 @@ const sidebarDensityVariables = {
 };
 
 const defaultRoot = cva({
-	base: 'group/sidebar-wrapper flex w-full bg-surface-canvas text-neutral',
+	base: 'group/sidebar-wrapper flex w-full bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] text-neutral',
 	variants: {
 		variant: {
 			admin: '',
@@ -67,11 +69,11 @@ const defaultPanel = cva({
 	variants: {
 		variant: {
 			admin:
-				'border-neutral-muted bg-surface-canvas [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-r data-[side=right]:border-l',
+				'border-neutral-muted bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-r data-[side=right]:border-l',
 			floating:
 				'rounded-lg bg-surface raised-1 [--sidebar-icon-button-width:var(--sidebar-width-icon)]',
 			inset:
-				'border-0 bg-surface-canvas shadow-none [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)]',
+				'border-0 bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] shadow-none [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)]',
 			split:
 				'rounded-lg bg-surface raised-1 [--sidebar-icon-button-width:var(--sidebar-width-icon)]',
 			// Admin geometry inside a raised card: the well is an inset of the card, not the canvas.
@@ -105,6 +107,22 @@ const defaultPanel = cva({
 
 const defaultStackSection = cva({
 	base: 'flex flex-col group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-[var(--sidebar-group-padding)] group-data-[collapsible=icon]:py-[calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2)] group-data-[collapsible=icon]:[&>[data-slot=sidebar-menu-button]]:h-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]:[&>[data-slot=sidebar-menu-button-row]>[data-slot=sidebar-menu-button]]:h-[var(--sidebar-icon-button-width)]',
+	variants: {
+		density: {
+			compact: 'gap-xs p-sm',
+			normal: 'gap-md p-md',
+			comfortable: 'gap-lg p-lg'
+		}
+	},
+	defaultVariants: {
+		density: 'normal'
+	}
+});
+
+// The header section is the stack section, which a theme can turn into the start of a top bar
+// (`components.sidebar.headerFill`, `headerInk`, `headerHeight`); unset, it is the stack section.
+const defaultHeaderSection = cva({
+	base: 'flex flex-col group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-[var(--sidebar-group-padding)] group-data-[collapsible=icon]:py-[calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2)] group-data-[collapsible=icon]:[&>[data-slot=sidebar-menu-button]]:h-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]:[&>[data-slot=sidebar-menu-button-row]>[data-slot=sidebar-menu-button]]:h-[var(--sidebar-icon-button-width)] justify-center bg-[color:var(--sidebar-header-fill,transparent)] text-[color:var(--sidebar-header-ink,currentColor)] min-h-[var(--sidebar-header-height,0px)]',
 	variants: {
 		density: {
 			compact: 'gap-xs p-sm',
@@ -173,7 +191,7 @@ const defaultGroup = cva({
 // (`--sidebar-group-actions-width`, published by the group) it stops before them. A static label
 // pads its end; a collapsible one keeps its chevron at the end and spaces the text off the actions.
 const defaultGroupLabel = cva({
-	base: 'text-neutral/70 flex shrink-0 items-center rounded-sm text-start font-medium outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:opacity-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
+	base: 'text-[color:var(--sidebar-label-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] flex shrink-0 items-center rounded-sm text-start text-[length:var(--sidebar-label-size,inherit)] font-[number:var(--sidebar-label-weight,var(--font-weight-medium))] outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:opacity-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
 	variants: {
 		interactive: {
 			true: 'state-layer hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50',
@@ -332,7 +350,7 @@ const rowEndReserve: {
 ];
 
 const defaultMenuButton = cva({
-	base: 'state-layer peer/menu-button group/menu-button flex w-full items-center overflow-hidden rounded-sm text-start outline-none transition-[background,color,width,height,padding,margin,border-radius] duration-normal ease-linear hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium group-data-[collapsible=icon]:mx-[calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2-var(--sidebar-group-padding))] group-data-[collapsible=icon]:w-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]:rounded-none group-data-[variant=admin]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=framed]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=inset]:group-data-[collapsible=icon]:rounded-sm group-data-[collapsible=icon]:![padding-inline:calc((var(--sidebar-icon-button-width)-var(--sidebar-icon-size))/2)] group-data-[collapsible=icon]:ring-inset [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
+	base: 'state-layer peer/menu-button group/menu-button flex w-full items-center overflow-hidden rounded-[var(--sidebar-item-radius,var(--radius-sm))] text-[color:var(--sidebar-item-ink,inherit)] text-start outline-none transition-[background,color,width,height,padding,margin,border-radius] duration-normal ease-linear hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium group-data-[collapsible=icon]:mx-[calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2-var(--sidebar-group-padding))] group-data-[collapsible=icon]:w-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]:rounded-none group-data-[variant=admin]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=framed]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=inset]:group-data-[collapsible=icon]:rounded-sm group-data-[collapsible=icon]:![padding-inline:calc((var(--sidebar-icon-button-width)-var(--sidebar-icon-size))/2)] group-data-[collapsible=icon]:ring-inset [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
 	variants: {
 		activeVariant: activeVariants,
 		variant: {
@@ -376,7 +394,11 @@ const defaultMenuButton = cva({
 		{ size: 'small', itemSize: 'normal', class: 'h-control-md' },
 		{ size: 'small', itemSize: 'large', class: 'h-row-lg' },
 		{ size: 'normal', itemSize: 'small', class: 'h-control-md' },
-		{ size: 'normal', itemSize: 'normal', class: 'h-control-lg' },
+		{
+			size: 'normal',
+			itemSize: 'normal',
+			class: 'h-[var(--sidebar-item-height,var(--control-height-lg))]'
+		},
 		{ size: 'normal', itemSize: 'large', class: 'h-14' },
 		{ size: 'large', itemSize: 'small', class: 'h-control-lg' },
 		{ size: 'large', itemSize: 'normal', class: 'h-row-md' },
@@ -397,8 +419,10 @@ const defaultMenuLabel = cva({
 	base: 'min-w-0 flex-1 truncate whitespace-nowrap opacity-100 transition-[opacity,transform] duration-normal ease-standard group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:translate-x-1 group-data-[collapsible=icon]:opacity-0'
 });
 
+// The row's own ink at 70%, so a subtitle stays legible wherever the row's ink changes (a
+// themed dark sidebar header).
 const defaultMenuSecondary = cva({
-	base: 'min-w-0 flex-1 truncate font-normal text-neutral/70',
+	base: 'min-w-0 flex-1 truncate font-normal text-[color:color-mix(in_oklab,currentColor_70%,transparent)]',
 	variants: {
 		size: {
 			small: 'text-xs',
@@ -764,7 +788,7 @@ const defaultSearchContainer = cva({
 });
 
 const defaultSearch = cva({
-	base: 'border-neutral-muted bg-surface-raised text-neutral placeholder:text-neutral/70 w-full rounded-sm border shadow-none outline-none focus:border-neutral focus:ring-2 focus:ring-focus/50',
+	base: 'border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] text-neutral placeholder:text-neutral/70 w-full rounded-sm border shadow-none outline-none transition-[color,background-color,border-color,box-shadow] focus:ring-2 focus:ring-focus/50',
 	variants: {
 		// The left padding clears the absolutely positioned magnifier (its `left` offset plus its
 		// box plus a gap) so the placeholder never starts on top of the icon.
@@ -954,7 +978,7 @@ const defaultMain = cva({
 		variant: {
 			admin: 'bg-surface',
 			floating: 'bg-surface-canvas',
-			inset: 'bg-surface-canvas md:py-md',
+			inset: 'bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] md:py-md',
 			split: 'bg-surface-canvas md:py-md md:rounded-lg',
 			framed: 'bg-surface'
 		},
@@ -988,12 +1012,12 @@ const defaultMain = cva({
 		{
 			variant: 'inset',
 			side: 'left',
-			class: 'md:rounded-l-lg'
+			class: 'md:rounded-l-[var(--panel-radius,var(--radius-lg))]'
 		},
 		{
 			variant: 'inset',
 			side: 'right',
-			class: 'md:rounded-r-lg'
+			class: 'md:rounded-r-[var(--panel-radius,var(--radius-lg))]'
 		},
 		{
 			variant: 'split',
@@ -1127,12 +1151,12 @@ const defaultActivityBar = cva({
 		}
 	},
 	compoundVariants: [
-		// A hairline column on the canvas, beside admin's canvas panel.
+		// A hairline column on the panel's fill, beside admin's panel.
 		{
 			orientation: 'vertical',
 			variant: 'admin',
 			class:
-				'bg-surface-canvas border-neutral-muted data-[side=left]:border-r data-[side=right]:border-l'
+				'bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] border-neutral-muted data-[side=left]:border-r data-[side=right]:border-l'
 		},
 		// In the card's recessed well with framed's panel, not on the canvas outside the card.
 		{
@@ -1141,8 +1165,14 @@ const defaultActivityBar = cva({
 			class:
 				'bg-surface-recessed border-neutral-muted data-[side=left]:border-r data-[side=right]:border-l'
 		},
-		// Borderless on the canvas, like inset's panel.
-		{ orientation: 'vertical', variant: 'inset', class: 'bg-surface-canvas' },
+		// Borderless on the shell's fill, like inset's panel: a theme that tints the sidebar
+		// (`components.sidebar.fill`) would otherwise leave the rail a lighter strip, short of the
+		// screen edges by the shell's vertical gutter.
+		{
+			orientation: 'vertical',
+			variant: 'inset',
+			class: 'bg-[color:var(--sidebar-fill,var(--color-surface-canvas))]'
+		},
 		// A card of its own, the same card as the panel.
 		{
 			orientation: 'vertical',
@@ -1312,7 +1342,7 @@ export const sidebarTheme = {
 	motion: defaultSidebarMotion,
 	root: defaultRoot,
 	panel: defaultPanel,
-	header: defaultStackSection,
+	header: defaultHeaderSection,
 	nav: defaultNav,
 	viewStage: defaultViewStage,
 	viewLayer: defaultViewLayer,

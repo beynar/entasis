@@ -23,7 +23,7 @@ The Chip component is a compact element for displaying tags, labels, categories,
   - soft: Semi-transparent background
 
 - **selected**: boolean (default: false)
-  - Sets \`data-selected\` and paints the shared soft selected fill on top of \`variant\`
+  - Sets \`data-selected\` and paints the solid selected fill (the \`selectedColor\` role) over \`variant\`
   - Also the chip's accessible state: \`aria-pressed\` on a chip that resolved to a button, \`aria-current\` on one that resolved to a link. Never pass either attribute yourself
   - A chip with neither \`onclick\` nor \`href\` has no interactive role, so there \`selected\` is paint-only
   - Use it for chip lists that mark their chosen entries (filters, tag pickers)

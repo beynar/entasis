@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { Button } from 'entasis/button';
 	import { dotsSixVerticalIcon } from 'entasis/icons/dotsSixVertical';
+	import { magnifyingGlassIcon } from 'entasis/icons/magnifyingGlass';
 	import { plusIcon } from 'entasis/icons/plus';
+	import { TextInput } from 'entasis/text-input';
 	import { useDndList } from '$lib/utils/useDndList.svelte.js';
 	import { directedSpace } from '../engine/space.js';
 	import type { Direction, SectionType } from '../engine/types.js';
@@ -24,21 +26,48 @@
 		types: typesInCategory(category.slug)
 	}));
 
+	// With seventy types the library filters by type, category or group name as you type.
+	let query = $state('');
+	const needle = $derived(query.trim().toLowerCase());
+	const matches = (category: (typeof groups)[number]['category'], type: SectionType) =>
+		!needle ||
+		[type.title, type.id, category.title, category.group].some((text) =>
+			text.toLowerCase().includes(needle)
+		);
+	const visible = $derived(
+		groups.map(({ category, types }) => types.filter((type) => matches(category, type)))
+	);
+
 	// One dnd list per category keeps each group's rows a plain list; all share the `library` id
 	// prefix the canvas accepts.
-	const lists = groups.map(({ category, types }) =>
+	const lists = groups.map(({ category }, index) =>
 		useDndList<SectionType>({
 			id: `library:${category.slug}`,
-			items: () => types,
+			items: () => visible[index],
 			indicator: false
 		})
 	);
 </script>
 
 <div class="gap-lg flex flex-col">
+	<div role="search">
+		<TextInput
+			size="small"
+			placeholder="Search sections"
+			prefix={magnifyingGlassIcon}
+			value={query}
+			onValueChange={(value) => (query = String(value ?? ''))}
+			class="w-full"
+			inputAttrs={{ 'aria-label': 'Search sections', enterkeyhint: 'search' }}
+		/>
+	</div>
 	{#each groups as group, groupIndex (group.category.slug)}
 		{@const dnd = lists[groupIndex]}
-		<section class="gap-xs flex flex-col" aria-labelledby={`library-${group.category.slug}`}>
+		<section
+			class="gap-xs flex flex-col"
+			hidden={visible[groupIndex].length === 0}
+			aria-labelledby={`library-${group.category.slug}`}
+		>
 			<h3
 				id={`library-${group.category.slug}`}
 				class="text-neutral/65 px-xs text-xs font-medium tracking-wide uppercase"
@@ -46,7 +75,7 @@
 				{group.category.title}
 			</h3>
 			<ul class="gap-xs flex flex-col" {@attach dnd.list}>
-				{#each group.types as type (type.id)}
+				{#each visible[groupIndex] as type (type.id)}
 					<li
 						class="group/row bg-surface hover:bg-surface-raised border-neutral-muted gap-sm py-xs pe-xs ps-sm flex cursor-grab items-center rounded-md border transition-colors active:cursor-grabbing"
 						{@attach dnd.item(type)}

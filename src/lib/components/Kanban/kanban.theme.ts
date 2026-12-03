@@ -73,11 +73,17 @@ const defaultKanbanCard = cva({
 			// With a grip handle the card body is not the drag activator.
 			true: 'flex items-start gap-md',
 			false: 'cursor-grab'
+		},
+		// A card in `selection` rings in the selected state role.
+		selected: {
+			true: 'ring-2 ring-selected',
+			false: ''
 		}
 	},
 	defaultVariants: {
 		density: 'normal',
-		handle: false
+		handle: false,
+		selected: false
 	}
 });
 
@@ -109,18 +115,76 @@ const defaultKanbanFooter = cva({
 	}
 });
 
-// Per-card wrapper (the dnd row). `dragging` marks the dimmed placeholder.
+// Per-card wrapper (the dnd row). `dragging` marks the dimmed placeholder (and, during a
+// multiple-selection drag, the cards carried along). `focusable` is set with `keyboard` or a
+// selection mode, where the wrapper is the focused option. `selected` rings a custom card (the
+// default card rings itself through the card part).
 const defaultKanbanCardWrapper = cva({
 	base: '',
 	variants: {
 		dragging: {
 			true: 'opacity-40',
 			false: ''
+		},
+		focusable: {
+			true: 'rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+			false: ''
+		},
+		selected: {
+			true: '',
+			false: ''
+		},
+		custom: {
+			true: '',
+			false: ''
+		}
+	},
+	compoundVariants: [{ selected: true, custom: true, class: 'rounded-md ring-2 ring-selected' }],
+	defaultVariants: {
+		dragging: false,
+		focusable: false,
+		selected: false,
+		custom: false
+	}
+});
+
+// The swimlane grid: column tracks shared by the header row, every lane row and the footer row
+// (each a subgrid). Track widths come from `--kanban-column-min` / `--kanban-column-max`.
+const defaultKanbanLanes = cva({
+	base: 'grid flex-1 items-start gap-x-xl gap-y-md'
+});
+
+// The shared column header row of a board with lanes; it sticks to the top of the board when
+// the board scrolls vertically.
+const defaultKanbanHeaderRow = cva({
+	base: 'sticky top-0 z-10 col-span-full grid grid-cols-subgrid items-start'
+});
+
+// A lane: its header row across the board, then the row of its cells.
+const defaultKanbanLaneHeader = cva({
+	base: 'col-span-full flex min-w-0 items-center pt-sm'
+});
+
+// The default lane toggle; it stays at the inline start while the board scrolls sideways.
+const defaultKanbanLaneToggle = cva({
+	base: 'state-layer sticky start-0 inline-flex cursor-pointer items-center gap-sm rounded-md px-sm py-xs text-sm font-medium text-neutral outline-none focus-visible:ring-2 focus-visible:ring-focus/50'
+});
+
+const defaultKanbanLaneChevron = cva({
+	base: 'size-4 shrink-0 text-neutral/70 transition-transform motion-reduce:transition-none',
+	variants: {
+		open: {
+			true: '',
+			false: '-rotate-90 rtl:rotate-90'
 		}
 	},
 	defaultVariants: {
-		dragging: false
+		open: true
 	}
+});
+
+const defaultKanbanLaneRow = cva({
+	base: 'col-span-full grid grid-cols-subgrid items-stretch'
 });
 
 // Per-column wrapper (the dnd row of the board). `dragging` marks the dimmed
@@ -160,7 +224,13 @@ export const kanbanTheme = {
 	cardTitle: defaultKanbanCardTitle,
 	cardDescription: defaultKanbanCardDescription,
 	empty: defaultKanbanEmpty,
-	footer: defaultKanbanFooter
+	footer: defaultKanbanFooter,
+	lanes: defaultKanbanLanes,
+	headerRow: defaultKanbanHeaderRow,
+	laneHeader: defaultKanbanLaneHeader,
+	laneToggle: defaultKanbanLaneToggle,
+	laneChevron: defaultKanbanLaneChevron,
+	laneRow: defaultKanbanLaneRow
 };
 
 export type KanbanTheme = typeof kanbanTheme;

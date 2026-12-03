@@ -24,7 +24,7 @@ const defaultTabbar = cva({
 		},
 		size: {
 			small: 'gap-micro',
-			normal: 'gap-xs',
+			normal: 'gap-[var(--tabs-gap,var(--space-xs))]',
 			large: 'gap-sm'
 		},
 		variant: {
@@ -44,12 +44,12 @@ const defaultTabbar = cva({
 		{
 			variant: 'underline',
 			orientation: 'horizontal',
-			class: 'shadow-[inset_0_-1px_0_0_var(--color-neutral-muted)]'
+			class: 'shadow-[inset_0_-1px_0_0_var(--tabs-baseline,var(--color-neutral-muted))]'
 		},
 		{
 			variant: 'underline',
 			orientation: 'vertical',
-			class: 'shadow-[inset_-1px_0_0_0_var(--color-neutral-muted)]'
+			class: 'shadow-[inset_-1px_0_0_0_var(--tabs-baseline,var(--color-neutral-muted))]'
 		},
 		// A vertical pill track shouldn't be a stadium — soften to a large radius.
 		//
@@ -81,7 +81,9 @@ const defaultTab = cva({
 	// scroll) rather than compress when they don't fit. transition-colors (NOT
 	// transition-all) eases only the label colour as the indicator slides — scoped
 	// to colour so it never lags a layout/transform change.
-	base: 'rounded-sm relative cursor-pointer inline-flex items-center justify-center outline-none whitespace-nowrap text-neutral/70 transition-colors duration-normal focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/50',
+	// The `--tabs-*` properties are the theme's `components.tabs` tokens; each falls back to the
+	// default look, so an unset token changes nothing.
+	base: 'rounded-[var(--tabs-radius,var(--radius-sm))] relative cursor-pointer inline-flex items-center justify-center outline-none whitespace-nowrap text-[color:var(--tabs-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] [font-weight:var(--tabs-weight,var(--font-weight-body,normal))] transition-colors duration-normal focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/50',
 	variants: {
 		size: {
 			small: 'px-md py-xs text-xs gap-xs',
@@ -146,7 +148,12 @@ const defaultTab = cva({
 		// visuals. Active-tab text: the underline leaves it on the page surface (full
 		// contrast foreground); the pill sits on a `selected`-filled surface, so its text
 		// flips to that role's contrast tone.
-		{ active: true, variant: 'underline', class: 'text-neutral' },
+		{
+			active: true,
+			variant: 'underline',
+			class:
+				'text-[color:var(--tabs-active-ink,var(--color-neutral))] [font-weight:var(--tabs-active-weight,var(--tabs-weight,var(--font-weight-body,normal)))] bg-[color:var(--tabs-active-fill,transparent)] shadow-[var(--tabs-active-shadow,0_0_#0000)]'
+		},
 		{ active: true, variant: 'pill', class: 'text-selected-contrast' }
 	]
 });
@@ -159,7 +166,8 @@ const defaultTabIndicator = cva({
 	base: 'pointer-events-none absolute left-0 top-0 will-change-transform data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
 	variants: {
 		variant: {
-			underline: 'rounded-full bg-selected',
+			underline:
+				'rounded-full bg-[color:var(--tabs-indicator-fill,var(--color-selected,var(--color)))]',
 			// Colored raised pill (driven by data-color on the indicator). color
 			// 'neutral' gives the neutral segmented-control look.
 			pill: 'rounded-full bg-selected lift-1'
@@ -178,7 +186,8 @@ const defaultTabStaticIndicator = cva({
 	base: 'pointer-events-none absolute bg-selected',
 	variants: {
 		variant: {
-			underline: 'rounded-full',
+			underline:
+				'rounded-full bg-[color:var(--tabs-indicator-fill,var(--color-selected,var(--color)))]',
 			pill: 'inset-0 -z-10 rounded-full lift-1'
 		},
 		// Only consulted for the underline variant (pill covers the whole tab).
@@ -190,10 +199,26 @@ const defaultTabStaticIndicator = cva({
 		}
 	},
 	compoundVariants: [
-		{ variant: 'underline', position: 'top', class: 'inset-x-0 bottom-0 h-0.5' },
-		{ variant: 'underline', position: 'bottom', class: 'inset-x-0 top-0 h-0.5' },
-		{ variant: 'underline', position: 'left', class: 'inset-y-0 right-0 w-0.5' },
-		{ variant: 'underline', position: 'right', class: 'inset-y-0 left-0 w-0.5' }
+		{
+			variant: 'underline',
+			position: 'top',
+			class: 'inset-x-0 bottom-0 h-[var(--tabs-indicator-size,2px)]'
+		},
+		{
+			variant: 'underline',
+			position: 'bottom',
+			class: 'inset-x-0 top-0 h-[var(--tabs-indicator-size,2px)]'
+		},
+		{
+			variant: 'underline',
+			position: 'left',
+			class: 'inset-y-0 right-0 w-[var(--tabs-indicator-size,2px)]'
+		},
+		{
+			variant: 'underline',
+			position: 'right',
+			class: 'inset-y-0 left-0 w-[var(--tabs-indicator-size,2px)]'
+		}
 	],
 	defaultVariants: {
 		variant: 'underline',

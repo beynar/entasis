@@ -18,12 +18,14 @@ import {
 	sampleVariants,
 	snapTo,
 	validateParams,
+	variantAt,
 	variantIndex
 } from './space.js';
 import { defaultKitParams, kitType } from './kit.js';
 import { decodeSpec, encodeSpec } from './spec.js';
 import type { Direction, PageSpec, SectionType } from './types.js';
 import { lookupSection, sectionCategories, sectionTypes, typesInCategory } from '../registry.js';
+import { exampleSpec, pageExamples } from '../examples.js';
 import { recipes, specFromRecipe } from '../recipes.js';
 
 const toy: SectionType = {
@@ -75,8 +77,9 @@ describe('legal space', () => {
 		const space = legalSpace(toy);
 		expect(space.raw).toBe(3 * 2 * 2 * 2);
 		// text: 3 cols × 2 offsets × 2 tones = 12; split: 2 cols (6, 8) × 1 offset × 2 tones = 4.
-		expect(space.variants).toHaveLength(16);
-		for (const variant of space.variants) expect(failingRules(toy, variant)).toEqual([]);
+		expect(space.size).toBe(16);
+		for (let index = 0; index < space.size; index += 1)
+			expect(failingRules(toy, variantAt(space, index))).toEqual([]);
 	});
 
 	it('snaps a hand edit to the nearest legal variant', () => {
@@ -144,16 +147,21 @@ describe('the catalogue', () => {
 	it('keeps every type usable: a real but bounded legal space, every lever value reachable', () => {
 		for (const type of sectionTypes) {
 			const space = legalSpace(type);
-			expect(space.variants.length, type.id).toBeGreaterThanOrEqual(24);
+			expect(space.size, type.id).toBeGreaterThanOrEqual(24);
 			expect(space.raw, type.id).toBeLessThanOrEqual(200_000);
-			for (const [lever, values] of Object.entries(type.dims)) {
-				for (const value of values) {
-					expect(
-						space.variants.some((variant) => variant[lever] === value),
-						`${type.id}.${lever}=${String(value)} is reachable`
-					).toBe(true);
-				}
-			}
+			// Every digit of every lever appears in some legal code.
+			const seen = space.order.map(() => new Set<number>());
+			for (const code of space.codes)
+				space.order.forEach((_, lever) =>
+					seen[lever].add(Math.floor(code / space.strides[lever]) % space.radices[lever])
+				);
+			space.order.forEach((lever, index) => {
+				type.dims[lever].forEach((value, digit) => {
+					expect(seen[index].has(digit), `${type.id}.${lever}=${String(value)} is reachable`).toBe(
+						true
+					);
+				});
+			});
 		}
 	});
 
@@ -332,7 +340,10 @@ describe('pages', () => {
 				'no-compact-run'
 			]
 		} satisfies Direction;
-		const spaces = types.map((type) => legalSpace(type).variants);
+		const spaces = types.map((type) => {
+			const space = legalSpace(type);
+			return Array.from({ length: space.size }, (_, index) => variantAt(space, index));
+		});
 		let brute = 0;
 		const walk = (index: number, chosen: PageSpec['sections']) => {
 			if (index === types.length) {
@@ -397,5 +408,20 @@ describe('pages', () => {
 		const { spec } = generatePage(landing(), findDirection('neutral'), lookupSection);
 		expect(decodeSpec(encodeSpec(spec))).toEqual(spec);
 		expect(decodeSpec('not-a-spec')).toBeNull();
+	});
+});
+
+describe('example pages', () => {
+	it('open every example with all its pins legal, a valid kit, and no page-rule violation', () => {
+		for (const example of pageExamples) {
+			const { spec, misses } = exampleSpec(example, lookupSection);
+			expect(misses, example.id).toEqual([]);
+			const report = validateSpec(spec, findDirection(spec.direction), lookupSection);
+			expect(report.issues, example.id).toEqual([]);
+			expect(
+				report.violations.map((violation) => violation.id),
+				example.id
+			).toEqual([]);
+		}
 	});
 });

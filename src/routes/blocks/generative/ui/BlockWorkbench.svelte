@@ -24,6 +24,7 @@
 		sameParams,
 		seededVariant,
 		validateParams,
+		variantAt,
 		variantIndex
 	} from '../engine/space.js';
 	import { encodeSpec, SPEC_VERSION } from '../engine/spec.js';
@@ -118,7 +119,7 @@
 	function step(delta: number) {
 		const count = directed.indices.length;
 		const position = index < 0 ? 0 : (index + delta + count) % count;
-		commit({ ...directed.space.variants[directed.indices[position]] });
+		commit(variantAt(directed.space, directed.indices[position]));
 	}
 
 	function changeDirection(id: string) {

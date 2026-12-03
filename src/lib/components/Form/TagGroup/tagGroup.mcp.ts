@@ -67,8 +67,8 @@ TagGroup renders a finite set of selectable tags as chips. It is a form input fo
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Controls chip density.
 - **color**: Colors (default: 'primary') - Selected chip color.
 - **unselectedColor**: Colors (default: 'neutral') - Unselected chip color.
-- **selectedVariant**: 'solid' | 'outline' | 'soft' (default: 'soft') - Selected chip variant. The selected fill itself comes from the shared soft selected recipe on the item class.
-- **unselectedVariant**: 'solid' | 'outline' | 'soft' (default: 'outline') - Unselected chip variant. Outline by default so an unselected tag stays distinct from the soft selected fill at the neutral role.
+- **selectedVariant**: 'solid' | 'outline' | 'soft' (default: 'soft') - Selected chip variant. The Chip's \`selected\` state paints the solid selection fill (the \`selectedColor\` role) over it.
+- **unselectedVariant**: 'solid' | 'outline' | 'soft' (default: 'outline') - Unselected chip variant. Outline by default so an unselected tag stays quiet next to the solid selected fill.
 - **theme**: TagGroupThemeProps - Theme overrides for TagGroup and Field parts.
 - **chipTheme**: ChipThemeProps - Theme overrides forwarded to each Chip.
 

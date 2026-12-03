@@ -1,5 +1,8 @@
 import {
 	alignMeta,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	booleanValues,
 	densityMeta,
 	headlineMeta,
@@ -10,90 +13,132 @@ import type { Params, SectionType } from '../../engine/types.js';
 const cardsMeta = {
 	label: 'Cards',
 	values: { ghost: 'None', outline: 'Outline', soft: 'Soft', solid: 'Solid' },
-	hint: 'The Card variant every item shares.'
+	hint: 'The Card variant every item shares; a list or rows sit in one card.'
 };
+
+const sideLayouts = ['grid-side', 'list-side'];
+const ruledLayouts = ['list', 'list-side', 'rows'];
 
 export const featureGrid: SectionType = {
 	id: 'feature-grid',
 	category: 'feature',
 	title: 'Feature grid',
 	description:
-		'A heading over features as an even grid, a bento around one large tile, or a ruled list.',
+		'Features as a grid of cards, a ruled list, wide rows, or a carousel — with icons, numbers, photos or links, under or beside the heading.',
 	file: 'feature/FeatureGrid.svelte',
 	dims: {
-		layout: ['grid', 'bento', 'list'],
-		columns: [3, 2, 4],
-		count: [3, 4, 6, 8],
-		icon: ['tile', 'plain', 'none'],
+		// The layout fixes the item count and the heading's place, so the grid never leaves a hole.
+		layout: [
+			'grid',
+			'grid-3',
+			'grid-4',
+			'grid-8',
+			'grid-side',
+			'list',
+			'list-side',
+			'rows',
+			'carousel'
+		],
+		item: ['tile', 'ring', 'plain', 'number', 'image', 'overlay', 'text'],
 		cards: ['ghost', 'outline', 'soft', 'solid'],
 		align: ['start', 'center'],
 		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['compact', 'normal', 'comfortable']
+		density: ['compact', 'normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { grid: 'Even grid', bento: 'Bento', list: 'Ruled list' },
-			hint: 'A bento gives the first feature a 2 × 2 tile; a list sets rows beside the heading.'
+			values: {
+				grid: 'Grid · 3 × 2',
+				'grid-3': 'Grid · 3',
+				'grid-4': 'Grid · 4',
+				'grid-8': 'Grid · 4 × 2',
+				'grid-side': 'Grid beside heading',
+				list: 'List · 2 columns',
+				'list-side': 'List beside heading',
+				rows: 'Rows',
+				carousel: 'Carousel'
+			},
+			hint: 'Beside-heading layouts hold the heading still on one side; rows spread title and copy across the width.'
 		},
-		columns: { label: 'Columns' },
-		count: { label: 'Items' },
-		icon: { label: 'Icon', values: { tile: 'Tile', plain: 'Plain', none: 'None' } },
+		item: {
+			label: 'Item',
+			values: {
+				tile: 'Icon tile',
+				ring: 'Icon ring',
+				plain: 'Icon',
+				number: 'Number',
+				image: 'Photo + link',
+				overlay: 'Photo overlay',
+				text: 'Text + link'
+			},
+			hint: 'What leads each feature: an icon, a numeral, a photo, or copy with a learn-more link.'
+		},
 		cards: cardsMeta,
 		align: alignMeta,
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
-	},
-	derive: (p: Params) => {
-		// The bento's lead tile covers four cells; a list sets one item per row.
-		const cells = Number(p.count) + (p.layout === 'bento' ? 3 : 0);
-		return { rows: p.layout === 'list' ? Number(p.count) : cells / Number(p.columns) };
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	rules: [
 		{
-			id: 'full-rows',
-			text: 'Items fill every row: the cells (the bento tile counts four) divide by the columns',
-			test: (p) => Number.isInteger(p.rows)
+			id: 'overlay-grid',
+			text: 'A photo overlay is a picture tile: it sits in a grid or a carousel, never in a ruled list',
+			test: (p) => p.item !== 'overlay' || !ruledLayouts.includes(String(p.layout))
 		},
 		{
-			id: 'row-limit',
-			text: 'A grid or bento holds at most three rows; more items take more columns',
-			test: (p) => p.layout === 'list' || Number(p.rows) <= 3
+			id: 'photo-count',
+			text: 'Eight photos crowd one band: a photo grid holds six at most (a carousel shows three at a time)',
+			test: (p) => (p.item !== 'image' && p.item !== 'overlay') || p.layout !== 'grid-8'
 		},
 		{
-			id: 'tint-contrast',
-			text: 'On a tint, soft fills, outline rings and row rules vanish: solid cards or none, and no list',
+			id: 'side-start',
+			text: 'Beside a heading, in a list, or in rows, features read flush start (canonical)',
 			test: (p) =>
-				p.tone !== 'tint' || ((p.cards === 'solid' || p.cards === 'ghost') && p.layout !== 'list')
+				p.align === 'start' ||
+				(!sideLayouts.includes(String(p.layout)) && !ruledLayouts.includes(String(p.layout)))
 		},
 		{
 			id: 'centered-anchor',
-			text: 'Centred items need an icon to anchor them',
-			test: (p) => p.align !== 'center' || p.icon !== 'none'
+			text: 'Centred features need a marker or a picture to anchor them, not text alone',
+			test: (p) => p.align !== 'center' || p.item !== 'text'
 		},
 		{
-			id: 'four-across',
-			text: 'Four across is tight: a plain icon or none, never a tile',
-			test: (p) => p.columns !== 4 || p.icon !== 'tile'
-		},
-		{
-			id: 'bento-tiles',
-			text: 'A bento is a mosaic of tiles with a track beside the lead one: card chrome and at least three columns',
-			test: (p) => p.layout !== 'bento' || (p.cards !== 'ghost' && Number(p.columns) >= 3)
-		},
-		{
-			id: 'list-canonical',
-			text: 'A list is one column of rows beside the heading: columns, cards and alignment do not apply (canonical: 3, none, start)',
+			id: 'tint-contrast',
+			text: 'On a tint, soft fills, outline rings and row rules vanish: solid cards or none, and lists or rows sit in a solid card',
 			test: (p) =>
-				p.layout !== 'list' || (p.columns === 3 && p.cards === 'ghost' && p.align === 'start')
+				p.tone !== 'tint' ||
+				p.cards === 'solid' ||
+				(p.cards === 'ghost' && !ruledLayouts.includes(String(p.layout)))
 		},
 		{
-			id: 'list-length',
-			text: 'Beside the heading, a list holds at most six rows',
-			test: (p) => p.layout !== 'list' || Number(p.count) <= 6
-		}
+			id: 'four-across-tile',
+			text: 'Four across is tight: a tile or ring marker and a card double the chrome, so four-across tiles sit bare',
+			test: (p) =>
+				!(p.layout === 'grid-4' || p.layout === 'grid-8') ||
+				(p.item !== 'tile' && p.item !== 'ring') ||
+				p.cards === 'ghost'
+		},
+		{
+			id: 'muted-soft',
+			text: 'A soft card on a muted band is two greys apart, and primary ink fails on it: outline or solid cards on muted',
+			test: (p) => p.tone !== 'muted' || p.cards !== 'soft'
+		},
+		{
+			id: 'carousel-slides',
+			text: 'A slide needs an edge to read as one: bare carousel slides are photos, never icons or text alone',
+			test: (p) =>
+				p.layout !== 'carousel' || p.cards !== 'ghost' || p.item === 'image' || p.item === 'overlay'
+		},
+		{
+			id: 'compact-photos',
+			text: 'Photo overlays need air around them: never at compact density',
+			test: (p) => p.item !== 'overlay' || p.density !== 'compact'
+		},
+		...backdropRules
 	]
 };
 
@@ -102,19 +147,19 @@ export const featureSplit: SectionType = {
 	category: 'feature',
 	title: 'Feature spotlight',
 	description:
-		'Media beside a short list of features, beside tabs that swap the photo, or stacked above columns.',
+		'Media beside features — a list, tabs or an accordion that swap the picture — alternating rows, two photos, or a tour video over columns.',
 	file: 'feature/FeatureSplit.svelte',
 	dims: {
-		layout: ['split', 'tabs', 'stacked'],
+		layout: ['split', 'tabs', 'accordion', 'rows', 'dual', 'video'],
 		textCols: [5, 6, 7],
 		mediaSide: ['start', 'end'],
 		media: ['product', 'photo', 'pattern'],
-		list: ['checks', 'numbered', 'accordion'],
-		count: [3, 4],
+		list: ['checks', 'numbered', 'none'],
 		headline: ['h2', 'h3'],
 		eyebrow: [true, false],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'comfortable']
+		density: ['normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
@@ -122,77 +167,94 @@ export const featureSplit: SectionType = {
 			values: {
 				split: 'List beside media',
 				tabs: 'Tabs swap media',
-				stacked: 'Media over columns'
+				accordion: 'Accordion swaps media',
+				rows: 'Alternating rows',
+				dual: 'Two photos',
+				video: 'Tour video'
 			},
-			hint: 'Tabs turn the list into a vertical tab list; stacked sets the media full width.'
+			hint: 'Rows give each feature its own picture, alternating sides; the video sets a playable tour over feature columns.'
 		},
 		textCols: { label: 'Text columns', hint: 'Media takes the remaining columns of 12.' },
-		mediaSide: { label: 'Media side', values: { start: 'Start', end: 'End' } },
+		mediaSide: {
+			label: 'Media side',
+			values: { start: 'Start', end: 'End' },
+			hint: 'In rows, the side of the first picture.'
+		},
 		media: {
 			label: 'Media',
 			values: { product: 'Product', photo: 'Photo', pattern: 'Pattern' }
 		},
 		list: {
 			label: 'List',
-			values: { checks: 'Checks', numbered: 'Numbered', accordion: 'Accordion' }
+			values: { checks: 'Checks', numbered: 'Numbered', none: 'None' },
+			hint: 'How the features are marked; none leaves the copy and two actions.'
 		},
-		count: { label: 'Items' },
 		headline: headlineMeta,
 		eyebrow: { label: 'Eyebrow', values: booleanValues },
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	derive: (p: Params) => {
-		const stacked = p.layout === 'stacked';
+		const full = p.layout === 'video';
 		return {
-			mediaCols: stacked ? 12 : 12 - Number(p.textCols),
-			// The lever as set; the page reads `mediaSide`, which a stacked layout has none of.
+			mediaCols: full ? 12 : 12 - Number(p.textCols),
+			// The lever as set; the page reads `mediaSide`, which a video or rows layout has none of.
 			sideLever: p.mediaSide,
-			mediaSide: stacked ? 'none' : p.mediaSide
+			mediaSide: full || p.layout === 'rows' ? 'none' : p.mediaSide
 		};
 	},
 	rules: [
 		{
-			id: 'spans-sum',
-			text: 'Side by side, text and media spans sum to 12',
-			test: (p) => p.layout === 'stacked' || Number(p.textCols) + Number(p.mediaCols) === 12
-		},
-		{
 			id: 'product-room',
-			text: 'A product mock needs at least 6 media columns',
-			test: (p) => p.media !== 'product' || Number(p.mediaCols) >= 6
+			text: 'A product mock beside a list needs at least 6 media columns',
+			test: (p) => p.layout !== 'split' || p.media !== 'product' || Number(p.mediaCols) >= 6
 		},
 		{
 			id: 'h2-room',
-			text: 'An H2 needs a text column of at least 6 of 12',
-			test: (p) => p.headline !== 'h2' || Number(p.textCols) >= 6
+			text: 'An H2 beside media needs a text column of at least 6 of 12 (rows and the video set the heading full width)',
+			test: (p) =>
+				p.headline !== 'h2' ||
+				p.layout === 'rows' ||
+				p.layout === 'video' ||
+				Number(p.textCols) >= 6
 		},
 		{
 			id: 'tint-rules',
-			text: 'Accordion rules vanish on a tint: checks or numbers there',
-			test: (p) => p.tone !== 'tint' || p.list !== 'accordion'
+			text: 'Accordion rules vanish on a tint: a list, tabs or rows there',
+			test: (p) => p.tone !== 'tint' || p.layout !== 'accordion'
 		},
 		{
-			id: 'numbered-room',
-			text: 'Numbered steps read as a sequence: four of them need 6 text columns',
-			test: (p) => p.list !== 'numbered' || p.count === 3 || Number(p.textCols) >= 6
+			id: 'swap-media',
+			text: 'Tabs and alternating rows show one picture per feature: photos or product vignettes, never the one pattern',
+			test: (p) => (p.layout !== 'tabs' && p.layout !== 'rows') || p.media !== 'pattern'
 		},
 		{
-			id: 'tabs-photo',
-			text: 'Tabs swap the media per feature, and only photos differ from one tab to the next',
-			test: (p) => p.layout !== 'tabs' || p.media === 'photo'
+			id: 'list-replaced',
+			text: 'Tabs and the accordion are the list (canonical: none)',
+			test: (p) => (p.layout !== 'tabs' && p.layout !== 'accordion') || p.list === 'none'
 		},
 		{
-			id: 'list-fits-layout',
-			text: 'The list style follows the layout: tabs replace it (canonical: checks), and stacked columns hold checks or numbers, never an accordion',
-			test: (p) =>
-				p.layout === 'split' || (p.layout === 'tabs' ? p.list === 'checks' : p.list !== 'accordion')
+			id: 'photo-layouts',
+			text: 'Two photos and the tour video are photographs (canonical: photo)',
+			test: (p) => (p.layout !== 'dual' && p.layout !== 'video') || p.media === 'photo'
 		},
 		{
-			id: 'stacked-canonical',
-			text: 'Stacked, the media spans the full width: text columns and media side do not apply (canonical: 6, end)',
-			test: (p) => p.layout !== 'stacked' || (p.textCols === 6 && p.sideLever === 'end')
-		}
+			id: 'dual-room',
+			text: 'Two photos side by side need at least 6 media columns',
+			test: (p) => p.layout !== 'dual' || Number(p.mediaCols) >= 6
+		},
+		{
+			id: 'video-canonical',
+			text: 'The video spans the full width: text columns and media side do not apply (canonical: 6, end)',
+			test: (p) => p.layout !== 'video' || (p.textCols === 6 && p.sideLever === 'end')
+		},
+		{
+			id: 'video-columns',
+			text: 'Under the video, four bare actions would compete with the play button: the columns list features',
+			test: (p) => p.layout !== 'video' || p.list !== 'none'
+		},
+		...backdropRules
 	]
 };
 

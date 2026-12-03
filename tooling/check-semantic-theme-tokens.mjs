@@ -236,10 +236,6 @@ const RESTING_RING =
 // shape, justification and rot check as the other exception maps.
 const ringExceptions = new Map([
 	[
-		'Form/PinInput/pinInput.theme.ts',
-		new Map([['ring-selected/40', 'Filled-cell marker, louder than the empty cells it sits among']])
-	],
-	[
 		'Form/ColorPicker/colorPicker.theme.ts',
 		new Map([['ring-selected/60', 'Selected swatch marker over an arbitrary user colour']])
 	],
@@ -305,8 +301,33 @@ function checkStateClasses(source, filename) {
 					`${relative}: resting ring ${token} — ring-<role>/NN is a focus ring (focus*:ring-<role>/${FOCUS_RING_OPACITY}); resting rings use ring-neutral-muted / ring-color-muted`
 				);
 		}
+		if (isFocusVariant(token)) {
+			// Every focus ring is 2px wide; `ring-0` only switches an inner one off.
+			const width = utility.match(/^ring-(\d+)$/);
+			if (width && !['0', '2'].includes(width[1]))
+				errors.add(`${relative}: focus ring ${token} — focus rings are ring-2`);
+			// Focus is the ring alone: a field keeps its border, so a focused control does not turn
+			// its edge the neutral ink (white in a dark theme) or the accent. Error states keep their
+			// danger border, and an inline editor may reveal the resting field border.
+			const border = utility.match(/^border-(?!\d|[xytblrse]-|\[(?!color:))(.+)$/);
+			if (border && !FOCUS_BORDER_ALLOWED.test(border[1]))
+				errors.add(
+					`${relative}: focus border ${token} — focus shows the ring only; keep the field border`
+				);
+		}
 	}
+	// A ring offset is a gap painted in \`--tw-ring-offset-color\`, white unless a class sets it, so a
+	// focus ring with an offset names the surface it sits on.
+	if (
+		/(?:^|\s)\S*focus\S*:ring-offset-[1-9]/.test(source) &&
+		!/ring-offset-(?:surface|transparent|\[)/.test(source)
+	)
+		errors.add(
+			`${relative}: focus ring offset without ring-offset-surface — the gap would be white in a dark theme`
+		);
 }
+const FOCUS_BORDER_ALLOWED =
+	/^(?:danger|transparent|neutral-muted|\[color:var\(--field-border[^\]]*\])$/;
 
 // Layout axis: a component that fills its host lays itself out by CONTAINER query. Its root
 // carries `@container` and its breakpoints are `@md:` / `@max-3xl:`, which measure the width the
@@ -399,6 +420,15 @@ const ARBITRARY_TEXT_SIZE = /^!?text-\[(?:length:)?-?\d*\.?\d+[a-z%]*\]$/;
 // Same shape, justification and rot check as the other exception maps; keyed by file, then by
 // `<part>:<ramp>` for a ramp or by the utility itself for a length.
 const typeRampExceptions = new Map([
+	[
+		'Avatar/avatarGroup.theme.ts',
+		new Map([
+			[
+				'[&>[data-avatar]_[data-avatar-initials]]:text-[0.625rem]',
+				'Stacked small initials step below the smallest type step, so the next disc clears their last letter'
+			]
+		])
+	],
 	[
 		'AIMessage/aiMessage.theme.ts',
 		new Map([

@@ -1,7 +1,14 @@
 <script lang="ts">
 	import '../app.css';
+	// The font plugin injects this into SvelteKit's generated root, which SvelteKit 3 no longer
+	// generates; importing it here puts the docs fonts back on every route.
+	import 'virtual:font.css';
 	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
+	import {
+		themeBrandPresets,
+		type ThemeBrandLayout
+	} from '$lib/components/Theme/theme.brandPresets.js';
 	import { page } from '$app/state';
 	import {
 		AppShell,
@@ -130,7 +137,29 @@
 		return `html{${variables.map(([property, value]) => `${property}:${value}`).join(';')}}`;
 	});
 	let sidebarDisplayState = $state<SidebarDisplayState>('expanded');
-	let sidebarVariant = $state<SidebarVariant>('inset');
+	// The docs' own frame, and each brand preset's: picking a preset rearranges the shell the way
+	// that product does. The variant buttons in the footer override it until the preset changes.
+	const docsLayout: ThemeBrandLayout = {
+		variant: 'inset',
+		activityBar: true,
+		size: 'small',
+		density: 'compact',
+		activeVariant: 'soft'
+	};
+	const shellLayout = $derived(
+		runtimeThemePlayground.brand
+			? themeBrandPresets[runtimeThemePlayground.brand].layout
+			: docsLayout
+	);
+	let variantChoice = $state<{ brand: string | null; variant: SidebarVariant } | null>(null);
+	const sidebarVariant = $derived(
+		variantChoice && variantChoice.brand === runtimeThemePlayground.brand
+			? variantChoice.variant
+			: shellLayout.variant
+	);
+	// Phones reach the header sections through the drawer's rail, so a layout without one keeps
+	// it there. The fallback is the desktop answer, so the server renders the desktop frame.
+	const desktop = new MediaQuery('(min-width: 768px)', true);
 	let sidebarCollapsedDisplayState = $state<Exclude<SidebarDisplayState, 'expanded'>>('hidden');
 	let sidebarWidth = $state('16rem');
 	let appShellRef = $state<HTMLElement | null>(null);
@@ -280,15 +309,16 @@
 	});
 
 	const sidebar = $derived<AppShellSidebarProps>({
-		activityBar,
+		activityBar: shellLayout.activityBar || !desktop.current ? activityBar : undefined,
 		displayState: sidebarDisplayState,
 		onDisplayStateChange: handleSidebarDisplayStateChange,
 		collapsible: sidebarCollapsible,
 		rail: true,
 		edgeReveal: true,
 		width: sidebarWidth,
-		density: 'compact',
-		size: 'small',
+		density: shellLayout.density,
+		size: shellLayout.size,
+		activeVariant: shellLayout.activeVariant,
 		widthMobile: '18rem',
 		resizable: {
 			minWidth: '12rem',
@@ -316,9 +346,9 @@
 	{@const isActive = page.url.pathname === path || page.url.pathname.startsWith(`${path}/`)}
 	<a
 		href={path}
-		class="state-layer text-neutral hover:text-neutral rounded-md px-2 py-1 text-sm font-medium transition-colors {isActive
-			? 'bg-primary-muted text-primary-muted-readable'
-			: ''}"
+		class="state-layer rounded-md px-2 py-1 text-sm font-medium transition-colors {isActive
+			? 'bg-[color:var(--shell-nav-active-fill,var(--color-primary-muted))] text-[color:var(--shell-nav-active-ink,var(--color-primary-muted-readable))]'
+			: 'text-[color:var(--shell-nav-ink,currentColor)] hover:text-[color:var(--shell-nav-active-ink,currentColor)]'}"
 	>
 		{text}
 	</a>
@@ -334,7 +364,7 @@
 					<Button
 						variant={sidebarVariant === variant ? 'solid' : 'ghost'}
 						size="small"
-						onclick={() => (sidebarVariant = variant)}
+						onclick={() => (variantChoice = { brand: runtimeThemePlayground.brand, variant })}
 					>
 						{variant}
 					</Button>

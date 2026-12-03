@@ -153,6 +153,12 @@
 					(designTokens as Record<string, ThemeDesignTokens | undefined>)[resolved]?.defaultColor ??
 					'neutral'
 				);
+			},
+			get selectedColor() {
+				const resolved = theme.resolvedTheme;
+				if (!resolved || !designTokens) return undefined;
+				return (designTokens as Record<string, ThemeDesignTokens | undefined>)[resolved]
+					?.selectedColor;
 			}
 		},
 		theme

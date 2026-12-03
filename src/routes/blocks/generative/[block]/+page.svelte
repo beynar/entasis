@@ -45,9 +45,9 @@
 				{/each}
 			</nav>
 			<p class="text-neutral/60 text-xs tabular-nums">
-				{space.order.length} levers · {space.raw.toLocaleString('en-US')} combinations · {space.variants.length.toLocaleString(
+				{space.order.length} levers · {space.raw.toLocaleString('en-US')} combinations · {space.size.toLocaleString(
 					'en-US'
-				)} legal ({Math.round((space.variants.length / space.raw) * 100)}%)
+				)} legal ({Math.round((space.size / space.raw) * 100)}%)
 			</p>
 		</div>
 	</header>

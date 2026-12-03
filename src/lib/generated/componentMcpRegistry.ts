@@ -150,6 +150,7 @@ import { colorPaletteDescription } from '$lib/tailwind/palette.mcp.js';
 import { typesDescription } from '$lib/types/types.mcp.js';
 import { cvaDescription } from '$lib/utils/cva/cva.mcp.js';
 import { schedulingDescription } from '$lib/utils/scheduling/scheduling.mcp.js';
+import { borderBeamDescription } from '$lib/attachments/borderBeam.mcp.js';
 import { glimmDescription } from '$lib/utils/glimm/glimm.mcp.js';
 import { iconsDescription } from '$lib/components/Icons/icons.mcp.js';
 import { spinnerOverlayDescription } from '$lib/attachments/spinnerOverlay.mcp.js';
@@ -309,6 +310,7 @@ export const componentMcpRegistry = {
 	types: typesDescription,
 	cva: cvaDescription,
 	scheduling: schedulingDescription,
+	'border-beam': borderBeamDescription,
 	glimm: glimmDescription,
 	icons: iconsDescription,
 	'spinner-overlay': spinnerOverlayDescription,

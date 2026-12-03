@@ -128,7 +128,6 @@
 			"ssr": "todo"
 		},
 		"avatar": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"chart": {
@@ -148,9 +147,6 @@
 			"browser": "todo",
 			"ssr": "todo"
 		},
-		"kanban": {
-			"ssr": "todo"
-		},
 		"kbd": {
 			"browser": "todo",
 			"ssr": "todo"
@@ -163,10 +159,6 @@
 			"ssr": "todo"
 		},
 		"rating": {
-			"browser": "todo",
-			"ssr": "todo"
-		},
-		"sortable-list": {
 			"browser": "todo",
 			"ssr": "todo"
 		},
@@ -189,7 +181,6 @@
 			"ssr": "todo"
 		},
 		"meter": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"network-indicator": {
@@ -263,9 +254,6 @@
 		"audio-player": {
 			"browser": "todo",
 			"ssr": "todo"
-		},
-		"carousel": {
-			"browser": "todo"
 		},
 		"image-gallery": {
 			"ssr": "todo"

@@ -27,7 +27,7 @@ const defaultBreadcrumbsItem = cva({
 });
 
 const defaultBreadcrumbsLink = cva({
-	base: 'px-md py-micro  outline-none focus-visible:ring-1 focus-visible:ring-focus/50 focus-visible:ring-offset-1 ring-offset-surface rounded-sm',
+	base: 'px-md py-micro  outline-none focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:ring-offset-2 ring-offset-surface rounded-sm',
 	variants: {
 		disabled: {
 			true: '',

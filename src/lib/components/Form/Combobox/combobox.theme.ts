@@ -11,7 +11,8 @@ const defaultInput = cva({
 		},
 		hasValue: {
 			true: 'placeholder:text-neutral',
-			false: 'placeholder:text-neutral/70'
+			false:
+				'placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))]'
 		},
 		disabled: {
 			true: 'cursor-not-allowed opacity-50',
@@ -25,10 +26,10 @@ const defaultInput = cva({
 });
 
 const defaultInputContainer = cva({
-	base: 'flex w-full items-center border border-neutral-muted bg-surface-raised px-lg text-neutral ring-0 transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'flex w-full items-center border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
-			small: 'h-control-sm text-xs',
+			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'h-control-md text-sm',
 			large: 'h-control-lg text-sm'
 		},

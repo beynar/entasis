@@ -72,7 +72,7 @@ const defaultRichTextInputViewport = cva({
 });
 
 const defaultRichTextInputScrollArea = cva({
-	base: 'group/rich-text-input flex min-w-0 flex-col overflow-hidden rounded-md border border-neutral-muted bg-surface-raised text-neutral transition-[color,background-color,border-color,box-shadow] focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'group/rich-text-input flex min-w-0 flex-col overflow-hidden rounded-md border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] text-neutral transition-[color,background-color,border-color,box-shadow] focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
 			small: 'max-h-40 min-h-20',
@@ -284,7 +284,7 @@ const defaultRichTextInputLinkForm = cva({
 });
 
 const defaultRichTextInputLinkInput = cva({
-	base: 'border-neutral-muted bg-surface-raised text-neutral placeholder:text-neutral/70 min-w-0 flex-1 rounded-md border outline-none focus:ring-2 focus:ring-focus/50',
+	base: 'border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] text-neutral placeholder:text-neutral/70 min-w-0 flex-1 rounded-md border outline-none transition-[color,background-color,border-color,box-shadow] focus:ring-2 focus:ring-focus/50',
 	variants: {
 		size: {
 			small: 'h-control-sm w-44 px-md text-xs',

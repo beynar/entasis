@@ -28,10 +28,16 @@ export const directions: Direction[] = [
 				align: ['start'],
 				tone: ['plain', 'muted', 'inverse'],
 				cards: ['ghost', 'outline'],
-				eyebrow: [false, 'none', 'link']
+				eyebrow: [false, 'none', 'link'],
+				backdrop: ['none', 'grid']
 			},
 			// Quiet ink: neutral or primary actions, outlined chips, understated secondary links.
-			kit: { accent: ['neutral', 'primary'], chip: ['outline'], secondary: ['link', 'ghost'] }
+			kit: {
+				accent: ['neutral', 'primary'],
+				chip: ['outline'],
+				secondary: ['link', 'ghost'],
+				display: ['sans']
+			}
 		},
 		weights: {
 			'*': {
@@ -55,7 +61,8 @@ export const directions: Direction[] = [
 				align: ['center'],
 				buttons: [1],
 				actions: [1],
-				cards: ['ghost', 'soft']
+				cards: ['ghost', 'soft'],
+				backdrop: ['none', 'glow']
 			},
 			hero: { media: ['photo', 'none'] },
 			kit: { size: ['large', 'normal'], chip: ['outline', 'soft'], secondary: ['link', 'ghost'] }
@@ -75,13 +82,15 @@ export const directions: Direction[] = [
 			'*': {
 				density: ['compact', 'normal'],
 				cards: ['solid', 'outline'],
-				headline: ['h1', 'h2']
+				headline: ['h1', 'h2'],
+				backdrop: ['none', 'grid', 'dots']
 			},
 			kit: {
 				primary: ['solid'],
 				secondary: ['outline'],
 				chip: ['solid'],
-				size: ['large', 'normal']
+				size: ['large', 'normal'],
+				display: ['sans']
 			}
 		},
 		weights: {
@@ -102,9 +111,15 @@ export const directions: Direction[] = [
 		narrow: {
 			'*': {
 				tone: ['plain', 'tint', 'brand', 'muted'],
-				cards: ['soft', 'solid']
+				cards: ['soft', 'solid'],
+				backdrop: ['none', 'dots', 'glow', 'mesh']
 			},
-			kit: { accent: ['primary'], chip: ['solid', 'soft'], size: ['large', 'normal'] }
+			kit: {
+				accent: ['primary'],
+				chip: ['solid', 'soft'],
+				size: ['large', 'normal'],
+				display: ['sans']
+			}
 		},
 		weights: {
 			'*': {
@@ -115,6 +130,69 @@ export const directions: Direction[] = [
 			kit: { primary: { soft: 2 } }
 		},
 		pageRules: ['adjacent-tones-differ', 'hero-leads-type', 'single-brand']
+	},
+	{
+		id: 'magazine',
+		label: 'Editorial Magazine',
+		description:
+			'Serif display headlines, quiet surfaces and hairlines, photography first, mono labels and understated actions — a magazine rather than a product page.',
+		preset: 'editorial',
+		palette: 'graphite',
+		narrow: {
+			'*': {
+				tone: ['plain', 'muted', 'inverse'],
+				cards: ['ghost', 'outline'],
+				backdrop: ['none'],
+				density: ['normal', 'comfortable']
+			},
+			kit: {
+				display: ['serif', 'classic'],
+				accent: ['neutral', 'primary'],
+				chip: ['outline'],
+				secondary: ['link', 'ghost'],
+				size: ['normal', 'large']
+			}
+		},
+		weights: {
+			'*': {
+				headline: { h1: 2 },
+				media: { photo: 3, pattern: 0.3 },
+				align: { start: 2 },
+				tone: { plain: 3, muted: 1, inverse: 1 }
+			}
+		},
+		pageRules: ['adjacent-tones-differ', 'hero-leads-type', 'single-inverse', 'alternate-media']
+	},
+	{
+		id: 'hospitality',
+		label: 'Travel & Hospitality',
+		description:
+			'Warm paper, a classic book serif, forest-green bands and full-bleed photography — a travel journal or a guide rather than a product page.',
+		preset: 'editorial',
+		palette: 'forest',
+		narrow: {
+			'*': {
+				tone: ['plain', 'muted', 'brand', 'inverse'],
+				cards: ['ghost', 'outline'],
+				backdrop: ['none'],
+				density: ['normal', 'comfortable']
+			},
+			kit: {
+				display: ['classic'],
+				accent: ['primary'],
+				chip: ['outline'],
+				secondary: ['link', 'ghost'],
+				size: ['normal', 'large']
+			}
+		},
+		weights: {
+			'*': {
+				media: { photo: 4, pattern: 0.2, product: 0.3 },
+				align: { start: 2 },
+				tone: { plain: 3, muted: 1.5, brand: 1, inverse: 0.5 }
+			}
+		},
+		pageRules: ['hero-leads-type']
 	}
 ];
 

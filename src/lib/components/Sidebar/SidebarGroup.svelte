@@ -143,6 +143,19 @@
 	</div>
 {/snippet}
 
+{#snippet groupIcon()}
+	{#if group.icon}
+		<!-- `!flex-none`: the label part stretches its direct spans to truncate the text; the icon keeps its width. -->
+		<span
+			data-slot="sidebar-group-icon"
+			aria-hidden="true"
+			class="me-sm inline-flex !flex-none items-center"
+		>
+			<SidebarIcon icon={group.icon} />
+		</span>
+	{/if}
+{/snippet}
+
 {#if group.collapsible}
 	<div
 		data-slot="sidebar-group"
@@ -167,6 +180,7 @@
 			{...openStateAttributes(isOpen)}
 			onclick={() => (open = !isOpen)}
 		>
+			{@render groupIcon()}
 			<span>{group.label}</span>
 			<SidebarIcon
 				icon={caretRightIcon}
@@ -211,6 +225,7 @@
 				aria-hidden={isIconCollapsed ? 'true' : undefined}
 				class={classes.groupLabel({ size, density, hasActions: actions.length > 0 })}
 			>
+				{@render groupIcon()}
 				<span>{group.label}</span>
 			</div>
 		{/if}

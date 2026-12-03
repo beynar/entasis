@@ -2,6 +2,14 @@ import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 import { selectedSolid } from '$lib/components/Theme/theme.recipes.js';
 
+// Spelled out in full: Tailwind only generates classes it finds written in the source.
+const paginationCurrentHooks = [
+	'bg-[color:var(--pagination-current-fill,var(--color-selected,var(--color)))]',
+	'text-[color:var(--pagination-current-ink,var(--color-selected-contrast,var(--color-contrast)))]',
+	'hover:text-[color:var(--pagination-current-ink,var(--color-selected-contrast,var(--color-contrast)))]',
+	'border-[color:var(--pagination-current-border,var(--color-selected,var(--color)))]'
+].join(' ');
+
 const defaultPagination = cva({
 	base: 'flex w-fit max-w-full flex-wrap items-center gap-lg'
 });
@@ -53,7 +61,7 @@ const defaultPaginationItem = cva({
 });
 
 const defaultPaginationControl = cva({
-	base: 'inline-flex shrink-0 select-none items-center justify-center rounded-md border font-medium outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-fast ease-standard focus-visible:ring-2 focus-visible:ring-focus/50 active:scale-(--motion-press-scale) [&_svg:not([class*=size-])]:size-icon-md',
+	base: 'inline-flex shrink-0 select-none items-center justify-center rounded-[var(--pagination-radius,var(--radius-md))] border font-medium outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-fast ease-standard focus-visible:ring-2 focus-visible:ring-focus/50 active:scale-(--motion-press-scale) [&_svg:not([class*=size-])]:size-icon-md',
 	variants: {
 		size: {
 			small: 'h-control-sm min-size-hit-sm px-md text-xs',
@@ -76,9 +84,11 @@ const defaultPaginationControl = cva({
 			ghost: 'state-layer border-transparent bg-transparent text-color-readable'
 		},
 		// The current page is the one selected surface that stays solid (`selectedSolid`): it is the
-		// loudest thing in its group and carries no other affordance.
+		// loudest thing in its group and carries no other affordance. `--pagination-current-fill`,
+		// `-ink` and `-border` let a theme draw it as a quiet tint instead; unset, they fall back to
+		// the same selected solid.
 		active: {
-			true: `border-selected ${selectedSolid} hover:text-selected-contrast`,
+			true: `border-selected ${selectedSolid} hover:text-selected-contrast ${paginationCurrentHooks}`,
 			false: null
 		},
 		disabled: {

@@ -40,9 +40,13 @@ export type MeterProps<T = unknown> = WithSlot<
 			 */
 			class?: string;
 			/**
-			 * Controls the indicator label: raw value, percentage, or hidden when undefined.
+			 * The text of the indicator floating over each segment: the share of the scale
+			 * (`'percentage'`), the formatted raw value (`'value'`), or `false` for no indicator. With
+			 * `false` neither the built-in text nor an `indicator` snippet renders, and the track drops
+			 * the space it reserves above (or below) itself for the indicator.
+			 * @default 'percentage'
 			 */
-			showIndicatorAs?: 'value' | 'percentage';
+			showIndicatorAs?: 'value' | 'percentage' | false;
 			/**
 			 * A plain number, one meter segment, or a stacked set of segments to render
 			 * on the track. A number renders a single segment coloured by `color` whose

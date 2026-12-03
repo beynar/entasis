@@ -49,7 +49,7 @@ export interface CarouselProps<Item = unknown> {
 		| Snippet<[CarouselState, Dot[]]>
 		| {
 				/**
-				 * `'line'` (default) fills a recessed track by the fraction of the scrollable range
+				 * `'line'` (default) fills a faint ink track (the Progress track) by the fraction of the scrollable range
 				 * already scrolled and is presentational; `'dots'` renders one clickable dot per page.
 				 */
 				variant?: 'line' | 'dots';

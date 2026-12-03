@@ -15,6 +15,11 @@ import {
 	type ThemePresetTokens
 } from '$lib/components/Theme/theme.presets.js';
 import {
+	themeBrandPresetNames,
+	themeBrandPresets,
+	type ThemeBrandPresetName
+} from '$lib/components/Theme/theme.brandPresets.js';
+import {
 	defaultMotionTokens,
 	motionDurationSteps,
 	motionShapeTokens,
@@ -121,6 +126,20 @@ const presetSpacingFactor = (preset: RuntimeThemePreset) =>
 const presetRadiusFactor = (preset: RuntimeThemePreset) =>
 	presetFactor(preset.radius ?? 1, radiusFactors, 'radius');
 
+/** The scales a brand preset sets, read the way the sliders hold them. */
+const brandScales = (name: ThemeBrandPresetName) => {
+	const { light } = themeBrandPresets[name];
+	return {
+		spacing: presetFactor(light.spacing ?? 1, spacingFactors, 'spacing'),
+		radius: presetFactor(light.radius ?? 1, radiusFactors, 'radius'),
+		typeScale: (typeof light.typeScale === 'string'
+			? light.typeScale
+			: 'default') as TypeScalePreset,
+		elevation: light.elevation ?? 'normal',
+		raisedWithBorder: light.raisedWithBorder ?? true
+	};
+};
+
 class RuntimeThemePlayground {
 	spacing = $state(1);
 	spacingScaleValues = $state<number[]>(Object.values(defaultThemeSpacingScale));
@@ -131,13 +150,32 @@ class RuntimeThemePlayground {
 	/** How far drawer dialogs stand off the screen edge; presets leave it at the library default. */
 	drawerInset = $state<SpacingStep | 'none'>('layout-md');
 	palette = $state<RuntimeColorPaletteName>('default');
+	/** The brand look (colours, fonts, exact sizes) under the sliders; null for the engine's own. */
+	brand = $state<ThemeBrandPresetName | null>(null);
 	/** Multiplier applied to every duration step, so the whole scale speeds up together. */
 	motionSpeed = $state(1);
 	motionEasing = $state<RuntimeMotionEasingPresetName>('standard');
 	/** The shape tokens: exit share, press scale, surface scale, switch stretch. */
 	motionShape = $state<Record<MotionShapeToken, number>>(defaultMotionShape());
 
+	/** The brand preset the levers still match, untouched since it was applied. */
+	get selectedBrand() {
+		if (!this.brand) return undefined;
+		const scales = brandScales(this.brand);
+		return scales.spacing === this.spacing &&
+			this.hasDefaultSpacingScale &&
+			scales.radius === this.radius &&
+			scales.typeScale === this.typeScale &&
+			scales.elevation === this.elevation &&
+			scales.raisedWithBorder === this.raisedWithBorder &&
+			this.drawerInset === 'layout-md' &&
+			this.hasDefaultMotion
+			? this.brand
+			: undefined;
+	}
+
 	get selectedPreset() {
+		if (this.brand) return undefined;
 		return runtimeThemePresetNames.find((presetName) => {
 			const preset = runtimeThemePresets[presetName];
 			return (
@@ -218,14 +256,25 @@ class RuntimeThemePlayground {
 			drawerInset: this.drawerInset
 		} satisfies ThemeDesignTokens;
 
+		if (!this.brand) return { light: tokens, dark: tokens };
+		// The brand's colours, fonts and exact variables, under whatever the sliders now say.
+		const brand = themeBrandPresets[this.brand];
 		return {
-			light: tokens,
-			dark: tokens
+			light: { ...brand.light, ...tokens },
+			dark: { ...brand.dark, ...tokens }
 		};
+	}
+
+	applyBrand(name: ThemeBrandPresetName) {
+		this.applyPreset('balanced');
+		Object.assign(this, brandScales(name));
+		this.palette = 'default';
+		this.brand = name;
 	}
 
 	applyPreset(presetName: RuntimeThemePresetName) {
 		const preset = runtimeThemePresets[presetName];
+		this.brand = null;
 		this.spacing = presetSpacingFactor(preset);
 		this.spacingScaleValues = Object.values(defaultThemeSpacingScale);
 		this.radius = presetRadiusFactor(preset);
@@ -254,6 +303,7 @@ class RuntimeThemePlayground {
 			raisedWithBorder: this.raisedWithBorder,
 			drawerInset: this.drawerInset,
 			palette: this.palette,
+			brand: this.brand,
 			motionSpeed: this.motionSpeed,
 			motionEasing: this.motionEasing,
 			motionShape: { ...this.motionShape }
@@ -280,6 +330,13 @@ class RuntimeThemePlayground {
 			(runtimeColorPaletteNames as readonly string[]).includes(snapshot.palette)
 		) {
 			this.palette = snapshot.palette;
+		}
+		if (
+			snapshot.brand === null ||
+			(typeof snapshot.brand === 'string' &&
+				(themeBrandPresetNames as readonly string[]).includes(snapshot.brand))
+		) {
+			this.brand = snapshot.brand;
 		}
 		if (typeof snapshot.motionSpeed === 'number') this.motionSpeed = snapshot.motionSpeed;
 		if (snapshot.motionEasing && snapshot.motionEasing in runtimeMotionEasingPresets) {
@@ -309,6 +366,7 @@ export type RuntimeThemePlaygroundSnapshot = {
 	raisedWithBorder: boolean;
 	drawerInset: SpacingStep | 'none';
 	palette: RuntimeColorPaletteName;
+	brand?: ThemeBrandPresetName | null;
 	motionSpeed: number;
 	motionEasing: RuntimeMotionEasingPresetName;
 	motionShape?: Partial<Record<MotionShapeToken, number>>;

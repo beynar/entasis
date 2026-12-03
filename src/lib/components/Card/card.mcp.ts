@@ -29,7 +29,7 @@ The Card component is a flexible container component used to display content in 
 - **elevation**: 1 | 2 | 3 | 4 | 5 (default: 1) - Elevation step a solid card lifts by on the theme's elevation scale; other variants cast no shadow
   - solid: Filled background with shadow (raised effect)
   - outline: Transparent background with colored border
-  - soft: Semi-transparent background with color
+  - soft: Tinted background in the card's color. A neutral soft card inks in the plain foreground (\`text-neutral\`) and its fill sits between the neutral tint and the floating surface, so muted tiles and avatars stay visible on it; coloured soft cards keep their muted tint and \`muted-readable\` ink. Inside any soft card the \`neutral-muted\` hairline (outline Buttons and Chips, field borders, Meter tracks) is drawn one step stronger
   - ghost: Transparent background, no border
 
 - **size**: 'small' | 'normal' | 'large' (default: 'normal')

@@ -404,6 +404,11 @@ export type SidebarView = {
 export type SidebarGroup = {
 	/** Group label. Hidden in icon-collapsed mode. */
 	label?: string;
+	/**
+	 * Decorative icon before the label text, in the label's ink and styled by the `groupLabel`
+	 * theme part. Hidden with the label in icon-collapsed mode; the label stays the accessible name.
+	 */
+	icon?: SidebarIcon;
 	/** Group actions pinned to the top-right corner. Pass an array to pin several. */
 	action?: Snippet<[SidebarApi]> | SidebarMenuActionDescriptor | SidebarMenuActionDescriptor[];
 	/** Menu entries in this group. */

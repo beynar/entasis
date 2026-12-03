@@ -47,6 +47,8 @@ interface ThemeOptions {
 	readonly spinnerVariant: SpinnerVariant;
 	readonly themeTransition?: ThemeTransitionInput;
 	readonly defaultColor?: Colors;
+	/** The theme's `selectedColor`; value indicators fill with it when they omit `color`. */
+	readonly selectedColor?: Colors;
 	readonly reduceMotion?: boolean;
 	/** The partial scale passed as `<Theme motion>`; `motion` below is the resolved one. */
 	readonly motionTokens?: DeepPartial<MotionTokens>;
@@ -356,4 +358,14 @@ export const useHasOpenLayer = (): (() => boolean) => {
 /** Resolve a control color against Theme `defaultColor`. Call inside `$derived`. */
 export const useDefaultColor = (color?: Colors): Colors => {
 	return color ?? (getContext('entasisTheme') as ThemeState | undefined)?.defaultColor ?? 'neutral';
+};
+
+/**
+ * Resolve the fill colour of a value indicator (Slider, Progress, ProgressCircle): what is on or
+ * filled follows Theme `selectedColor`, like a checked box, then `defaultColor`. Call inside
+ * `$derived`.
+ */
+export const useSelectedColor = (color?: Colors): Colors => {
+	const theme = getContext('entasisTheme') as ThemeState | undefined;
+	return color ?? theme?.selectedColor ?? theme?.defaultColor ?? 'neutral';
 };

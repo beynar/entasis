@@ -3,6 +3,11 @@ type RuntimeColorPalette = {
 	primary: string;
 	secondary: string;
 	contrast: string;
+	/**
+	 * Optional surface and ink overrides (`--color-surface…`, `--color-neutral…`), each a
+	 * `light-dark()` pair, for palettes that retint the whole page rather than only its accents.
+	 */
+	surfaces?: Record<string, string>;
 };
 
 export const runtimeColorPaletteNames = [
@@ -14,7 +19,8 @@ export const runtimeColorPaletteNames = [
 	'amber',
 	'cyan',
 	'rose',
-	'plum'
+	'plum',
+	'forest'
 ] as const;
 
 export type RuntimeColorPaletteName = (typeof runtimeColorPaletteNames)[number];
@@ -73,6 +79,23 @@ export const runtimeColorPalettes = {
 		primary: 'light-dark(#9333ea, #d946ef)',
 		secondary: 'light-dark(#c026d3, #e879f9)',
 		contrast: 'light-dark(#ffffff, #3b0764)'
+	},
+	// Forest green on warm paper: the whole page retints, not only its accents. Dark mode turns
+	// the paper into a deep canopy green.
+	forest: {
+		label: 'Forest',
+		primary: 'light-dark(#1f3b2a, #a9c9a4)',
+		secondary: 'light-dark(#7a5a36, #d8b98b)',
+		contrast: 'light-dark(#f8f5ee, #0d1a12)',
+		surfaces: {
+			'--color-surface': 'light-dark(#f5f2ea, #0f1c14)',
+			'--color-surface-canvas': 'light-dark(#efebe0, #0b150f)',
+			'--color-surface-recessed': 'light-dark(#ebe5d8, #142519)',
+			'--color-surface-raised': 'light-dark(#fbf9f4, #16281c)',
+			'--color-surface-floating': 'light-dark(#fbf9f4, #1a2e21)',
+			'--color-neutral': 'light-dark(#262620, #ece7da)',
+			'--color-neutral-muted': 'light-dark(#ddd5c4, #2b3d31)'
+		}
 	}
 } as const satisfies Record<RuntimeColorPaletteName, RuntimeColorPalette>;
 
@@ -99,7 +122,8 @@ export const runtimeColorPaletteVariables = (
 	const palette = runtimeColorPalettes[paletteName];
 	return {
 		...semanticColorVariables('primary', palette.primary, palette.contrast),
-		...semanticColorVariables('secondary', palette.secondary, palette.contrast)
+		...semanticColorVariables('secondary', palette.secondary, palette.contrast),
+		...('surfaces' in palette ? palette.surfaces : {})
 	};
 };
 

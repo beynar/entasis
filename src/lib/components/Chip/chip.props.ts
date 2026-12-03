@@ -18,8 +18,9 @@ export type ChipProps = WithAttachments<
 			/** Visual style variant of the chip. */
 			variant?: 'solid' | 'outline' | 'soft';
 			/**
-			 * Selected state. Sets `data-selected` and paints the shared soft selected fill on top
-			 * of `variant`, so a chip list marks its chosen entries without a theme override. It is
+			 * Selected state. Sets `data-selected` and paints the solid selected fill (the
+			 * `selectedColor` role) over `variant`, so a chip list marks its chosen entries without a
+			 * theme override. It is
 			 * also the chip's accessible state: `aria-pressed` when the chip resolves to a button,
 			 * `aria-current` when it resolves to a link. A chip with neither `onclick` nor `href`
 			 * has no interactive role to carry a state, so there it stays paint-only.

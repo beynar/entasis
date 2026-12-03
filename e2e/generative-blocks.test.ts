@@ -52,24 +52,25 @@ test('the generative listing shows two types per category and fits a phone', asy
 });
 
 test('levers snap to legal variants and hand-edited links are validated', async ({ page }) => {
-	await page.goto('/blocks/generative/hero-split?textCols=5&headline=h1', {
+	await page.goto('/blocks/generative/hero-split?layout=overlap&media=product', {
 		waitUntil: 'networkidle'
 	});
 	await expect(page.getByRole('alert')).toContainText('The link’s levers were rejected');
 
 	await page.goto(
-		'/blocks/generative/hero-split?layout=split&textCols=7&mediaSide=end&media=photo&headline=h2&eyebrow=true&buttons=1&proof=none&tone=plain&density=normal',
+		'/blocks/generative/hero-split?layout=split&mediaSide=end&media=form&eyebrow=chip&proof=none&headline=h2&tone=plain&density=normal&backdrop=none&fade=center',
 		{ waitUntil: 'networkidle' }
 	);
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	const levers = page.getByRole('group', { name: 'Levers' });
-	// A product mock needs six media columns: choosing it snaps the text columns from 7 to 6.
-	await levers.getByRole('radio', { name: 'Product', exact: true }).click();
+	// Beside a sign-up form the copy keeps one call to action: choosing the announcement eyebrow
+	// snaps the media from the form to the nearest other media, the dashboard.
+	await levers.getByRole('radio', { name: 'Announcement', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'snapped' })).toContainText(
-		'Text columns → 6'
+		'Media → Dashboard'
 	);
-	await expect.poll(() => new URL(page.url()).searchParams.get('textCols')).toBe('6');
-	await expect.poll(() => new URL(page.url()).searchParams.get('media')).toBe('product');
+	await expect.poll(() => new URL(page.url()).searchParams.get('media')).toBe('data-viz');
+	await expect.poll(() => new URL(page.url()).searchParams.get('eyebrow')).toBe('link');
 	await audit(page);
 });
 

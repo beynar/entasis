@@ -30,7 +30,7 @@ const defaultRow = cva({
 });
 
 const defaultInput = cva({
-	base: 'min-w-0 flex-1 appearance-none border border-neutral-muted bg-surface-raised px-lg text-neutral outline-none ring-0 transition-[color,background-color,border-color,box-shadow] rounded-md autofill:text-neutral focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'min-w-0 flex-1 appearance-none border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral outline-none transition-[color,background-color,border-color,box-shadow] rounded-md autofill:text-neutral focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
 			small: 'h-control-sm text-xs placeholder:text-xs',

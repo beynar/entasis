@@ -28,7 +28,9 @@ const defaultPopoverContainer = cva({
 // `rounded-<step>-concentric` and stays concentric with the panel at every size and every radius
 // preset.
 const defaultPopover = cva({
-	base: 'raised-3 bg-surface-floating text-neutral isolate h-fit w-fit rounded-lg text-sm',
+	// `--popover-fill` and `--popover-radius` are the theme's `components.popover` tokens. A themed
+	// radius is an arbitrary value, which publishes nothing, so the panel publishes it to its rows.
+	base: 'raised-3 bg-[color:var(--popover-fill,var(--color-surface-floating))] text-neutral isolate h-fit w-fit rounded-[var(--popover-radius,var(--radius-lg))] [&>*]:[--radius-parent:var(--popover-radius,var(--radius-lg))] text-sm',
 	variants: {
 		size: {
 			small: 'max-w-3xs w-full p-xs',
@@ -65,7 +67,7 @@ const defaultPopoverArrow = cva({
 	base: [
 		// The panel's elevation lightens its surface in dark mode with an inset tint (`raised-3`); the
 		// arrow paints the same tint, without the drop shadow, or it reads darker than the panel.
-		'bg-surface-floating pointer-events-none absolute -z-10 size-2.5 rotate-45 rounded-xs border border-transparent bg-clip-padding shadow-[inset_0_0_0_9999px_var(--elevation-tint-3)]',
+		'bg-[color:var(--popover-fill,var(--color-surface-floating))] pointer-events-none absolute -z-10 size-2.5 rotate-45 rounded-xs border border-transparent bg-clip-padding shadow-[inset_0_0_0_9999px_var(--elevation-tint-3)]',
 		'data-[side=bottom]:border-t-neutral-muted data-[side=bottom]:border-l-neutral-muted',
 		'data-[side=top]:border-r-neutral-muted data-[side=top]:border-b-neutral-muted',
 		'data-[side=right]:border-b-neutral-muted data-[side=right]:border-l-neutral-muted',

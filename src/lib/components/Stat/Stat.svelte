@@ -178,12 +178,14 @@
 					attrs={{ 'data-slot': 'stat-trend-icon' }}
 					class={classes.trendIcon()}
 				/>
-				<span data-slot="stat-trend-text" class={classes.trendText({ trend: trendDirection })}>
-					<Slot render={trend} />
-					{#if directionArrow}
-						{@render directionArrow()}
-					{/if}
-				</span>
+				<!-- The text and its arrow share one line box, so a trend that wraps keeps the arrow
+				     after its last word. No whitespace between them: the arrow's margin is the gap. -->
+				<span data-slot="stat-trend-text" class={classes.trendText({ trend: trendDirection })}
+					><Slot render={trend} />{#if directionArrow}<span
+							data-slot="stat-trend-arrow"
+							class={classes.trendArrow()}>{@render directionArrow()}</span
+						>{/if}</span
+				>
 			</div>
 		{:else if part === 'sparkline' && sparklineProps}
 			<div

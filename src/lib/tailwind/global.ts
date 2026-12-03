@@ -60,6 +60,27 @@ export const applyGlobalEngine = (api: PluginAPI, options?: GlobalEngineOptions)
 	}
 	// The default type scale must exist at build time — `--text-*` used to be runtime-only.
 	addBase({ html: typeScaleVariables(options?.typeScale ?? 'default') });
+	// Headings take a theme's tracking (`--heading-letter-spacing`, in em so it scales with each
+	// heading's size) and title ink (`--heading-color`). Zero specificity, so any `tracking-*` utility still wins; unset, nothing.
+	addBase({
+		':where(h1, h2, h3, h4)': {
+			'letter-spacing': 'var(--heading-letter-spacing, normal)',
+			color: 'var(--heading-color, inherit)'
+		}
+	});
+	// The body weight a theme's font is drawn at (variable fonts read well at 450); unset, normal.
+	addBase({
+		':where(html)': {
+			'font-weight': 'var(--font-weight-body, normal)',
+			// A theme's body ink for text no component colours; unset, the canvas text colour.
+			color: 'var(--body-color, CanvasText)'
+		},
+		// A theme's reading size for text no component sizes; unset, the inherited 16px.
+		':where(body)': {
+			'font-size': 'var(--body-font-size, inherit)',
+			'line-height': 'var(--body-line-height, inherit)'
+		}
+	});
 	addBase({
 		...dataColors,
 		html: {

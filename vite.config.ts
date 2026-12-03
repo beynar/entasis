@@ -57,7 +57,16 @@ export default defineConfig(async ({ mode }) => ({
 				{
 					family: 'Playfair Display',
 					cssVariable: '--font-serif'
-				}
+				},
+				// The editorial display serif the generative blocks' Serif kit sets headings in.
+				{ family: 'Instrument Serif', cssVariable: '--font-display' },
+				// The classic book serif of the Classic display kit (travel and hospitality pages).
+				{ family: 'Cormorant Garamond', cssVariable: '--font-classic' },
+				// The fonts the brand theme presets name (`themeBrandPresets`): loaded under their own
+				// variables, so they reach the page only through a preset's font stack.
+				{ family: 'Inter', cssVariable: '--font-inter' },
+				{ family: 'Geist', cssVariable: '--font-geist' },
+				{ family: 'Geist Mono', cssVariable: '--font-geist-mono' }
 			]
 		}),
 		tailwindcss(),

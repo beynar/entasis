@@ -6,6 +6,133 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- Border beam (`entasis/border-beam`): `borderBeam(options)`, a Svelte attachment that sends a light
+  around an element's border, with a soft glow inside the border. `variant` is 'rotate' (around the
+  whole border) or 'line' (a light sliding along the bottom edge, for search fields). `colors` is
+  'rainbow' (the default), one semantic role or several taken in turn; `speed`, `intensity`, `glow`
+  and `width` set its look and change without restarting it; `colorScheme` draws it for a dark or
+  a light surface, read from the text colour by default. `intensity` runs from 0 to 1 (0.5 by
+  default), 0.25 being the level of the library it is adapted from. The light keeps one speed
+  along the border, on the short sides of a long element too. An element under 48px tall gets the
+  light at a button's scale. `active` fades it in and out; reduced motion holds it still. Adapted
+  from border-beam by Jakub Antalik (MIT).
+- Brand theme presets (`entasis/theme`): `themeBrandPresets.linear`, `.shopify`, `.vercel` and
+  `.cloudflare`, four complete looks after those products for the light and the dark scheme:
+  colours, fonts, type sizes and weights, control heights, radii, shadows, buttons, fields and
+  badges, from each product's own token sources. Spread one into the prop:
+  `designTokens={{ light, dark }}`. They replace the presets in the docs Theme popover.
+- `designTokens` takes `colors` (the seven roles, a role as one colour or with pinned steps, the
+  surface ladder and the state opacities), `fonts` (`sans`, `mono`, `serif` stacks) and
+  `variables` (any custom property, written last), so a theme block can carry a whole palette.
+- `designTokens.components`: typed component tokens for what a look needs past roles and
+  scales (button radius, heights, padding, edges and bevels that follow each button's colour;
+  field labels, border and fill; checkbox and switch geometry; soft alert fill, edge and padding;
+  chip and badge treatment; table header band and cell padding; nav pill, pagination, card ring
+  and gap, chart and stat fills, body, heading and title type). Unset tokens change nothing; an
+  unknown one throws. `componentTokenVariables`
+  lists the custom property behind each, for themes written in CSS.
+- Component tokens for the pieces a look is recognised by: `shell` (the page header's fill, ink
+  and line, and the ink and current-item fill of a nav placed in it), `tabs` (label ink and
+  weight, a filled current tab, the underline's colour and thickness, the baseline, the gap),
+  `segmentedControl` (track fill and radius, the selected segment's fill, ink and shadow) and
+  `popover` (the fill and radius of every floating panel). The brand presets use them: Shopify's
+  near-black top bar and grey-filled tabs, Vercel's black underline and monochrome nav, Linear's
+  white keys on a grey track, Cloudflare's orange navigation. Linear is also tighter and Vercel
+  airier, through `spacingScale` and the layout gutters.
+- Each brand preset carries a `layout` (`ThemeBrandLayout`): the `AppShell` variant, whether the
+  sidebar has an icon rail, and the sidebar's size, density and active row, since tokens cannot
+  set props. Linear is an inset page beside one dense nav column, Shopify the flat admin under a
+  near-black top bar that runs across the screen, Vercel flat white columns with roomy rows,
+  Cloudflare a product rail beside a floating nav card. The docs apply it with the preset.
+- `components.shell.headerHeight` and `components.sidebar.headerFill`, `headerInk` and
+  `headerHeight`, so a top bar can run from the sidebar's header across the page's.
+- A sidebar row's subtitle is its row's ink at 70% (was neutral at 70%), so it stays legible
+  on a themed header.
+
+- Kanban swimlanes: `lanes` (`{ id, title, open?, defaultOpen? }[]`) adds rows under one shared
+  header row, and each card names its row with `laneId` (a missing or unknown one shows in the
+  first lane). A `laneHeader` snippet receives `{ lane, index, count, open, api }`; lanes collapse
+  through `api.toggle()`, with `onLaneOpenChange({ lane, index, open, details })` called first
+  (`details.cancel()` keeps the lane as it is). Cards drag between lanes, `onCardMove` reports
+  `from.laneId` / `to.laneId` (and `laneIndex`), a column `limit` counts the whole column, and
+  `accepts` receives `fromLane` / `toLane`. The board stays one scroll container. The `move_card`
+  WebMCP tool takes a `laneId`.
+- Kanban keyboard moves (opt-in `keyboard`): a focused card is picked up with Space or Enter,
+  aimed with the arrow keys (columns mirrored in right-to-left, up and down cross lanes) and
+  dropped with Space or Enter; Escape or Tab cancels. Every step is announced in the 8 locales,
+  and a keyboard move goes through `canDrag`, `limit`, `accepts` and `onCardMove` like a drag.
+- Kanban selection: `selectionMode` (`'none' | 'single' | 'multiple'`), a bindable `selection`
+  of card ids, `defaultSelection` and `onSelectionChange`. ⌘/Ctrl-click toggles, Shift-click
+  extends within a column, and with `keyboard` Ctrl/⌘+Space, Shift+Space, Shift+Arrow and
+  Ctrl/⌘+A select, Escape clears. A plain click never changes the selection. The card snippet
+  receives `selected`, selected cards carry `data-selected`, and moving one selected card moves
+  them all: `onCardMove` receives `cards`, one `{ card, from, to }` per moved card. Kanban data
+  attributes and CSS variables are exported as `kanbanDataAttributes` / `kanbanCssVariables`.
+- SortableList: its built-in handle button sorts with the keyboard again (Space to pick up, the
+  arrow keys to move, Space to drop, Escape to cancel), announced in the 8 locales.
+- Sidebar: `SidebarGroup.icon`, a decorative icon before the group label, in the label's ink and
+  hidden with it in icon-collapsed mode.
+- Meter: `showIndicatorAs={false}` hides the indicator and the room it kept above the track.
+- Tailwind spacing: `inset-*`, `inset-x-*`, `inset-y-*`, `start-*` and `end-*` on the semantic
+  scale, and negative values for the whole inset group (`-top-sm` produced nothing before).
+- Stat: a `trendArrow` theme part around the trend's arrow.
+
+### Changed
+
+- Slider, Progress and ProgressCircle without a `color` now fill with the theme's
+  `selectedColor` when it is set, like a checked box, a radio or a switch: what is on or filled
+  shares one role. Without `selectedColor` they keep following `defaultColor`.
+- Chip `selected` (and so the selected tags of TagGroup) paints the solid selection fill (the
+  `selectedColor` role, neutral by default) instead of a soft tint, and wins over the variant
+  and any chip tint a theme sets. A selected tag used to differ only by its ink, and not at all
+  in the Vercel preset, whose resting tags are already grey pills.
+- Table: the header band and a row's hover tint round their ends (`radius-md` by default,
+  `designTokens.components.table.radius` to change it), and the header row no longer tints on
+  hover.
+
+- Card, soft variant: a neutral soft card inks its content in the neutral colour (titles were
+  the muted grey, no darker than the body copy), its fill is a lighter mix that no longer matches
+  the muted tints, and outline borders inside any soft card resolve one step darker so outline
+  buttons, chips and fields stay visible on it.
+- Checkbox: the unchecked border is the neutral ink at 60% (about 4.5:1, was about 1.1:1), so a box
+  is visible on every surface, DataTable's selection boxes included. A lone `Checkbox` lines its
+  box up with the field above and starts its label right after the box, instead of using the
+  option-list indent; option groups keep their geometry.
+- Switch: the off state has the same visible edge as an unchecked checkbox, so an off switch shows
+  on raised surfaces, inverse bands and in dark mode. The on state is unchanged.
+- Carousel: the slides start at the carousel's top edge (they started 16px lower, so a carousel
+  under a heading sat further from it than any other content). The 16px before the footer stays;
+  a carousel without a footer no longer ends with 16px of space. The progress track is the
+  Progress track (`bg-neutral/20`), visible on every surface.
+
+### Fixed
+
+- Sidebar: the activity bar of the `admin` and `inset` variants takes the sidebar's fill
+  (`components.sidebar.fill`) instead of the canvas, so a theme that tints the sidebar no longer
+  leaves the rail a lighter strip that stops short of the top and bottom of the screen.
+- Fields: the focus ring of text inputs, selects, comboboxes and the other field controls no
+  longer flashes the text colour (white in dark themes) as it fades in; it grows in the focus
+  colour from the first frame.
+- PinInput: its cells take the field border and fill, and the active cell the same focus ring
+  as the other fields, instead of a neutral border (white in dark themes) and a selection ring.
+- Focus rings are the same everywhere: TagGroup's offset gap was white in dark themes, Breadcrumbs
+  drew a 1px ring, Markdown footnotes and citations ringed on a mouse click, and the Sidebar and
+  DocumentViewer search fields recoloured their border on focus. File, VoiceInput and
+  RichTextInput (and its link field) take the `field` border and fill tokens like the other
+  fields, and VoiceInput no longer tints its border on focus. The theme-token check now refuses a
+  focus ring that is not 2px, a ring offset without its surface colour and a border change on
+  focus.
+- Checkbox: the check mark of a checked box drew outside the box (its icon kept a 40px height
+  inside `IconSwap`), so it was invisible on light themes.
+- Stat: when a trend wraps, its arrow stays after the last word instead of being pushed to the
+  card's far edge.
+- AvatarGroup: initials step down one size inside a group, so the next disc no longer clips the
+  second letter.
+- The docs load their fonts again: the font plugin wrote its stylesheet into a root file
+  SvelteKit 3 no longer generates, so every page fell back to the system font.
+
 ## 0.27.0 — 2026-11-21
 
 ### Added

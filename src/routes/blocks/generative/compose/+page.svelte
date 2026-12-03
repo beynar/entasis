@@ -23,7 +23,8 @@
 	import { directions, findDirection } from '../engine/directions.js';
 	import { formatCount } from '../engine/composition.js';
 	import { decodeSpec, encodeSpec } from '../engine/spec.js';
-	import { lookupSection } from '../registry.js';
+	import { lookupSection, migrateSpec } from '../registry.js';
+	import { exampleSpec, pageExamples } from '../examples.js';
 	import { recipes } from '../recipes.js';
 	import { paramsFromUrl } from '../ui/paramsUrl.js';
 	import Canvas from './Canvas.svelte';
@@ -79,6 +80,16 @@
 	function setArtboard(next: keyof typeof artboards) {
 		artboard = next;
 		tick().then(fit);
+	}
+
+	/** An example opens whole: its theme, its kit and every section, as it was composed. */
+	function openExample(example: (typeof pageExamples)[number]) {
+		playground.applyPreset(example.preset);
+		playground.palette = example.palette;
+		const errors = composer.load(exampleSpec(example, lookupSection).spec);
+		notice = errors.length
+			? `The example could not open: ${errors[0]}`
+			: `Opened “${example.label}”. Randomize remixes it; lock the sections you want to keep.`;
 	}
 
 	function changeDirection(id: string) {
@@ -159,7 +170,7 @@
 
 	onMount(() => {
 		const url = page.url;
-		const shared = decodeSpec(url.searchParams.get('spec'));
+		const shared = migrateSpec(decodeSpec(url.searchParams.get('spec')));
 		const addId = url.searchParams.get('add');
 		if (shared) {
 			const errors = composer.load(shared);
@@ -220,6 +231,17 @@
 				onValueChange={(id) => {
 					const recipe = recipes.find((entry) => entry.id === id);
 					if (recipe) composer.useRecipe(recipe);
+				}}
+			/>
+			<Select
+				size="small"
+				triggerAttrs={{ 'aria-label': 'Example page' }}
+				placeholder="Examples…"
+				class="w-52"
+				items={pageExamples.map((example) => ({ value: example.id, label: example.label }))}
+				onValueChange={(id) => {
+					const example = pageExamples.find((entry) => entry.id === id);
+					if (example) openExample(example);
 				}}
 			/>
 			<Select

@@ -2,7 +2,7 @@ import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 
 const defaultAlert = cva({
-	base: 'relative w-full rounded-lg border px-xl py-lg text-sm flex gap-lg items-start',
+	base: 'relative w-full rounded-[var(--alert-radius,var(--radius-lg))] border px-xl py-lg text-sm flex gap-lg items-start',
 	variants: {
 		hasIcon: {
 			true: '',
@@ -22,11 +22,12 @@ const defaultAlert = cva({
 			outline: 'bg-surface-raised border-neutral-muted text-neutral',
 			// Opt-in tinted banner. Default chrome stays a hairline surface with a
 			// colored icon — not a status wallpaper.
-			soft: 'bg-color-muted text-color-muted-readable border-color/20'
+			soft: 'bg-[color:color-mix(in_oklab,var(--color-muted)_var(--alert-soft-strength,100%),var(--color-surface-raised))] text-color-muted-readable border-[color:var(--alert-soft-border,color-mix(in_oklab,var(--color)_20%,transparent))]'
 		},
 		size: {
 			small: 'px-lg py-md text-xs',
-			normal: 'px-xl py-lg text-sm',
+			normal:
+				'px-[var(--alert-padding-x,var(--space-xl))] py-[var(--alert-padding-y,var(--space-lg))] gap-[var(--alert-gap,var(--space-lg))] text-sm [font-size:var(--alert-text-size,var(--text-sm))] [line-height:var(--alert-line-height,var(--text-sm--line-height))]',
 			large: 'px-xl py-xl text-base'
 		},
 		disabled: {
@@ -70,7 +71,7 @@ const defaultAlertPrefix = cva({
 		variant: {
 			solid: '',
 			outline: '[&>svg]:text-color-readable',
-			soft: '[&>svg]:text-color-readable'
+			soft: '[&>svg]:text-[color:var(--alert-soft-icon-ink,var(--color-readable))]'
 		},
 		// Nudge the icon to the first text line only in multi-line alerts. A title-only
 		// alert centers its row (items-center), so no nudge — keeps icon/title/close level.
@@ -109,11 +110,12 @@ const defaultAlertClose = cva({
 });
 
 const defaultAlertTitle = cva({
-	base: 'line-clamp-2 font-medium',
+	base: 'line-clamp-2 font-medium [font-weight:var(--title-weight,var(--font-weight-medium))]',
 	variants: {
 		size: {
 			small: 'text-xs',
-			normal: 'text-sm',
+			normal:
+				'text-sm [font-size:var(--alert-text-size,var(--text-sm))] [line-height:var(--alert-line-height,var(--text-sm--line-height))]',
 			large: 'text-base'
 		}
 	},
@@ -131,7 +133,8 @@ const defaultAlertDescription = cva({
 	variants: {
 		size: {
 			small: 'text-xs',
-			normal: 'text-sm',
+			normal:
+				'text-sm [font-size:var(--alert-text-size,var(--text-sm))] [line-height:var(--alert-line-height,var(--text-sm--line-height))]',
 			large: 'text-base'
 		},
 		variant: {

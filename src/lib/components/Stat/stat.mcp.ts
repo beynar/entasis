@@ -196,7 +196,7 @@ A number given to \`value\` is drawn by AnimatedNumber: when it changes, its dig
 
 ## Theme Parts
 
-\`root\` (variant \`bleed\`: clips to the corners), \`region\` (column placement for the flow regions), \`label\`, \`value\`, \`unit\`, \`aside\`, \`action\`, \`indicator\`, \`trend\`, \`trendIcon\`, \`trendText\`, \`description\`, \`separator\`, \`sparkline\` (the band; variants \`bleed\` and \`density\`), \`sparklineChart\` (the Sparkline in it).
+\`root\` (variant \`bleed\`: clips to the corners), \`region\` (column placement for the flow regions), \`label\`, \`value\`, \`unit\`, \`aside\`, \`action\`, \`indicator\`, \`trend\`, \`trendIcon\`, \`trendText\` (inline, so a wrapped trend ends with its arrow), \`trendArrow\` (the direction arrow, one line tall), \`description\`, \`separator\`, \`sparkline\` (the band; variants \`bleed\` and \`density\`), \`sparklineChart\` (the Sparkline in it).
 
 ## Accessibility
 

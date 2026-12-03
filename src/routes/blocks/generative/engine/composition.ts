@@ -1,6 +1,6 @@
 import { rngFor } from './random.js';
 import { kitType } from './kit.js';
-import { directedSpace, pickVariant, traitsOf, validateParams } from './space.js';
+import { directedSpace, pickVariant, traitsOf, validateParams, variantAt } from './space.js';
 import type {
 	Direction,
 	PageEntry,
@@ -382,11 +382,9 @@ interface CountBucket {
 }
 
 /** A slot's variants folded by the traits page rules read: a handful of buckets, not thousands. */
-function countBuckets(slot: PageSlot, type: SectionType, direction: Direction): CountBucket[] {
-	const directed = directedSpace(type, direction);
-	const variants = slot.locked
-		? [slot.params]
-		: directed.indices.map((index) => directed.space.variants[index]);
+const bucketCache = new Map<string, CountBucket[]>();
+
+function foldBuckets(type: SectionType, variants: Iterable<Params>): CountBucket[] {
 	const buckets = new Map<string, CountBucket>();
 	for (const variant of variants) {
 		const traits = traitsOf(type, variant);
@@ -396,6 +394,23 @@ function countBuckets(slot: PageSlot, type: SectionType, direction: Direction): 
 		else buckets.set(key, { traits, count: 1 });
 	}
 	return [...buckets.values()];
+}
+
+function countBuckets(slot: PageSlot, type: SectionType, direction: Direction): CountBucket[] {
+	if (slot.locked) return foldBuckets(type, [slot.params]);
+	// Unlocked buckets depend only on the type and the direction: fold the legal list once.
+	const key = `${direction.id}::${type.id}`;
+	const cached = bucketCache.get(key);
+	if (cached) return cached;
+	const directed = directedSpace(type, direction);
+	const buckets = foldBuckets(
+		type,
+		(function* () {
+			for (const index of directed.indices) yield variantAt(directed.space, index);
+		})()
+	);
+	bucketCache.set(key, buckets);
+	return buckets;
 }
 
 /**

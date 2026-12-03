@@ -56,6 +56,11 @@
 	.layer > :global(svg) {
 		max-width: 100%;
 		max-height: 100%;
+		/* An icon's own height attribute (a checkbox draws its check at 40px) must not outgrow the
+		   layer: a stretched grid item's height is indefinite, so max-height alone does not cap it.
+		   The icons are square, so the width the layer allows sets the height. */
+		height: auto;
+		aspect-ratio: 1;
 	}
 
 	[data-swapped='true'] > [data-layer='from'],

@@ -22,7 +22,8 @@ export const kitType: SectionType = {
 		accent: ['primary', 'neutral', 'secondary'],
 		primary: ['solid', 'soft'],
 		secondary: ['outline', 'ghost', 'soft', 'link'],
-		chip: ['soft', 'outline', 'solid']
+		chip: ['soft', 'outline', 'solid'],
+		display: ['sans', 'serif', 'classic']
 	},
 	meta: {
 		size: {
@@ -48,6 +49,11 @@ export const kitType: SectionType = {
 			label: 'Chips',
 			values: { soft: 'Soft', outline: 'Outline', solid: 'Solid' },
 			hint: 'Chip variant for eyebrows, badges and tags.'
+		},
+		display: {
+			label: 'Display type',
+			values: { sans: 'Sans', serif: 'Serif', classic: 'Classic' },
+			hint: 'The face every section heading takes: the theme sans, a modern display serif, or a classic book serif.'
 		}
 	},
 	rules: [
@@ -84,7 +90,8 @@ export const defaultKitParams: Params = {
 	accent: 'primary',
 	primary: 'solid',
 	secondary: 'outline',
-	chip: 'soft'
+	chip: 'soft',
+	display: 'sans'
 };
 
 const sizeSteps: Sizes[] = ['small', 'normal', 'large'];
@@ -96,6 +103,8 @@ export interface SectionKit {
 	primary: ButtonVariant;
 	secondary: ButtonVariant;
 	chip: 'soft' | 'outline' | 'solid';
+	/** The face section headings take: the theme sans, or the editorial display serif. */
+	display: 'sans' | 'serif' | 'classic';
 	/** The base size moved `offset` steps along small → normal → large, clamped. */
 	step: (offset: number) => Sizes;
 	/**
@@ -121,6 +130,7 @@ export function resolveKit(params: Params = defaultKitParams): SectionKit {
 		primary,
 		secondary,
 		chip: read('chip'),
+		display: read('display'),
 		step: (offset) =>
 			sizeSteps[Math.min(2, Math.max(0, sizeSteps.indexOf(size) + offset))] ?? 'normal',
 		stack: (offset) =>

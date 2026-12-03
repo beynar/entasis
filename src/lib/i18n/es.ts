@@ -209,6 +209,14 @@ export const es: Messages = {
 	percentage: 'porcentaje',
 	pickColorFromScreen: 'Elegir un color de la pantalla',
 	dragToReorder: 'Arrastrar para reordenar',
+	dragInstructions:
+		'Pulsa Espacio o Intro para tomar. Usa las flechas para mover, Espacio o Intro para soltar y Escape para cancelar.',
+	dragPickedUp: (item: string | number) => `Tomado: ${item}.`,
+	dragDropped: (item: string | number) => `Soltado: ${item}.`,
+	dragCancelled: (item: string | number) => `Movimiento cancelado. ${item} vuelve a su sitio.`,
+	dragCannotMove: (item: string | number) => `No se puede mover ${item}.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`Posición ${position} de ${total}.`,
 	monthLabel: 'Mes',
 	yearLabel: 'Año',
 	minimumLabel: 'Mínimo',
@@ -590,6 +598,25 @@ export const es: Messages = {
 	dataTableRowsPerPage: 'Filas por página',
 	// Kanban, diferencias y listas de tareas de Markdown
 	kanbanBoard: 'Tablero Kanban',
+	kanbanPickedUpCards: (count: string | number) => `${count} tarjetas tomadas.`,
+	kanbanDroppedCards: (count: string | number) => `${count} tarjetas soltadas.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}, posición ${position} de ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}, ${lane}, posición ${position} de ${total}.`,
+	kanbanColumnFull: (column: string | number) => `La columna ${column} está llena.`,
+	kanbanTargetRefused: (column: string | number) => `${column} no acepta esta tarjeta.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}, ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'Ninguna tarjeta seleccionada.'
+			: Number(count) === 1
+				? '1 tarjeta seleccionada.'
+				: `${count} tarjetas seleccionadas.`,
 	diffFileContent: (file: string | number) => `Diferencias de ${file}`,
 	taskComplete: 'Tarea completada',
 	taskIncomplete: 'Tarea pendiente',

@@ -43,7 +43,17 @@
 		value: name,
 		label: runtimeMotionEasingPresets[name].label
 	}));
-	const configuration = $derived(`/* Runtime CSS variables */
+	const brandConfiguration = $derived(
+		playground.selectedBrand &&
+			`import { themeBrandPresets } from 'entasis/theme';
+
+const { light, dark } = themeBrandPresets.${playground.selectedBrand};
+
+<Theme designTokens={{ light, dark }}>`
+	);
+	const configuration = $derived(
+		brandConfiguration ||
+			`/* Runtime CSS variables */
 --color-primary: ${runtimeColorPalettes[playground.palette].primary};
 --color-secondary: ${runtimeColorPalettes[playground.palette].secondary};
 
@@ -69,7 +79,8 @@ designTokens={{
     raisedWithBorder: ${playground.raisedWithBorder},
     drawerInset: '${playground.drawerInset}'
   }
-}}`);
+}}`
+	);
 
 	const formatMultiplier = (value: number) => `${Number(value.toFixed(2))}×`;
 	// 0× collapses every duration step to 0 ms: the whole app switches instantly.
@@ -93,7 +104,9 @@ designTokens={{
 	</div>
 
 	<TokenPresetPicker />
-	<ColorPalettePicker />
+	{#if !playground.brand}
+		<ColorPalettePicker />
+	{/if}
 
 	<div class="border-neutral-muted gap-layout-sm pt-layout-sm grid border-t">
 		<Slider

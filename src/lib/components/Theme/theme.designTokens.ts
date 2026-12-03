@@ -1,4 +1,13 @@
 import type { Colors } from '$lib/types/theme.js';
+import {
+	colorTokenVariables,
+	customTokenVariables,
+	fontTokenVariables,
+	type ThemeColorRoleTokens,
+	type ThemeColorTokens,
+	type ThemeFontTokens
+} from './theme.colorTokens.js';
+import { componentTokensToVariables, type ThemeComponentTokens } from './theme.componentTokens.js';
 import { spacingValues, type SpacingStep } from '$lib/tailwind/spacing.js';
 import {
 	defaultThemeSpacingScale,
@@ -29,6 +38,10 @@ import {
 // public `entasis/theme` entry point has always surfaced them from this module.
 export { defaultThemeSpacingScale, typeScalePresets };
 export type {
+	ThemeComponentTokens,
+	ThemeColorRoleTokens,
+	ThemeColorTokens,
+	ThemeFontTokens,
 	MotionTokens,
 	ThemeElevation,
 	ThemeRadius,
@@ -68,7 +81,8 @@ export type ThemeDesignTokens = {
 	focusColor?: Colors;
 	/**
 	 * State role — persistent highlight: the active sidebar row, the current menu option, a
-	 * pressed toggle, a selected table row, the current pagination pill, a tabbar indicator.
+	 * pressed toggle, a selected table row, the current pagination pill, a tabbar indicator, and
+	 * what is on or filled (a checked box or radio, a switch, the Slider range, the Progress bar).
 	 * Emits the whole `--color-selected*` kit so soft and solid selections stay legible.
 	 */
 	selectedColor?: Colors;
@@ -83,6 +97,25 @@ export type ThemeDesignTokens = {
 	 * Writes `--drawer-inset`.
 	 */
 	drawerInset?: SpacingStep | 'none';
+	/**
+	 * The theme's colours: the seven roles, the surface ladder and the state opacities. A role
+	 * given as one colour mixes its other steps from it; an object pins steps exactly. Written
+	 * over the Tailwind plugin's palette for this theme only.
+	 */
+	colors?: ThemeColorTokens;
+	/** Font stacks for `--font-sans`, `--font-mono` and `--font-serif`. The app loads the fonts. */
+	fonts?: ThemeFontTokens;
+	/**
+	 * What a look needs past roles and scales, per component: button radius and bevel, field
+	 * border and fill, chip and badge treatment, table header band, nav pill, and more. Each token
+	 * is optional and unset changes nothing. See `ThemeComponentTokens`.
+	 */
+	components?: ThemeComponentTokens;
+	/**
+	 * Any other CSS custom properties, written last so they override everything above: exact
+	 * `--text-*` sizes, `--elevation-*` shadows, `--control-height-*`, `--radius-*`.
+	 */
+	variables?: Record<string, string>;
 };
 
 export type ThemeDesignTokenMap<T extends readonly string[] = readonly string[]> = Partial<
@@ -195,7 +228,13 @@ const tokenVariables = (
 		: elevationVariables(tokens.elevation, colorScheme === 'dark' ? 'dark' : 'light')),
 	...(tokens.drawerInset === undefined
 		? {}
-		: { '--drawer-inset': drawerInsetValue(tokens.drawerInset) })
+		: { '--drawer-inset': drawerInsetValue(tokens.drawerInset) }),
+	...(tokens.colors === undefined
+		? {}
+		: colorTokenVariables(tokens.colors, colorScheme === 'dark' ? 'dark' : 'light')),
+	...(tokens.fonts === undefined ? {} : fontTokenVariables(tokens.fonts)),
+	...(tokens.components === undefined ? {} : componentTokensToVariables(tokens.components)),
+	...(tokens.variables === undefined ? {} : customTokenVariables(tokens.variables))
 });
 
 /** `--drawer-inset` for a step: the theme token and a Dialog's `inset` prop share it. */

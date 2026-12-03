@@ -220,6 +220,14 @@ export const en = {
 	percentage: 'percentage',
 	pickColorFromScreen: 'Pick a color from the screen',
 	dragToReorder: 'Drag to reorder',
+	dragInstructions:
+		'Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, and Escape to cancel.',
+	dragPickedUp: (item: string | number) => `Picked up ${item}.`,
+	dragDropped: (item: string | number) => `Dropped ${item}.`,
+	dragCancelled: (item: string | number) => `Move cancelled. ${item} is back in place.`,
+	dragCannotMove: (item: string | number) => `${item} cannot be moved.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`Position ${position} of ${total}.`,
 	monthLabel: 'Month',
 	yearLabel: 'Year',
 	minimumLabel: 'Minimum',
@@ -597,6 +605,25 @@ export const en = {
 	dataTableRowsPerPage: 'Rows per page',
 	// Kanban, diff, and markdown task lists
 	kanbanBoard: 'Kanban board',
+	kanbanPickedUpCards: (count: string | number) => `Picked up ${count} cards.`,
+	kanbanDroppedCards: (count: string | number) => `Dropped ${count} cards.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}, position ${position} of ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}, ${lane}, position ${position} of ${total}.`,
+	kanbanColumnFull: (column: string | number) => `${column} is full.`,
+	kanbanTargetRefused: (column: string | number) => `${column} does not take this card.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}, ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'No cards selected.'
+			: Number(count) === 1
+				? '1 card selected.'
+				: `${count} cards selected.`,
 	diffFileContent: (file: string | number) => `Diff of ${file}`,
 	taskComplete: 'Task complete',
 	taskIncomplete: 'Task incomplete',

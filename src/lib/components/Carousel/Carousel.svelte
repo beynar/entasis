@@ -293,8 +293,15 @@
 			padding-right: var(--carousel-bleed-right);
 			scroll-padding-left: var(--carousel-bleed-left);
 			scroll-padding-right: var(--carousel-bleed-right);
-			/* Net block padding stays `--space-xl` (room for the dots); the bleed hides in the margin. */
-			margin-block: calc(var(--space-xl) - var(--carousel-bleed-y));
+			/*
+			 * Net block offset is zero: the margin pays the bleed back in full, so the first slides
+			 * start at the root's content top and end at its content bottom (or at the footer row's
+			 * gap), and a carousel under a heading sits where a grid would. The bleed's border box
+			 * reaches past the root above and below — rings and shadows are not cropped — and takes
+			 * no input (see `pointer-events` above), so it never swallows a click on what it covers.
+			 * The footer's clearance is the root's row gap (carousel.theme.ts), not this margin.
+			 */
+			margin-block: calc(var(--carousel-bleed-y) * -1);
 			padding-block: var(--carousel-bleed-y);
 			/* A flex basis of 0 lets the negative margins grow the border box by the bleed. */
 			flex: 1 1 0%;

@@ -206,6 +206,14 @@ export const zh: Messages = {
 	percentage: '百分比',
 	pickColorFromScreen: '从屏幕拾取颜色',
 	dragToReorder: '拖动以重新排序',
+	dragInstructions:
+		'按空格键或 Enter 拿起。使用方向键移动，按空格键或 Enter 放下，按 Escape 取消。',
+	dragPickedUp: (item: string | number) => `已拿起 ${item}。`,
+	dragDropped: (item: string | number) => `已放下 ${item}。`,
+	dragCancelled: (item: string | number) => `已取消移动。${item} 已回到原位。`,
+	dragCannotMove: (item: string | number) => `${item} 无法移动。`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`第 ${position} 个，共 ${total} 个。`,
 	monthLabel: '月',
 	yearLabel: '年',
 	minimumLabel: '最小值',
@@ -570,6 +578,21 @@ export const zh: Messages = {
 	dataTableRowsPerPage: '每页行数',
 	// 看板、差异与 Markdown 任务列表
 	kanbanBoard: '看板',
+	kanbanPickedUpCards: (count: string | number) => `已拿起 ${count} 张卡片。`,
+	kanbanDroppedCards: (count: string | number) => `已放下 ${count} 张卡片。`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}，第 ${position} 个，共 ${total} 个。`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}，${lane}，第 ${position} 个，共 ${total} 个。`,
+	kanbanColumnFull: (column: string | number) => `${column} 已满。`,
+	kanbanTargetRefused: (column: string | number) => `${column} 不接受此卡片。`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}，${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0 ? '未选择卡片。' : `已选择 ${count} 张卡片。`,
 	diffFileContent: (file: string | number) => `${file} 的差异`,
 	taskComplete: '任务已完成',
 	taskIncomplete: '任务未完成',

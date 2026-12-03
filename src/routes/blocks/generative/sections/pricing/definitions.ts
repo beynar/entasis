@@ -1,5 +1,8 @@
 import {
 	alignMeta,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	booleanValues,
 	densityMeta,
 	headlineMeta,
@@ -9,174 +12,205 @@ import type { Params, SectionType } from '../../engine/types.js';
 
 const cardsMeta = {
 	label: 'Cards',
-	values: { outline: 'Outline', soft: 'Soft', solid: 'Solid' },
-	hint: 'The Card variant every plan shares; a featured plan adds the primary colour.'
+	values: { ghost: 'None', outline: 'Outline', soft: 'Soft', solid: 'Solid' },
+	hint: 'The Card variant every plan shares, or the band holding them; a band can be drawn by its rules alone.'
 };
+
+/** One plan's columns beside the header, the header's span above the plans. */
+const headerCols = (p: Params) => (p.layout !== 'split' ? 8 : Number(p.plans) === 1 ? 7 : 4);
 
 export const pricingTiers: SectionType = {
 	id: 'pricing-tiers',
 	category: 'pricing',
-	title: 'Plan columns',
+	title: 'Plan cards',
 	description:
-		'Two or three plans as columns, rows, or a comparison table, with an optional featured plan and a monthly/yearly toggle.',
+		'One to four plans as cards, in one ruled band, or beside the header, with a recommended plan that rings, inverts or lifts, and billing, seat or add-on controls that move every price.',
 	file: 'pricing/PricingTiers.svelte',
 	dims: {
-		layout: ['columns', 'rows', 'table'],
-		tiers: [3, 2],
-		featured: [true, false],
-		cards: ['outline', 'soft', 'solid'],
-		features: [5, 3],
-		toggle: [true, false],
-		align: ['center', 'start'],
+		plans: [3, 2, 4, 1],
+		layout: ['columns', 'band', 'split'],
+		featured: ['ring', 'inverted', 'raised'],
+		controls: ['none', 'tabs', 'toggle', 'seats', 'addons'],
+		cards: ['outline', 'soft', 'solid', 'ghost'],
 		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'compact', 'comfortable']
+		density: ['normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
+		plans: {
+			label: 'Plans',
+			hint: 'One plan is Team on its own; two start free; three skip Business; four show every tier.'
+		},
 		layout: {
 			label: 'Layout',
-			values: { columns: 'Columns', rows: 'Rows', table: 'Comparison table' },
-			hint: 'Plans side by side, one plan per row, or one column per plan over compared features.'
+			values: { columns: 'Cards', band: 'Band', split: 'Beside header' },
+			hint: 'A card per plan under the header, every plan in one ruled band, or the plans beside the header. One plan in a band shares it with what it includes.'
 		},
-		tiers: { label: 'Plans', hint: 'Two plans start from the free tier.' },
 		featured: {
-			label: 'Featured plan',
-			values: booleanValues,
-			hint: 'Highlights the recommended plan: the middle of three, the last of two.'
+			label: 'Recommended plan',
+			values: { ring: 'Ring', inverted: 'Inverted', raised: 'Raised' },
+			hint: 'Team: ringed in the primary colour, filled with it, or lifted above the others under a ribbon.'
 		},
-		cards: {
-			...cardsMeta,
-			hint: 'The Card variant every plan shares, or the card the table sits on; a featured plan adds the primary colour.'
+		controls: {
+			label: 'Controls',
+			values: {
+				none: 'None',
+				tabs: 'Billing tabs',
+				toggle: 'Billing switch',
+				seats: 'Seat slider',
+				addons: 'Add-ons'
+			},
+			hint: 'Monthly or yearly billing, a team-size slider that prices every plan, or add-ons that join the paid prices.'
 		},
-		features: {
-			label: 'Features',
-			hint: 'Listed per plan in columns and rows; compared line by line in the table.'
-		},
-		toggle: { label: 'Billing toggle', values: booleanValues },
-		align: {
-			...alignMeta,
-			hint: 'Two start-aligned plan columns move the header into a column beside them.'
-		},
+		cards: cardsMeta,
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
-	derive: (p: Params) => {
-		const tiers = Number(p.tiers);
-		// Two plan columns fill 8 columns; start-aligned, the header takes the 4 beside them. Rows and
-		// the table need the full width, so their header always sits above.
-		const beside = p.layout === 'columns' && tiers === 2 && p.align === 'start';
-		return {
-			headerCols: beside ? 4 : 12,
-			planCols: p.layout === 'columns' && tiers === 2 ? 8 : 12,
-			// The recommended plan: the middle of three, the last of two.
-			featuredIndex: p.featured ? (tiers === 3 ? 1 : tiers - 1) : -1
-		};
+	derive: (p: Params) => ({
+		headerCols: headerCols(p),
+		// Above the plans the header centres; beside them it reads from the start edge.
+		align: p.layout === 'split' ? 'start' : 'center'
+	}),
+	aliases: {
+		'pricing-single': (p) => ({
+			plans: 1,
+			layout: p.layout === 'banner' ? 'band' : 'split',
+			featured: p.cards === 'solid' ? 'raised' : 'ring',
+			controls: 'none',
+			cards: p.tone === 'muted' && p.cards === 'soft' ? 'outline' : p.cards,
+			headline: p.headline,
+			tone: p.tone,
+			density: p.density === 'compact' ? 'normal' : p.density,
+			backdrop: 'none',
+			fade: 'center'
+		}),
+		'pricing-calculator': (p) => ({
+			plans: p.layout === 'split' ? 2 : 3,
+			layout: p.layout === 'split' ? 'split' : 'columns',
+			featured: 'ring',
+			controls: 'seats',
+			cards: p.tone === 'muted' && p.cards === 'soft' ? 'outline' : p.cards,
+			headline: p.layout === 'split' ? 'h3' : p.headline,
+			tone: p.tone,
+			density: p.density === 'compact' ? 'normal' : p.density,
+			backdrop: 'none',
+			fade: 'center'
+		})
 	},
 	rules: [
 		{
+			id: 'single-shared',
+			text: 'One plan never stands alone under the header: it sits beside it, or shares a band with what it includes',
+			test: (p) => Number(p.plans) !== 1 || p.layout !== 'columns'
+		},
+		{
+			id: 'split-room',
+			text: 'Beside the header, plans share 8 columns: two at most',
+			test: (p) => p.layout !== 'split' || Number(p.plans) <= 2
+		},
+		{
 			id: 'header-room',
-			text: 'An H2 needs a header of at least 6 columns; beside two plan columns it gets 4',
+			text: 'An H2 needs a header of at least 6 columns; beside two plans it gets 4',
 			test: (p) => p.headline !== 'h2' || Number(p.headerCols) >= 6
 		},
 		{
+			id: 'band-only-bare',
+			text: 'Plan cards need a surface; only a band can be drawn by its hairlines alone',
+			test: (p) => p.cards !== 'ghost' || p.layout === 'band'
+		},
+		{
 			id: 'tint-cards',
-			text: 'On a tint, outline rings and soft fills match the surface: plans take solid cards',
+			text: 'On a tint, outline rings, soft fills and band hairlines match the surface: plans take solid cards',
 			test: (p) => p.tone !== 'tint' || p.cards === 'solid'
 		},
 		{
-			id: 'table-rules',
-			text: 'A table divides its lines with muted hairlines, which vanish on a soft fill: the table sits on an outline or solid card',
-			test: (p) => p.layout !== 'table' || p.cards !== 'soft'
+			id: 'muted-soft',
+			text: 'A soft card is the muted rung: on a muted band it disappears',
+			test: (p) => p.tone !== 'muted' || p.cards !== 'soft'
 		},
-		{
-			id: 'toggle-track',
-			text: 'The billing toggle sits on a recessed track, which vanishes on a muted tone',
-			test: (p) => !p.toggle || p.tone !== 'muted'
-		},
-		{
-			id: 'compact-lists',
-			text: 'A compact band keeps plans short: three features each',
-			test: (p) => p.density !== 'compact' || p.features === 3
-		}
+		...backdropRules
 	]
 };
 
-export const pricingSingle: SectionType = {
-	id: 'pricing-single',
+export const pricingCompare: SectionType = {
+	id: 'pricing-compare',
 	category: 'pricing',
-	title: 'Single plan',
+	title: 'Comparison matrix',
 	description:
-		'One plan card beside the list of everything it includes, or plan and list together in one wide band.',
-	file: 'pricing/PricingSingle.svelte',
+		'Every plan in a column over grouped feature rows, with prices and actions in the header row and one plan highlighted; on a phone, a switcher shows one plan at a time.',
+	file: 'pricing/PricingCompare.svelte',
 	dims: {
-		layout: ['split', 'banner'],
-		textCols: [5, 6, 7],
-		mediaSide: ['end', 'start'],
-		list: ['checks', 'grid'],
-		guarantee: [true, false],
-		cards: ['solid', 'outline', 'soft'],
+		layout: ['stacked', 'corner'],
+		plans: [3, 4],
+		groups: [3, 2, 4],
+		featured: [true, false],
+		cells: ['mixed', 'icons', 'notes'],
+		cards: ['ghost', 'outline', 'solid'],
+		align: ['start', 'center'],
 		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'compact', 'comfortable']
+		density: ['normal', 'compact', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { split: 'Split', banner: 'Band' },
-			hint: 'A plan card beside the header and list, or header above one wide card holding both.'
+			values: { stacked: 'Heading above', corner: 'Heading in corner' },
+			hint: 'The heading above the matrix, or set in its empty top-left cell beside the plans.'
 		},
-		textCols: {
-			label: 'Text columns',
-			hint: 'The list’s span; the plan takes the remaining columns of 12, beside it or inside the band.'
+		plans: { label: 'Plans', hint: 'Three plans skip Business; four compare every tier.' },
+		groups: { label: 'Feature groups', hint: 'Planning, collaboration, security, support.' },
+		featured: {
+			label: 'Highlighted plan',
+			values: booleanValues,
+			hint: 'Washes the recommended plan’s column from its header to its last row.'
 		},
-		mediaSide: {
-			label: 'Card side',
-			values: { start: 'Start', end: 'End' },
-			hint: 'In a band, the side of the band the plan sits on.'
+		cells: {
+			label: 'Cells',
+			values: { mixed: 'Values and checks', icons: 'Checks only', notes: 'With row notes' },
+			hint: 'Checks only keeps the rows every plan answers with yes or no; row notes add a line under some features.'
 		},
-		list: { label: 'List', values: { checks: 'Checks', grid: 'Two columns' } },
-		guarantee: { label: 'Guarantee', values: booleanValues },
 		cards: {
-			...cardsMeta,
-			hint: 'The Card variant of the plan card, or of the band.'
+			label: 'Frame',
+			values: { ghost: 'Open', outline: 'Outline', solid: 'Raised' },
+			hint: 'The Card the matrix sits on, or none.'
 		},
+		align: { ...alignMeta, hint: 'The heading above the matrix.' },
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	derive: (p: Params) => ({
-		cardCols: 12 - Number(p.textCols),
-		// A band is one full-width card, not side media: the alternate-media page rule skips it.
-		...(p.layout === 'banner' ? { mediaSide: 'none' } : {})
+		// The rows the matrix reads down: four per group, three in Support (the fourth group).
+		rows: [4, 8, 12, 15][Number(p.groups) - 1]
 	}),
 	rules: [
 		{
-			id: 'spans-sum',
-			text: 'Text and plan spans sum to 12, beside the card or inside the band',
-			test: (p) => Number(p.textCols) + Number(p.cardCols) === 12
+			id: 'corner-start',
+			text: 'A heading in the corner cell reads from the start edge, at the cell’s step: start, H3',
+			test: (p) => p.layout !== 'corner' || (p.align === 'start' && p.headline === 'h3')
 		},
 		{
-			id: 'grid-room',
-			text: 'A two-column list needs a text column of at least 6 of 12',
-			test: (p) => p.list !== 'grid' || Number(p.textCols) >= 6
-		},
-		{
-			id: 'band-list',
-			text: 'In a band, six items in one column outgrow the plan beside them: a band takes the two-column list',
-			test: (p) => p.layout !== 'banner' || p.list === 'grid'
-		},
-		{
-			id: 'h2-room',
-			text: 'Beside the card, an H2 needs a text column of at least 6 of 12; above a band it spans all 12',
-			test: (p) => p.layout === 'banner' || p.headline !== 'h2' || Number(p.textCols) >= 6
-		},
-		{
-			id: 'tint-cards',
-			text: 'On a tint, an outline ring or a soft fill matches the surface: the plan takes a solid card',
+			id: 'tint-frame',
+			text: 'On a tint, row hairlines and the highlighted column’s wash match the surface: the matrix sits on a raised card',
 			test: (p) => p.tone !== 'tint' || p.cards === 'solid'
-		}
+		},
+		{
+			id: 'compact-groups',
+			text: 'A compact band keeps the matrix short: three groups at most',
+			test: (p) => p.density !== 'compact' || Number(p.groups) <= 3
+		},
+		{
+			id: 'notes-room',
+			text: 'Row notes need the room of a matrix that is not compact',
+			test: (p) => p.cells !== 'notes' || p.density !== 'compact'
+		},
+		...backdropRules
 	]
 };
 
-export const sectionTypes = [pricingTiers, pricingSingle];
+export const sectionTypes = [pricingTiers, pricingCompare];

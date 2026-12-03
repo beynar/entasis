@@ -2,7 +2,10 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 
 const defaultSegmentedControl = cva({
-	base: 'relative isolate inline-flex w-fit max-w-full items-center overflow-visible bg-surface-recessed p-xs',
+	// The `--segmented-*` properties are the theme's `components.segmentedControl` tokens; each
+	// falls back to the default look, so an unset token changes nothing. A themed radius is an
+	// arbitrary value, which publishes nothing to the segments, so the track publishes it itself.
+	base: 'relative isolate inline-flex w-fit max-w-full items-center overflow-visible bg-[color:var(--segmented-fill,var(--color-surface-recessed))] p-xs',
 	variants: {
 		size: {
 			small: 'gap-micro',
@@ -16,8 +19,10 @@ const defaultSegmentedControl = cva({
 		// own radius outright, so its corner cut across the track's instead of nesting inside it.
 		// A `pill` track is a stadium holding stadiums, which is already concentric at any size.
 		variant: {
-			normal: 'rounded-md',
-			pill: 'rounded-full'
+			normal:
+				'rounded-[var(--segmented-radius,var(--radius-md))] [&>*]:[--radius-parent:var(--segmented-radius,var(--radius-md))]',
+			// A pill track's segments are its radius less the padding: a stadium when unset.
+			pill: 'rounded-[var(--segmented-radius,calc(infinity*1px))] [--segmented-segment-radius:max(0px,calc(var(--segmented-radius,calc(infinity*1px))_-_var(--space-xs)))]'
 		},
 		disabled: {
 			true: 'opacity-50',
@@ -32,7 +37,7 @@ const defaultSegmentedControl = cva({
 });
 
 const defaultSegment = cva({
-	base: "relative z-10 inline-flex cursor-pointer select-none items-center justify-center whitespace-nowrap font-medium text-neutral/70 outline-none transition-colors duration-normal focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/50 hover:text-neutral before:absolute before:inset-y-1 before:content-[''] first-of-type:before:-left-1 last:before:-right-1",
+	base: "relative z-10 inline-flex cursor-pointer select-none items-center justify-center whitespace-nowrap font-medium text-[color:var(--segmented-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] outline-none transition-colors duration-normal focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/50 hover:text-neutral before:absolute before:inset-y-1 before:content-[''] first-of-type:before:-left-1 last:before:-right-1",
 	variants: {
 		size: {
 			small:
@@ -44,7 +49,7 @@ const defaultSegment = cva({
 		},
 		variant: {
 			normal: 'rounded-md-concentric',
-			pill: 'rounded-full'
+			pill: 'rounded-[var(--segmented-segment-radius)]'
 		},
 		color: {
 			primary: '',
@@ -74,26 +79,27 @@ const defaultSegment = cva({
 	compoundVariants: [
 		{
 			selected: true,
-			class: 'text-selected-contrast hover:text-selected-contrast'
+			class:
+				'text-[color:var(--segmented-indicator-ink,var(--color-selected-contrast,var(--color-contrast)))] hover:text-[color:var(--segmented-indicator-ink,var(--color-selected-contrast,var(--color-contrast)))]'
 		}
 	]
 });
 
 const defaultIndicator = cva({
-	base: 'pointer-events-none absolute top-0 left-0 lift-1 will-change-transform data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
+	base: 'pointer-events-none absolute top-0 left-0 bg-[color:var(--segmented-indicator-fill,var(--color-selected,var(--color)))] shadow-[var(--segmented-indicator-shadow,inset_0_0_0_9999px_var(--elevation-tint-1),var(--elevation-1))] will-change-transform data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
 	variants: {
 		variant: {
 			normal: 'rounded-md-concentric',
-			pill: 'rounded-full'
+			pill: 'rounded-[var(--segmented-segment-radius)]'
 		},
 		color: {
-			primary: 'bg-selected',
-			secondary: 'bg-selected',
-			neutral: 'bg-selected',
-			danger: 'bg-selected',
-			success: 'bg-selected',
-			warning: 'bg-selected',
-			info: 'bg-selected'
+			primary: '',
+			secondary: '',
+			neutral: '',
+			danger: '',
+			success: '',
+			warning: '',
+			info: ''
 		}
 	},
 	defaultVariants: {
@@ -106,20 +112,20 @@ const defaultIndicator = cva({
 // computed to — it is not a box nested inside the segment's padding, so `rounded-md-concentric`
 // here would cap against the segment's own `px-*` and square it off.
 const defaultStaticIndicator = cva({
-	base: 'pointer-events-none absolute inset-0 -z-10 lift-1 rounded-[inherit]',
+	base: 'pointer-events-none absolute inset-0 -z-10 bg-[color:var(--segmented-indicator-fill,var(--color-selected,var(--color)))] shadow-[var(--segmented-indicator-shadow,inset_0_0_0_9999px_var(--elevation-tint-1),var(--elevation-1))] rounded-[inherit]',
 	variants: {
 		variant: {
 			normal: '',
 			pill: ''
 		},
 		color: {
-			primary: 'bg-selected',
-			secondary: 'bg-selected',
-			neutral: 'bg-selected',
-			danger: 'bg-selected',
-			success: 'bg-selected',
-			warning: 'bg-selected',
-			info: 'bg-selected'
+			primary: '',
+			secondary: '',
+			neutral: '',
+			danger: '',
+			success: '',
+			warning: '',
+			info: ''
 		}
 	},
 	defaultVariants: {

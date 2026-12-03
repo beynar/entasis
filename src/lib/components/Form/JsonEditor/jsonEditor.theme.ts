@@ -243,7 +243,7 @@ const defaultKeyLabel = cva({
 
 // Pulled back by its padding, so a key the user named starts where a declared one does.
 const defaultKeyInput = cva({
-	base: '-ms-xs min-w-0 flex-1 appearance-none rounded-sm border border-transparent bg-transparent px-xs text-neutral outline-none transition-[border-color,background-color,box-shadow] placeholder:text-neutral/70 hover:border-neutral-muted focus:border-neutral-muted focus:bg-surface-raised focus:ring-2 focus:ring-focus/50 read-only:hover:border-transparent',
+	base: '-ms-xs min-w-0 flex-1 appearance-none rounded-sm border border-transparent bg-transparent px-xs text-neutral outline-none transition-[border-color,background-color,box-shadow] placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] hover:border-neutral-muted focus:border-neutral-muted focus:bg-surface-raised focus:ring-2 focus:ring-focus/50 read-only:hover:border-transparent',
 	variants: {
 		size: {
 			small: 'h-6 text-xs',

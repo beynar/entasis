@@ -22,7 +22,7 @@ The Meter component visualizes a measurement or progress along a known scale, wi
 - **size**: 'small' | 'normal' | 'large' - Visual size of the meter
 
 ### Display Props
-- **showIndicatorAs**: 'value' | 'percentage' - How to display the indicator label
+- **showIndicatorAs**: 'value' | 'percentage' | false (default: 'percentage') - The indicator text floating over each segment: the share of the scale, the formatted raw value, or \`false\` for no indicator. With \`false\` neither the built-in text nor an \`indicator\` snippet renders, and the track drops the band it reserves for the indicator
 - **format**: Intl.NumberFormatOptions - Formats the clamped value in value mode (for example { style: 'unit', unit: 'megabyte' }); the percentage text is always the share of the scale
 - **getAriaValueText**: (payload: { value, formattedValue, min, max }) => string - Overrides aria-valuetext, which otherwise mirrors the indicator text
 - **locale**: Intl.LocalesArgument - Locale of the value and percentage text (default: the I18n locale, so French reads "50 %")
@@ -32,7 +32,7 @@ The Meter component visualizes a measurement or progress along a known scale, wi
 - **description**: string | Snippet - Description text; describes the meter
 - **helper**: string | Snippet - Helper text shown beside the label; describes the meter
 - **header**: Snippet - Custom header
-- **indicator**: string | Snippet - Custom indicator content (no payload); combine with \`showIndicatorAs\` for the built-in value/percentage text
+- **indicator**: string | Snippet - Custom indicator content (no payload); combine with \`showIndicatorAs\` for the built-in value/percentage text. \`showIndicatorAs={false}\` hides it
 
 ### Animation Props
 - **stiffness**: number - Spring animation stiffness
@@ -122,6 +122,12 @@ The Meter component visualizes a measurement or progress along a known scale, wi
 	value={45}
 	showIndicatorAs="percentage"
 />
+\`\`\`
+
+### Without Indicator
+\`\`\`svelte
+<!-- No floating text and no reserved band: the track sits right under the header -->
+<Meter value={45} label="Storage" showIndicatorAs={false} />
 \`\`\`
 
 ### Different Sizes

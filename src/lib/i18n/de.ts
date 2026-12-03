@@ -210,6 +210,15 @@ export const de: Messages = {
 	percentage: 'Prozentsatz',
 	pickColorFromScreen: 'Farbe vom Bildschirm auswählen',
 	dragToReorder: 'Zum Neuordnen ziehen',
+	dragInstructions:
+		'Mit Leertaste oder Eingabe aufnehmen. Mit Pfeiltasten verschieben, mit Leertaste oder Eingabe ablegen und mit Escape abbrechen.',
+	dragPickedUp: (item: string | number) => `${item} aufgenommen.`,
+	dragDropped: (item: string | number) => `${item} abgelegt.`,
+	dragCancelled: (item: string | number) =>
+		`Verschieben abgebrochen. ${item} ist wieder an seinem Platz.`,
+	dragCannotMove: (item: string | number) => `${item} kann nicht verschoben werden.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`Position ${position} von ${total}.`,
 	monthLabel: 'Monat',
 	yearLabel: 'Jahr',
 	minimumLabel: 'Minimum',
@@ -591,6 +600,25 @@ export const de: Messages = {
 	dataTableRowsPerPage: 'Zeilen pro Seite',
 	// Kanban, Diff und Markdown-Aufgabenlisten
 	kanbanBoard: 'Kanban-Board',
+	kanbanPickedUpCards: (count: string | number) => `${count} Karten aufgenommen.`,
+	kanbanDroppedCards: (count: string | number) => `${count} Karten abgelegt.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}, Position ${position} von ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}, ${lane}, Position ${position} von ${total}.`,
+	kanbanColumnFull: (column: string | number) => `Die Spalte ${column} ist voll.`,
+	kanbanTargetRefused: (column: string | number) => `${column} nimmt diese Karte nicht an.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}, ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'Keine Karten ausgewählt.'
+			: Number(count) === 1
+				? '1 Karte ausgewählt.'
+				: `${count} Karten ausgewählt.`,
 	diffFileContent: (file: string | number) => `Diff von ${file}`,
 	taskComplete: 'Aufgabe erledigt',
 	taskIncomplete: 'Aufgabe offen',

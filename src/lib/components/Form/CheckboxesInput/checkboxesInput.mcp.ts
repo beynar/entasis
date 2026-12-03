@@ -358,13 +358,15 @@ The theme object contains the following parts:
   - mode: 'card' | 'normal' - Item styling based on mode
   - checked: boolean - Selected state styling
   - disabled: boolean - Disabled state styling
+  - standalone: boolean - Set by a lone Checkbox (normal mode): the label starts one space-md gap after the box instead of at the option-row offset
 
 **checkboxesInputItemTrack**:
-- base: Base classes for checkbox track/background
+- base: Base classes for checkbox track/background. The unchecked edge is the neutral ink at 60% (\`--checkbox-border\` overrides it), which clears 3:1 on surface, surface-raised and soft cards in light and dark
 - Variants:
   - checked: boolean - Track styling when checked
   - mode: 'card' | 'normal' - Mode-based styling
   - disabled: boolean - Disabled state styling
+  - standalone: boolean - Set by a lone Checkbox (normal mode): the box sits flush with the row start
 
 **checkboxesInputItemThumb**:
 - base: Base classes for check mark indicator
@@ -372,6 +374,7 @@ The theme object contains the following parts:
   - checked: boolean - Visibility and styling when checked
   - mode: 'card' | 'normal' - Mode-based styling
   - disabled: boolean - Disabled state styling
+  - standalone: boolean - Follows the track's flush position
 
 **checkboxesInputItemLabel**:
 - base: Base classes for label text

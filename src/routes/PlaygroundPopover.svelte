@@ -2,6 +2,7 @@
 	import { slidersHorizontalIcon } from '$lib/components/Icons/slidersHorizontal.js';
 	import Popover from '$lib/components/Popover/Popover.svelte';
 	import TokenControls from './playground/TokenControls.svelte';
+	import { themeBrandPresets } from '$lib/components/Theme/theme.brandPresets.js';
 	import {
 		runtimeThemePresets,
 		useRuntimeThemePlayground
@@ -9,7 +10,13 @@
 
 	const playground = useRuntimeThemePlayground();
 	const label = $derived(
-		playground.selectedPreset ? runtimeThemePresets[playground.selectedPreset].label : 'Custom'
+		playground.selectedBrand
+			? themeBrandPresets[playground.selectedBrand].label
+			: playground.selectedPreset === 'balanced'
+				? 'Default'
+				: playground.selectedPreset
+					? runtimeThemePresets[playground.selectedPreset].label
+					: 'Custom'
 	);
 </script>
 

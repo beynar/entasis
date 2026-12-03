@@ -25,7 +25,7 @@ const defaultRoot = cva({
 });
 
 const defaultInputContainer = cva({
-	base: 'relative ml-auto flex w-full min-w-0 items-center overflow-hidden rounded-md border border-neutral-muted bg-surface-raised px-lg transition-[max-width,background-color,border-color,box-shadow] duration-slow ease-standard motion-reduce:transition-none focus-within:border-color/60 focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'relative ml-auto flex w-full min-w-0 items-center overflow-hidden rounded-md border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg transition-[max-width,background-color,border-color,box-shadow] duration-slow ease-standard motion-reduce:transition-none focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		// One row height in every state (idle waveform, recording, error text, playback) and no
 		// vertical padding, so the edge action fills the box from top to bottom.

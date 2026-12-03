@@ -2,7 +2,7 @@
 	import Slot from '../Slot/Slot.svelte';
 	import type { ProgressProps, ProgressValueState } from './progress.props.js';
 	import { useProgressTheme } from './progress.theme.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useSelectedColor } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -31,7 +31,7 @@
 	const labelId = `${id}-label`;
 
 	const classes = $derived(useProgressTheme(theme));
-	const resolvedColor = $derived(useDefaultColor(color));
+	const resolvedColor = $derived(useSelectedColor(color));
 	const locale = $derived(localeProp ?? t.locale);
 
 	// `null` (or a non-finite number) is indeterminate. Otherwise the value is clamped into

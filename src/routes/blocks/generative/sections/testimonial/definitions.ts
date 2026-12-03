@@ -1,90 +1,142 @@
 import {
 	alignMeta,
-	booleanValues,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	densityMeta,
 	headlineMeta,
 	toneMeta
 } from '../../engine/levers.js';
 import type { Params, SectionType } from '../../engine/types.js';
 
+const photoLayouts = new Set(['portrait', 'accordion']);
+
 export const testimonialQuote: SectionType = {
 	id: 'testimonial-quote',
 	category: 'testimonial',
 	title: 'Featured quote',
 	description:
-		'One customer quote set large on the grid, alone or beside a portrait of its speaker.',
+		'One customer quote set large: alone, beside its speaker’s portrait, paged in a carousel, or in a rotating accordion of speakers.',
 	file: 'testimonial/TestimonialQuote.svelte',
 	dims: {
-		layout: ['solo', 'portrait'],
+		layout: ['solo', 'portrait', 'carousel', 'accordion'],
+		navigation: ['arrows', 'dots', 'people'],
+		attribution: ['avatar', 'inline', 'card'],
+		ornament: ['mark', 'rating', 'logo', 'none'],
 		mediaSide: ['end', 'start'],
 		align: ['center', 'start'],
-		width: [10, 8, 12, 7],
 		headline: ['h2', 'h3'],
-		attribution: ['avatar', 'inline', 'card'],
-		mark: [true, false],
-		logo: [false, true],
 		tone: ['plain', 'muted', 'tint', 'inverse', 'brand'],
-		density: ['normal', 'comfortable']
+		density: ['normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { solo: 'Quote alone', portrait: 'Portrait' },
-			hint: 'Portrait: a photo column beside the quote, captioned with the speaker.'
+			values: {
+				solo: 'Quote alone',
+				portrait: 'Portrait',
+				carousel: 'Carousel',
+				accordion: 'Accordion'
+			},
+			hint: 'Portrait: a photo of the speaker beside the quote. Carousel: one quote at a time. Accordion: a list of speakers that rotates on its own.'
 		},
-		mediaSide: { label: 'Portrait side', values: { start: 'Start', end: 'End' } },
-		align: alignMeta,
-		width: {
-			label: 'Quote columns',
-			hint: 'Centred quotes are offset evenly on the 12-column grid; a portrait takes the rest.'
+		navigation: {
+			label: 'Navigation',
+			values: { arrows: 'Arrows', dots: 'Dots', people: 'People' },
+			hint: 'How the carousel pages; people is a row of faces, one per quote.'
 		},
-		headline: { ...headlineMeta, label: 'Quote size' },
 		attribution: {
 			label: 'Attribution',
 			values: { avatar: 'Avatar', inline: 'Inline', card: 'Card' }
 		},
-		mark: { label: 'Quote mark', values: booleanValues },
-		logo: { label: 'Company logo', values: booleanValues },
+		ornament: {
+			label: 'Ornament',
+			values: { mark: 'Quote mark', rating: 'Rating', logo: 'Company logo', none: 'None' },
+			hint: 'What heads the quote.'
+		},
+		mediaSide: { label: 'Photo side', values: { start: 'Start', end: 'End' } },
+		align: alignMeta,
+		headline: { ...headlineMeta, label: 'Quote size' },
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
-	// A solo quote has no side media, so page rules that alternate media sides skip it.
-	derive: (p: Params) => ({
-		offset: p.align === 'center' ? (12 - Number(p.width)) / 2 : 0,
-		photoCols: p.layout === 'portrait' ? 12 - Number(p.width) : 0,
-		media: p.layout === 'portrait' ? 'photo' : 'none'
-	}),
+	// The quote span follows its size, so a larger quote always gets the wider measure; only the
+	// photo layouts offer a side for page rules to alternate.
+	derive: (p: Params) => {
+		const large = p.headline === 'h2';
+		const width = p.layout === 'portrait' ? (large ? 8 : 7) : large ? 10 : 8;
+		return {
+			width,
+			offset: p.layout === 'solo' && p.align === 'center' ? (12 - width) / 2 : 0,
+			photoCols: p.layout === 'portrait' ? 12 - width : 0,
+			media: photoLayouts.has(String(p.layout)) ? 'photo' : 'none'
+		};
+	},
+	aliases: {
+		'testimonial-carousel': (p) => ({
+			layout: 'carousel',
+			navigation: p.navigation,
+			attribution: p.navigation === 'people' ? 'inline' : 'avatar',
+			ornament: p.logo ? 'logo' : 'mark',
+			mediaSide: 'end',
+			align: p.portrait ? 'start' : p.align,
+			headline: p.headline,
+			tone: p.tone,
+			density: p.density === 'compact' ? 'normal' : p.density,
+			backdrop: 'none',
+			fade: 'center'
+		})
+	},
 	rules: [
 		{
-			id: 'integer-offset',
-			text: 'A centred quote sits on whole columns: its span is even',
-			test: (p) => Number.isInteger(p.offset)
+			id: 'navigation-carousel',
+			text: 'Only a carousel pages: elsewhere navigation does not apply (canonical: Arrows)',
+			test: (p) => p.layout === 'carousel' || p.navigation === 'arrows'
 		},
 		{
-			id: 'quote-measure',
-			text: 'The quote keeps a readable measure: an H2 spans at least 8 columns, an H3 at most 10',
-			test: (p) => (p.headline === 'h2' ? Number(p.width) >= 8 : Number(p.width) <= 10)
+			id: 'side-photo',
+			text: 'Only the portrait and the accordion have a photo to place (canonical: End)',
+			test: (p) => photoLayouts.has(String(p.layout)) || p.mediaSide === 'end'
 		},
 		{
-			id: 'portrait-room',
-			text: 'A portrait needs at least 4 of the 12 columns: beside it the quote spans 8 at most',
-			test: (p) => p.layout !== 'portrait' || Number(p.photoCols) >= 4
+			id: 'photo-start',
+			text: 'A quote beside a photo reads flush start (canonical)',
+			test: (p) => !photoLayouts.has(String(p.layout)) || p.align === 'start'
 		},
 		{
-			id: 'portrait-anchors',
-			text: 'A portrait anchors the quote to its side: flush start, attribution on the photo (canonical)',
-			test: (p) => p.layout !== 'portrait' || (p.align === 'start' && p.attribution === 'avatar')
+			id: 'photo-caption',
+			text: 'Beside a photo the speaker is captioned with their avatar: on the photo, or in the list of speakers',
+			test: (p) => !photoLayouts.has(String(p.layout)) || p.attribution === 'avatar'
 		},
 		{
-			id: 'solo-side',
-			text: 'A quote alone has no side to choose (canonical: end)',
-			test: (p) => p.layout === 'portrait' || p.mediaSide === 'end'
+			id: 'accordion-size',
+			text: 'An accordion shares the row with its photo: the smaller quote size',
+			test: (p) => p.layout !== 'accordion' || p.headline === 'h3'
+		},
+		{
+			id: 'people-faces',
+			text: 'People navigation already shows every face: the attribution drops its avatar',
+			test: (p) => p.navigation !== 'people' || p.attribution !== 'avatar'
+		},
+		{
+			id: 'brand-chrome',
+			text: 'On a brand band the stars and the carousel controls lose their contrast: no rating, no carousel',
+			test: (p) => p.tone !== 'brand' || (p.ornament !== 'rating' && p.layout !== 'carousel')
 		},
 		{
 			id: 'card-surface',
 			text: 'The attribution card is a neutral outline: brand colour swallows it and a tint matches its line',
 			test: (p) => (p.tone !== 'brand' && p.tone !== 'tint') || p.attribution !== 'card'
-		}
+		},
+		{
+			id: 'photo-backdrop',
+			text: 'A photo brings its own texture: beside one the backdrop is a glow at most',
+			test: (p) =>
+				!photoLayouts.has(String(p.layout)) || p.backdrop === 'none' || p.backdrop === 'glow'
+		},
+		...backdropRules
 	]
 };
 
@@ -93,76 +145,84 @@ export const testimonialWall: SectionType = {
 	category: 'testimonial',
 	title: 'Quote wall',
 	description:
-		'A heading with customer quote cards: an even grid, a masonry of columns, or a marquee.',
+		'A heading over a wall of customer quotes: an even grid, a masonry, a bento with one featured voice, marquee rows, or scrolling columns.',
 	file: 'testimonial/TestimonialWall.svelte',
 	dims: {
-		layout: ['grid', 'masonry', 'marquee'],
+		layout: ['grid', 'masonry', 'bento', 'marquee', 'columns'],
 		columns: [3, 2],
-		count: [6, 3, 4],
+		depth: ['short', 'tall', 'fade'],
+		source: ['none', 'rating', 'icons', 'logos'],
 		cards: ['outline', 'soft', 'solid'],
-		rating: [true, false],
-		header: ['top', 'side'],
-		align: ['start', 'center'],
+		align: ['start', 'center', 'side'],
 		headline: ['h2', 'h3'],
-		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'compact', 'comfortable']
+		tone: ['plain', 'muted', 'inverse'],
+		density: ['normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { grid: 'Grid', masonry: 'Masonry', marquee: 'Marquee' },
-			hint: 'Masonry: columns of cards at their own height. Marquee: one row looping past, as wide as the grid columns.'
+			values: {
+				grid: 'Grid',
+				masonry: 'Masonry',
+				bento: 'Bento',
+				marquee: 'Marquee',
+				columns: 'Scrolling columns'
+			},
+			hint: 'Bento: one featured voice two cells wide. Marquee: rows looping sideways. Scrolling columns: columns drifting up past a fade.'
 		},
-		columns: { label: 'Columns', hint: 'In a marquee: how many cards fit the width at once.' },
-		count: { label: 'Quotes' },
+		columns: {
+			label: 'Columns',
+			hint: 'Across the wall; in a marquee, how many cards are in view at once.'
+		},
+		depth: {
+			label: 'Depth',
+			values: { short: 'One row', tall: 'Two rows', fade: 'Long, faded' },
+			hint: 'How far the wall runs. Long: a third row fades out under a link to every story.'
+		},
+		source: {
+			label: 'Card header',
+			values: { none: 'None', rating: 'Rating', icons: 'Network', logos: 'Logo' },
+			hint: 'Network: a post-style card with the handle and the network it came from.'
+		},
 		cards: {
 			label: 'Cards',
 			values: { outline: 'Outline', soft: 'Soft', solid: 'Solid' },
 			hint: 'The Card variant every quote shares.'
 		},
-		rating: { label: 'Rating', values: booleanValues },
-		header: {
-			label: 'Header',
-			values: { top: 'Above', side: 'Beside' },
-			hint: 'Beside: the heading takes 4 columns, the quotes the other 8.'
+		align: {
+			...alignMeta,
+			label: 'Heading',
+			values: { start: 'Above, start', center: 'Above, centred', side: 'Beside' },
+			hint: 'Beside: the heading takes 4 columns, the wall the other 8.'
 		},
-		align: alignMeta,
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
-	derive: (p: Params) => ({ rows: Number(p.count) / Number(p.columns) }),
 	rules: [
-		{
-			id: 'full-rows',
-			text: 'A grid fills every row: the count divides by the columns (masonry and marquee have no rows)',
-			test: (p) => p.layout !== 'grid' || Number.isInteger(p.rows)
-		},
 		{
 			id: 'masonry-depth',
 			text: 'Masonry staggers only with at least two quotes in every column',
-			test: (p) => p.layout !== 'masonry' || Number(p.count) >= 2 * Number(p.columns)
+			test: (p) => p.layout !== 'masonry' || p.depth !== 'short'
 		},
 		{
-			id: 'marquee-loop',
-			text: 'A marquee loops its quotes: fewer than four repeat within one view',
-			test: (p) => p.layout !== 'marquee' || Number(p.count) >= 4
+			id: 'moving-fade',
+			text: 'A moving wall already fades at its edges: one or two rows, never the faded long wall',
+			test: (p) => (p.layout !== 'marquee' && p.layout !== 'columns') || p.depth !== 'fade'
 		},
 		{
 			id: 'side-room',
-			text: 'A side header leaves the wall 8 columns: two quote columns at most',
-			test: (p) => p.header !== 'side' || p.columns === 2
+			text: 'A side heading leaves the wall 8 columns: two quote columns at most',
+			test: (p) => p.align !== 'side' || Number(p.columns) === 2
 		},
 		{
-			id: 'side-align',
-			text: 'A side header reads flush start (canonical)',
-			test: (p) => p.header !== 'side' || p.align === 'start'
+			id: 'pair-depth',
+			text: 'Two quotes alone do not make a wall: a two-column grid runs at least two rows',
+			test: (p) => p.layout !== 'grid' || Number(p.columns) === 3 || p.depth !== 'short'
 		},
-		{
-			id: 'tint-cards',
-			text: 'Outlines and soft fills match a tint band and vanish: solid cards on tint',
-			test: (p) => p.tone !== 'tint' || p.cards === 'solid'
-		}
+		...backdropRules
 	]
 };
 

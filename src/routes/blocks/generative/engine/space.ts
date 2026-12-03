@@ -4,13 +4,24 @@ import type { DimValue, Direction, Params, Rule, SectionTraits, SectionType } fr
 /**
  * The legal space of a section type: the cartesian product of its levers, filtered by its rules.
  * Built once per type and cached — randomness only ever picks an index into this list.
+ *
+ * Variants are stored as mixed-radix codes (one digit per lever, first lever most significant), not
+ * as objects: a catalogue of seventy types holds millions of legal variants, and a code is four
+ * bytes where an object is hundreds. `variantAt` decodes one on demand. Codes ascend, so the list
+ * keeps the canonical enumeration order seeds rely on.
  */
 export interface LegalSpace {
 	type: SectionType;
-	/** Lever names in declaration order; the enumeration order of `variants`. */
+	/** Lever names in declaration order; the enumeration order of the codes. */
 	order: string[];
-	/** Every variant that passes every rule, in canonical (enumeration) order. */
-	variants: Params[];
+	/** Values per lever, in `order`. */
+	radices: number[];
+	/** Place value of each lever's digit in a code. */
+	strides: number[];
+	/** Codes of every variant that passes every rule, ascending (canonical order). */
+	codes: Uint32Array;
+	/** Number of legal variants. */
+	size: number;
 	/** Size of the raw product before rules ran. */
 	raw: number;
 }
@@ -19,10 +30,10 @@ export interface LegalSpace {
 export interface DirectedSpace {
 	space: LegalSpace;
 	direction: Direction;
-	/** Indices into `space.variants` the direction allows. */
-	indices: number[];
+	/** Positions in `space.codes` the direction allows, ascending. */
+	indices: Uint32Array;
 	/** Pick weight per entry of `indices` (product of per-lever weights). */
-	weights: number[];
+	weights: Float32Array;
 	/** Per lever, the values the direction narrows to (or every value when untouched). */
 	allowed: Record<string, readonly DimValue[]>;
 	rules: Rule[];
@@ -43,27 +54,97 @@ export function failingRules(type: SectionType, params: Params, extra: Rule[] = 
 	return [...type.rules, ...extra].filter((rule) => !rule.test(resolved));
 }
 
+function passes(type: SectionType, params: Params): boolean {
+	const resolved = type.derive ? { ...params, ...type.derive(params) } : params;
+	for (const rule of type.rules) if (!rule.test(resolved)) return false;
+	return true;
+}
+
+/** The lever positions a code stands for. */
+export function decodeVariant(space: LegalSpace, code: number): Params {
+	const params: Params = {};
+	space.order.forEach((name, lever) => {
+		const digit = Math.floor(code / space.strides[lever]) % space.radices[lever];
+		params[name] = space.type.dims[name][digit];
+	});
+	return params;
+}
+
+/** The code of a full set of lever positions, or -1 when a value is not one of the lever's. */
+export function encodeVariant(space: LegalSpace, params: Params): number {
+	let code = 0;
+	for (let lever = 0; lever < space.order.length; lever += 1) {
+		const digit = space.type.dims[space.order[lever]].indexOf(params[space.order[lever]]);
+		if (digit < 0) return -1;
+		code += digit * space.strides[lever];
+	}
+	return code;
+}
+
+/** The legal variant at a position of the canonical list. */
+export function variantAt(space: LegalSpace, index: number): Params {
+	return decodeVariant(space, space.codes[index]);
+}
+
+/** Position of a code in an ascending list, or -1. */
+function search(list: ArrayLike<number>, value: number): number {
+	let low = 0;
+	let high = list.length - 1;
+	while (low <= high) {
+		const middle = (low + high) >>> 1;
+		const at = list[middle];
+		if (at === value) return middle;
+		if (at < value) low = middle + 1;
+		else high = middle - 1;
+	}
+	return -1;
+}
+
 export function legalSpace(type: SectionType): LegalSpace {
 	const cached = legalCache.get(type.id);
 	if (cached) return cached;
 	const order = Object.keys(type.dims);
-	const variants: Params[] = [];
-	let raw = 0;
-	const walk = (index: number, current: Params) => {
-		if (index === order.length) {
-			raw += 1;
-			if (failingRules(type, current).length === 0) variants.push({ ...current });
-			return;
+	const radices = order.map((name) => type.dims[name].length);
+	const strides = order.map((_, lever) =>
+		radices.slice(lever + 1).reduce((product, size) => product * size, 1)
+	);
+	const raw = radices.reduce((product, size) => product * size, 1);
+	// Walk the product with one mutable record, changing only the digits that roll over.
+	const digits = new Int32Array(order.length);
+	const current: Params = {};
+	for (const name of order) current[name] = type.dims[name][0];
+	let codes = new Uint32Array(Math.min(raw, 1024));
+	let size = 0;
+	for (let code = 0; code < raw; code += 1) {
+		if (passes(type, current)) {
+			if (size === codes.length) {
+				const grown = new Uint32Array(Math.min(raw, codes.length * 2));
+				grown.set(codes);
+				codes = grown;
+			}
+			codes[size] = code;
+			size += 1;
 		}
-		const name = order[index];
-		for (const value of type.dims[name]) {
-			current[name] = value;
-			walk(index + 1, current);
+		for (let lever = order.length - 1; lever >= 0; lever -= 1) {
+			const name = order[lever];
+			digits[lever] += 1;
+			if (digits[lever] < radices[lever]) {
+				current[name] = type.dims[name][digits[lever]];
+				break;
+			}
+			digits[lever] = 0;
+			current[name] = type.dims[name][0];
 		}
-		delete current[name];
+	}
+	const space: LegalSpace = {
+		type,
+		order,
+		radices,
+		strides,
+		codes: codes.slice(0, size),
+		size,
+		raw
 	};
-	walk(0, {});
-	const space = { type, order, variants, raw };
 	legalCache.set(type.id, space);
 	return space;
 }
@@ -107,29 +188,52 @@ export function directedSpace(type: SectionType, direction: Direction): Directed
 	const space = legalSpace(type);
 	const allowed = allowedValues(type, direction);
 	const rules = directionKeys(type).flatMap((name) => direction.rules?.[name] ?? []);
-	const indices: number[] = [];
-	const weights: number[] = [];
-	space.variants.forEach((variant, index) => {
-		for (const name of space.order) if (!allowed[name].includes(variant[name])) return;
-		if (rules.length && failingRules(type, variant, rules).length) return;
-		indices.push(index);
-		weights.push(
-			space.order.reduce(
-				(product, name) => product * leverWeight(type, direction, name, variant[name]),
-				1
-			)
-		);
-	});
+	// Per lever and digit: allowed or not, and the pick weight; codes are read digit by digit.
+	const keep = space.order.map((name) =>
+		type.dims[name].map((value) => allowed[name].includes(value))
+	);
+	const weightOf = space.order.map((name) =>
+		type.dims[name].map((value) => leverWeight(type, direction, name, value))
+	);
+	const indices = new Uint32Array(space.size);
+	const weights = new Float32Array(space.size);
+	let size = 0;
+	for (let index = 0; index < space.size; index += 1) {
+		const code = space.codes[index];
+		let weight = 1;
+		let kept = true;
+		for (let lever = 0; lever < space.order.length; lever += 1) {
+			const digit = Math.floor(code / space.strides[lever]) % space.radices[lever];
+			if (!keep[lever][digit]) {
+				kept = false;
+				break;
+			}
+			weight *= weightOf[lever][digit];
+		}
+		if (!kept) continue;
+		if (rules.length && failingRules(type, decodeVariant(space, code), rules).length) continue;
+		indices[size] = index;
+		weights[size] = weight;
+		size += 1;
+	}
 	// Never hand back an empty space: a direction that rules out every variant of a type falls
 	// back to the type's own legal list, and `isFallback` lets the UI say so.
 	const directed: DirectedSpace =
-		indices.length > 0
-			? { space, direction, indices, weights, allowed, rules, fallback: false }
+		size > 0
+			? {
+					space,
+					direction,
+					indices: indices.slice(0, size),
+					weights: weights.slice(0, size),
+					allowed,
+					rules,
+					fallback: false
+				}
 			: {
 					space,
 					direction,
-					indices: space.variants.map((_, index) => index),
-					weights: space.variants.map(() => 1),
+					indices: Uint32Array.from({ length: space.size }, (_, index) => index),
+					weights: new Float32Array(space.size).fill(1),
 					allowed: { ...type.dims },
 					rules: [],
 					fallback: true
@@ -144,13 +248,13 @@ export function pickVariant(
 	random: () => number,
 	filter?: (params: Params) => boolean
 ): Params {
-	let candidates = directed.indices;
-	let weights = directed.weights;
+	let candidates: ArrayLike<number> = directed.indices;
+	let weights: ArrayLike<number> = directed.weights;
 	if (filter) {
 		const keptIndices: number[] = [];
 		const keptWeights: number[] = [];
 		directed.indices.forEach((index, position) => {
-			if (filter(directed.space.variants[index])) {
+			if (filter(variantAt(directed.space, index))) {
 				keptIndices.push(index);
 				keptWeights.push(directed.weights[position]);
 			}
@@ -162,7 +266,7 @@ export function pickVariant(
 		}
 	}
 	const position = weightedIndex(weights, random);
-	return { ...directed.space.variants[candidates[position]] };
+	return variantAt(directed.space, candidates[position]);
 }
 
 export function seededVariant(directed: DirectedSpace, ...seed: Array<string | number>): Params {
@@ -175,15 +279,13 @@ export function sampleVariants(
 	count: number,
 	...seed: Array<string | number>
 ): Params[] {
-	const weightOf = new Map(
-		directed.indices.map((index, position) => [index, directed.weights[position]])
-	);
+	const positions = Array.from(directed.indices, (_, position) => position);
 	return weightedSample(
-		directed.indices,
-		(index) => weightOf.get(index) ?? 1,
+		positions,
+		(position) => directed.weights[position],
 		count,
 		rngFor(...seed)
-	).map((index) => ({ ...directed.space.variants[index] }));
+	).map((position) => variantAt(directed.space, directed.indices[position]));
 }
 
 export function sameParams(order: readonly string[], left: Params, right: Params) {
@@ -192,8 +294,10 @@ export function sameParams(order: readonly string[], left: Params, right: Params
 
 /** Position of `params` inside the directed list, or -1 when it is not legal there. */
 export function variantIndex(directed: DirectedSpace, params: Params): number {
-	const { order, variants } = directed.space;
-	return directed.indices.findIndex((index) => sameParams(order, variants[index], params));
+	const code = encodeVariant(directed.space, params);
+	if (code < 0) return -1;
+	const index = search(directed.space.codes, code);
+	return index < 0 ? -1 : search(directed.indices, index);
 }
 
 /**
@@ -208,13 +312,13 @@ export function snapTo(
 	name: string,
 	value: DimValue
 ): { params: Params; changed: string[] } | null {
-	const { order, variants, type } = directed.space;
+	const { order, type } = directed.space;
 	const position = (lever: string, of: DimValue) => type.dims[lever].indexOf(of);
 	let best: Params | null = null;
 	let bestMoves = Infinity;
 	let bestTravel = Infinity;
 	for (const index of directed.indices) {
-		const variant = variants[index];
+		const variant = variantAt(directed.space, index);
 		if (variant[name] !== value) continue;
 		let moves = 0;
 		let travel = 0;

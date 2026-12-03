@@ -5,7 +5,7 @@ const defaultInput = cva({
 	base: "outline-none flex h-full w-full flex-1 cursor-pointer items-center justify-between gap-sm bg-transparent text-left leading-normal select-none before:absolute before:inset-0 before:content-['']",
 	variants: {
 		size: {
-			small: 'text-xs',
+			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'text-sm',
 			large: 'text-sm'
 		},
@@ -22,10 +22,10 @@ const defaultInput = cva({
 const defaultInputContainer = cva({
 	// A select only opens on click, so it hovers like the buttons beside it (`state-layer`), unlike
 	// the typed inputs that share this container shape.
-	base: 'state-layer flex w-full cursor-pointer items-center border border-neutral-muted bg-surface-raised px-lg text-neutral ring-0 transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'state-layer flex w-full cursor-pointer items-center border border-[color:var(--select-border,var(--field-border,var(--color-neutral-muted)))] bg-[color:var(--select-fill,var(--field-fill,var(--color-surface-raised)))] shadow-[var(--select-shadow,0_0_#0000)] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-[var(--select-radius,var(--radius-md))] outline-none focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
-			small: 'h-control-sm text-xs',
+			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'h-control-md text-sm',
 			large: 'h-control-lg text-sm'
 		},

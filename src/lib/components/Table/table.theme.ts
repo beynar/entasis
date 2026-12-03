@@ -11,7 +11,7 @@ const defaultTable = cva({
 });
 
 const defaultTableHead = cva({
-	base: '[&_tr]:border-b [&_tr]:border-neutral-muted'
+	base: '[&_tr]:border-b [&_tr]:border-[color:var(--table-header-border,var(--color-neutral-muted))] [&_tr]:before:opacity-0! [&_th]:bg-[color:var(--table-header-fill,transparent)] [&_th:first-child]:rounded-s-[var(--table-radius,var(--radius-md))] [&_th:last-child]:rounded-e-[var(--table-radius,var(--radius-md))] text-[color:var(--table-header-ink,inherit)] text-[length:var(--table-header-size,inherit)]'
 });
 
 const defaultTableBody = cva({
@@ -27,7 +27,7 @@ const defaultTableFoot = cva({
 // the selection surface as a real variant, so a theme can restyle (or drop) it
 // without having to out-specify a `data-[state=selected]:` class in `base`.
 const defaultTableRow = cva({
-	base: 'state-layer border-b border-neutral-muted transition-colors',
+	base: 'state-layer rounded-[var(--table-radius,var(--radius-md))] border-b border-[color:var(--table-row-border,var(--color-neutral-muted))] transition-colors',
 	variants: {
 		density: {
 			compact: 'py-0',
@@ -46,11 +46,11 @@ const defaultTableRow = cva({
 });
 
 const defaultTableHeadCell = cva({
-	base: 'text-neutral text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+	base: 'text-[color:var(--table-header-ink,var(--color-neutral))] text-left align-middle font-[number:var(--table-header-weight,var(--font-weight-medium))] whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
 	variants: {
 		density: {
 			compact: 'h-row-sm px-sm',
-			normal: 'h-row-md px-md',
+			normal: 'h-row-md px-[var(--table-cell-padding-x,var(--space-md))]',
 			comfortable: 'h-row-lg px-lg'
 		}
 	},
@@ -60,11 +60,12 @@ const defaultTableHeadCell = cva({
 });
 
 const defaultTableCell = cva({
-	base: 'align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+	base: 'text-[color:var(--table-cell-ink,inherit)] align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
 	variants: {
 		density: {
 			compact: 'px-sm py-xs',
-			normal: 'p-md',
+			normal:
+				'px-[var(--table-cell-padding-x,var(--space-md))] py-[var(--table-cell-padding-y,var(--space-md))]',
 			comfortable: 'p-lg'
 		}
 	},

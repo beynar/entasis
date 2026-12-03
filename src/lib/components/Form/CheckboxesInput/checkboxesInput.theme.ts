@@ -13,7 +13,7 @@ const defaultCheckboxesInput = cva({
 });
 
 const defaultCheckboxesInputItem = cva({
-	base: 'relative grid w-full cursor-pointer items-start gap-xs rounded-md ps-layout-xl text-start transition-[color,background-color,box-shadow,opacity] outline-none focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'relative grid w-full cursor-pointer items-start gap-xs rounded-md ps-[var(--checkbox-label-start,var(--layout-space-xl))] text-start transition-[color,background-color,box-shadow,opacity] outline-none focus-visible:ring-2 focus-visible:ring-focus/50',
 	variants: {
 		mode: {
 			card: 'raised bg-surface-raised py-md',
@@ -37,12 +37,37 @@ const defaultCheckboxesInputItem = cva({
 		readOnly: {
 			true: 'cursor-default',
 			false: ''
+		},
+		// A lone Checkbox (a consent line under a field), not a row of an option list: its box sits
+		// flush with the fields above and its label starts one gap after the box.
+		standalone: {
+			true: '',
+			false: ''
 		}
 	},
 	defaultVariants: {
-		size: 'normal'
+		size: 'normal',
+		standalone: false
 	},
 	compoundVariants: [
+		{
+			mode: 'normal',
+			standalone: true,
+			size: 'small',
+			class: 'ps-[var(--checkbox-label-start,calc(1rem+var(--space-md)))]'
+		},
+		{
+			mode: 'normal',
+			standalone: true,
+			size: 'normal',
+			class: 'ps-[var(--checkbox-label-start,calc(var(--checkbox-size,1.25rem)+var(--space-md)))]'
+		},
+		{
+			mode: 'normal',
+			standalone: true,
+			size: 'large',
+			class: 'ps-[var(--checkbox-label-start,calc(1.5rem+var(--space-md)))]'
+		},
 		{
 			mode: 'card',
 			checked: true,
@@ -56,7 +81,7 @@ const defaultCheckboxesInputItem = cva({
 		{
 			mode: 'control',
 			size: 'normal',
-			class: '!size-5 !w-5'
+			class: '!size-[var(--checkbox-size,1.25rem)] !w-[var(--checkbox-size,1.25rem)]'
 		},
 		{
 			mode: 'control',
@@ -71,7 +96,7 @@ const defaultCheckboxesInputItemLabel = cva({
 	variants: {
 		size: {
 			small: 'text-xs',
-			normal: 'text-sm',
+			normal: 'text-sm [font-size:var(--checkbox-label-size,var(--text-sm))]',
 			large: 'text-base'
 		}
 	},
@@ -80,8 +105,34 @@ const defaultCheckboxesInputItemLabel = cva({
 	}
 });
 
+// A themed box size (`--checkbox-size`) stays centred on the first text line; unset, these are
+// the plain top-1 / top-2 offsets.
+const boxTopOffsets = [
+	{
+		mode: 'normal' as const,
+		size: 'normal' as const,
+		class: 'top-[calc(0.25rem+(1.25rem-var(--checkbox-size,1.25rem))/2)]'
+	},
+	{
+		mode: 'card' as const,
+		size: 'normal' as const,
+		class: 'top-[calc(0.5rem+(1.25rem-var(--checkbox-size,1.25rem))/2)]'
+	}
+];
+
+// A lone Checkbox's box starts at the row edge, in line with the field above it.
+const standaloneBox = {
+	mode: 'normal',
+	standalone: true,
+	class: 'start-[var(--checkbox-inset,0px)]'
+} as const;
+
+// The unchecked box is the control's only visible boundary, so WCAG 1.4.11 asks 3:1 of it.
+// `neutral-muted`, the hairline, gave 1.1:1. The ink at 60% composites over the box fill and
+// clears 3:1 on surface, surface-raised and a soft card, light and dark; Switch draws its off
+// track with the same edge.
 const defaultCheckboxesInputItemTrack = cva({
-	base: 'origin-center content-[""] bg-surface-raised border border-neutral-muted rounded-sm absolute start-2',
+	base: 'origin-center content-[""] bg-[color:var(--field-fill,var(--color-surface-raised))] border border-[color:var(--checkbox-border,color-mix(in_oklab,var(--color-neutral)_60%,transparent))] rounded-[var(--checkbox-radius,var(--radius-sm))] absolute start-[var(--checkbox-inset,0.5rem)]',
 	variants: {
 		checked: {
 			true: '',
@@ -89,7 +140,7 @@ const defaultCheckboxesInputItemTrack = cva({
 		},
 		size: {
 			small: 'size-4',
-			normal: 'size-5',
+			normal: 'size-[var(--checkbox-size,1.25rem)]',
 			large: 'size-6'
 		},
 		mode: {
@@ -101,14 +152,19 @@ const defaultCheckboxesInputItemTrack = cva({
 		disabled: {
 			true: '',
 			false: ''
+		},
+		standalone: {
+			true: '',
+			false: ''
 		}
-	}
+	},
+	compoundVariants: [...boxTopOffsets, standaloneBox]
 });
 
 const defaultCheckboxesInputItemThumb = cva({
 	// The check/minus icons paint with `currentColor`, so the thumb's text colour is the
 	// mark colour: `selected-contrast` against the `bg-selected` fill it gets when checked.
-	base: 'origin-center radio rounded-sm flex items-center justify-center transition-[background-color,opacity,scale] content-[""] absolute start-2 scale-[85%] opacity-0 p-xs text-selected-contrast',
+	base: 'origin-center radio rounded-[var(--checkbox-radius,var(--radius-sm))] flex items-center justify-center transition-[background-color,opacity,scale] content-[""] absolute start-[var(--checkbox-inset,0.5rem)] scale-[85%] opacity-0 p-[var(--checkbox-mark-inset,var(--space-xs))] text-selected-contrast',
 	variants: {
 		checked: {
 			true: 'bg-selected scale-[100%] opacity-100',
@@ -116,7 +172,7 @@ const defaultCheckboxesInputItemThumb = cva({
 		},
 		size: {
 			small: 'size-4',
-			normal: 'size-5',
+			normal: 'size-[var(--checkbox-size,1.25rem)]',
 			large: 'size-6'
 		},
 		mode: {
@@ -127,8 +183,13 @@ const defaultCheckboxesInputItemThumb = cva({
 		disabled: {
 			true: '',
 			false: ''
+		},
+		standalone: {
+			true: '',
+			false: ''
 		}
-	}
+	},
+	compoundVariants: [...boxTopOffsets, standaloneBox]
 });
 
 const defaultCheckboxesInputItemIcon = cva({

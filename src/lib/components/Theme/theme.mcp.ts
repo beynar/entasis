@@ -51,6 +51,16 @@ Eleven presets ship as \`themePresets\` (\`dense\`, \`compact\`, \`balanced\`, \
 \`sharp\`, \`rounded\`, \`display\`, \`editorial\`, \`glass\`, \`terminal\`): \`designTokens={{ light: themePresets.glass.tokens, dark: themePresets.glass.tokens }}\`.
 Changing the controlled object updates already-rendered Tailwind utilities without rebuilding CSS.
 
+Four complete looks ship as \`themeBrandPresets\` (\`linear\`, \`shopify\`, \`vercel\`, \`cloudflare\`):
+colours, fonts, exact type sizes, control heights, radii and shadows after those products, for
+the light and the dark scheme. Spread one into the prop: \`const { light, dark } =
+themeBrandPresets.vercel\` then \`designTokens={{ light, dark }}\`. The app loads the fonts the
+stacks name; \`googleFonts\` lists the families Google Fonts serves (Cloudflare's stack is the
+system font). Each preset's \`layout\` (\`ThemeBrandLayout\`) is how that product arranges its
+frame: the \`AppShell\` \`variant\`, whether the sidebar has an icon rail (\`activityBar\`), and the
+sidebar's \`size\`, \`density\` and \`activeVariant\`. Tokens cannot set props, so pass these to
+\`AppShell\` yourself.
+
 ### ThemeDesignTokens
 
 - \`spacing\`: \`'small' | 'normal' | 'large' | number\`. Globally scales density.
@@ -79,6 +89,35 @@ Changing the controlled object updates already-rendered Tailwind utilities witho
   \`var(--color-pressed, var(--color-hover, currentColor))\`), so leaving them unset changes
   nothing and \`data-color\` keeps moving the states with \`--color\`. Theme-level only: there is
   no per-component override. An unknown role throws.
+- \`colors\`: the theme's palette, written over the Tailwind plugin's for that theme only.
+  \`surface\`, \`surfaceRecessed\`, \`surfaceCanvas\`, \`surfaceRaised\`, \`surfaceFloating\` set the
+  surface ladder; each of the seven roles takes one colour (its other steps are mixed from it in
+  CSS) or \`{ base, light, lighter, dark, muted, contrast, readable, mutedReadable }\` to pin
+  steps exactly (\`neutral.base\` is the text colour, \`neutral.muted\` the hairline);
+  \`hoverOpacity\`, \`pressedOpacity\`, \`selectedOpacity\` (0 to 1) set the state layers.
+- \`fonts\`: \`{ sans, mono, serif }\` stacks for \`--font-sans\`, \`--font-mono\`, \`--font-serif\`.
+- \`components\`: what a look needs past roles and scales, per component, typed and checked (an
+  unknown group or token throws). Each token is optional; unset, the component keeps its own
+  default. Groups: \`text\` (color, size, lineHeight, weight, headingColor, headingLetterSpacing,
+  titleWeight, smoothing), \`button\` (radius, height, heightSmall, heightLarge, paddingX,
+  paddingXLarge, borderWidth, backgroundClip, textSizeLarge, radiusLarge, textSize, neutralFill,
+  neutralInk, solidShadow, solidImage, solidEdge, neutralEdge, outlineFill, outlineBorder,
+  outlineShadow), \`field\` (labelInk, labelSize, labelWeight, labelGap, border, fill,
+  placeholder, textSmall), \`select\` (fill, border, shadow, radius), \`checkbox\` (border,
+  radius, size, inset, labelStart, markInset, labelSize), \`switch\` (fill, thumb, radius,
+  thumbRadius, width, height, offFill, offBorder, offThumb, labelGap), \`alert\` (softStrength,
+  softBorder, softIconInk, radius, textSize, lineHeight, paddingX, paddingY, gap), \`chip\`
+  (height, paddingX, backgroundClip, softTint, radius, textSize, outlineFill, outlineBorder,
+  neutralFill, fill, ink, border), \`card\` (ring, gap), \`stat\` (fill), \`chart\` (fill),
+  \`panel\` (radius), \`sidebar\` (fill, itemHeight, itemRadius, itemInk, activeFill, activeInk,
+  activeShadow, labelInk, labelSize, labelWeight), \`table\` (fill, headerFill, headerInk,
+  headerSize, headerWeight, headerBorder, cellInk, cellPaddingX, cellPaddingY, rowBorder, radius),
+  \`pagination\` (radius, currentFill, currentInk, currentBorder). \`componentTokenVariables\` maps each \`group.token\` to the custom
+  property the component reads, for a theme written in plain CSS.
+- \`variables\`: any other custom properties, written last so they win over everything above:
+  exact \`--text-*\` sizes and \`--text-*--line-height\`, \`--font-weight-*\`, \`--tracking-*\`,
+  \`--control-height-*\`, \`--row-height-*\`, \`--radius-*\`, \`--elevation-1\`…\`5\` and
+  \`--elevation-tint-*\`. A key that is not a custom property throws.
 
 Component-level density remains a local variant. It selects utility classes whose values inherit
 the active global spacing token.
@@ -327,7 +366,8 @@ keyframes, and spinner CSS. Spacing, radius, typography scale, raised borders,
 \`defaultColor\` and the four state roles (\`focusColor\`, \`selectedColor\`, \`hoverColor\`,
 \`pressedColor\`) belong to \`Theme.designTokens\`; colors remain CSS variables and can be
 overridden directly. \`ThemeState.defaultColor\` exposes the active role. Kit chrome should
-resolve omitted \`color\` props with \`useDefaultColor\`.
+resolve omitted \`color\` props with \`useDefaultColor\`. Value indicators (Slider, Progress,
+ProgressCircle) read \`selectedColor\` first: what is on or filled shares one role.
 
 ## A layer the app keeps itself
 

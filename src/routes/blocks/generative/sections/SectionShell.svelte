@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { useTheme } from 'entasis/theme';
 	import type { SectionDensity, Tone } from '../engine/levers.js';
-	import { provideSectionTone } from './sectionKit.js';
+	import { provideSectionTone, useSectionKit, useSectionParams } from './sectionKit.js';
 	import { useSectionScope } from './sectionScope.js';
 
 	/**
@@ -36,6 +36,13 @@
 
 	const theme = useTheme();
 	provideSectionTone(() => tone);
+	// The shared backdrop levers come from the section's own params, so every type that declares
+	// them gets the same pattern without passing it down.
+	const sectionParams = useSectionParams();
+	// The kit's display face: an editorial page sets every section heading in the display serif.
+	const kit = useSectionKit();
+	const backdrop = $derived((sectionParams().backdrop as string | undefined) ?? 'none');
+	const fade = $derived((sectionParams().fade as string | undefined) ?? 'center');
 	const scope = useSectionScope();
 	// Inverse flips the colour scheme for the subtree: every component inside re-reads the palette.
 	const flipped = $derived(
@@ -56,10 +63,14 @@
 	data-tone={tone}
 	data-density={density}
 	data-bar={bar || undefined}
+	data-display={kit.display}
 	class="gen-section @container/section {flipped ?? ''} {toneClasses[tone]} {className}"
 	style={flipped ? scope.inverseStyle?.() : undefined}
 	style:color-scheme={flipped}
 >
+	{#if backdrop !== 'none'}
+		<div class="gen-backdrop" data-backdrop={backdrop} data-fade={fade} aria-hidden="true"></div>
+	{/if}
 	<div class="gen-inner">
 		<div class="gen-content" data-width={width}>
 			{@render children()}
@@ -72,7 +83,94 @@
 		position: relative;
 		width: 100%;
 	}
+	/* Editorial display: section headings (SectionHeader's `gen-heading`, a page's h1 and h2) and
+	   deliberate display text (`gen-display`) take the display serif, light and slightly tightened,
+	   as magazine headlines are. Item titles (h3, h4) keep the theme sans and their own weight:
+	   Instrument Serif has one regular weight, and at item sizes either serif reads a step smaller
+	   and lighter than the semibold sans around it. A heading that carries a control (an Accordion
+	   trigger) and a mono label keep their faces too. Numbers and labels keep the theme faces. */
+	.gen-section[data-display='serif']
+		:global(:is(h1, h2, .gen-heading, .gen-display):not(.font-mono, :has(button))) {
+		font-family: var(--font-display, var(--font-serif));
+		font-weight: 400;
+		letter-spacing: -0.012em;
+	}
+	/* Classic: a light book serif, airier than the display cut, as travel and hospitality pages
+	   set their headlines. */
+	.gen-section[data-display='classic']
+		:global(:is(h1, h2, .gen-heading, .gen-display):not(.font-mono, :has(button))) {
+		font-family: var(--font-classic, var(--font-serif));
+		font-weight: 400;
+		letter-spacing: 0;
+	}
+	/* Display leading belongs to headline-sized type only: display lines (`gen-display`) set their
+	   own, from a giant numeral's `leading-none` to a two-line item title's `leading-snug`. */
+	.gen-section[data-display='serif'] :global(:is(h1, h2, .gen-heading):not(:has(button))) {
+		line-height: 1.1;
+	}
+	.gen-section[data-display='classic'] :global(:is(h1, h2, .gen-heading):not(:has(button))) {
+		line-height: 1.08;
+	}
+
+	/* The backdrop: token lines or a primary glow behind the content, masked so it fades out. */
+	.gen-backdrop {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		overflow: hidden;
+		--gen-line: color-mix(in oklab, var(--color-neutral) 12%, transparent);
+		--gen-glow: color-mix(in oklab, var(--color-primary) 22%, transparent);
+	}
+	.gen-backdrop[data-backdrop='grid'] {
+		background-image:
+			linear-gradient(to right, var(--gen-line) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--gen-line) 1px, transparent 1px);
+		background-size: 3rem 3rem;
+		background-position: center top;
+	}
+	.gen-backdrop[data-backdrop='dots'] {
+		background-image: radial-gradient(
+			circle,
+			color-mix(in oklab, var(--color-neutral) 22%, transparent) 1px,
+			transparent 1.5px
+		);
+		background-size: 1.25rem 1.25rem;
+	}
+	.gen-backdrop[data-backdrop='glow'] {
+		background-image: radial-gradient(60% 55% at 50% 0%, var(--gen-glow), transparent 72%);
+	}
+	.gen-backdrop[data-backdrop='glow'][data-fade='center'] {
+		background-image: radial-gradient(50% 50% at 50% 50%, var(--gen-glow), transparent 75%);
+	}
+	.gen-backdrop[data-backdrop='glow'][data-fade='corner'] {
+		background-image: radial-gradient(55% 60% at 100% 0%, var(--gen-glow), transparent 75%);
+	}
+	.gen-backdrop[data-backdrop='mesh'] {
+		background-image:
+			radial-gradient(40% 50% at 15% 20%, var(--gen-glow), transparent 70%),
+			radial-gradient(
+				45% 55% at 85% 30%,
+				color-mix(in oklab, var(--color-primary) 14%, transparent),
+				transparent 70%
+			),
+			radial-gradient(
+				50% 45% at 50% 100%,
+				color-mix(in oklab, var(--color-neutral) 8%, transparent),
+				transparent 70%
+			);
+	}
+	/* Line patterns fade out by mask; glows are already shaped by their gradients. */
+	.gen-backdrop:is([data-backdrop='grid'], [data-backdrop='dots'])[data-fade='center'] {
+		mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, black 20%, transparent 75%);
+	}
+	.gen-backdrop:is([data-backdrop='grid'], [data-backdrop='dots'])[data-fade='top'] {
+		mask-image: linear-gradient(to bottom, black, transparent 75%);
+	}
+	.gen-backdrop:is([data-backdrop='grid'], [data-backdrop='dots'])[data-fade='corner'] {
+		mask-image: radial-gradient(circle at 100% 0%, black 10%, transparent 60%);
+	}
 	.gen-inner {
+		position: relative;
 		--gen-gutter: var(--layout-space-md);
 		--gen-pad: var(--layout-space-xl);
 		--gen-gap: var(--layout-space-lg);
@@ -179,6 +277,20 @@
 	@container section (max-width: calc(48rem - 0.02px)) {
 		.gen-section :global(.gen-mobile-hidden) {
 			display: none;
+		}
+	}
+	/* A phone column takes the section heading one step down the type scale (an h2 reads at the
+	   desktop h3 size), so a 36-character headline holds two or three lines instead of four and the
+	   content still starts on the first screen. Every step stays above the one under it. */
+	@container section (max-width: calc(36rem - 0.02px)) {
+		.gen-section :global(.gen-heading[data-level='h1']) {
+			font-size: var(--text-3xl);
+		}
+		.gen-section :global(.gen-heading[data-level='h2']) {
+			font-size: var(--text-2xl);
+		}
+		.gen-section :global(.gen-heading[data-level='h3']) {
+			font-size: var(--text-xl);
 		}
 	}
 </style>

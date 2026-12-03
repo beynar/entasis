@@ -78,3 +78,79 @@ describe('radius', () => {
 		expect(compile({ radius: 'small' })).toContain('--radius-xl:0.75rem;');
 	});
 });
+
+describe('colors, fonts and variables', () => {
+	it('mixes a seed role in CSS and keeps pinned steps exact', () => {
+		const css = compile({
+			colors: {
+				surface: '#ffffff',
+				primary: '#056dff',
+				neutral: { base: '#171717', muted: '#e5e5e5', readable: '#171717' }
+			}
+		});
+		expect(css).toContain('--color-surface:#ffffff;');
+		expect(css).toContain('--color-primary:#056dff;');
+		expect(css).toContain('--color-primary-dark:color-mix(in oklab, #056dff 85%, black);');
+		// White clears 4.5:1 on this blue, so it is the on-colour text.
+		expect(css).toContain('--color-primary-contrast:#ffffff;');
+		expect(css).toContain('--color-neutral-muted:#e5e5e5;');
+		expect(css).toContain('--color-neutral-muted-readable:#171717;');
+	});
+
+	it('picks black text on a light seed and leans readable text toward the scheme', () => {
+		expect(compile({ colors: { warning: '#ffb800' } })).toContain(
+			'--color-warning-contrast:#000000;'
+		);
+		const dark = compileThemeDesignTokens({
+			designTokens: { dark: { colors: { info: '#0072f5' } } },
+			attribute: 'data-theme'
+		});
+		expect(dark).toContain('--color-info-readable:color-mix(in oklab, #0072f5 80%, white);');
+	});
+
+	it('writes state opacities and refuses one outside 0 to 1', () => {
+		expect(compile({ colors: { hoverOpacity: 0.05 } })).toContain('--state-hover-opacity:0.05;');
+		expect(() => compile({ colors: { selectedOpacity: 2 } })).toThrow(/between 0 and 1/);
+	});
+
+	it('writes font stacks and custom properties last, so they win over the scales', () => {
+		const css = compile({
+			typeScale: 'compact',
+			fonts: { sans: 'Geist, sans-serif' },
+			variables: { '--text-sm': '0.8125rem' }
+		});
+		expect(css).toContain('--font-sans:Geist, sans-serif;');
+		expect(css.lastIndexOf('--text-sm:')).toBe(css.indexOf('--text-sm:0.8125rem'));
+		expect(() => compile({ variables: { color: 'red' } })).toThrow(/custom property/);
+	});
+});
+
+describe('component tokens', () => {
+	it('write each token to the custom property its component reads', () => {
+		const css = compile({
+			components: {
+				button: { radius: '9999px', neutralFill: '#056dff' },
+				table: { headerFill: '#f7f7f7' },
+				text: { smoothing: 'antialiased' }
+			}
+		});
+		expect(css).toContain('--button-radius:9999px;');
+		expect(css).toContain('--button-neutral-fill:#056dff;');
+		expect(css).toContain('--table-header-fill:#f7f7f7;');
+		// Firefox on macOS gets its own smoothing property alongside WebKit's.
+		expect(css).toContain('--font-smoothing:antialiased;--font-smoothing-moz:grayscale;');
+	});
+
+	it('refuses a group or a token it does not know, naming it', () => {
+		expect(() => compile({ components: { buton: { radius: '0' } } })).toThrow(/"buton"/);
+		expect(() => compile({ components: { button: { radious: '0' } } })).toThrow(/"button.radious"/);
+	});
+
+	it('lets raw variables win over component tokens', () => {
+		const css = compile({
+			components: { button: { radius: '4px' } },
+			variables: { '--button-radius': '8px' }
+		});
+		expect(css.lastIndexOf('--button-radius:')).toBe(css.indexOf('--button-radius:8px'));
+	});
+});

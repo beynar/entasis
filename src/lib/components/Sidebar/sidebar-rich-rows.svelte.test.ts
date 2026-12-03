@@ -44,7 +44,7 @@ describe('rich menu rows', () => {
 		expect(link('Ada')).toHaveAttribute('data-size', 'large');
 		expect(link('Ada')).toHaveClass('h-14');
 		expect(link('Réglages')).toHaveAttribute('data-size', 'normal');
-		expect(link('Réglages')).toHaveClass('h-control-lg');
+		expect(link('Réglages')).toHaveClass('h-[var(--sidebar-item-height,var(--control-height-lg))]');
 		expect(slot(link('Réglages'), 'meta')).toHaveTextContent('Hier');
 	});
 

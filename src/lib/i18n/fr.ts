@@ -208,6 +208,14 @@ export const fr: Messages = {
 	percentage: 'pourcentage',
 	pickColorFromScreen: 'Choisir une couleur à l’écran',
 	dragToReorder: 'Glisser pour réorganiser',
+	dragInstructions:
+		'Appuyez sur Espace ou Entrée pour saisir. Utilisez les flèches pour déplacer, Espace ou Entrée pour déposer et Échap pour annuler.',
+	dragPickedUp: (item: string | number) => `Saisi : ${item}.`,
+	dragDropped: (item: string | number) => `Déposé : ${item}.`,
+	dragCancelled: (item: string | number) => `Déplacement annulé. ${item} a retrouvé sa place.`,
+	dragCannotMove: (item: string | number) => `Impossible de déplacer ${item}.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`Position ${position} sur ${total}.`,
 	monthLabel: 'Mois',
 	yearLabel: 'Année',
 	minimumLabel: 'Minimum',
@@ -594,6 +602,25 @@ export const fr: Messages = {
 	dataTableRowsPerPage: 'Lignes par page',
 	// Kanban, diff et listes de tâches Markdown
 	kanbanBoard: 'Tableau Kanban',
+	kanbanPickedUpCards: (count: string | number) => `${count} cartes saisies.`,
+	kanbanDroppedCards: (count: string | number) => `${count} cartes déposées.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}, position ${position} sur ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}, ${lane}, position ${position} sur ${total}.`,
+	kanbanColumnFull: (column: string | number) => `La colonne ${column} est pleine.`,
+	kanbanTargetRefused: (column: string | number) => `${column} n’accepte pas cette carte.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}, ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'Aucune carte sélectionnée.'
+			: Number(count) === 1
+				? '1 carte sélectionnée.'
+				: `${count} cartes sélectionnées.`,
 	diffFileContent: (file: string | number) => `Différences de ${file}`,
 	taskComplete: 'Tâche terminée',
 	taskIncomplete: 'Tâche à faire',

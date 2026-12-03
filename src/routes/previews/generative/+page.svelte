@@ -4,18 +4,21 @@
 	import { findDirection } from '../../blocks/generative/engine/directions.js';
 	import { validateSpec } from '../../blocks/generative/engine/composition.js';
 	import { decodeSpec } from '../../blocks/generative/engine/spec.js';
-	import { lookupSection } from '../../blocks/generative/registry.js';
+	import { lookupSection, migrateSpec } from '../../blocks/generative/registry.js';
 	import { setSectionScope } from '../../blocks/generative/sections/sectionScope.js';
+	import InverseTokens from '../../blocks/generative/sections/InverseTokens.svelte';
 	import KitScope from '../../blocks/generative/sections/KitScope.svelte';
 	import SectionView from '../../blocks/generative/ui/SectionView.svelte';
 
 	const playground = useRuntimeThemePlayground();
 	setSectionScope({ inverseStyle: () => playground.colorStyle || undefined });
 
-	const spec = $derived(decodeSpec(page.url.searchParams.get('spec')));
+	const spec = $derived(migrateSpec(decodeSpec(page.url.searchParams.get('spec'))));
 	const direction = $derived(findDirection(spec?.direction));
 	const report = $derived(spec ? validateSpec(spec, direction, lookupSection) : null);
 </script>
+
+<InverseTokens />
 
 <svelte:head>
 	<title>Generated page preview · entasis</title>

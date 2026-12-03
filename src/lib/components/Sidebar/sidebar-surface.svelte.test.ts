@@ -43,7 +43,10 @@ describe('sidebar activeVariant', () => {
 
 		const row = activeRow();
 		expect(row).toHaveAttribute('data-active-variant', 'soft');
-		expect(row.className).toContain('data-[active-variant=soft]:data-active:bg-selected-muted');
+		// The soft recipe's tint, behind the `--sidebar-active-fill` theme hook it falls back to.
+		expect(row.className).toContain(
+			'data-[active-variant=soft]:data-active:bg-[color:var(--sidebar-active-fill,color-mix(in_oklab,var(--color-selected,var(--color))'
+		);
 	});
 
 	test('outline paints a bordered surface card and solid the loud recipe', () => {

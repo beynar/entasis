@@ -132,6 +132,7 @@
 		readOnly={field.readOnly}
 		{mode}
 		{size}
+		standalone
 		label={labelPosition ? undefined : label}
 		description={labelPosition ? undefined : description}
 		classes={componentTheme}

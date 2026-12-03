@@ -631,6 +631,10 @@ export const componentNavigationSections = [
 			{
 				href: '/utilities/hitbox',
 				text: 'Hitbox'
+			},
+			{
+				href: '/utilities/border-beam',
+				text: 'Border beam'
 			}
 		]
 	}

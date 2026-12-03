@@ -1,185 +1,301 @@
 import {
-	alignMeta,
-	booleanValues,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	densityMeta,
 	headlineMeta,
 	toneMeta
 } from '../../engine/levers.js';
 import type { Params, SectionType } from '../../engine/types.js';
 
-/** Surfaces quiet enough to hold an inset panel without two colour blocks fighting. */
-const quietTones = ['plain', 'muted', 'tint'];
+const panels = ['tint', 'brand', 'inverse'];
+const lined = ['rule', 'stripe', 'bordered', 'dashed'];
+const framed = [...panels, 'bordered', 'dashed'];
+const isPaths = (aside: unknown) => aside === 'pair' || aside === 'trio';
 
 export const ctaBand: SectionType = {
 	id: 'cta-band',
 	category: 'cta',
 	title: 'Action band',
 	description:
-		'The closing call to action: a full-bleed band, an inset panel, or copy beside a boxed action card.',
+		'The closing call to action: open on the section, ruled, striped, framed or in a coloured panel, with links, a checklist, a crowd, or two or three path cards beside or below it.',
 	file: 'cta/CtaBand.svelte',
 	dims: {
-		layout: ['inline', 'stacked'],
-		arrangement: ['open', 'split'],
-		align: ['start', 'center'],
-		headline: ['h2', 'h3'],
+		layout: ['stacked', 'inline', 'centered', 'split'],
+		container: ['bleed', 'rule', 'stripe', 'tint', 'brand', 'inverse', 'bordered', 'dashed'],
+		aside: ['none', 'checklist', 'links', 'avatars', 'pair', 'trio'],
 		buttons: [2, 1],
-		container: ['bleed', 'panel'],
-		panel: ['tint', 'brand', 'inverse'],
-		note: [false, true],
+		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse', 'brand'],
-		density: ['compact', 'normal', 'comfortable']
+		density: ['compact', 'normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { inline: 'Actions beside', stacked: 'Actions below' }
+			values: {
+				stacked: 'Actions below',
+				inline: 'Actions beside',
+				centered: 'Centred',
+				split: 'Aside beside'
+			},
+			hint: 'Beside the aside, the copy takes the start columns and the aside the rest.'
 		},
-		arrangement: {
-			label: 'Actions',
-			values: { open: 'Open', split: 'Boxed card' },
-			hint: 'A split boxes the actions in a card with a short checklist, beside the copy.'
-		},
-		align: alignMeta,
-		headline: headlineMeta,
-		buttons: { label: 'Buttons' },
 		container: {
 			label: 'Container',
-			values: { bleed: 'Full bleed', panel: 'Inset panel' },
-			hint: 'Full bleed paints the section tone; a panel is a rounded block on it.'
+			values: {
+				bleed: 'Full bleed',
+				rule: 'Top rule',
+				stripe: 'Hatched stripes',
+				tint: 'Tint panel',
+				brand: 'Brand panel',
+				inverse: 'Inverse panel',
+				bordered: 'Bordered',
+				dashed: 'Dashed frame'
+			},
+			hint: 'Full bleed paints the section tone; a panel is a rounded colour block on it; rules, stripes and frames are hairlines.'
 		},
-		panel: {
-			label: 'Panel colour',
-			values: { tint: 'Tint', brand: 'Brand', inverse: 'Inverse' },
-			hint: 'Only read by the inset panel; the section keeps its own tone.'
+		aside: {
+			label: 'Aside',
+			values: {
+				none: 'None',
+				checklist: 'Checklist',
+				links: 'Links',
+				avatars: 'Crowd',
+				pair: 'Two paths',
+				trio: 'Three paths'
+			},
+			hint: 'Path cards carry their own actions; three highlight the first.'
 		},
-		note: { label: 'Small print', values: booleanValues },
+		buttons: { label: 'Buttons', hint: 'One button adds a line of small print.' },
+		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	rules: [
 		{
-			id: 'inline-start',
-			text: 'Copy beside the actions reads from the start edge (canonical: start when inline)',
-			test: (p) => p.layout !== 'inline' || p.align === 'start'
+			id: 'split-aside',
+			text: 'Beside the copy there is an aside to show',
+			test: (p) => p.layout !== 'split' || p.aside !== 'none'
 		},
 		{
-			id: 'split-canonical',
-			text: 'A split sets the copy beside its own action card on the section: actions sit beside, never in an inset panel (canonical: inline, full bleed)',
-			test: (p) => p.arrangement !== 'split' || (p.layout === 'inline' && p.container === 'bleed')
+			id: 'paths-not-inline',
+			text: 'Path cards carry the actions, so they never sit under copy with actions beside it',
+			test: (p) => p.layout !== 'inline' || !isPaths(p.aside)
 		},
 		{
-			id: 'panel-canonical',
-			text: 'Panel colour only applies to an inset panel (canonical: tint when full bleed)',
-			test: (p) => p.container === 'panel' || p.panel === 'tint'
+			id: 'paths-buttons',
+			text: 'Path cards replace the buttons (canonical: one)',
+			test: (p) => !isPaths(p.aside) || p.buttons === 1
 		},
 		{
 			id: 'panel-quiet',
-			text: 'An inset panel sits on a quiet section: plain, muted or tint',
-			test: (p) => p.container === 'bleed' || quietTones.includes(String(p.tone))
+			text: 'A coloured panel sits on a quiet section: plain, muted or tint',
+			test: (p) =>
+				!panels.includes(String(p.container)) || ['plain', 'muted', 'tint'].includes(String(p.tone))
 		},
 		{
 			id: 'panel-differs',
 			text: 'The panel colour differs from the section tone it sits on',
-			test: (p) => p.container === 'bleed' || p.panel !== p.tone
+			test: (p) => p.container !== p.tone
 		},
 		{
-			id: 'panel-padding',
-			text: 'An inset panel pads itself, so the section around it is never comfortable',
-			test: (p) => p.container === 'bleed' || p.density !== 'comfortable'
-		}
-	]
+			id: 'frame-padding',
+			text: 'A panel or frame pads itself, so the section around it is never comfortable',
+			test: (p) => !framed.includes(String(p.container)) || p.density !== 'comfortable'
+		},
+		{
+			id: 'lines-surface',
+			text: 'Rules, stripes and frames are neutral hairlines: they vanish on a tint or brand surface',
+			test: (p) => !lined.includes(String(p.container)) || (p.tone !== 'tint' && p.tone !== 'brand')
+		},
+		{
+			id: 'tint-index',
+			text: 'On a tint the hairlines of a ruled link index vanish: links stay a row below there',
+			test: (p) =>
+				!(p.layout === 'split' && p.aside === 'links') ||
+				(panels.includes(String(p.container)) ? p.container : p.tone) !== 'tint'
+		},
+		{
+			id: 'trio-room',
+			text: 'Three path cards in a row need comfortable room: a compact band holds two, or stacks them beside the copy',
+			test: (p) => !(p.aside === 'trio' && p.layout !== 'split' && p.density === 'compact')
+		},
+		{
+			id: 'backdrop-open',
+			text: 'A backdrop shows around open content: a coloured panel would cover it',
+			test: (p) => p.backdrop === 'none' || !panels.includes(String(p.container))
+		},
+		{
+			id: 'lines-backdrop',
+			text: 'A hairline frame, rule or stripe over grid or dot lines reads as one more line of the pattern: it sits over a glow or a mesh',
+			test: (p) =>
+				!lined.includes(String(p.container)) || (p.backdrop !== 'grid' && p.backdrop !== 'dots')
+		},
+		...backdropRules
+	],
+	aliases: {
+		// The old next-steps section: path cards in a row, beside the heading, or a ruled list.
+		'cta-paths': (p: Params) => ({
+			layout: p.layout === 'row' ? (p.align === 'center' ? 'centered' : 'stacked') : 'split',
+			container: 'bleed',
+			aside: Number(p.paths) === 2 ? 'pair' : 'trio',
+			buttons: 1,
+			headline: p.headline ?? 'h2',
+			tone: p.tone ?? 'plain',
+			density: p.density ?? 'normal',
+			backdrop: 'none',
+			fade: 'center'
+		})
+	}
 };
+
+const photoLayouts = ['background', 'contained'];
+const overPhoto = (p: Params) => photoLayouts.includes(String(p.layout));
 
 export const ctaSplit: SectionType = {
 	id: 'cta-split',
 	category: 'cta',
-	title: 'Action card with media',
+	title: 'Media call to action',
 	description:
-		'A raised card with the closing pitch beside media on a 12-column split, or centred above it.',
+		'The closing pitch with media: beside it in a raised card, over a veiled photo full bleed or framed, above a cropped product screenshot, or beside a fan of plan covers.',
 	file: 'cta/CtaSplit.svelte',
 	dims: {
-		layout: ['split', 'stacked'],
-		textCols: [7, 6, 8],
-		mediaSide: ['end', 'start'],
+		layout: ['side', 'background', 'contained', 'screenshot', 'covers'],
 		media: ['photo', 'product', 'pattern'],
-		buttons: [2, 1],
-		input: [false, true],
+		veil: ['gradient', 'solid', 'vignette'],
+		position: ['start', 'end', 'center', 'bottom'],
+		buttons: [2, 1, 'email'],
 		headline: ['h2', 'h3'],
-		tone: ['plain', 'muted', 'tint', 'inverse', 'brand'],
-		density: ['compact', 'normal', 'comfortable']
+		tone: ['plain', 'muted', 'inverse', 'brand'],
+		density: ['compact', 'normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { split: 'Beside media', stacked: 'Above media' },
-			hint: 'Stacked centres the pitch on the grid and sets the media below it at the same width.'
+			values: {
+				side: 'Card beside media',
+				background: 'Photo behind',
+				contained: 'Framed photo',
+				screenshot: 'Cropped screenshot',
+				covers: 'Fanned covers'
+			},
+			hint: 'Over a photo the copy reads on a veil of the section tone; a screenshot runs into the bottom edge.'
 		},
-		textCols: {
-			label: 'Text columns',
-			hint: 'Beside media, media takes the rest of 12; stacked, both share this width.'
-		},
-		mediaSide: { label: 'Media side', values: { start: 'Start', end: 'End' } },
 		media: {
 			label: 'Media',
-			values: { product: 'Product', photo: 'Photo', pattern: 'Pattern' }
+			values: { photo: 'Photo', product: 'Product', pattern: 'Pattern' },
+			hint: 'Beside the card, or on each fanned cover. Photo layouts show a photo; a screenshot shows the product.'
 		},
-		buttons: { label: 'Buttons' },
-		input: {
-			label: 'Email capture',
-			values: booleanValues,
-			hint: 'An email field replaces the buttons.'
+		veil: {
+			label: 'Veil',
+			values: { gradient: 'Gradient', solid: 'Even', vignette: 'Vignette' },
+			hint: 'The section tone over the photo: a fade from the copy side, an even wash, or a soft pool under the copy.'
+		},
+		position: {
+			label: 'Copy position',
+			values: { start: 'Start', end: 'End', center: 'Centre', bottom: 'Bottom start' },
+			hint: 'Beside media, start puts the media at the end. Centred stacks the pitch above it.'
+		},
+		buttons: {
+			label: 'Actions',
+			values: { '2': 'Two buttons', '1': 'One button', email: 'Email capture' }
 		},
 		headline: headlineMeta,
-		tone: toneMeta,
-		density: densityMeta
+		tone: {
+			...toneMeta,
+			hint: 'Over a photo, the veil colour: the copy always reads on the section tone, never on the bare picture.'
+		},
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	derive: (p: Params) => {
-		const stacked = p.layout === 'stacked';
+		const beside = (p.layout === 'side' || p.layout === 'covers') && p.position !== 'center';
 		return {
-			mediaCols: stacked ? Number(p.textCols) : 12 - Number(p.textCols),
-			offset: stacked ? (12 - Number(p.textCols)) / 2 : 0,
-			// The lever as set; the page reads `mediaSide`, which a stacked layout has none of.
-			sideLever: p.mediaSide,
-			mediaSide: stacked ? 'none' : p.mediaSide
+			textCols: p.layout === 'side' ? (p.media === 'product' ? 6 : 7) : 6,
+			mediaSide: beside ? (p.position === 'end' ? 'start' : 'end') : 'none'
 		};
 	},
 	rules: [
 		{
-			id: 'spans-sum',
-			text: 'Side by side, text and media spans sum to 12',
-			test: (p) => p.layout === 'stacked' || Number(p.textCols) + Number(p.mediaCols) === 12
+			id: 'photo-behind',
+			text: 'Copy laid over media needs a quiet picture: a photo, never a product mock or a pattern',
+			test: (p) => !overPhoto(p) || p.media === 'photo'
 		},
 		{
-			id: 'stacked-offset',
-			text: 'Stacked, the centred column sits on whole grid columns: 6 or 8 wide, never 7',
-			test: (p) => Number.isInteger(p.offset)
+			id: 'screenshot-product',
+			text: 'A screenshot is the product (canonical: product)',
+			test: (p) => p.layout !== 'screenshot' || p.media === 'product'
 		},
 		{
-			id: 'stacked-side',
-			text: 'Stacked media sits below the pitch, on no side (canonical: end)',
-			test: (p) => p.layout !== 'stacked' || p.sideLever === 'end'
+			id: 'veil-canonical',
+			text: 'Only a photo behind the copy takes a veil (canonical: gradient)',
+			test: (p) => overPhoto(p) || p.veil === 'gradient'
 		},
 		{
-			id: 'product-room',
-			text: 'A product mock needs at least 6 media columns',
-			test: (p) => p.media !== 'product' || Number(p.mediaCols) >= 6
+			id: 'bottom-photo',
+			text: 'Only copy over a photo sits at the bottom; beside media it is centred vertically',
+			test: (p) => overPhoto(p) || p.position !== 'bottom'
+		},
+		{
+			id: 'screenshot-above',
+			text: 'A screenshot runs out of the bottom edge, so the pitch sits above it: start or centre',
+			test: (p) => p.layout !== 'screenshot' || p.position === 'start' || p.position === 'center'
+		},
+		{
+			id: 'centre-even',
+			text: 'Centred copy sits in the middle of the picture: a gradient has no side to fade from',
+			test: (p) => !overPhoto(p) || p.position !== 'center' || p.veil !== 'gradient'
+		},
+		{
+			id: 'brand-even',
+			text: 'A brand veil is a colour wash: an even one keeps the photo a texture instead of a muddy fade',
+			test: (p) => !overPhoto(p) || p.tone !== 'brand' || p.veil === 'solid'
+		},
+		{
+			id: 'framed-padding',
+			text: 'A framed photo pads itself, so the section around it is never comfortable',
+			test: (p) => p.layout !== 'contained' || p.density !== 'comfortable'
+		},
+		{
+			id: 'compact-h3',
+			text: 'Compact padding over a photo pairs with an H3 heading',
+			test: (p) => !overPhoto(p) || p.density !== 'compact' || p.headline === 'h3'
 		},
 		{
 			id: 'h2-room',
-			text: 'An H2 needs a text column of at least 7 of 12 inside the card',
-			test: (p) => p.headline !== 'h2' || Number(p.textCols) >= 7
-		},
-		{
-			id: 'input-replaces-buttons',
-			text: 'Email capture replaces the buttons (canonical: one button)',
-			test: (p) => !p.input || p.buttons === 1
+			text: 'Beside a product mock the pitch keeps 6 columns of the card: an H3 fits it',
+			test: (p) => p.headline !== 'h2' || Number(p.textCols) >= 7 || p.layout !== 'side'
 		},
 		{
 			id: 'brand-pattern',
-			text: 'A brand surface already carries the primary colour: its card shows a photo or product, not the primary pattern',
+			text: 'A brand surface already carries the primary colour: its media is a photo or product, not the primary pattern',
 			test: (p) => p.tone !== 'brand' || p.media !== 'pattern'
-		}
-	]
+		},
+		{
+			id: 'backdrop-photo',
+			text: 'A photo fills the section or its frame: no backdrop behind it',
+			test: (p) => !overPhoto(p) || p.backdrop === 'none'
+		},
+		...backdropRules
+	],
+	aliases: {
+		// The old photo call to action: full bleed or framed, over a veiled photograph.
+		'cta-image': (p: Params) => ({
+			layout: p.container === 'framed' ? 'contained' : 'background',
+			media: 'photo',
+			veil: p.veil === 'solid' || p.position === 'center' ? 'solid' : 'gradient',
+			position: p.position ?? 'start',
+			buttons: p.input ? 'email' : (p.buttons ?? 2),
+			headline: p.headline ?? 'h2',
+			tone: p.tone === 'tint' ? 'plain' : (p.tone ?? 'inverse'),
+			density: p.density ?? 'normal',
+			backdrop: 'none',
+			fade: 'center'
+		})
+	}
 };
 
 export const sectionTypes = [ctaBand, ctaSplit];

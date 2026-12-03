@@ -747,6 +747,41 @@ describe('Kanban', () => {
 		expect((await move.execute({ cardId: 'c1', columnId: 'next' }, {})).status).toBe('refused');
 		expect((await move.execute({ cardId: 'c2', columnId: 'todo' }, {})).status).toBe('refused');
 	});
+
+	test('with lanes, reads them and moves a card to a target lane', async () => {
+		const onCardMove = vi.fn();
+		const lanes = [
+			{ id: 'ana', title: 'Ana' },
+			{ id: 'ben', title: 'Ben' }
+		];
+		mount(Kanban, {
+			lanes,
+			onCardMove,
+			accepts: ({ toLane }: { toLane?: { id: string } }) => toLane?.id !== 'nobody',
+			columns: [
+				{ id: 'todo', title: 'To do', cards: [{ id: 'c1', title: 'One', laneId: 'ana' }] },
+				{ id: 'done', title: 'Done', limit: 2, cards: [{ id: 'c2', title: 'Two', laneId: 'ben' }] }
+			]
+		});
+		const board = await (await tool('read_board')).execute({}, {});
+		expect(board.lanes).toEqual(lanes);
+		expect((board.columns as { cards: { laneId: string }[] }[])[0].cards[0].laneId).toBe('ana');
+		const move = await tool('move_card');
+		expect(move.inputSchema.properties.laneId.enum).toEqual(['ana', 'ben']);
+		expect(
+			(await move.execute({ cardId: 'c1', columnId: 'done', laneId: 'nobody' }, {})).status
+		).toBe('invalid');
+		expect(
+			await move.execute({ cardId: 'c1', columnId: 'done', laneId: 'ben', index: 0 }, {})
+		).toEqual({ status: 'done', cardId: 'c1', columnId: 'done', laneId: 'ben', index: 0 });
+		const payload = onCardMove.mock.calls[0][0];
+		expect(payload.card).toEqual({ id: 'c1', title: 'One', laneId: 'ben' });
+		expect(payload.to).toEqual({ columnId: 'done', index: 0, laneId: 'ben', laneIndex: 0 });
+		// The column is full now; a lane change inside it is still allowed.
+		expect((await move.execute({ cardId: 'c2', columnId: 'done', laneId: 'ana' }, {})).status).toBe(
+			'done'
+		);
+	});
 });
 
 describe('EventCalendar', () => {

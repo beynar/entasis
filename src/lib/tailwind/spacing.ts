@@ -88,7 +88,14 @@ const marginUtilities = {
 	me: (value: string) => ({ 'margin-inline-end': value })
 };
 
+// The whole inset family, so `inset-x-sm` or `-top-xs` is never a class that silently emits
+// nothing: the shorthands and the logical sides next to the four physical sides.
 const insetUtilities = {
+	inset: (value: string) => ({ inset: value }),
+	'inset-x': (value: string) => ({ 'inset-inline': value }),
+	'inset-y': (value: string) => ({ 'inset-block': value }),
+	start: (value: string) => ({ 'inset-inline-start': value }),
+	end: (value: string) => ({ 'inset-inline-end': value }),
 	top: (value: string) => ({ top: value }),
 	right: (value: string) => ({ right: value }),
 	bottom: (value: string) => ({ bottom: value }),
@@ -101,5 +108,5 @@ export const applySpacingEngine = ({ addBase, matchUtilities }: PluginAPI) => {
 	matchUtilities(paddingUtilities, { values: spacingValues });
 	matchUtilities(concentricPaddingUtilities, { values: concentricPaddingValues });
 	matchUtilities(marginUtilities, { values: spacingValues, supportsNegativeValues: true });
-	matchUtilities(insetUtilities, { values: spacingValues });
+	matchUtilities(insetUtilities, { values: spacingValues, supportsNegativeValues: true });
 };

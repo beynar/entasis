@@ -61,6 +61,12 @@ export type UseDndListOptions<T> = {
 	 * drop. Defaults to rejecting everything external.
 	 */
 	accepts?: (source: DndSource) => boolean;
+	/**
+	 * Checked for every drag over this list, its own rows included, on top of `accepts`: return
+	 * false to refuse the drop (no indicator, drop ignored). For a policy that also binds
+	 * same-list moves, such as a group of items dragged along with the row.
+	 */
+	canDrop?: (source: DndSource) => boolean;
 	/** An accepted external item was dropped here at `index` — insert it. */
 	onReceive?: (payload: { item: unknown; index: number; from: DndSource }) => void;
 	/**
@@ -123,10 +129,38 @@ export type DndOver = {
 	targetEdge: DndEdge | null;
 };
 
+/**
+ * A drag made with the keyboard (or any non-pointer input): picked up with `pickUp`, aimed with
+ * `moveTo`, then dropped or cancelled. It runs through the same state as a pointer drag (`dragging`,
+ * `over`, `data-dnd-*` hooks, the indicator line) and drops through the same `accepts`, `canDrop`,
+ * `onReorder`/`onReceive`/`onRemove` and `onDragStart`/`onDragEnd` callbacks. One is open at a time:
+ * picking up another item, or a pointer drag starting, cancels it.
+ */
+export type DndKeyboardDrag<T = unknown> = {
+	/** The picked-up item and where it was picked up. */
+	readonly source: DndSource<T>;
+	/** Where it would land if dropped now: the list id and the index (final-array space, like `over.index`). */
+	readonly target: { readonly listId: string; readonly index: number };
+	/** False once dropped or cancelled. */
+	readonly active: boolean;
+	/** Whether `list` would take the item now (`disabled`, `accepts`, `canDrop`), without aiming at it. */
+	canMoveTo(list: DndListController): boolean;
+	/**
+	 * Aims the drop at `index` (clamped) in `list`, this list or another one. Returns false, and keeps
+	 * the previous aim, when that list refuses the item.
+	 */
+	moveTo(list: DndListController, index: number): boolean;
+	/** Drops at the current aim. Returns false when the target refused it at the last moment (the drag is then cancelled). */
+	drop(): boolean;
+	/** Ends the drag without moving anything (`onDragEnd` reports `dropped: false`). */
+	cancel(): void;
+};
+
 // Marks data as belonging to this utility. Symbol.for keeps the mark stable
 // across HMR module re-evaluations.
 const DND_MARK = Symbol.for('entasis-dnd');
 const DND_OWNER = Symbol.for('entasis-dnd-owner');
+const DND_KEYBOARD: unique symbol = Symbol.for('entasis-dnd-keyboard');
 
 type DragLifecycle = {
 	isCancelled: boolean;
@@ -143,6 +177,22 @@ type ListDropOwner = {
 		overAtDrop: DndOver | null
 	) => void;
 };
+/** What a keyboard drag needs from the list it aims at. */
+type KeyboardTarget = {
+	token: symbol;
+	listId: string;
+	owner: ListDropOwner;
+	canAccept: (data: Record<string | symbol, unknown>) => boolean;
+	size: () => number;
+	aim: (index: number, source: DragData) => void;
+	release: () => void;
+};
+/** The object `useDndList` returns, as another list's keyboard drag sees it. */
+export type DndListController = { readonly [DND_KEYBOARD]: KeyboardTarget };
+
+// The open keyboard drag, if any: one at a time across every list.
+let openKeyboardDrag: { cancel: () => void } | null = null;
+
 type ItemData = DndSource & {
 	[DND_MARK]: true;
 	[DND_OWNER]: ListDropOwner;
@@ -484,7 +534,7 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		id: string;
 		item: T;
 		lifecycle: DragLifecycle;
-		element: Element;
+		element: Element | null;
 	}> | null>(null);
 	let isOver = $state(false);
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- mounted list elements only support cancellation cleanup
@@ -548,7 +598,7 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		unlockNativeScroll();
 		isOver = false;
 		over = null;
-		activeDrag?.element.removeAttribute('data-dnd-dragging');
+		activeDrag?.element?.removeAttribute('data-dnd-dragging');
 		activeDrag = null;
 		for (const element of listElements) element.removeAttribute('data-dnd-over');
 	};
@@ -557,8 +607,8 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		if (!isMine(data) || options.disabled?.()) return false;
 		const source = data as DragData;
 		if (isCancelled(source)) return false;
-		if (source.instance === token) return true;
-		return options.accepts?.(source) ?? false;
+		if (source.instance !== token && !(options.accepts?.(source) ?? false)) return false;
+		return options.canDrop?.(source) ?? true;
 	};
 
 	/** Same-list finish index for a drop on `index`/`edge`; null when a no-op. */
@@ -695,16 +745,201 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		applyDrop
 	};
 
+	/** Rows belonging to `element` only — nested lists' rows don't count. */
+	const rowsOf = (element: Element) =>
+		[...element.querySelectorAll('[data-dnd-item]')].filter(
+			(row) => row.closest('[data-dnd-list]') === element
+		);
+
+	// --- Keyboard drags -------------------------------------------------------------------------
+	// A keyboard drag aims at a list by index instead of hovering it. `aim` and `release` give it
+	// the same hover state a pointer leaves (`over`, `isOver`, `data-dnd-over`, the indicator).
+	let keyboardSession: { close: () => void; cancel: () => void } | null = null;
+
+	/** Draws the shared line where a keyboard aim at `index` would land, in indicator mode. */
+	const drawKeyboardIndicator = (index: number, source: DragData) => {
+		if (!drawsSharedIndicator()) return hideIndicator();
+		const element = [...listElements].find((candidate) => candidate.isConnected);
+		if (!element) return hideIndicator();
+		const items = options.items();
+		const rows = rowsOf(element);
+		const rowFor = (item: T | undefined) =>
+			item === undefined
+				? undefined
+				: rows.find((row) => row.getAttribute('data-dnd-item') === getId(item));
+		let row: Element | undefined;
+		let after = false;
+		if (source.instance === token) {
+			const from = freshIndex(items, source.itemId);
+			if (from === -1 || index === from) return hideIndicator();
+			row = rowFor(items[index]);
+			after = index > from;
+		} else if (index < items.length) {
+			row = rowFor(items[index]);
+		} else {
+			row = rowFor(items[items.length - 1]);
+			after = true;
+		}
+		// An empty list has no index to point at: its `data-dnd-over` tint says it all.
+		if (!row) return hideIndicator();
+		row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		const vertical = axis() === 'vertical';
+		const rtl = !vertical && isRtl(element);
+		const edge: DndEdge = vertical ? (after ? 'bottom' : 'top') : after !== rtl ? 'right' : 'left';
+		const rect = row.getBoundingClientRect();
+		const line = getClippedIndicatorLine(row, edge, rect);
+		if (line) showIndicator(rect, edge, line);
+		else hideIndicator();
+	};
+
+	const keyboardTarget: KeyboardTarget = {
+		token,
+		listId,
+		owner,
+		canAccept: (data) => canAccept(data),
+		size: () => options.items().length,
+		aim: (index, source) => {
+			setOver(index, source);
+			isOver = true;
+			for (const element of listElements) element.setAttribute('data-dnd-over', 'true');
+			drawKeyboardIndicator(index, source);
+		},
+		release: () => {
+			over = null;
+			isOver = false;
+			for (const element of listElements) element.removeAttribute('data-dnd-over');
+			hideIndicator();
+		}
+	};
+
+	/**
+	 * Picks up the item with id `itemId` for a keyboard drag. Returns null when the item is not in
+	 * the list or cannot be dragged (`disabled`, `canDrag`). Cancels any other open keyboard drag.
+	 */
+	const pickUp = (itemId: string): DndKeyboardDrag<T> | null => {
+		if (options.disabled?.()) return null;
+		const items = options.items();
+		const index = freshIndex(items, itemId);
+		if (index === -1) return null;
+		const itemData = items[index];
+		if (options.canDrag && !options.canDrag(itemData)) return null;
+		openKeyboardDrag?.cancel();
+		if (activeDrag) cancelActiveDrag(true);
+
+		const element =
+			[...listElements]
+				.flatMap(rowsOf)
+				.find((row) => row.getAttribute('data-dnd-item') === itemId) ?? null;
+		const lifecycle: DragLifecycle = {
+			isCancelled: false,
+			hasEnded: false,
+			hasResolvedDrop: false,
+			onEnd: (dropped) => options.onDragEnd?.({ item: itemData, dropped })
+		};
+		const data: DragData = {
+			[DND_MARK]: true,
+			[DND_OWNER]: owner,
+			instance: token,
+			listId,
+			itemId,
+			index,
+			item: itemData,
+			autoScrollAxis: autoScrollAxis(),
+			lifecycle
+		};
+		activeDrag = { id: itemId, item: itemData, lifecycle, element };
+		element?.setAttribute('data-dnd-dragging', 'true');
+
+		let aimed: KeyboardTarget = keyboardTarget;
+		let aimedIndex = index;
+		let active = true;
+		const close = () => {
+			if (!active) return;
+			active = false;
+			aimed.release();
+			if (openKeyboardDrag === handle) openKeyboardDrag = null;
+			if (keyboardSession === handle) keyboardSession = null;
+		};
+		const handle = {
+			close,
+			cancel: () => {
+				if (!active) return;
+				close();
+				clearDropState();
+				endDrag(lifecycle, false);
+			}
+		};
+		openKeyboardDrag = handle;
+		keyboardSession = handle;
+		keyboardTarget.aim(index, data);
+		options.onDragStart?.({ item: itemData, index });
+
+		const targetOf = (list: DndListController): KeyboardTarget | undefined => list?.[DND_KEYBOARD];
+		return {
+			source: { listId, itemId, index, item: itemData },
+			get target() {
+				return { listId: aimed.listId, index: aimedIndex };
+			},
+			get active() {
+				return active;
+			},
+			canMoveTo: (list) => {
+				const target = targetOf(list);
+				return active && !!target && target.canAccept(data);
+			},
+			moveTo: (list, nextIndex) => {
+				const target = targetOf(list);
+				if (!active || !target || !target.canAccept(data)) return false;
+				const max = target.token === token ? target.size() - 1 : target.size();
+				const clamped = Math.max(0, Math.min(Math.trunc(nextIndex), Math.max(0, max)));
+				if (target !== aimed) aimed.release();
+				aimed = target;
+				aimedIndex = clamped;
+				target.aim(clamped, data);
+				return true;
+			},
+			drop: () => {
+				if (!active) return false;
+				const target = aimed;
+				if (!target.canAccept(data)) {
+					handle.cancel();
+					return false;
+				}
+				const container: ContainerData = {
+					[DND_MARK]: true,
+					[DND_OWNER]: target.owner,
+					instance: target.token,
+					listId: target.listId,
+					container: true
+				};
+				if (target.token === token) {
+					const overAtDrop = over;
+					close();
+					runDropSteps([
+						clearDropState,
+						() => applyDrop(data, container, overAtDrop),
+						() => endDrag(lifecycle, true)
+					]);
+				} else {
+					// The target keeps its `over` until the cross-list drop reads it.
+					active = false;
+					if (openKeyboardDrag === handle) openKeyboardDrag = null;
+					if (keyboardSession === handle) keyboardSession = null;
+					executeCrossListDrop(data, container);
+					hideIndicator();
+				}
+				return true;
+			},
+			cancel: handle.cancel
+		};
+	};
+
 	/** Attachment for the list container (drop zone + central monitor). */
 	const list: Attachment = (element) => {
 		element.setAttribute('data-dnd-list', listId);
 		listElements.add(element);
 
-		/** Rows belonging to THIS list only — nested lists' rows don't count. */
-		const ownRows = () =>
-			[...element.querySelectorAll('[data-dnd-item]')].filter(
-				(row) => row.closest('[data-dnd-list]') === element
-			);
+		const ownRows = () => rowsOf(element);
 
 		const terminalEdge = (): DndEdge => {
 			if (axis() === 'vertical') return 'bottom';
@@ -1029,6 +1264,7 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 						});
 					},
 					onDragStart: ({ source }) => {
+						openKeyboardDrag?.cancel();
 						const dragData = source.data as DragData;
 						activeDrag = { id, item: itemData, lifecycle: dragData.lifecycle, element };
 						unlockNativeScroll();
@@ -1086,14 +1322,15 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 	const cancelActiveDrag = (finalize: boolean): boolean => {
 		const drag = activeDrag;
 		if (!drag) return false;
+		keyboardSession?.close();
 		const wasCancelled = drag.lifecycle.isCancelled;
 		if (!wasCancelled) {
 			drag.lifecycle.isCancelled = true;
 			notifyDragCancelled({ instance: token, itemId: drag.id, lifecycle: drag.lifecycle });
 			activeDrag = { ...drag };
 		}
-		drag.element.removeAttribute('data-dnd-dragging');
-		drag.element.closest('[data-dnd-list]')?.removeAttribute('data-dnd-over');
+		drag.element?.removeAttribute('data-dnd-dragging');
+		drag.element?.closest('[data-dnd-list]')?.removeAttribute('data-dnd-over');
 		over = null;
 		isOver = false;
 		hideIndicator();
@@ -1104,7 +1341,14 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		}
 		return !wasCancelled || finalize;
 	};
-	const cancel = (): boolean => cancelActiveDrag(false);
+	const cancel = (): boolean => {
+		// A keyboard drag has no native drop to finish it later: it ends now.
+		if (keyboardSession) {
+			keyboardSession.cancel();
+			return true;
+		}
+		return cancelActiveDrag(false);
+	};
 
 	return {
 		/** Attach to the list container element. */
@@ -1113,6 +1357,13 @@ export const useDndList = <T>(options: UseDndListOptions<T>) => {
 		item,
 		/** Cancel the current logical drag and reject its later native drop. */
 		cancel,
+		/**
+		 * Picks up an item for a keyboard drag (see `DndKeyboardDrag`): aim it with `moveTo` at this
+		 * list or another one, then `drop()` or `cancel()`. Null when the item cannot be dragged.
+		 */
+		pickUp,
+		/** This list as a keyboard drag target (`drag.moveTo(list, index)`). */
+		[DND_KEYBOARD]: keyboardTarget,
 		/** Id of the item currently dragged from this list, or null. */
 		get dragging() {
 			return activeDrag && !activeDrag.lifecycle.isCancelled ? activeDrag.id : null;

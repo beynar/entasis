@@ -1,315 +1,712 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { AnimatedNumber } from 'entasis/animated-number';
 	import { Button } from 'entasis/button';
 	import { Card } from 'entasis/card';
 	import { Chip } from 'entasis/chip';
 	import { SegmentedControl } from 'entasis/segmented-control';
-	import { Table } from 'entasis/table';
+	import { Slider } from 'entasis/slider';
+	import { Switch } from 'entasis/switch';
+	import { arrowRightIcon } from 'entasis/icons/arrowRight';
 	import { checkIcon } from 'entasis/icons/check';
-	import { minusIcon } from 'entasis/icons/minus';
+	import { checkCircleIcon } from 'entasis/icons/checkCircle';
+	import { shieldCheckIcon } from 'entasis/icons/shieldCheck';
 	import type { Headline, SectionDensity, Tone } from '../../engine/levers.js';
 	import type { Params } from '../../engine/types.js';
 	import SectionHeader from '../SectionHeader.svelte';
 	import SectionShell from '../SectionShell.svelte';
-	import { plans } from '../content.js';
 	import { useSectionKit } from '../sectionKit.js';
+	import { planAddons, planSets, singleIncludes, tierPlans, type TierPlan } from './copy.js';
 
 	let { params }: { params: Params } = $props();
 	const kit = useSectionKit();
 
-	type Plan = (typeof plans)[number];
-	/**
-	 * The plans' lists line by line, most telling first. Built from the copy deck's own features; a
-	 * line every shown plan answers the same way is dropped, since it compares nothing.
-	 */
-	const comparison: { feature: string; values: (string | boolean)[] }[] = [
-		{ feature: 'Members', values: ['Up to 5', 'Unlimited', 'Unlimited'] },
-		{ feature: 'Decision log', values: [false, true, true] },
-		{ feature: 'SSO and SCIM', values: [false, false, true] },
-		{ feature: 'Support', values: ['Community', 'Priority', 'Dedicated'] },
-		{ feature: 'History', values: ['7 days', 'Unlimited', 'Unlimited'] },
-		{ feature: 'Guest access', values: [false, true, true] },
-		{ feature: 'Audit trail', values: [false, false, true] }
-	];
+	type Cards = 'ghost' | 'outline' | 'soft' | 'solid';
+	type Look = {
+		variant: 'outline' | 'soft' | 'solid';
+		color: 'neutral' | 'primary';
+		elevation: 1 | 2 | 3 | 4;
+		class: string;
+		onPrimary: boolean;
+		ribbon: boolean;
+	};
 
 	const tone = $derived(params.tone as Tone);
 	const density = $derived(params.density as SectionDensity);
-	const layout = $derived(params.layout as 'columns' | 'rows' | 'table');
-	const tiers = $derived(Number(params.tiers));
-	const center = $derived(params.align === 'center');
-	// Two start-aligned plan columns move the header into the 4 columns beside them.
-	const beside = $derived(layout === 'columns' && tiers === 2 && !center);
-	// The recommended plan: the middle of three, the last of two.
-	const featuredIndex = $derived(params.featured ? (tiers === 3 ? 1 : tiers - 1) : -1);
-	const cards = $derived(params.cards as 'outline' | 'soft' | 'solid');
-	const count = $derived(Number(params.features));
-	const items = $derived(plans.slice(0, tiers));
-	// Two plan columns sit on 8 columns, centred under the header or beside it; three fill all 12.
-	const firstStart = $derived(tiers === 3 ? 1 : beside ? 5 : 3);
-	const innerGap = $derived(
-		density === 'compact' ? 'gap-lg' : density === 'comfortable' ? 'gap-layout-sm' : 'gap-xl'
+	const layout = $derived(params.layout as 'columns' | 'band' | 'split');
+	const count = $derived(Number(params.plans));
+	const featured = $derived(params.featured as 'ring' | 'inverted' | 'raised');
+	const controls = $derived(params.controls as 'none' | 'toggle' | 'tabs' | 'seats' | 'addons');
+	const cards = $derived(params.cards as Cards);
+	const single = $derived(count === 1);
+	const split = $derived(layout === 'split');
+	// Beside the plans the header reads from the start edge; above them it centres.
+	const center = $derived(!split);
+	const shown = $derived(planSets[count].map((index) => tierPlans[index]));
+	const featuredIndex = $derived(shown.findIndex((plan) => plan.featured));
+	// Four plans share one row: each lists four lines instead of five.
+	const lineCount = $derived(count === 4 ? 4 : 5);
+	// A later plan lists what it adds: lines an earlier shown plan already has drop from its list.
+	const lists = $derived(
+		shown.map((plan, index) => {
+			const before = new Set(shown.slice(0, index).flatMap((entry) => entry.features));
+			return plan.features.filter((feature) => !before.has(feature)).slice(0, lineCount);
+		})
 	);
-	const lines = $derived(
-		comparison
-			.map((line) => ({ ...line, values: line.values.slice(0, tiers) }))
-			.filter((line) => new Set(line.values).size > 1)
-			.slice(0, count)
+	const innerGap = $derived(density === 'comfortable' ? 'gap-layout-sm' : 'gap-xl');
+
+	let period = $state<'monthly' | 'yearly'>('monthly');
+	const yearly = $derived((controls === 'toggle' || controls === 'tabs') && period === 'yearly');
+	let seats = $state(24);
+	let picked = $state<string[]>([]);
+	const extra = $derived(
+		controls === 'addons'
+			? planAddons
+					.filter((addon) => picked.includes(addon.id))
+					.reduce((sum, addon) => sum + addon.price, 0)
+			: 0
 	);
 
-	let billing = $state<'monthly' | 'yearly'>('monthly');
-	const yearly = $derived(Boolean(params.toggle) && billing === 'yearly');
+	const currency: Intl.NumberFormatOptions = {
+		style: 'currency',
+		currency: 'USD',
+		maximumFractionDigits: 0
+	};
+	const money = (value: number) => new Intl.NumberFormat('en-US', currency).format(value);
+	/** A plan's price per member and month as shown: yearly when billed so, add-ons included. */
+	const rateOf = (plan: TierPlan) =>
+		plan.monthly === null || plan.yearly === null
+			? null
+			: plan.monthly === 0
+				? 0
+				: (yearly ? plan.yearly : plan.monthly) + extra;
+	const cadenceOf = (plan: TierPlan) =>
+		plan.monthly === null
+			? 'annual agreement'
+			: plan.monthly === 0
+				? 'free forever'
+				: yearly
+					? 'per member / month, billed yearly'
+					: 'per member / month';
+
+	// Track fills step off a muted band, where the recessed rung would vanish.
+	const trackFill = $derived(tone === 'muted' ? 'var(--color-surface)' : undefined);
+	const ruled = $derived(cards !== 'soft');
+
+	/** How a plan's card reads: the recommended one rings, inverts or lifts off the others. */
+	function lookOf(index: number): Look {
+		const base: Cards = cards === 'ghost' ? 'outline' : cards;
+		if (index !== featuredIndex)
+			return {
+				variant: base,
+				color: 'neutral',
+				elevation: 1,
+				class: '',
+				onPrimary: false,
+				ribbon: false
+			};
+		if (featured === 'inverted')
+			return {
+				variant: 'solid',
+				color: 'primary',
+				elevation: 3,
+				class: '',
+				onPrimary: true,
+				ribbon: false
+			};
+		if (featured === 'raised')
+			return {
+				variant: 'solid',
+				color: 'neutral',
+				elevation: 4,
+				class: '',
+				onPrimary: false,
+				ribbon: true
+			};
+		return {
+			variant: base,
+			color: 'neutral',
+			elevation: 2,
+			class: 'ring-2 ring-primary',
+			onPrimary: false,
+			ribbon: false
+		};
+	}
 
 	/**
-	 * The featured plan's action. On a primary fill it takes the neutral role; on a primary-muted
-	 * surface (a soft featured card, the table's featured column) a soft action would vanish, so it
-	 * turns solid.
+	 * The recommended plan's action. On a primary fill it takes the neutral role; on a soft card a
+	 * soft action would sink into the fill, so it turns solid.
 	 */
 	function featuredAction(onPrimary: boolean) {
 		const action = kit.action(onPrimary);
-		const muted = cards === 'soft' || layout === 'table';
-		return muted && action.variant === 'soft' ? { ...action, variant: 'solid' as const } : action;
+		return cards === 'soft' && action.variant === 'soft'
+			? { ...action, variant: 'solid' as const }
+			: action;
 	}
 
-	/** Other plans' actions. A neutral hairline or fill vanishes on a soft card: it turns primary. */
+	/**
+	 * Other plans' actions. A neutral hairline or fill vanishes on a soft card, and primary ink
+	 * falls under 4.5:1 there: the action becomes an outline filled with the base surface.
+	 */
 	function quietAction() {
-		const action = kit.quiet();
+		const action: ReturnType<typeof kit.quiet> & { class?: string } = kit.quiet();
 		const drawsMuted = action.variant === 'outline' || action.variant === 'soft';
-		return cards === 'soft' && drawsMuted ? { ...action, color: 'primary' as const } : action;
+		return cards === 'soft' && drawsMuted
+			? {
+					color: 'neutral' as const,
+					variant: 'outline' as const,
+					class: '[--button-outline-fill:var(--color-surface)]'
+				}
+			: action;
 	}
 
-	/** The badge never matches its surface: neutral on a primary fill, solid on a primary-muted one. */
-	function badge(onPrimary: boolean) {
+	/** The badge never matches its surface: neutral on a primary fill, solid on a soft card. */
+	function badgeOf(onPrimary: boolean) {
 		if (onPrimary) return { variant: 'solid' as const, color: 'neutral' as const };
-		const muted = cards === 'soft' || layout === 'table';
 		return {
-			variant: muted && kit.chip === 'soft' ? ('solid' as const) : kit.chip,
+			variant: cards === 'soft' && kit.chip === 'soft' ? ('solid' as const) : kit.chip,
 			color: kit.accent
 		};
 	}
+
+	// Band cells fall in one row at their breakpoint; between them, hairline rules.
+	const bandCols = $derived(
+		count === 2
+			? '@min-[36rem]/section:grid-cols-2'
+			: count === 3
+				? '@min-[56rem]/section:grid-cols-3'
+				: '@min-[56rem]/section:grid-cols-4'
+	);
+	const bandRule = $derived(
+		count === 2
+			? 'border-neutral-muted border-t @min-[36rem]/section:border-t-0 @min-[36rem]/section:border-s'
+			: 'border-neutral-muted border-t @min-[56rem]/section:border-t-0 @min-[56rem]/section:border-s'
+	);
+	// Side by side, a plain cell keeps the same room from a rule as from the highlighted card.
+	const bandPad = $derived(
+		count === 2 ? '@min-[36rem]/section:px-xl' : '@min-[56rem]/section:px-xl'
+	);
+	// A lifted plan overhangs the band it sits in by a step past the frame's own padding. Its ribbon
+	// is exactly that overhang tall in a normal or bare frame, so the plan's name lines up with its
+	// neighbours'; a comfortable frame pads a step more, and the lifted body steps down by it.
+	const overhang = $derived(
+		count === 2
+			? cards === 'ghost'
+				? '@min-[36rem]/section:-my-[calc(var(--space-xl)+var(--space-md))]'
+				: density === 'comfortable'
+					? '@min-[36rem]/section:-my-[calc(var(--layout-space-md)+var(--space-md))]'
+					: '@min-[36rem]/section:-my-[calc(var(--space-xl)+var(--space-md))]'
+			: cards === 'ghost'
+				? '@min-[56rem]/section:-my-[calc(var(--space-xl)+var(--space-md))]'
+				: density === 'comfortable'
+					? '@min-[56rem]/section:-my-[calc(var(--layout-space-md)+var(--space-md))]'
+					: '@min-[56rem]/section:-my-[calc(var(--space-xl)+var(--space-md))]'
+	);
+	const liftPad = $derived(
+		cards === 'ghost' || density !== 'comfortable'
+			? ''
+			: count === 2
+				? '@min-[36rem]/section:pt-md'
+				: '@min-[56rem]/section:pt-md'
+	);
+	/** A rule only between two plain cells: the highlighted cell is drawn by its own surface. */
+	const ruleBefore = (index: number) =>
+		ruled && index > 0 && index !== featuredIndex && index - 1 !== featuredIndex;
 </script>
 
-{#snippet price(item: Plan, quiet: string, large: boolean)}
-	{@const discounted = yearly && item.price !== item.yearly}
-	<div class="gap-xs flex flex-col">
-		<div class="gap-sm flex flex-wrap items-baseline">
-			<span class="{large ? 'text-4xl' : 'text-3xl'} font-bold tracking-tight tabular-nums"
-				>{yearly ? item.yearly : item.price}</span
-			>
-			{#if discounted}
-				<span class="text-lg tabular-nums line-through {quiet}">{item.price}</span>
-			{/if}
-		</div>
-		<span class="text-sm {quiet}"
-			>{discounted ? `${item.cadence}, billed yearly` : item.cadence}</span
-		>
+{#snippet ribbon()}
+	<!-- A fixed height, so the plans beside a lifted one step down by exactly the ribbon. The cover
+	     sets its children to block, so the label centres by its line height. -->
+	<div
+		class="bg-primary text-primary-contrast h-[var(--layout-space-md)] text-center font-mono text-xs leading-[var(--layout-space-md)] font-medium tracking-widest uppercase"
+	>
+		Most popular
 	</div>
 {/snippet}
 
-{#snippet featureList(item: Plan, featured: boolean, onPrimary: boolean, inline: boolean)}
-	<!-- Inline, the list wraps along the row instead of making it taller. -->
-	<ul class="gap-sm text-sm {inline ? 'gap-x-lg flex flex-wrap' : 'flex flex-col'}">
-		{#each item.features.slice(0, count) as feature (feature)}
-			<li class="gap-sm flex items-start">
-				<span
-					class="flex shrink-0 {onPrimary
-						? 'text-primary-contrast'
-						: featured && cards === 'soft'
-							? 'text-primary-muted-readable'
-							: 'text-primary-readable'}"
-					aria-hidden="true">{@render checkIcon()}</span
-				>
-				<span>{feature}</span>
-			</li>
-		{/each}
-	</ul>
+{#snippet check(onPrimary: boolean)}
+	<span
+		class="flex h-[1lh] shrink-0 items-center {onPrimary
+			? 'text-primary-contrast'
+			: 'text-primary-readable'}"
+		aria-hidden="true">{@render checkIcon()}</span
+	>
 {/snippet}
 
-{#snippet planName(item: Plan, featured: boolean, onPrimary: boolean)}
-	<div class="gap-md flex flex-wrap items-center justify-between">
-		<h3 class="text-base font-semibold">{item.name}</h3>
-		{#if featured}
-			<Chip size={kit.step(-1)} {...badge(onPrimary)}>Most popular</Chip>
+{#snippet price(plan: TierPlan, quiet: string, large: boolean)}
+	{@const rate = rateOf(plan)}
+	<div class="gap-xs flex flex-col">
+		<div class="gap-sm flex flex-wrap items-baseline">
+			<span class="{large ? 'text-5xl' : 'text-4xl'} font-bold tracking-tight tabular-nums">
+				{#if rate === null}
+					Custom
+				{:else}
+					<AnimatedNumber value={rate} format={currency} locale="en-US" />
+				{/if}
+			</span>
+			{#if yearly && plan.monthly && plan.monthly !== plan.yearly}
+				<span class="text-lg tabular-nums line-through {quiet}"
+					><span class="sr-only">Was </span>{money(plan.monthly + extra)}</span
+				>
+			{/if}
+		</div>
+		<span class="text-sm {quiet}">{cadenceOf(plan)}</span>
+		{#if large && controls === 'none' && plan.yearly !== null}
+			<!-- The single plan's yearly rate reads as part of its price, at the price's own step. -->
+			<span class="text-sm {quiet}">or {money(plan.yearly)} a month, billed yearly</span>
+		{/if}
+		{#if controls === 'seats'}
+			<!-- Four plans side by side: the longest seat line wraps, so every plan keeps two lines
+			     for it and the buttons under the prices stay level. -->
+			<span
+				class="text-sm font-medium text-pretty tabular-nums {count === 4
+					? '@min-[36rem]/section:min-h-[2lh]'
+					: ''}"
+			>
+				{#if rate === null}
+					Volume pricing from 100 members
+				{:else if rate === 0}
+					{seats <= 5 ? `Free for your ${seats} members` : 'Fits teams of up to 5'}
+				{:else}
+					<AnimatedNumber value={rate * seats} format={currency} locale="en-US" /> a month for {seats}
+					members
+				{/if}
+			</span>
+		{:else if controls === 'addons' && extra > 0 && rate}
+			<span class="text-sm font-medium tabular-nums">Includes {money(extra)} in add-ons</span>
 		{/if}
 	</div>
 {/snippet}
 
-{#snippet action(item: Plan, featured: boolean, onPrimary: boolean, fullWidth: boolean)}
-	<Button
-		href={resolve('/blocks/generative')}
-		size={kit.size}
-		{fullWidth}
-		{...featured ? featuredAction(onPrimary) : quietAction()}>{item.cta}</Button
-	>
-{/snippet}
-
-{#snippet column(item: Plan, index: number)}
-	{@const featured = index === featuredIndex}
-	<!-- A featured solid plan fills with the primary colour, so its text switches to the contrast role. -->
-	{@const onPrimary = featured && cards === 'solid'}
-	{@const quiet = onPrimary ? 'text-primary-contrast/85' : 'text-neutral/70'}
-	<Card
-		variant={cards}
-		color={featured ? 'primary' : 'neutral'}
-		elevation={featured ? 3 : 1}
-		{density}
-		class="h-full"
-	>
-		<div class="flex flex-col {innerGap} {onPrimary ? 'text-primary-contrast' : 'text-neutral'}">
-			<div class="gap-xs flex flex-col">
-				{@render planName(item, featured, onPrimary)}
-				<p class="text-sm text-pretty {quiet}">{item.description}</p>
-			</div>
-			{@render price(item, quiet, true)}
-			{@render action(item, featured, onPrimary, true)}
-			{@render featureList(item, featured, onPrimary, false)}
+{#snippet planTop(plan: TierPlan, index: number, look: Look)}
+	<div class="gap-xs flex flex-col">
+		<div class="gap-md flex min-h-6 flex-wrap items-center justify-between">
+			<h3 class="text-base font-semibold">{plan.name}</h3>
+			{#if index === featuredIndex && !look.ribbon}
+				<Chip size={kit.step(-1)} {...badgeOf(look.onPrimary)}>Most popular</Chip>
+			{/if}
 		</div>
-	</Card>
-{/snippet}
-
-{#snippet row(item: Plan, index: number)}
-	{@const featured = index === featuredIndex}
-	{@const onPrimary = featured && cards === 'solid'}
-	{@const quiet = onPrimary ? 'text-primary-contrast/85' : 'text-neutral/70'}
-	<Card
-		variant={cards}
-		color={featured ? 'primary' : 'neutral'}
-		elevation={featured ? 3 : 1}
-		{density}
-	>
-		<!-- One plan per line: name, price, what it includes, and its action read left to right. -->
-		<div
-			class="grid {innerGap} @min-[48rem]/section:grid-cols-12 @min-[48rem]/section:items-center {onPrimary
-				? 'text-primary-contrast'
-				: 'text-neutral'}"
+		<p
+			class="text-sm text-pretty {count === 4
+				? '@min-[36rem]/section:min-h-[2lh]'
+				: ''} {look.onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}"
 		>
-			<div class="gap-xs flex flex-col @min-[48rem]/section:col-span-3">
-				{@render planName(item, featured, onPrimary)}
-				<p class="text-sm text-pretty {quiet}">{item.description}</p>
-			</div>
-			<div class="@min-[48rem]/section:col-span-3">
-				{@render price(item, quiet, false)}
-			</div>
-			<div class="@min-[48rem]/section:col-span-4">
-				{@render featureList(item, featured, onPrimary, true)}
-			</div>
-			<div class="flex @min-[48rem]/section:col-span-2 @min-[48rem]/section:justify-end">
-				{@render action(item, featured, onPrimary, false)}
-			</div>
-		</div>
-	</Card>
-{/snippet}
-
-{#snippet planHead(index: number)}
-	{@const item = items[index]}
-	{@const featured = index === featuredIndex}
-	<div class="gap-md py-sm flex flex-col items-start">
-		{@render planName(item, featured, false)}
-		{@render price(item, 'text-neutral/70', false)}
-		{@render action(item, featured, false, false)}
+			{plan.description}
+		</p>
 	</div>
 {/snippet}
-{#snippet head0()}{@render planHead(0)}{/snippet}
-{#snippet head1()}{@render planHead(1)}{/snippet}
-{#snippet head2()}{@render planHead(2)}{/snippet}
-{#snippet included()}
-	<span class="text-primary-readable inline-flex" role="img" aria-label="Included"
-		>{@render checkIcon()}</span
+
+{#snippet featureList(index: number, onPrimary: boolean)}
+	<div
+		class="gap-md flex flex-col {ruled
+			? `pt-lg border-t ${onPrimary ? 'border-primary-contrast/30' : 'border-neutral-muted'}`
+			: ''}"
 	>
-{/snippet}
-{#snippet excluded()}
-	<span class="text-neutral/40 inline-flex" role="img" aria-label="Not included"
-		>{@render minusIcon()}</span
-	>
+		<span
+			class="font-mono text-xs tracking-widest uppercase {onPrimary
+				? 'text-primary-contrast'
+				: 'text-neutral/70'}"
+			>{index > 0 ? `All of ${shown[index - 1].name}, plus` : 'What’s included'}</span
+		>
+		<ul class="gap-sm flex flex-col text-sm">
+			{#each lists[index] as feature (feature)}
+				<li class="gap-sm flex items-start">
+					{@render check(onPrimary)}
+					<span>{feature}</span>
+				</li>
+			{/each}
+		</ul>
+	</div>
 {/snippet}
 
-{#snippet table()}
-	{@const heads = [head0, head1, head2]}
-	<!-- The featured plan's column carries a primary wash from its head to its last line. -->
-	{@const wash = (index: number) => (index === featuredIndex ? 'bg-primary-muted/50' : '')}
-	<Card variant={cards} elevation={1} {density}>
-		<Table
+{#snippet planBody(plan: TierPlan, index: number, look: Look)}
+	{@const quiet = look.onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}
+	<div
+		class="flex h-full flex-col {innerGap} {look.onPrimary
+			? 'text-primary-contrast'
+			: 'text-neutral'}"
+	>
+		{@render planTop(plan, index, look)}
+		{@render price(plan, quiet, false)}
+		<Button
+			href={resolve('/blocks/generative')}
+			size={kit.size}
+			fullWidth
+			{...index === featuredIndex ? featuredAction(look.onPrimary) : quietAction()}
+			>{plan.cta}</Button
+		>
+		{@render featureList(index, look.onPrimary)}
+	</div>
+{/snippet}
+
+{#snippet planCard(plan: TierPlan, index: number)}
+	{@const look = lookOf(index)}
+	<!-- A lifted plan stands taller than the row: the others step down beside it. -->
+	<div
+		class="h-full {featured === 'raised' && index !== featuredIndex
+			? '@min-[56rem]/section:pt-layout-md'
+			: ''}"
+	>
+		<Card
+			variant={look.variant}
+			color={look.color}
+			elevation={look.elevation}
 			{density}
-			caption="Every plan includes unlimited projects, roadmaps and boards."
-			header={{
-				feature: { content: 'Compare plans', class: 'align-bottom text-neutral/70' },
-				...Object.fromEntries(
-					items.map((item, index) => [
-						item.name,
-						{
-							content: heads[index],
-							// Plan columns share the width evenly with the feature column.
-							class: `align-top whitespace-normal ${tiers === 3 ? 'w-1/4' : 'w-1/3'} ${wash(index)}`
-						}
-					])
-				)
-			}}
-			items={lines.map((line) => ({
-				cells: {
-					feature: { content: line.feature, class: 'font-medium' },
-					...Object.fromEntries(
-						items.map((item, index) => {
-							const value = line.values[index];
-							return [
-								item.name,
-								{
-									content: typeof value === 'string' ? value : value ? included : excluded,
-									class: wash(index)
-								}
-							];
-						})
-					)
-				}
-			}))}
-		/>
+			class="h-full {look.class}"
+			cover={look.ribbon ? ribbon : undefined}
+		>
+			{@render planBody(plan, index, look)}
+		</Card>
+	</div>
+{/snippet}
+
+{#snippet bandCells()}
+	<div class="grid {bandCols}">
+		{#each shown as plan, index (plan.name)}
+			{@const look = lookOf(index)}
+			{#if index === featuredIndex}
+				<!-- The highlighted plan is its own card inside the band; lifted, it overhangs it. -->
+				<Card
+					variant={look.variant}
+					color={look.color}
+					elevation={look.elevation}
+					density="compact"
+					class="my-lg {count === 2
+						? '@min-[36rem]/section:my-0'
+						: '@min-[56rem]/section:my-0'} {look.class} {look.ribbon ? overhang : ''}"
+					cover={look.ribbon ? ribbon : undefined}
+				>
+					{#if look.ribbon && liftPad}
+						<div class={liftPad}>{@render planBody(plan, index, look)}</div>
+					{:else}
+						{@render planBody(plan, index, look)}
+					{/if}
+				</Card>
+			{:else}
+				<div class="p-lg {bandPad} {ruleBefore(index) ? bandRule : ''}">
+					{@render planBody(plan, index, look)}
+				</div>
+			{/if}
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet frame(body: Snippet)}
+	{#if cards === 'ghost'}
+		<div class="border-neutral-muted py-xl border-y">{@render body()}</div>
+	{:else}
+		<Card variant={cards} elevation={2} {density} class="text-neutral">{@render body()}</Card>
+	{/if}
+{/snippet}
+
+{#snippet guarantee(onPrimary: boolean)}
+	<div class="gap-sm flex items-start text-sm">
+		<span
+			class="flex h-[1lh] shrink-0 items-center {onPrimary
+				? 'text-primary-contrast'
+				: 'text-primary-readable'}"
+			aria-hidden="true">{@render shieldCheckIcon()}</span
+		>
+		<span class={onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}
+			>30-day money-back guarantee. No questions asked.</span
+		>
+	</div>
+{/snippet}
+
+{#snippet singleBody(look: Look, inline: boolean)}
+	{@const plan = shown[0]}
+	{@const quiet = look.onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}
+	<div class="flex flex-col {innerGap} {look.onPrimary ? 'text-primary-contrast' : 'text-neutral'}">
+		<div class="gap-xs flex flex-col">
+			<div class="gap-md flex flex-wrap items-center justify-between">
+				<h3 class="text-base font-semibold">{plan.name}</h3>
+				{#if !look.ribbon}
+					<Chip size={kit.step(-1)} {...badgeOf(look.onPrimary)}>14-day trial</Chip>
+				{/if}
+			</div>
+			<p class="text-sm text-pretty {quiet}">{plan.description}</p>
+		</div>
+		{@render price(plan, quiet, true)}
+		<div class="gap-sm flex {inline ? 'flex-wrap' : 'flex-col'}">
+			<Button
+				href={resolve('/blocks/generative')}
+				size={kit.step(1)}
+				fullWidth={!inline}
+				{...featuredAction(look.onPrimary)}
+				suffix={arrowRightIcon}>{plan.cta}</Button
+			>
+			<Button
+				href={resolve('/blocks/generative')}
+				size={kit.step(1)}
+				fullWidth={!inline}
+				{...look.onPrimary
+					? { color: 'neutral' as const, variant: 'ghost' as const, class: 'text-primary-contrast' }
+					: quietAction()}>Talk to sales</Button
+			>
+		</div>
+		{@render guarantee(look.onPrimary)}
+	</div>
+{/snippet}
+
+{#snippet singleCard(cardDensity: SectionDensity | 'compact', inline: boolean)}
+	{@const look = lookOf(0)}
+	<Card
+		variant={look.variant}
+		color={look.color}
+		elevation={look.elevation}
+		density={cardDensity}
+		class={look.class}
+		cover={look.ribbon ? trialRibbon : undefined}
+	>
+		{@render singleBody(look, inline)}
 	</Card>
+{/snippet}
+
+{#snippet trialRibbon()}
+	<div
+		class="bg-primary text-primary-contrast py-xs text-center font-mono text-xs font-medium tracking-widest uppercase"
+	>
+		14-day trial · no card
+	</div>
+{/snippet}
+
+{#snippet included(columns: boolean)}
+	<div class="gap-lg flex flex-col">
+		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
+			>Everything in {shown[0].name}</span
+		>
+		<ul class="gap-x-xl gap-y-md grid {columns ? '@min-[36rem]/section:grid-cols-2' : ''}">
+			{#each singleIncludes as item (item)}
+				<li class="gap-md flex items-start text-base">
+					<span class="text-primary-readable flex h-[1lh] shrink-0 items-center" aria-hidden="true"
+						>{@render checkCircleIcon()}</span
+					>
+					<span>{item}</span>
+				</li>
+			{/each}
+		</ul>
+	</div>
+{/snippet}
+
+{#snippet seatPanel()}
+	<div class="gap-sm pt-sm flex w-full max-w-md flex-col">
+		<div class="gap-md flex items-baseline justify-between">
+			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">Team size</span>
+			<span class="gap-xs flex items-baseline">
+				<span class="text-2xl font-bold tracking-tight tabular-nums"
+					><AnimatedNumber value={seats} variant="blur" /></span
+				>
+				<span class="text-neutral/70 text-sm">members</span>
+			</span>
+		</div>
+		<div class="px-sm">
+			<Slider
+				thumbLabels={['Team size, in members']}
+				value={seats}
+				onValueChange={(value) => {
+					if (typeof value === 'number') seats = value;
+				}}
+				min={1}
+				max={150}
+				step={1}
+				size={kit.size}
+				color={kit.accent === 'neutral' ? 'neutral' : 'primary'}
+				formatValue={(value) => `${value} members`}
+			/>
+		</div>
+		<div class="text-neutral/70 flex justify-between text-xs tabular-nums">
+			<span>1</span><span>150+</span>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet controlRow()}
+	{#if controls === 'toggle'}
+		<div class="gap-md pt-sm flex flex-wrap items-center {center ? 'justify-center' : ''}">
+			<Switch
+				label="Bill yearly"
+				size={kit.step(-1)}
+				value={period === 'yearly'}
+				onValueChange={(value) => (period = value ? 'yearly' : 'monthly')}
+			/>
+			<Chip size={kit.step(-1)} variant="soft" color="success">2 months free</Chip>
+		</div>
+	{:else if controls === 'tabs'}
+		<!-- Centred, the control itself sits on the axis and its chip hangs off its end edge; a phone
+		     wraps the chip under it. -->
+		<div
+			class="gap-md pt-sm flex flex-wrap items-center {center
+				? 'justify-center @min-[36rem]/section:relative @min-[36rem]/section:mx-auto @min-[36rem]/section:w-fit'
+				: ''}"
+			style:--segmented-fill={trackFill}
+		>
+			<SegmentedControl
+				label="Billing period"
+				size={kit.size}
+				bind:value={period}
+				items={[
+					{ value: 'monthly', label: 'Monthly' },
+					{ value: 'yearly', label: 'Yearly' }
+				]}
+			/>
+			<span
+				class="flex {center
+					? '@min-[36rem]/section:ms-md @min-[36rem]/section:absolute @min-[36rem]/section:start-full @min-[36rem]/section:top-1/2 @min-[36rem]/section:-translate-y-1/2 @min-[36rem]/section:whitespace-nowrap'
+					: ''}"
+			>
+				<Chip size={kit.step(-1)} variant="soft" color="success">2 months free</Chip>
+			</span>
+		</div>
+	{:else if controls === 'seats'}
+		{@render seatPanel()}
+	{/if}
+{/snippet}
+
+{#snippet header()}
+	<SectionHeader
+		align={center ? 'center' : 'start'}
+		headline={params.headline as Headline}
+		title={controls === 'seats'
+			? 'Price it for the team you have.'
+			: single
+				? 'One plan. Everything your team needs.'
+				: 'Simple pricing that grows with your team.'}
+		body={controls === 'seats'
+			? 'Pay per member, never for guests. Slide to your team size and see what it costs.'
+			: single
+				? 'No tiers to compare. Pay per member and invite guests for free.'
+				: 'Start free and upgrade when the plan needs more people. Every paid plan starts with two weeks free.'}
+	>
+		{@render controlRow()}
+	</SectionHeader>
+{/snippet}
+
+{#snippet addonRow()}
+	<div class="gap-lg flex flex-col">
+		<div class="gap-x-lg gap-y-xs flex flex-wrap items-baseline justify-between">
+			<h3 class="text-base font-semibold">Add-ons</h3>
+			<span class="text-neutral/70 text-sm tabular-nums" aria-live="polite"
+				>{extra > 0
+					? `+${money(extra)} per paid member, added to the prices above`
+					: 'Switch one on and the prices above follow'}</span
+			>
+		</div>
+		<div class="gen-items" data-cols="3">
+			{#each planAddons as addon (addon.id)}
+				{@const on = picked.includes(addon.id)}
+				<Card
+					variant={cards === 'ghost' ? 'outline' : cards}
+					color={on && cards !== 'solid' ? 'primary' : 'neutral'}
+					{density}
+					class="h-full {on && cards === 'solid' ? 'ring-primary ring-2' : ''}"
+				>
+					<!-- The card's own padding lines its text up with the plans above; the price sits on
+					     one line across the row whatever the length of the sentence. -->
+					<div class="gap-md text-neutral flex h-full items-start justify-between">
+						<div class="gap-xs flex h-full min-w-0 flex-col">
+							<span class="text-sm font-semibold">{addon.title}</span>
+							<span class="text-neutral/70 text-sm text-pretty">{addon.body}</span>
+							<span class="pt-xs mt-auto text-sm font-medium tabular-nums"
+								>+{money(addon.price)} / member</span
+							>
+						</div>
+						<Switch
+							size={kit.step(-1)}
+							value={on}
+							inputAttrs={{ 'aria-label': `Add ${addon.title}` }}
+							onValueChange={(value) =>
+								(picked = value ? [...picked, addon.id] : picked.filter((id) => id !== addon.id))}
+						/>
+					</div>
+				</Card>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet footnote()}
+	<p class="text-neutral/70 text-sm text-pretty {center ? 'text-center' : ''}">
+		Prices in USD, before tax. Guests are always free, and seats change any time.
+	</p>
 {/snippet}
 
 <SectionShell {tone} {density} label="Pricing">
-	<div class="gen-grid">
-		<div class="gen-col" style:--gen-span={beside ? 4 : 12} style:--gen-row={1}>
-			<SectionHeader
-				align={center ? 'center' : 'start'}
-				headline={params.headline as Headline}
-				title="Simple pricing that grows with your team."
-				body="Start free and upgrade when the plan needs more people. Every paid plan begins with a 14-day trial."
-			>
-				{#if params.toggle}
-					<div class="gap-md pt-sm flex flex-wrap items-center {center ? 'justify-center' : ''}">
-						<SegmentedControl
-							label="Billing period"
-							size={kit.size}
-							bind:value={billing}
-							items={[
-								{ value: 'monthly', label: 'Monthly' },
-								{ value: 'yearly', label: 'Yearly' }
-							]}
-						/>
-						<Chip size={kit.step(-1)} variant="soft" color="success">2 months free</Chip>
+	<div class="gen-flow">
+		{#if single && split}
+			<div class="gen-grid items-center">
+				<div class="gen-col" style:--gen-span={7} style:--gen-row={1}>
+					<div class="gen-flow">
+						{@render header()}
+						{@render included(true)}
 					</div>
-				{/if}
-			</SectionHeader>
-		</div>
-		{#if layout === 'columns'}
-			{#each items as item, index (item.name)}
-				<div
-					class="gen-col"
-					style:--gen-span={4}
-					style:--gen-start={firstStart + index * 4}
-					style:--gen-row={beside ? 1 : 2}
-				>
-					{@render column(item, index)}
 				</div>
-			{/each}
-		{:else if layout === 'rows'}
-			<div class="gen-col gen-items" data-cols="1" style:--gen-row={2}>
-				{#each items as item, index (item.name)}
-					{@render row(item, index)}
-				{/each}
+				<div class="gen-col" style:--gen-span={5} style:--gen-start={8} style:--gen-row={1}>
+					{@render singleCard(density, false)}
+				</div>
+			</div>
+		{:else if single}
+			<div class="gen-grid">
+				<div class="gen-col" style:--gen-span={8} style:--gen-start={3}>
+					{@render header()}
+				</div>
+			</div>
+			{#snippet singleBand()}
+				<div class="gen-grid items-center">
+					<div class="gen-col" style:--gen-span={5} style:--gen-row={1}>
+						{@render singleCard('compact', true)}
+					</div>
+					<div class="gen-col" style:--gen-span={7} style:--gen-start={6} style:--gen-row={1}>
+						{@render included(true)}
+					</div>
+				</div>
+			{/snippet}
+			{@render frame(singleBand)}
+		{:else if split}
+			<div class="gen-grid items-start">
+				<div class="gen-col" style:--gen-span={4} style:--gen-row={1}>
+					{@render header()}
+				</div>
+				<div
+					class="gen-col gen-items"
+					data-cols="2"
+					style:--gen-span={8}
+					style:--gen-start={5}
+					style:--gen-row={1}
+				>
+					{#each shown as plan, index (plan.name)}
+						{@render planCard(plan, index)}
+					{/each}
+				</div>
 			</div>
 		{:else}
-			<div class="gen-col" style:--gen-row={2}>
-				{@render table()}
+			<div class="gen-grid">
+				<div class="gen-col" style:--gen-span={8} style:--gen-start={3}>
+					{@render header()}
+				</div>
 			</div>
+			{#if layout === 'band'}
+				{@render frame(bandCells)}
+			{:else if count === 2}
+				<div class="gen-grid">
+					<div class="gen-col gen-items" data-cols="2" style:--gen-span={8} style:--gen-start={3}>
+						{#each shown as plan, index (plan.name)}
+							{@render planCard(plan, index)}
+						{/each}
+					</div>
+				</div>
+			{:else}
+				<div class="gen-items" data-cols={count}>
+					{#each shown as plan, index (plan.name)}
+						{@render planCard(plan, index)}
+					{/each}
+				</div>
+			{/if}
+		{/if}
+		{#if controls === 'addons'}
+			{@render addonRow()}
+		{:else if !single}
+			{@render footnote()}
 		{/if}
 	</div>
 </SectionShell>

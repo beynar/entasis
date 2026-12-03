@@ -34,10 +34,10 @@ const defaultTagGroupList = cva({
 
 // The selected fill is the Chip's own `selected` prop, so the recipe lives in one place. The
 // item class only carries what the chip cannot know about: the group's focus ring and the
-// disabled dimming. `selectedVariant` defaults to 'soft' so the chip's variant agrees with the
-// selected fill, `unselectedVariant` to 'outline' so an unselected tag stays distinct.
+// disabled dimming. The selected tag is the solid selection fill, whatever `selectedVariant`
+// says; `unselectedVariant` defaults to 'outline' so an unselected tag stays quiet next to it.
 const defaultTagGroupItem = cva({
-	base: 'outline-none focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+	base: 'outline-none focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50'
 });
 
 const defaultTagGroupChip = cva({

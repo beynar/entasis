@@ -42,6 +42,8 @@ The chrome is a FOOTER ROW under the slides, never an overlay: pagination fills 
 - pagination: object, snippet or false - built-in pagination, custom pagination, or none. The object takes variant: 'line' | 'dots', color and size. Default: { variant: 'line' }. 'line' is a presentational progress bar (role="progressbar", not clickable); 'dots' renders one clickable dot per page.
 
 When pagination and navigationButton are both false no footer is rendered and the track is scrolled by drag, wheel and the keyboard.
+
+The first slides start at the carousel's top edge, so a carousel under a heading sits where a grid would; the slider's shadow bleed reaches past the root without moving the slides and takes no pointer input. The footer row sits --space-xl below the slides (the root's row gap); without a footer the carousel ends where its slides end.
 - class: string - classes for the root container.
 - theme: CarouselThemeProps - theme overrides for public parts.
 
@@ -144,7 +146,7 @@ The snippet is rendered once per direction inside the footer's trailing slot, so
 - slider - scrollable track.
 - slide - generated direct slide wrapper.
 - footer - the chrome row under the slider.
-- progress - the progress line's recessed track.
+- progress - the progress line's track: bg-neutral/20, the same track as Progress, visible on every surface step and on an inverse band.
 - progressFill - the progress line's coloured fill.
 - navigation - the prev/next pair's container.
 - navigationButton - built-in previous and next buttons.

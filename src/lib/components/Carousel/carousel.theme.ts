@@ -17,10 +17,12 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 // border box, and in a column flex container that basis would be read on the BLOCK axis and
 // collapse the track to zero height. In a single-column grid the declaration is inert, the track
 // still stretches to the column and its negative inline margins still bleed past it.
-// No row gap: the slider already carries `margin-block: --space-xl` (net of the bleed it hides in
-// that margin), which is the footer's clearance from the slides' shadow room.
+// The slider's block bleed nets to zero (its negative margin pays the padding back in full), so the
+// first slides start at the root's content top, where a grid placed under the same heading would
+// start. The footer's clearance below the slides is this row gap: a grid gap only exists BETWEEN
+// rows, so a carousel without a footer (no chrome, or a single page) ends where its slides end.
 const defaultContainer = cva({
-	base: 'relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] @container/carousel'
+	base: 'relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-y-xl @container/carousel'
 });
 
 // Chrome row under the slider: pagination fills the leading side, the prev/next pair sits at the
@@ -31,10 +33,13 @@ const defaultFooter = cva({
 	base: 'flex w-full min-w-0 items-center justify-between gap-md'
 });
 
-// Recessed track + role-coloured fill. `progress` is a bar, not a control, so it takes no state
-// layer and no focus ring — the fill's width is the whole readout.
+// Translucent-ink track + role-coloured fill, the same `bg-neutral/20` track Progress draws, so the
+// two bars match. A surface step (`bg-surface-recessed`) vanished on a recessed band and darkened
+// on an inverse one, and at rest the fill is 0% wide, so the track is all there is to see; ink at
+// 20% reads on every surface step in both schemes. `progress` is a bar, not a control, so it takes
+// no state layer and no focus ring — the fill's width is the whole readout.
 const defaultProgress = cva({
-	base: 'relative min-w-0 flex-1 overflow-hidden rounded-full bg-surface-recessed',
+	base: 'relative min-w-0 flex-1 overflow-hidden rounded-full bg-neutral/20',
 	variants: {
 		size: {
 			small: 'h-0.5',

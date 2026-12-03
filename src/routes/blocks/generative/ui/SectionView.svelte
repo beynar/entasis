@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { sectionComponent } from '../components.js';
 	import type { Params, SectionType } from '../engine/types.js';
+	import { provideSectionParams } from '../sections/sectionKit.js';
 
 	let { type, params }: { type: SectionType; params: Params } = $props();
+	provideSectionParams(() => params);
 
 	const Section = $derived(sectionComponent(type));
 </script>

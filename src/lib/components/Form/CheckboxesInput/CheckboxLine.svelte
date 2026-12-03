@@ -19,6 +19,7 @@
 		readOnly = false,
 		mode = 'normal',
 		size = 'normal',
+		standalone = false,
 		label,
 		description,
 		classes,
@@ -37,6 +38,8 @@
 		readOnly?: boolean;
 		mode?: CheckboxMode | 'control';
 		size?: Sizes;
+		/** A lone Checkbox rather than a row of an option list: box flush with the row start. */
+		standalone?: boolean;
 		label?: SlotContent;
 		description?: SlotContent;
 		classes: CheckboxLineClasses;
@@ -115,14 +118,15 @@
 		attrs?.onkeydown?.(event);
 		if (!event.defaultPrevented) onEnter?.(event);
 	}}
-	class={classes.checkboxesInputItem({ mode, checked, disabled, size, readOnly })}
+	class={classes.checkboxesInputItem({ mode, checked, disabled, size, readOnly, standalone })}
 >
 	<div
 		class={classes.checkboxesInputItemTrack({
 			mode,
 			checked: checked || indeterminate,
 			disabled,
-			size
+			size,
+			standalone
 		})}
 	></div>
 
@@ -131,7 +135,8 @@
 			checked: checked || indeterminate,
 			mode,
 			disabled,
-			size
+			size,
+			standalone
 		})}
 	>
 		<IconSwap swapped={indeterminate} class="size-full">

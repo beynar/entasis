@@ -209,6 +209,14 @@ export const pt: Messages = {
 	percentage: 'porcentagem',
 	pickColorFromScreen: 'Escolher uma cor da tela',
 	dragToReorder: 'Arraste para reordenar',
+	dragInstructions:
+		'Pressione Espaço ou Enter para pegar. Use as setas para mover, Espaço ou Enter para soltar e Escape para cancelar.',
+	dragPickedUp: (item: string | number) => `Pegou: ${item}.`,
+	dragDropped: (item: string | number) => `Soltou: ${item}.`,
+	dragCancelled: (item: string | number) => `Movimento cancelado. ${item} voltou ao lugar.`,
+	dragCannotMove: (item: string | number) => `Não é possível mover ${item}.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`Posição ${position} de ${total}.`,
 	monthLabel: 'Mês',
 	yearLabel: 'Ano',
 	minimumLabel: 'Mínimo',
@@ -590,6 +598,25 @@ export const pt: Messages = {
 	dataTableRowsPerPage: 'Linhas por página',
 	// Kanban, diferenças e listas de tarefas em Markdown
 	kanbanBoard: 'Quadro Kanban',
+	kanbanPickedUpCards: (count: string | number) => `${count} cartões pegos.`,
+	kanbanDroppedCards: (count: string | number) => `${count} cartões soltos.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}, posição ${position} de ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}, ${lane}, posição ${position} de ${total}.`,
+	kanbanColumnFull: (column: string | number) => `A coluna ${column} está cheia.`,
+	kanbanTargetRefused: (column: string | number) => `${column} não aceita este cartão.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}, ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'Nenhum cartão selecionado.'
+			: Number(count) === 1
+				? '1 cartão selecionado.'
+				: `${count} cartões selecionados.`,
 	diffFileContent: (file: string | number) => `Diferenças de ${file}`,
 	taskComplete: 'Tarefa concluída',
 	taskIncomplete: 'Tarefa pendente',

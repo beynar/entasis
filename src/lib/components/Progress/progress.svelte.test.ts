@@ -163,3 +163,21 @@ describe('Progress chrome', () => {
 		expect(getByRole('progressbar')).toHaveAttribute('data-testid', 'bar');
 	});
 });
+
+describe('Progress colour', () => {
+	const bar = (theme?: object, color?: string) =>
+		render(Progress, {
+			props: { value: 40, ...(color ? { color } : {}) } as never,
+			context: new Map(theme ? [['entasisTheme', theme]] : [])
+		}).container.querySelector('[data-color]');
+
+	test("fills with the theme's selectedColor, then defaultColor, unless color is set", () => {
+		expect(bar()).toHaveAttribute('data-color', 'neutral');
+		expect(bar({ defaultColor: 'info' })).toHaveAttribute('data-color', 'info');
+		expect(bar({ defaultColor: 'info', selectedColor: 'primary' })).toHaveAttribute(
+			'data-color',
+			'primary'
+		);
+		expect(bar({ selectedColor: 'primary' }, 'success')).toHaveAttribute('data-color', 'success');
+	});
+});

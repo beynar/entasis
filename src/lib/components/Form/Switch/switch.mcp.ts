@@ -318,7 +318,7 @@ The theme object contains the following parts:
 **toggle**:
 - base: Base classes for the toggle track
 - Variants:
-  - checked: boolean - Background and border color based on checked state
+  - checked: boolean - Background and border color based on checked state. Off, the track keeps its \`neutral-muted\` fill and draws its edge in the neutral ink at 60%, the unchecked Checkbox edge, so an off switch reads at 3:1 or more on raised surfaces, soft and solid cards and in dark mode (\`--switch-off-border\` / \`--switch-off-fill\` override them); on, track and edge are the selected fill
   - size: 'small' | 'normal' | 'large' - Toggle dimensions (height and width)
   - disabled: boolean - Disabled state styling
 

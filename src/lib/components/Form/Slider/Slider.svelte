@@ -11,7 +11,7 @@
 	import { SliderState } from './slider.state.svelte.js';
 	import { useSliderTheme } from './slider.theme.js';
 	import { useI18n, useI18nDirection } from '$lib/i18n/context.svelte.js';
-	import { useDefaultColor } from '../../Theme/theme.state.svelte.js';
+	import { useSelectedColor } from '../../Theme/theme.state.svelte.js';
 
 	let {
 		min = 0,
@@ -62,7 +62,7 @@
 	// keys and the pointer reading, which follow that direction too.
 	const contextualDirection = $derived(useI18nDirection());
 	const directionAttributes = $derived(contextualDirection ? { dir: contextualDirection } : {});
-	const resolvedColor = $derived(useDefaultColor(color));
+	const resolvedColor = $derived(useSelectedColor(color));
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));

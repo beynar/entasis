@@ -264,7 +264,7 @@ export const buildMarkdownStreamdownTheme = (size: MarkdownSize): StreamdownProp
 			base: 'text-neutral/70'
 		},
 		footnoteRef: {
-			base: `state-layer text-neutral/70 ${s.smallText} rounded-full bg-neutral-muted cursor-pointer border border-neutral-muted tabular-nums min-w-5 min-h-5 outline-none focus:ring-1 focus:ring-focus/50`
+			base: `state-layer text-neutral/70 ${s.smallText} rounded-full bg-neutral-muted cursor-pointer border border-neutral-muted tabular-nums min-w-5 min-h-5 outline-none focus-visible:ring-2 focus-visible:ring-focus/50`
 		},
 		descriptionList: {
 			base: `${s.blockMargin} space-y-md`
@@ -276,7 +276,7 @@ export const buildMarkdownStreamdownTheme = (size: MarkdownSize): StreamdownProp
 			base: 'text-neutral/70 ml-xl leading-relaxed'
 		},
 		inlineCitation: {
-			preview: `state-layer ${s.smallText} text-neutral/70 bg-neutral-muted rounded-sm px-md py-micro cursor-pointer inline-flex border border-neutral-muted outline-none focus:ring-1 focus:ring-focus/50`,
+			preview: `state-layer ${s.smallText} text-neutral/70 bg-neutral-muted rounded-sm px-md py-micro cursor-pointer inline-flex border border-neutral-muted outline-none focus-visible:ring-2 focus-visible:ring-focus/50`,
 			carousel: {
 				header: 'flex items-center justify-between',
 				stepCounter: 'h-fit text-xs font-semibold text-neutral/70 tabular-nums',

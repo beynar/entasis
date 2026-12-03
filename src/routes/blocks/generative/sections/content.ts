@@ -220,3 +220,64 @@ export const photos = [
 	'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1100&q=80',
 	'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1100&q=80'
 ];
+
+/** The landscapes alone, strongest first: picture-led sections (collages, reels, story cards) skip the house. */
+export const scenicPhotos = [photos[3], photos[2], photos[0]];
+
+const unsplash = (id: string, width = 1100) =>
+	`https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80`;
+
+/**
+ * Picture sets for picture-led sections (galleries, projects, bentos, about, blog covers), chosen
+ * by subject so a section can ask for people, places or texture instead of an index. Every photo
+ * was checked by eye; the house of `photos[1]` is not in any set.
+ */
+export const photoSets = {
+	landscape: [
+		photos[3],
+		photos[2],
+		photos[0],
+		unsplash('photo-1465311530779-5241f5a29892'),
+		unsplash('photo-1477322524744-0eece9e79640'),
+		unsplash('photo-1507525428034-b723cf961d3e'),
+		unsplash('photo-1610448721566-47369c768e70')
+	],
+	workplace: [
+		unsplash('photo-1572021335469-31706a17aaef'),
+		unsplash('photo-1556761175-b413da4baf72'),
+		unsplash('photo-1758873268364-15bef4162221'),
+		unsplash('photo-1559136555-9303baea8ebd'),
+		unsplash('photo-1504384308090-c894fdcc538d')
+	],
+	desk: [
+		unsplash('photo-1499750310107-5fef28a66643'),
+		unsplash('photo-1505330622279-bf7d7fc918f4'),
+		unsplash('photo-1758640920659-0bb864175983')
+	],
+	architecture: [
+		unsplash('photo-1483366774565-c783b9f70e2c'),
+		unsplash('photo-1520529890308-f503006340b4'),
+		unsplash('photo-1612090078171-9e1e933e2bcc')
+	],
+	portrait: [
+		unsplash('photo-1494790108377-be9c29b29330', 600),
+		unsplash('photo-1500648767791-00dcc994a43e', 600),
+		unsplash('photo-1573497019940-1c28c88b4f3e', 600),
+		unsplash('photo-1507003211169-0a1dd7228f2d', 600),
+		unsplash('photo-1573496359142-b8d87734a5a2', 600),
+		unsplash('photo-1580894732444-8ecded7900cd', 600)
+	],
+	abstract: [
+		unsplash('photo-1618005182384-a83a8bd57fbe'),
+		unsplash('photo-1620641788421-7a1c342ea42e'),
+		unsplash('photo-1579546929518-9e396f3cc809'),
+		unsplash('photo-1635776062360-af423602aff3'),
+		unsplash('photo-1557683316-973673baf926')
+	]
+};
+
+export type PhotoSubject = keyof typeof photoSets;
+
+/** A photo of a subject; any integer, wrapped, so levers and indices never run out. */
+export const photoOf = (subject: PhotoSubject, index = 0) =>
+	photoSets[subject][Math.abs(index) % photoSets[subject].length];

@@ -4,13 +4,16 @@ import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 // Each size overlaps its neighbour by about a fifth of an avatar (7.2/32, 4.8/24, 8/40px), so a
 // stack reads the same at every size. Small used to overlap 0.4rem — over a quarter of its 24px —
 // which slid each circle across the end of the previous avatar's two-letter initials.
+// The overlap still covers the end of single-avatar initials ('MC', 'TP'), so the initials of a
+// stacked avatar step down one type size. An Avatar outside a group keeps its own size.
 const defaultAvatarGroup = cva({
 	base: 'flex gap-[-0.25rem] items-center isolate ml-[0.3rem]',
 	variants: {
 		size: {
-			normal: '[&>[data-avatar]]:ml-[-0.45rem]',
-			small: '[&>[data-avatar]]:ml-[-0.3rem]',
-			large: '[&>[data-avatar]]:ml-[-0.5rem]'
+			normal: '[&>[data-avatar]]:ml-[-0.45rem] [&>[data-avatar]_[data-avatar-initials]]:text-xs',
+			small:
+				'[&>[data-avatar]]:ml-[-0.3rem] [&>[data-avatar]_[data-avatar-initials]]:text-[0.625rem]',
+			large: '[&>[data-avatar]]:ml-[-0.5rem] [&>[data-avatar]_[data-avatar-initials]]:text-sm'
 		}
 	},
 	defaultVariants: {

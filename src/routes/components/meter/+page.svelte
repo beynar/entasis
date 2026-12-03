@@ -83,7 +83,7 @@
 	value={${controls.value.value}}
 	color="${controls.value.color}"
 	size="${controls.value.size}"
-	showIndicatorAs={${controls.value.indicator === 'hidden' ? 'undefined' : `'${controls.value.indicator}'`}}
+	showIndicatorAs={${controls.value.indicator === 'hidden' ? 'false' : `'${controls.value.indicator}'`}}
 	label="Progress"
 	helper="${controls.value.value}% complete"
 />`}
@@ -92,7 +92,7 @@
 			value={controls.value.value}
 			color={controls.value.color}
 			size={controls.value.size}
-			showIndicatorAs={controls.value.indicator === 'hidden' ? undefined : controls.value.indicator}
+			showIndicatorAs={controls.value.indicator === 'hidden' ? false : controls.value.indicator}
 			label="Progress"
 			helper={`${controls.value.value}% complete`}
 		/>

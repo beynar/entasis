@@ -1,4 +1,4 @@
-<script lang="ts" generics="C extends KanbanCard">
+<script lang="ts" generics="C extends KanbanCard, L extends KanbanLane">
 	import type { KanbanToolSource } from './kanban.webmcp.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { useDndList } from '$lib/utils/useDndList.svelte.js';
@@ -6,7 +6,10 @@
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { useKanbanTheme } from './kanban.theme.js';
 	import KanbanColumn from './KanbanColumn.svelte';
-	import type { KanbanCard, KanbanColumnData, KanbanProps } from './kanban.props.js';
+	import KanbanLanes from './KanbanLanes.svelte';
+	import { KanbanBoard } from './kanban.board.svelte.js';
+	import type { KanbanView } from './kanban.view.js';
+	import type { KanbanCard, KanbanColumnData, KanbanLane, KanbanProps } from './kanban.props.js';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -26,6 +29,14 @@
 		columnHeight,
 		indicator = false,
 		animated = true,
+		lanes,
+		onLaneOpenChange,
+		laneHeader,
+		keyboard = false,
+		selectionMode = 'none',
+		selection = $bindable(),
+		defaultSelection,
+		onSelectionChange,
 		ref = $bindable(null),
 		tool,
 		card,
@@ -36,7 +47,7 @@
 		class: className,
 		theme,
 		...attachments
-	}: KanbanProps<C> = $props();
+	}: KanbanProps<C, L> = $props();
 
 	// Preview mode renders prospective arrays and uses FLIP to make room.
 	// Indicator mode keeps the real arrays in place and delegates insertion-line
@@ -51,50 +62,11 @@
 	const updateCards = (columnId: string, cards: C[]) => {
 		columns = columns.map((column) => (column.id === columnId ? { ...column, cards } : column));
 	};
-	const getColumn = (id: string) => columns.find((column) => column.id === id);
-
-	// Moves apply as ONE `columns` reassignment (cross-column included), so
-	// onCardMove always observes a consistent board — never a card present in
-	// two columns because the source's removal hasn't run yet.
-	const applyReorder = (
-		columnId: string,
-		cards: C[],
-		detail: { item: C; from: number; to: number }
-	) => {
-		const next = columns.map((column) => (column.id === columnId ? { ...column, cards } : column));
-		columns = next;
-		onCardMove?.({
-			card: detail.item,
-			from: { columnId, index: detail.from },
-			to: { columnId, index: detail.to },
-			columns: next
-		});
-	};
-	const applyTransfer = (detail: {
-		card: C;
-		from: { columnId: string; index: number };
-		to: { columnId: string; index: number };
-	}) => {
-		const next = columns.map((column) => {
-			if (column.id === detail.from.columnId) {
-				return { ...column, cards: column.cards.filter((c) => c.id !== detail.card.id) };
-			}
-			if (column.id === detail.to.columnId) {
-				const index = Math.min(detail.to.index, column.cards.length);
-				return {
-					...column,
-					cards: [...column.cards.slice(0, index), detail.card, ...column.cards.slice(index)]
-				};
-			}
-			return column;
-		});
-		columns = next;
-		onCardMove?.({ ...detail, columns: next });
-	};
 
 	// Column reordering: a horizontal list over the columns themselves, dragged
-	// by the column header (marked data-dnd-handle inside KanbanColumn). Card
-	// lists reject this drag automatically (different list id namespace).
+	// by the column header (marked data-dnd-handle). Card lists reject this drag
+	// automatically (different list id namespace). With lanes the list is the
+	// shared header row.
 	const columnsDnd = useDndList<KanbanColumnData<C>>({
 		id: `${uid}-columns`,
 		items: () => columns,
@@ -125,6 +97,126 @@
 			: (columnsDnd.over?.source.itemId ?? columnsDnd.dragging ?? null)
 	);
 
+	const board = new KanbanBoard<C, L>({
+		uid,
+		get root() {
+			return ref;
+		},
+		get columns() {
+			return columns;
+		},
+		setColumns(next) {
+			columns = next;
+		},
+		get renderedColumns() {
+			return renderedColumns;
+		},
+		get lanes() {
+			return lanes;
+		},
+		get disabled() {
+			return disabled;
+		},
+		get keyboard() {
+			return keyboard;
+		},
+		get selectionMode() {
+			return selectionMode;
+		},
+		get selection() {
+			return selection;
+		},
+		setSelection(next) {
+			selection = next;
+		},
+		get defaultSelection() {
+			return defaultSelection;
+		},
+		get messages() {
+			return t;
+		},
+		get accepts() {
+			return accepts;
+		},
+		get canDrag() {
+			return canDrag;
+		},
+		get onCardMove() {
+			return onCardMove;
+		},
+		get onSelectionChange() {
+			return onSelectionChange;
+		},
+		get onLaneOpenChange() {
+			return onLaneOpenChange;
+		}
+	});
+
+	const view: KanbanView<C, L> = {
+		uid,
+		get classes() {
+			return classes;
+		},
+		get messages() {
+			return t;
+		},
+		get indicator() {
+			return indicator;
+		},
+		get density() {
+			return density;
+		},
+		get cardHandle() {
+			return cardHandle;
+		},
+		get disabled() {
+			return disabled;
+		},
+		get keyboard() {
+			return keyboard;
+		},
+		get selectionMode() {
+			return selectionMode;
+		},
+		get sortableColumns() {
+			return sortableColumns;
+		},
+		get columnHeight() {
+			return columnHeight;
+		},
+		get flipParams() {
+			return flipParams;
+		},
+		get canDrag() {
+			return canDrag;
+		},
+		get onCardDragStart() {
+			return onCardDragStart;
+		},
+		get onCardDragEnd() {
+			return onCardDragEnd;
+		},
+		get card() {
+			return card;
+		},
+		get columnHeader() {
+			return columnHeader;
+		},
+		get columnFooter() {
+			return columnFooter;
+		},
+		get column() {
+			return columnContent;
+		},
+		get empty() {
+			return empty;
+		},
+		get laneHeader() {
+			return laneHeader;
+		},
+		updateCards
+	};
+
 	// The board scrolls horizontally once the columns outgrow it. A scroll container is only
 	// reachable by keyboard when it is focusable (WCAG SCR34), so the root becomes a named
 	// region with a tab stop exactly while it overflows — never a dead tab stop otherwise.
@@ -146,29 +238,23 @@
 		get columns() {
 			return columns;
 		},
+		get lanes() {
+			return board.lanesOn ? lanes : undefined;
+		},
+		laneOf(card) {
+			return board.laneOf(card as C);
+		},
 		get disabled() {
 			return disabled;
 		},
 		get canDrag() {
 			return canDrag as KanbanToolSource['canDrag'];
 		},
-		get accepts() {
-			return accepts as KanbanToolSource['accepts'];
+		check(card, to, laneId) {
+			return board.check([card.id], { columnId: to.id, laneId });
 		},
-		move(card, from, to, index) {
-			const moved = card as C;
-			const fromIndex = from.cards.indexOf(card);
-			if (from.id !== to.id) {
-				applyTransfer({
-					card: moved,
-					from: { columnId: from.id, index: fromIndex },
-					to: { columnId: to.id, index }
-				});
-				return;
-			}
-			const cards = (to.cards as C[]).filter((candidate) => candidate !== moved);
-			cards.splice(index, 0, moved);
-			applyReorder(to.id, cards, { item: moved, from: fromIndex, to: index });
+		move(card, to, laneId, index) {
+			board.move(card.id, { columnId: to.id, laneId, index }, { single: true });
 		}
 	});
 </script>
@@ -183,41 +269,30 @@
 	aria-label={overflows ? t.kanbanBoard : undefined}
 	tabindex={overflows ? 0 : undefined}
 	{@attach overflow.attachment}
-	{@attach columnsDnd.list}
+	{@attach board.lanesOn ? undefined : columnsDnd.list}
 	{...attachments}
 >
-	{#each renderedColumns as column, index (column.id)}
-		<div
-			class={classes.columnWrapper({ dragging: column.id === columnDraggingId })}
-			animate:flip={flipParams}
-			{@attach columnsDnd.item(column)}
-		>
-			<KanbanColumn
-				{column}
-				{index}
-				boardId={uid}
-				{classes}
-				{sortableColumns}
-				{columnHeight}
-				{indicator}
-				{accepts}
-				{disabled}
-				{canDrag}
-				{cardHandle}
-				{density}
-				{getColumn}
-				{updateCards}
-				{applyReorder}
-				{applyTransfer}
-				{onCardDragStart}
-				{onCardDragEnd}
-				{card}
-				{columnHeader}
-				{columnFooter}
-				{columnContent}
-				{empty}
-				{flipParams}
-			/>
-		</div>
-	{/each}
+	{#if board.lanesOn}
+		<KanbanLanes
+			{board}
+			{view}
+			lanes={lanes!}
+			columns={renderedColumns}
+			draggingId={columnDraggingId}
+			columnsList={columnsDnd.list}
+			columnItem={columnsDnd.item}
+		/>
+	{:else}
+		{#each renderedColumns as column, index (column.id)}
+			<div
+				class={classes.columnWrapper({ dragging: column.id === columnDraggingId })}
+				animate:flip={flipParams}
+				{@attach columnsDnd.item(column)}
+			>
+				<KanbanColumn {board} {view} {column} {index} />
+			</div>
+		{/each}
+	{/if}{#if board.focusable}<span class="sr-only" {...board.announcer.regionAttrs}
+			>{board.announcer.message}</span
+		>{#if keyboard}<span id={board.instructionsId} hidden>{t.dragInstructions}</span>{/if}{/if}
 </div>

@@ -1,5 +1,8 @@
 import {
 	alignMeta,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	booleanValues,
 	densityMeta,
 	headlineMeta,
@@ -7,93 +10,146 @@ import {
 } from '../../engine/levers.js';
 import type { Params, SectionType } from '../../engine/types.js';
 
+/** Old contact values: a link folds into the bar, the lightest surface that still reaches a person. */
+const contactToSupport = (contact: unknown) =>
+	contact === 'card' ? 'card' : contact === 'link' ? 'bar' : 'none';
+
+const backdropReset = { backdrop: 'none', fade: 'center' };
+
 export const faqSplit: SectionType = {
 	id: 'faq-split',
 	category: 'faq',
-	title: 'Split questions',
+	title: 'Accordion questions',
 	description:
-		'A header column beside an accordion of questions, or a header above two columns of them, with an optional way to ask more.',
+		'Questions that open one at a time: a centred column, a header beside them, or sorted into topics behind tabs, pills or a side navigation, with an optional search and a way to reach a person.',
 	file: 'faq/FaqSplit.svelte',
 	dims: {
-		layout: ['split', 'stacked'],
-		headerCols: [4, 5],
-		count: [6, 4],
+		layout: ['centered', 'split', 'categories'],
+		nav: ['tabs', 'sidebar', 'pills'],
+		search: [false, true],
 		style: ['classic', 'outline', 'card'],
-		splitted: [false, true],
-		contact: ['none', 'card', 'link'],
+		support: ['none', 'card', 'bar', 'channels'],
+		count: [6, 4],
 		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'compact', 'comfortable']
+		density: ['normal', 'compact', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { split: 'Split', stacked: 'Stacked' },
-			hint: 'The header beside the questions, or above them with the questions in two columns.'
+			values: { centered: 'Centred column', split: 'Split', categories: 'Topics' },
+			hint: 'One centred column under the heading, the heading beside the questions, or questions sorted into topics.'
 		},
-		headerCols: {
-			label: 'Header columns',
-			hint: 'Beside the questions; they take the remaining columns of 12.'
+		nav: {
+			label: 'Topic navigation',
+			values: { tabs: 'Tabs', sidebar: 'Side navigation', pills: 'Centred pills' },
+			hint: 'How topics are picked: underlined tabs from the start edge, a column beside the answers, or centred pills.'
 		},
-		count: { label: 'Questions' },
+		search: {
+			label: 'Search',
+			values: booleanValues,
+			hint: 'A field that filters the questions as you type; with topics, it searches all of them.'
+		},
 		style: {
 			label: 'Accordion',
 			values: { classic: 'Classic', outline: 'Outline', card: 'Card' },
 			hint: 'The Accordion variant.'
 		},
-		splitted: {
-			label: 'Split items',
-			values: booleanValues,
-			hint: 'One surface per question instead of one shared container.'
+		support: {
+			label: 'Support',
+			values: { none: 'None', card: 'Card', bar: 'Contact bar', channels: 'Channels' },
+			hint: 'A way to ask what the list does not answer: a card beside the questions, a bar under them, or three channels.'
 		},
-		contact: {
-			label: 'Contact',
-			values: { none: 'None', card: 'Card', link: 'Link' },
-			hint: 'A way to ask what the list does not answer; stacked, the card sits beside the header.'
-		},
+		count: { label: 'Questions', hint: 'Topics always hold four questions each.' },
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	derive: (p: Params) => ({
-		listCols: p.layout === 'stacked' ? 12 : 12 - Number(p.headerCols)
+		// Centring follows the layout: a centred column and centred pills; everything else reads
+		// from the start edge.
+		align:
+			p.layout === 'centered' || (p.layout === 'categories' && p.nav === 'pills')
+				? 'center'
+				: 'start',
+		// A side navigation is 3 columns, 4 when a support card sits under it.
+		navCols: p.support === 'card' ? 4 : 3
 	}),
+	aliases: {
+		'faq-categories': (p) => {
+			const nav =
+				p.layout === 'sidebar'
+					? 'sidebar'
+					: p.nav === 'pill' || p.align === 'center'
+						? 'pills'
+						: 'tabs';
+			const support = contactToSupport(p.contact);
+			return {
+				layout: 'categories',
+				nav,
+				search: Boolean(p.search),
+				style: p.style,
+				// Centred pills have no side for a card: it becomes the bar under the answers.
+				support: nav === 'pills' && support === 'card' ? 'bar' : support,
+				count: 4,
+				headline: nav === 'sidebar' ? 'h3' : p.headline,
+				tone: p.tone,
+				density: p.density,
+				...backdropReset
+			};
+		},
+		'faq-support': (p) => {
+			const layout = p.align === 'start' ? 'split' : 'centered';
+			const support = p.support ?? 'none';
+			return {
+				layout,
+				nav: 'tabs',
+				search: Boolean(p.search),
+				style: p.style,
+				support,
+				count: layout === 'split' && support === 'channels' ? 6 : p.count,
+				headline: p.headline,
+				tone: p.tone,
+				density: p.density,
+				...backdropReset
+			};
+		}
+	},
 	rules: [
 		{
-			id: 'spans-sum',
-			text: 'Beside the header, header and question spans sum to 12; stacked questions span all 12',
-			test: (p) => Number(p.listCols) === (p.layout === 'stacked' ? 12 : 12 - Number(p.headerCols))
+			id: 'nav-canonical',
+			text: 'Topic navigation only applies to questions sorted into topics (canonical: Tabs)',
+			test: (p) => p.layout === 'categories' || p.nav === 'tabs'
 		},
 		{
-			id: 'stacked-header',
-			text: 'A stacked header runs above the questions, so header columns do not apply (canonical: 5)',
-			test: (p) => p.layout !== 'stacked' || p.headerCols === 5
+			id: 'topic-count',
+			text: 'Every topic holds four questions: the count does not apply (canonical: 4)',
+			test: (p) => p.layout !== 'categories' || p.count === 4
+		},
+		{
+			id: 'centred-card',
+			text: 'A centred column has no side for a support card: it closes on a bar or channels instead',
+			test: (p) => p.support !== 'card' || (p.layout !== 'centered' && p.nav !== 'pills')
+		},
+		{
+			id: 'split-balance',
+			text: 'Beside the questions, a support card or the channels lengthen the header column: they pair with six questions',
+			test: (p) =>
+				p.layout !== 'split' || (p.support !== 'card' && p.support !== 'channels') || p.count === 6
 		},
 		{
 			id: 'h2-room',
-			text: 'An H2 needs a header of at least 5 columns',
-			test: (p) => p.headline !== 'h2' || Number(p.headerCols) >= 5
-		},
-		{
-			id: 'classic-joined',
-			text: 'Classic rows are already divided by rules: splitting them only unevens the spacing around each rule (canonical: joined)',
-			test: (p) => p.style !== 'classic' || p.splitted === false
-		},
-		{
-			id: 'stacked-rows',
-			text: 'Side by side, two columns of classic rows put their rules out of line: stacked questions take outline or card items',
-			test: (p) => p.layout !== 'stacked' || p.style !== 'classic'
+			text: 'Beside a side navigation the heading spans 8 columns, under an H2 it crowds the topics: side navigation takes an H3',
+			test: (p) => p.layout !== 'categories' || p.nav !== 'sidebar' || p.headline === 'h3'
 		},
 		{
 			id: 'tint-raised',
 			text: 'On a tint, row rules and outlines match the surface: the questions take raised cards',
 			test: (p) => p.tone !== 'tint' || p.style === 'card'
 		},
-		{
-			id: 'contact-balance',
-			text: 'Beside the questions, a contact card lengthens the header column: it pairs with six questions',
-			test: (p) => p.layout === 'stacked' || p.contact !== 'card' || p.count === 6
-		}
+		...backdropRules
 	]
 };
 
@@ -102,72 +158,92 @@ export const faqGrid: SectionType = {
 	category: 'faq',
 	title: 'Answer grid',
 	description:
-		'Every answer open at once, in a grid of two or three columns, or as a list with each question beside its answer.',
+		'Every answer open at once: cells in two or three columns, cells led by topic icons, one line per question, or a question list beside an answer panel.',
 	file: 'faq/FaqGrid.svelte',
 	dims: {
-		layout: ['grid', 'list'],
+		layout: ['grid', 'icons', 'list', 'panel'],
 		columns: [2, 3],
 		count: [6, 4],
+		numbered: [false, true],
 		cards: ['ghost', 'outline', 'soft', 'solid'],
-		icon: [false, true],
 		divider: [true, false],
 		align: ['start', 'center'],
 		headline: ['h2', 'h3'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['normal', 'compact', 'comfortable']
+		density: ['normal', 'compact', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { grid: 'Grid', list: 'List' },
-			hint: 'Answers in a grid, or one per line with the question beside its answer.'
+			values: { grid: 'Cells', icons: 'Icon cells', list: 'List', panel: 'Answer panel' },
+			hint: 'Answers in a grid, the same grid led by topic icons, one per line beside its question, or a list of questions that opens one answer in a panel.'
 		},
-		columns: { label: 'Columns', hint: 'Grid only.' },
+		columns: { label: 'Columns', hint: 'Cells only.' },
 		count: { label: 'Questions' },
+		numbered: {
+			label: 'Numbers',
+			values: { false: 'Off', true: 'Mono' },
+			hint: 'A mono index before each question.'
+		},
 		cards: {
 			label: 'Cards',
 			values: { ghost: 'None', outline: 'Outline', soft: 'Soft', solid: 'Solid' },
-			hint: 'The Card variant every answer in the grid shares, or the card a list sits on.'
+			hint: 'The Card variant of every cell, of the card a list sits on, or of the answer panel.'
 		},
-		icon: { label: 'Topic icon', values: booleanValues },
 		divider: {
 			label: 'Divider',
 			values: booleanValues,
-			hint: 'A rule over each answer: in a grid, for answers without cards; in a list, between lines.'
+			hint: 'A hairline over each cell without a card, between list lines, or between the questions of a panel.'
 		},
 		align: { ...alignMeta, hint: 'The header; answers always read from the start.' },
 		headline: headlineMeta,
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
 	derive: (p: Params) => ({
-		rows: p.layout === 'list' ? Number(p.count) : Number(p.count) / Number(p.columns)
+		rows:
+			p.layout === 'grid' || p.layout === 'icons'
+				? Number(p.count) / Number(p.columns)
+				: Number(p.count)
 	}),
 	rules: [
 		{
 			id: 'full-rows',
-			text: 'Answers fill every row: the count divides by the columns',
+			text: 'Cells fill every row: the count divides by the columns',
 			test: (p) => Number.isInteger(p.rows)
 		},
 		{
-			id: 'list-columns',
-			text: 'A list runs one answer per line, so columns do not apply (canonical: 2)',
-			test: (p) => p.layout !== 'list' || p.columns === 2
+			id: 'columns-canonical',
+			text: 'A list and a panel run one question per line, so columns do not apply (canonical: 2)',
+			test: (p) => p.layout === 'grid' || p.layout === 'icons' || p.columns === 2
 		},
 		{
 			id: 'list-marked',
-			text: 'Lines in a list need a marker to start them: a divider or a topic icon',
-			test: (p) => p.layout !== 'list' || p.divider === true || p.icon === true
+			text: 'Lines in a list need a marker to start them: a divider or a number',
+			test: (p) => p.layout !== 'list' || p.divider === true || p.numbered === true
 		},
 		{
 			id: 'divider-ghost',
-			text: 'In a grid, a divider only applies to answers without cards (canonical: off on cards)',
-			test: (p) => p.layout === 'list' || !p.divider || p.cards === 'ghost'
+			text: 'In a grid, a divider only applies to cells without cards',
+			test: (p) =>
+				(p.layout !== 'grid' && p.layout !== 'icons') || !p.divider || p.cards === 'ghost'
 		},
 		{
-			id: 'one-marker',
-			text: 'An icon and a divider both mark where an answer starts: one at a time',
-			test: (p) => !(p.icon && p.divider)
+			id: 'icon-marker',
+			text: 'A topic icon already marks where a cell starts: icon cells take no divider',
+			test: (p) => p.layout !== 'icons' || !p.divider
+		},
+		{
+			id: 'panel-surface',
+			text: 'The answer panel needs a surface to read as one: it takes an outline, soft or solid card',
+			test: (p) => p.layout !== 'panel' || p.cards !== 'ghost'
+		},
+		{
+			id: 'panel-room',
+			text: 'Four questions leave the list shorter than its answer: the panel shows six',
+			test: (p) => p.layout !== 'panel' || p.count === 6
 		},
 		{
 			id: 'tint-cards',
@@ -178,7 +254,8 @@ export const faqGrid: SectionType = {
 			id: 'muted-rules',
 			text: 'Dividers are muted hairlines that vanish on a tint or a soft fill',
 			test: (p) => !p.divider || (p.tone !== 'tint' && p.cards !== 'soft')
-		}
+		},
+		...backdropRules
 	]
 };
 

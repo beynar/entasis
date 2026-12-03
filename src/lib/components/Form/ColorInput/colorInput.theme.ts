@@ -4,10 +4,10 @@ import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 // The color text input showing / accepting the value in the selected format (hex / rgb / hsl).
 // Negative word-spacing halves the mono font's full-width spaces after rgb()/hsl() commas.
 const defaultInput = cva({
-	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-neutral/70 autofill:text-neutral appearance-none font-mono text-sm leading-normal [word-spacing:-0.5ch]',
+	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] autofill:text-neutral appearance-none font-mono text-sm leading-normal [word-spacing:-0.5ch]',
 	variants: {
 		size: {
-			small: 'text-xs',
+			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'text-sm',
 			large: 'text-sm'
 		},
@@ -23,10 +23,10 @@ const defaultInput = cva({
 
 // The bordered field container wrapping the swatch and text input (mirrors the shared field frame).
 const defaultInputContainer = cva({
-	base: 'flex w-full items-center border border-neutral-muted bg-surface-raised px-lg text-neutral ring-0 transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
+	base: 'flex w-full items-center border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
 	variants: {
 		size: {
-			small: 'h-control-sm text-xs',
+			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'h-control-md text-sm',
 			large: 'h-control-lg text-sm'
 		},

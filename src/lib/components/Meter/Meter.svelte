@@ -131,13 +131,18 @@
 			.join(' ') || undefined
 	);
 
+	// `showIndicatorAs={false}` renders no indicator, so the track reserves no room for one. Any
+	// falsy value counts: a `null` once hid the text but kept an empty band for it.
+	const showsIndicator = $derived(!!showIndicatorAs);
 	const labelsPositions = $derived(meterSteps.map((step) => step.position || 'top'));
 	const labelsPosition: 'top' | 'bottom' | 'both' | undefined = $derived(
-		labelsPositions.includes('top') && labelsPositions.includes('bottom')
-			? 'both'
-			: labelsPositions.includes('top')
-				? 'top'
-				: undefined
+		!showsIndicator
+			? undefined
+			: labelsPositions.includes('top') && labelsPositions.includes('bottom')
+				? 'both'
+				: labelsPositions.includes('top')
+					? 'top'
+					: undefined
 	);
 </script>
 
@@ -158,17 +163,19 @@
 		class={classes.container({ first: index === 0, last: index === springs.length - 1 })}
 	>
 		{#snippet indicatorContent()}
-			{showIndicatorAs ? valueText(meter) : ''}
+			{valueText(meter)}
 		{/snippet}
-		<Slot
-			as="span"
-			class={classes.indicator({ size, position: meter.position || 'top' })}
-			render={indicator}
-			children={showIndicatorAs ? indicatorContent : undefined}
-			attrs={{
-				'data-position': meter.position || 'top'
-			}}
-		/>
+		{#if showsIndicator}
+			<Slot
+				as="span"
+				class={classes.indicator({ size, position: meter.position || 'top' })}
+				render={indicator}
+				children={indicatorContent}
+				attrs={{
+					'data-position': meter.position || 'top'
+				}}
+			/>
+		{/if}
 
 		<div class={classes.progress({ size })}></div>
 		{#if stacked}

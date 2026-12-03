@@ -64,7 +64,7 @@ const defaultRadioInputItemLabel = cva({
 });
 
 const defaultRadioInputItemTrack = cva({
-	base: 'origin-center content-[""] bg-surface-raised border border-neutral-muted rounded-full absolute start-2',
+	base: 'origin-center content-[""] bg-[color:var(--field-fill,var(--color-surface-raised))] border border-[color:var(--checkbox-border,var(--color-neutral-muted))] rounded-full absolute start-2',
 	variants: {
 		checked: {
 			true: '',

@@ -4,8 +4,12 @@ export type { ThemeProps } from './theme.props.js';
 export {
 	defaultThemeSpacingScale,
 	typeScalePresets,
+	type ThemeColorRoleTokens,
+	type ThemeComponentTokens,
+	type ThemeColorTokens,
 	type ThemeDesignTokenMap,
 	type ThemeDesignTokens,
+	type ThemeFontTokens,
 	type ThemeRadius,
 	type ThemeSpacing,
 	type ThemeSpacingScale,
@@ -29,6 +33,14 @@ export {
 	type ThemePresetName,
 	type ThemePresetTokens
 } from './theme.presets.js';
+export { componentTokenVariables } from './theme.componentTokens.js';
+export {
+	themeBrandPresetNames,
+	themeBrandPresets,
+	type ThemeBrandLayout,
+	type ThemeBrandPreset,
+	type ThemeBrandPresetName
+} from './theme.brandPresets.js';
 export {
 	breakpoints,
 	containerBreakpoints,

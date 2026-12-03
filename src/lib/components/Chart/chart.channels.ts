@@ -71,7 +71,8 @@ export function compileChartTheme(palette: ChartPalette | undefined): ChartTheme
 		foreground: 'var(--color-neutral)',
 		muted: 'var(--color-neutral)',
 		grid: 'var(--color-neutral)',
-		background: 'var(--color-surface)',
+		// `--chart-fill` lets a theme paint the plot in its card colour; unset, the page surface.
+		background: 'var(--chart-fill, var(--color-surface))',
 		// A keyed palette resolves per series through its own color scale; the theme palette
 		// stays the ordered fallback used by series the record does not name.
 		palette: isKeyedPalette(palette) ? DEFAULT_CHART_PALETTE : compilePaletteColors(palette)

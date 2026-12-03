@@ -12,7 +12,8 @@ const flowSlots = (container: HTMLElement) =>
 				slot !== 'stat-unit' &&
 				slot !== 'stat-number' &&
 				slot !== 'stat-trend-icon' &&
-				slot !== 'stat-trend-text'
+				slot !== 'stat-trend-text' &&
+				slot !== 'stat-trend-arrow'
 		);
 
 describe('Stat order', () => {

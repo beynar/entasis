@@ -1,98 +1,171 @@
 import {
 	alignMeta,
-	booleanValues,
+	backdropDims,
+	backdropLeverMeta,
+	backdropRules,
 	densityMeta,
-	headlineMeta,
 	toneMeta
 } from '../../engine/levers.js';
-import type { SectionType } from '../../engine/types.js';
+import type { Params, SectionType } from '../../engine/types.js';
+
+const cardsMeta = {
+	label: 'Cells',
+	values: { ghost: 'None', outline: 'Outline', soft: 'Soft', solid: 'Solid' },
+	hint: 'The Card every logo cell sits in; a ruled grid and a table draw their own lines.'
+};
+
+/** The legal strip closest to an old marquee, so saved pages keep their band. */
+const fromMarquee = (p: Params): Params => {
+	const tone = String(p.tone ?? 'plain');
+	const inline = p.layout === 'inline';
+	const ruled = p.cells === 'ruled' && tone !== 'tint';
+	return {
+		motion: 'marquee',
+		rows: p.rows === 1 ? 1 : 2,
+		cells: ruled ? 'ruled' : p.cells === 'tiles' ? 'boxed' : 'bare',
+		layout: inline ? 'beside' : p.heading === 'title' ? 'title' : 'label',
+		subject: 'customers',
+		treatment: 'muted',
+		align: inline ? 'start' : p.align === 'start' ? 'start' : 'center',
+		tone,
+		density: p.density === 'normal' ? 'normal' : 'compact',
+		backdrop: 'none',
+		fade: 'center'
+	};
+};
 
 export const logosStrip: SectionType = {
 	id: 'logos-strip',
 	category: 'logos',
 	title: 'Logo strip',
 	description:
-		'A thin proof band: a short label and one row of customer wordmarks, still or scrolling.',
+		'A thin proof band of customers, backers or press: one or two rows of marks, still or drifting, bare, ruled, boxed or in pills, under a label or title or beside one.',
 	file: 'logos/LogosStrip.svelte',
 	dims: {
-		arrangement: ['row', 'marquee'],
-		layout: ['stacked', 'inline'],
-		count: [5, 4, 6],
-		label: [true, false],
-		scale: ['normal', 'large'],
+		layout: ['label', 'marks', 'title', 'beside', 'divided'],
+		motion: ['static', 'marquee'],
+		rows: [1, 2],
+		cells: ['bare', 'ruled', 'boxed', 'pills'],
+		subject: ['customers', 'backers', 'press'],
 		treatment: ['muted', 'accent'],
 		align: ['center', 'start'],
-		divider: [false, true],
 		tone: ['plain', 'muted', 'tint', 'inverse', 'brand'],
-		density: ['compact', 'normal']
+		density: ['compact', 'normal'],
+		...backdropDims
 	},
 	meta: {
-		arrangement: {
-			label: 'Arrangement',
-			values: { row: 'Static row', marquee: 'Marquee' },
-			hint: 'A marquee loops the marks past the edge of the band and pauses on hover.'
-		},
 		layout: {
 			label: 'Layout',
-			values: { stacked: 'Label above', inline: 'Label beside' }
+			values: {
+				label: 'Label above',
+				marks: 'Marks only',
+				title: 'Title above',
+				beside: 'Label beside',
+				divided: 'Label beside, ruled'
+			},
+			hint: 'Beside: a short label holds three columns and the marks run in the other nine.'
 		},
-		count: { label: 'Logos' },
-		label: { label: 'Label', values: booleanValues },
-		scale: { label: 'Mark size', values: { normal: 'Normal', large: 'Large' } },
+		motion: {
+			label: 'Motion',
+			values: { static: 'Still', marquee: 'Marquee' },
+			hint: 'A marquee loops the marks past the edge of the band and pauses on hover; two rows drift slowly against each other.'
+		},
+		rows: { label: 'Rows' },
+		cells: {
+			label: 'Cells',
+			values: { bare: 'Bare', ruled: 'Ruled', boxed: 'Boxed', pills: 'Pills' },
+			hint: 'Ruled: one hairline band split into cells. Boxed: each mark on a recessed tile. Pills: rounded chips; backers add the round they led.'
+		},
+		subject: {
+			label: 'Roster',
+			values: { customers: 'Customers', backers: 'Backers', press: 'Press' },
+			hint: 'Whose marks the band shows, and what its label says about them.'
+		},
 		treatment: {
 			label: 'Treatment',
-			values: { muted: 'Muted', accent: 'Accent icons' },
+			values: { muted: 'Muted', accent: 'Accent glyphs' },
 			hint: 'Muted marks recede; accent marks take full ink with primary glyphs.'
 		},
 		align: alignMeta,
-		divider: { label: 'Divider', values: booleanValues },
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
+	// A strip's title is a quiet claim, one step under a section heading.
+	derive: (p: Params): Params => (p.layout === 'title' ? { headline: 'h3' } : {}),
+	aliases: { 'logos-marquee': fromMarquee },
 	rules: [
 		{
-			id: 'label-beside',
-			text: 'A row without a label has nothing beside it: it stacks (canonical)',
-			test: (p) => p.layout === 'stacked' || p.label === true
+			id: 'beside-align',
+			text: 'A label beside the marks reads flush start (canonical)',
+			test: (p) => (p.layout !== 'beside' && p.layout !== 'divided') || p.align === 'start'
 		},
 		{
-			id: 'row-room',
-			text: 'Six normal marks fill a static row; large marks and a label beside it each take one slot',
-			test: (p) =>
-				p.arrangement === 'marquee' ||
-				Number(p.count) <= 6 - (p.scale === 'large' ? 1 : 0) - (p.layout === 'inline' ? 1 : 0)
+			id: 'marks-align',
+			text: 'Without a heading there is nothing to align: marks alone stay centred (canonical)',
+			test: (p) => p.layout !== 'marks' || p.align === 'center'
 		},
 		{
-			id: 'marquee-loop',
-			text: 'A marquee loop runs six marks so fewer repeat in view (canonical: 6)',
-			test: (p) => p.arrangement === 'row' || p.count === 6
-		},
-		{
-			id: 'inline-align',
-			text: 'Align only moves a stacked strip (canonical: start when the label sits beside)',
-			test: (p) => p.layout === 'stacked' || p.align === 'start'
-		},
-		{
-			id: 'marquee-align',
-			text: 'A marquee spans the band, so align only moves its label: without one it stays centred (canonical)',
-			test: (p) => p.arrangement === 'row' || p.label === true || p.align === 'center'
-		},
-		{
-			id: 'divider-inline',
-			text: 'The divider separates a label beside the row: inline strips only (canonical: off)',
-			test: (p) => p.layout === 'inline' || p.divider === false
-		},
-		{
-			id: 'tint-divider',
-			text: 'Neutral hairlines match a tint band and vanish: no divider on tint',
-			test: (p) => p.tone !== 'tint' || p.divider === false
+			id: 'tint-hairlines',
+			text: 'Neutral hairlines match a tint band and vanish: no ruled cells and no ruled label on tint',
+			test: (p) => p.tone !== 'tint' || (p.cells !== 'ruled' && p.layout !== 'divided')
 		},
 		{
 			id: 'brand-muted',
 			text: 'Accent glyphs are primary-coloured and vanish on brand colour: brand strips stay muted',
 			test: (p) => p.tone !== 'brand' || p.treatment === 'muted'
-		}
+		},
+		{
+			id: 'pills-press',
+			text: 'Mastheads are type set wide: press reads bare, ruled or boxed, never squeezed into pills',
+			test: (p) => p.subject !== 'press' || p.cells !== 'pills'
+		},
+		{
+			id: 'beside-two-rows',
+			text: 'Beside a label, two still rows of pills crowd nine columns: pills beside a label run in one row or drift',
+			test: (p) =>
+				!(p.layout === 'beside' || p.layout === 'divided') ||
+				p.cells !== 'pills' ||
+				p.rows === 1 ||
+				p.motion === 'marquee'
+		},
+		...backdropRules
 	]
+};
+
+/** The legal wall closest to an old outcomes section, so saved pages keep their customers. */
+const fromOutcomes = (p: Params): Params => {
+	const tone = String(p.tone ?? 'plain');
+	const quote = p.proof === 'quote';
+	const side = p.header === 'side';
+	const layout =
+		tone === 'tint'
+			? 'grid'
+			: p.layout === 'list'
+				? 'table'
+				: p.layout === 'grid'
+					? 'ruled'
+					: 'grid';
+	const columns = layout === 'table' ? 4 : side || quote ? 3 : Number(p.columns) === 4 ? 4 : 3;
+	const cards =
+		layout !== 'grid'
+			? 'ghost'
+			: tone === 'tint'
+				? 'solid'
+				: p.cards === 'ghost'
+					? 'outline'
+					: String(p.cards ?? 'outline');
+	return {
+		layout,
+		columns,
+		cards,
+		caption: quote ? 'quote' : 'metric',
+		header: side ? 'side' : layout !== 'table' && p.align === 'center' ? 'center' : 'start',
+		tone,
+		density: String(p.density ?? 'normal'),
+		backdrop: 'none',
+		fade: 'center'
+	};
 };
 
 export const logosGrid: SectionType = {
@@ -100,54 +173,60 @@ export const logosGrid: SectionType = {
 	category: 'logos',
 	title: 'Logo wall',
 	description:
-		'A heading with a wall of customer logos: an even grid, offset bricks, or a featured customer.',
+		'A heading over a wall of customers: an even or ruled grid, offset bricks, a featured customer, or a table, each cell captioned with a result, a quote, an award or a year.',
 	file: 'logos/LogosGrid.svelte',
 	dims: {
-		layout: ['grid', 'brick', 'spotlight'],
+		layout: ['grid', 'ruled', 'brick', 'spotlight', 'table'],
 		columns: [4, 3, 6],
-		rows: [2, 1],
 		cards: ['outline', 'ghost', 'soft', 'solid'],
-		header: ['top', 'side'],
-		align: ['center', 'start'],
-		headline: ['h2', 'h3'],
-		caption: [true, false],
+		caption: ['none', 'metric', 'quote', 'award', 'year'],
+		header: ['center', 'start', 'side'],
 		tone: ['plain', 'muted', 'tint', 'inverse'],
-		density: ['compact', 'normal', 'comfortable']
+		density: ['compact', 'normal', 'comfortable'],
+		...backdropDims
 	},
 	meta: {
 		layout: {
 			label: 'Layout',
-			values: { grid: 'Even grid', brick: 'Offset bricks', spotlight: 'Featured customer' },
-			hint: 'Bricks: the second row sits half a cell in, one cell shorter. Featured: one customer and its quote take a 2 × 2 cell.'
+			values: {
+				grid: 'Even grid',
+				ruled: 'Ruled grid',
+				brick: 'Offset bricks',
+				spotlight: 'Featured customer',
+				table: 'Table'
+			},
+			hint: 'Ruled: hairline cells in one frame. Bricks: every other row sits half a cell in. Featured: one customer and its quote take a 2 × 2 cell. Table: one row per customer with its industry.'
 		},
-		columns: { label: 'Columns' },
-		rows: { label: 'Rows' },
-		cards: {
-			label: 'Cells',
-			values: { ghost: 'None', outline: 'Outline', soft: 'Soft', solid: 'Solid' },
-			hint: 'The Card variant every logo cell shares.'
+		columns: { label: 'Columns', hint: 'Cells across a wide wall; a table keeps its own columns.' },
+		cards: cardsMeta,
+		caption: {
+			label: 'Caption',
+			values: {
+				none: 'None',
+				metric: 'Metric',
+				quote: 'Quote',
+				award: 'Award',
+				year: 'Year'
+			},
+			hint: 'What each customer carries: the result it measured, a line from its team, the customer award it won, or the year it joined. Metric and quote cells link to the story.'
 		},
 		header: {
 			label: 'Header',
-			values: { top: 'Above', side: 'Beside' },
-			hint: 'Beside: the heading takes 4 columns, the wall the other 8.'
+			values: { center: 'Above, centred', start: 'Above, flush', side: 'Beside, sticky' },
+			hint: 'Beside: the heading keeps four columns and holds still while the wall scrolls past.'
 		},
-		align: alignMeta,
-		headline: headlineMeta,
-		caption: { label: 'Caption', values: booleanValues },
 		tone: toneMeta,
-		density: densityMeta
+		density: densityMeta,
+		...backdropLeverMeta
 	},
+	// A compact wall speaks one step quieter.
+	derive: (p: Params) => ({ headline: p.density === 'compact' ? 'h3' : 'h2' }),
+	aliases: { 'logos-outcomes': fromOutcomes },
 	rules: [
 		{
-			id: 'wall-not-strip',
-			text: 'One row of bare marks is a strip, not a wall: a single row needs cell chrome',
-			test: (p) => p.rows === 2 || p.cards !== 'ghost'
-		},
-		{
-			id: 'layout-rows',
-			text: 'Offset bricks and a 2 × 2 featured cell both need a second row',
-			test: (p) => p.layout === 'grid' || p.rows === 2
+			id: 'drawn-lines',
+			text: 'A ruled grid and a table draw their own lines: no card on top (canonical: none)',
+			test: (p) => (p.layout !== 'ruled' && p.layout !== 'table') || p.cards === 'ghost'
 		},
 		{
 			id: 'spotlight-cells',
@@ -155,25 +234,55 @@ export const logosGrid: SectionType = {
 			test: (p) => p.layout !== 'spotlight' || p.cards !== 'ghost'
 		},
 		{
-			id: 'six-bare',
-			text: 'Six across leaves no room for chrome: those cells stay bare',
-			test: (p) => p.columns !== 6 || p.cards === 'ghost'
+			id: 'table-columns',
+			text: 'A table keeps its own columns (canonical: 4)',
+			test: (p) => p.layout !== 'table' || p.columns === 4
+		},
+		{
+			id: 'table-start',
+			text: 'A table reads from its first column: its heading sits flush or beside, never centred',
+			test: (p) => p.layout !== 'table' || p.header !== 'center'
 		},
 		{
 			id: 'side-room',
-			text: 'A side header leaves the wall 8 columns: three cells across',
-			test: (p) => p.header !== 'side' || p.columns === 3
+			text: 'A side header leaves the wall eight columns: three cells across',
+			test: (p) => p.header !== 'side' || p.layout === 'table' || p.columns === 3
 		},
 		{
-			id: 'side-align',
-			text: 'A side header reads flush start (canonical)',
-			test: (p) => p.header !== 'side' || p.align === 'start'
+			id: 'spotlight-room',
+			text: 'A 2 × 2 featured cell needs at least two cells beside it: three or four across',
+			test: (p) => p.layout !== 'spotlight' || p.columns !== 6
 		},
 		{
-			id: 'tint-cells',
-			text: 'Outlines and soft fills match a tint band and vanish: bare or solid cells on tint',
-			test: (p) => p.tone !== 'tint' || p.cards === 'ghost' || p.cards === 'solid'
-		}
+			id: 'quote-room',
+			text: 'A quote needs a cell a third of the wall wide: three across',
+			test: (p) => p.caption !== 'quote' || p.layout === 'table' || p.columns === 3
+		},
+		{
+			id: 'six-across',
+			text: 'Six across leaves room for a mark and a year at most',
+			test: (p) => p.columns !== 6 || p.caption === 'none' || p.caption === 'year'
+		},
+		{
+			id: 'brick-captions',
+			text: 'Bricks are small offset tiles: a mark alone, or with its year',
+			test: (p) => p.layout !== 'brick' || p.caption === 'none' || p.caption === 'year'
+		},
+		{
+			id: 'spotlight-quote',
+			text: 'The featured customer already carries the quote: the other cells caption something else',
+			test: (p) => p.layout !== 'spotlight' || p.caption !== 'quote'
+		},
+		{
+			id: 'tint-lines',
+			text: 'Hairlines and soft fills match a tint band and vanish: no ruled grid or table, bare or solid cells on tint',
+			test: (p) =>
+				p.tone !== 'tint' ||
+				(p.layout !== 'ruled' &&
+					p.layout !== 'table' &&
+					(p.cards === 'ghost' || p.cards === 'solid'))
+		},
+		...backdropRules
 	]
 };
 

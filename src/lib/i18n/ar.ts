@@ -208,6 +208,14 @@ export const ar: Messages = {
 	percentage: 'النسبة المئوية',
 	pickColorFromScreen: 'اختيار لون من الشاشة',
 	dragToReorder: 'اسحب لإعادة الترتيب',
+	dragInstructions:
+		'اضغط مسافة أو Enter للالتقاط. استخدم الأسهم للنقل، ومسافة أو Enter للإفلات، وEscape للإلغاء.',
+	dragPickedUp: (item: string | number) => `تم التقاط ${item}.`,
+	dragDropped: (item: string | number) => `تم إفلات ${item}.`,
+	dragCancelled: (item: string | number) => `أُلغي النقل. عاد ${item} إلى مكانه.`,
+	dragCannotMove: (item: string | number) => `لا يمكن نقل ${item}.`,
+	dragPosition: (position: string | number, total: string | number) =>
+		`الموضع ${position} من ${total}.`,
 	monthLabel: 'الشهر',
 	yearLabel: 'السنة',
 	minimumLabel: 'الحد الأدنى',
@@ -576,6 +584,25 @@ export const ar: Messages = {
 	dataTableRowsPerPage: 'صفوف لكل صفحة',
 	// كانبان والفروق وقوائم المهام في ماركداون
 	kanbanBoard: 'لوحة كانبان',
+	kanbanPickedUpCards: (count: string | number) => `تم التقاط ${count} بطاقات.`,
+	kanbanDroppedCards: (count: string | number) => `تم إفلات ${count} بطاقات.`,
+	kanbanPlace: (column: string | number, position: string | number, total: string | number) =>
+		`${column}، الموضع ${position} من ${total}.`,
+	kanbanPlaceInLane: (
+		column: string | number,
+		lane: string | number,
+		position: string | number,
+		total: string | number
+	) => `${column}، ${lane}، الموضع ${position} من ${total}.`,
+	kanbanColumnFull: (column: string | number) => `العمود ${column} ممتلئ.`,
+	kanbanTargetRefused: (column: string | number) => `${column} لا يقبل هذه البطاقة.`,
+	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}، ${lane}`,
+	kanbanSelectedCount: (count: string | number) =>
+		Number(count) === 0
+			? 'لا توجد بطاقات محددة.'
+			: Number(count) === 1
+				? 'بطاقة واحدة محددة.'
+				: `${count} بطاقات محددة.`,
 	diffFileContent: (file: string | number) => `فروق ${file}`,
 	taskComplete: 'مهمة مكتملة',
 	taskIncomplete: 'مهمة غير مكتملة',

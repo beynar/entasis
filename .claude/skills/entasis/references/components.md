@@ -192,6 +192,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 ## Utilities
 
 - [Hitbox](https://entasis.beynar.workers.dev/components/hitbox.md) `entasis/hitbox` — Hitbox enlarges the pointer target of an existing interactive element without changing its visible dimensions or semantics.
+- [Border beam](https://entasis.beynar.workers.dev/components/border-beam.md) `entasis/border-beam` — `borderBeam(options?)` creates a Svelte attachment that sends a light around its element's border, with a soft glow inside the border.
 
 ## Utilities and entrypoints
 

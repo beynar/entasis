@@ -61,6 +61,7 @@ recursive tree groups, header/footer rows, search, actions, and snippet escape h
 
 ### SidebarGroup
 - **label**: string - Group label, hidden in icon-collapsed mode.
+- **icon**: SidebarIcon - Decorative icon before the label text, in the label's ink (styled with the \`groupLabel\` part), \`aria-hidden\`; hidden with the label in icon-collapsed mode.
 - **items**: SidebarMenuEntry[] - Menu rows.
 - **tree**: SidebarTreeNode[] - Recursive tree rows instead of menu items.
 - **action**: SidebarMenuActionDescriptor | SidebarMenuActionDescriptor[] | Snippet<[SidebarApi]> - Group actions pinned to the label's end. The label truncates on one line before them. Pass an array to pin several affordances (a \`+\` and a drag handle) to one group header; each renders as its own icon-only ghost button.

@@ -149,7 +149,7 @@
 		<img {...image} {@attach imageLoading} {src} alt="" class={classes.avatarImage({ size })} />
 	{/if}
 	{#if showsInitials}
-		<div aria-hidden="true" class={classes.avatarInitials({ size })}>
+		<div aria-hidden="true" data-avatar-initials class={classes.avatarInitials({ size })}>
 			{initials}
 		</div>
 	{/if}

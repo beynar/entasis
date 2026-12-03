@@ -35,10 +35,10 @@ export function rngFor(...parts: Array<string | number>): () => number {
  * One draw over cumulative weights. Zero-weight entries can never be picked; an all-zero list
  * falls back to a uniform pick so a caller never receives `-1` from a non-empty list.
  */
-export function weightedIndex(weights: readonly number[], random: () => number): number {
+export function weightedIndex(weights: ArrayLike<number>, random: () => number): number {
 	if (weights.length === 0) return -1;
 	let total = 0;
-	for (const weight of weights) total += Math.max(0, weight);
+	for (let index = 0; index < weights.length; index += 1) total += Math.max(0, weights[index]);
 	if (total <= 0) return Math.floor(random() * weights.length);
 	let target = random() * total;
 	for (let index = 0; index < weights.length; index += 1) {

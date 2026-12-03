@@ -5,7 +5,8 @@
 	import {
 		Kanban,
 		type KanbanCardMove,
-		type KanbanColumnData
+		type KanbanColumnData,
+		type KanbanLane
 	} from '$lib/components/Kanban/index.js';
 	import Chip from '$lib/components/Chip/Chip.svelte';
 	import { Avatar } from '$lib/components/Avatar/index.js';
@@ -13,7 +14,13 @@
 	import Switch from '$lib/components/Form/Switch/Switch.svelte';
 	import type { Density } from '$lib/types/theme.js';
 
-	type Card = { id: string; title: string; description?: string; priority?: 'high' | 'low' };
+	type Card = {
+		id: string;
+		title: string;
+		description?: string;
+		priority?: 'high' | 'low';
+		laneId?: string;
+	};
 
 	const makeBoard = (): KanbanColumnData<Card>[] => [
 		{
@@ -152,6 +159,59 @@
 		);
 	};
 
+	// Swimlanes: columns by state, one lane per person. Each card names its lane with laneId.
+	const people: KanbanLane[] = [
+		{ id: 'maya', title: 'Maya Chen' },
+		{ id: 'theo', title: 'Théo Martin' },
+		{ id: 'unassigned', title: 'Unassigned', defaultOpen: false }
+	];
+	let laneColumns = $state<KanbanColumnData<Card>[]>([
+		{
+			id: 'todo-l',
+			title: 'Todo',
+			color: 'info',
+			cards: [
+				{ id: 'l1', title: 'Billing page copy', laneId: 'maya' },
+				{ id: 'l2', title: 'Invite flow', laneId: 'theo' },
+				{ id: 'l3', title: 'Audit log export', laneId: 'unassigned' }
+			]
+		},
+		{
+			id: 'doing-l',
+			title: 'In progress',
+			color: 'warning',
+			limit: 3,
+			cards: [
+				{ id: 'l4', title: 'Seat-based pricing', laneId: 'maya' },
+				{ id: 'l5', title: 'SSO settings', laneId: 'theo' }
+			]
+		},
+		{
+			id: 'done-l',
+			title: 'Done',
+			color: 'success',
+			cards: [{ id: 'l6', title: 'Usage dashboard', laneId: 'theo' }]
+		}
+	]);
+	let lastLaneMove = $state<KanbanCardMove<Card> | null>(null);
+
+	// Multi-select: select cards, then drag or keyboard-move one to move them all.
+	let bulkColumns = $state<KanbanColumnData<Card>[]>([
+		{
+			id: 'triage',
+			title: 'Triage',
+			cards: [
+				{ id: 's1', title: 'Crash on upload' },
+				{ id: 's2', title: 'Slow search' },
+				{ id: 's3', title: 'Typo in footer' },
+				{ id: 's4', title: 'Missing avatar' }
+			]
+		},
+		{ id: 'sprint-s', title: 'This sprint', cards: [{ id: 's5', title: 'Dark mode toggle' }] },
+		{ id: 'later', title: 'Later', cards: [] }
+	]);
+	let bulkSelection = $state<string[]>([]);
+
 	// Scrollable columns: many members per team, fixed column height.
 	const team = (prefix: string, members: Array<[string, string]>): Card[] =>
 		members.map(([name, role], index) => ({
@@ -230,7 +290,10 @@
 		'Columns reorder by dragging their header',
 		'Fixed-height columns scroll and auto-scroll during drags',
 		'Per-column color, limit, and accept policy',
-		'Card, header, and empty snippets'
+		'Card, header, and empty snippets',
+		'Swimlanes with one shared header row and collapsible lanes',
+		{ label: 'Keyboard moves, announced in every locale', test: 'a11y:kanban.keyboard-move' },
+		'Multi-select: drag one selected card to move them all'
 	]}
 >
 	<ComponentCard
@@ -266,6 +329,94 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Swimlanes"
+			description="lanes adds rows under one shared header row; each card names its lane with laneId, and a move into another lane rewrites it. A column limit counts the whole column (a WIP limit), and the board stays one scroll container. With keyboard, a focused card is picked up with Space, moved with the arrow keys (up and down cross lanes) and dropped with Space."
+			code={`<Kanban bind:columns {lanes} keyboard onCardMove={({ card, to }) => save(card.id, to)}>
+	{#snippet laneHeader({ lane, count, api })}
+		<button {...api.triggerAttributes} onclick={api.toggle}>
+			<Avatar size="small" name={lane.title} /> {lane.title} · {count}
+		</button>
+	{/snippet}
+</Kanban>`}
+		>
+			<div class="flex w-full flex-col gap-3">
+				<Kanban
+					bind:columns={laneColumns}
+					lanes={people}
+					keyboard
+					sortableColumns={false}
+					onCardMove={(move) => (lastLaneMove = move)}
+				>
+					{#snippet laneHeader({ lane, count, api })}
+						<button
+							type="button"
+							class="state-layer text-neutral sticky start-0 inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium"
+							{...api.triggerAttributes}
+							onclick={api.toggle}
+						>
+							<Avatar size="small" name={lane.title} />
+							<span>{lane.title}</span>
+							<span class="text-neutral/70 text-xs tabular-nums">{count}</span>
+						</button>
+					{/snippet}
+				</Kanban>
+				<p class="text-neutral/70 text-xs">
+					{#if lastLaneMove}
+						Last move: "{lastLaneMove.card.title}" — {lastLaneMove.from.columnId} / {lastLaneMove
+							.from.laneId} → {lastLaneMove.to.columnId} / {lastLaneMove.to.laneId}
+					{:else}
+						Drag a card into another lane, or focus one and press Space.
+					{/if}
+				</p>
+			</div>
+		</ComponentCard>
+
+		<ComponentCard
+			title="Multi-select"
+			description="selectionMode=&quot;multiple&quot; with bind:selection: ⌘/Ctrl-click toggles a card, Shift-click adds a range within its column, and Ctrl/⌘+Space, Shift+Arrow and Ctrl/⌘+A do the same from the keyboard. Dragging (or keyboard-moving) a selected card moves every selected card; onCardMove lists them in cards."
+			code={`<Kanban bind:columns bind:selection selectionMode="multiple" keyboard>
+	{#snippet card({ card, selected })}
+		<div class={selected ? 'ring-2 ring-selected …' : '…'}>{card.title}</div>
+	{/snippet}
+</Kanban>`}
+		>
+			<div class="flex w-full flex-col gap-3">
+				<div class="flex items-center gap-3 text-sm">
+					<span class="text-neutral/70">{bulkSelection.length} selected</span>
+					<button
+						type="button"
+						class="state-layer text-neutral cursor-pointer rounded-md px-2 py-1 text-sm"
+						disabled={bulkSelection.length === 0}
+						onclick={() => (bulkSelection = [])}
+					>
+						Clear selection
+					</button>
+				</div>
+				<Kanban
+					bind:columns={bulkColumns}
+					bind:selection={bulkSelection}
+					selectionMode="multiple"
+					keyboard
+					sortableColumns={false}
+				>
+					{#snippet card({ card, selected })}
+						<div
+							class={[
+								'bg-surface-floating flex items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1',
+								selected ? 'ring-selected ring-2' : 'ring-neutral/10'
+							]}
+						>
+							<span class="text-neutral truncate font-medium">{card.title}</span>
+							{#if selected}
+								<Chip size="small" color="primary">Selected</Chip>
+							{/if}
+						</div>
+					{/snippet}
+				</Kanban>
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			title="Scrollable columns"
 			description="columnHeight fixes the column height; long card lists scroll inside it and auto-scroll while you drag near their top or bottom edge, so a card can be dropped anywhere in the column."

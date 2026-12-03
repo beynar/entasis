@@ -212,16 +212,18 @@
 			if (variant === 'pill') {
 				return `transform:translate(${x}px, ${y}px);width:${width}px;height:${height}px`;
 			}
+			// The underline's thickness is the theme's `tabs.indicatorSize`, 2px unset.
+			const size = 'var(--tabs-indicator-size,2px)';
 			if (position === 'bottom') {
-				return `transform:translate(${x}px, ${y}px);width:${width}px;height:2px`;
+				return `transform:translate(${x}px, ${y}px);width:${width}px;height:${size}`;
 			}
 			if (position === 'left') {
-				return `transform:translate(${x + width - 2}px, ${y}px);width:2px;height:${height}px`;
+				return `transform:translate(calc(${x + width}px - ${size}), ${y}px);width:${size};height:${height}px`;
 			}
 			if (position === 'right') {
-				return `transform:translate(${x}px, ${y}px);width:2px;height:${height}px`;
+				return `transform:translate(${x}px, ${y}px);width:${size};height:${height}px`;
 			}
-			return `transform:translate(${x}px, ${y + height - 2}px);width:${width}px;height:2px`;
+			return `transform:translate(${x}px, calc(${y + height}px - ${size}));width:${width}px;height:${size}`;
 		}
 	});
 </script>

@@ -494,7 +494,7 @@ The slider clips itself (it is a scroll container) but bleeds on both axes by at
 
 Nothing overlays the slides. The chrome is a footer row below the slider: pagination on the leading
 side, the prev/next pair at the trailing end. `pagination` defaults to `variant: 'line'` — a
-recessed track whose fill is the fraction of the scrollable range already scrolled
+faint ink track (the Progress track) whose fill is the fraction of the scrollable range already scrolled
 (`CarouselState.progress`, 0..1). It is a readout, not a control: `role="progressbar"` with
 `aria-valuenow/min/max` and an i18n accessible name, not focusable and not clickable.
 `variant: 'dots'` is the other built-in style, one clickable dot per page in the same slot. With

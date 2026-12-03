@@ -12,6 +12,16 @@
 	import { freshSeed } from './engine/random.js';
 	import { directedSpace, seededVariant } from './engine/space.js';
 	import { lookupSection, sectionCategories, sectionTypes, typesInCategory } from './registry.js';
+
+	// Categories grouped by the job they do on a page, in registry order.
+	const groups = sectionCategories.reduce<
+		Array<{ name: string; categories: typeof sectionCategories }>
+	>((list, category) => {
+		const last = list.at(-1);
+		if (last?.name === category.group) last.categories.push(category);
+		else list.push({ name: category.group, categories: [category] });
+		return list;
+	}, []);
 	import { recipes, specFromRecipe } from './recipes.js';
 	import BlockCard from './ui/BlockCard.svelte';
 	import DirectionPicker from './ui/DirectionPicker.svelte';
@@ -63,7 +73,7 @@
 	<title>Generative blocks · entasis</title>
 	<meta
 		name="description"
-		content="Twelve section categories, two generative section types each. Every variant is picked by a seed from a countable list of legal layouts built on Entasis tokens."
+		content="{sectionCategories.length} marketing section categories, two generative section types each. Every variant is picked by a seed from a countable list of legal layouts built on Entasis tokens."
 	/>
 </svelte:head>
 
@@ -78,9 +88,9 @@
 					Generative blocks
 				</h1>
 				<p class="text-neutral/70 max-w-xl text-base leading-relaxed">
-					Two section types per category, each a small set of levers filtered by rules into a
-					countable list of legal variants. A seed picks one. Nothing off the grid, off the palette,
-					or off the type scale can come out.
+					{sectionCategories.length} categories audited from the shadcnblocks catalogue, two section types
+					each, every type a set of levers filtered by rules into a countable list of legal variants.
+					A seed picks one. Nothing off the grid, off the palette, or off the type scale can come out.
 				</p>
 				<div class="gap-sm flex flex-wrap">
 					<Button href={resolve('/blocks/generative/compose')} suffix={arrowRightIcon}
@@ -131,8 +141,33 @@
 		</div>
 	</section>
 
-	{#each sectionCategories as category (category.slug)}
+	<nav aria-label="Categories" class="gap-lg flex flex-col">
+		{#each groups as group (group.name)}
+			<div class="gap-sm flex flex-wrap items-baseline">
+				<span class="text-neutral/70 w-28 shrink-0 font-mono text-xs tracking-widest uppercase"
+					>{group.name}</span
+				>
+				{#each group.categories as category (category.slug)}
+					<a
+						href={`#${category.slug}`}
+						class="border-neutral-muted hover:bg-surface-recessed px-sm text-neutral rounded-full border py-0.5 text-xs"
+						>{category.title}</a
+					>
+				{/each}
+			</div>
+		{/each}
+	</nav>
+
+	{#each sectionCategories as category, index (category.slug)}
 		{@const types = typesInCategory(category.slug)}
+		{#if index === 0 || sectionCategories[index - 1].group !== category.group}
+			<div class="gap-md pt-lg flex items-center" role="presentation">
+				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
+					>{category.group}</span
+				>
+				<span class="border-neutral-muted flex-1 border-t"></span>
+			</div>
+		{/if}
 		<section
 			id={category.slug}
 			class="gap-lg flex scroll-mt-8 flex-col"

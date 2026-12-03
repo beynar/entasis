@@ -904,6 +904,11 @@
 			"types": "./dist/utils/scheduling/index.d.ts",
 			"default": "./dist/utils/scheduling/index.js"
 		},
+		"./border-beam": {
+			"types": "./dist/attachments/borderBeam.svelte.d.ts",
+			"svelte": "./dist/attachments/borderBeam.svelte.js",
+			"default": "./dist/attachments/borderBeam.svelte.js"
+		},
 		"./glimm": {
 			"types": "./dist/utils/glimm/index.d.ts",
 			"default": "./dist/utils/glimm/index.js"
@@ -1380,6 +1385,9 @@
 			],
 			"scheduling": [
 				"dist/utils/scheduling/index.d.ts"
+			],
+			"border-beam": [
+				"dist/attachments/borderBeam.svelte.d.ts"
 			],
 			"glimm": [
 				"dist/utils/glimm/index.d.ts"

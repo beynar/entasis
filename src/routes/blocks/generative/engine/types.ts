@@ -56,12 +56,20 @@ export interface SectionType {
 	derive?: (params: Params) => Params;
 	rules: Rule[];
 	placement?: SectionPlacement;
+	/**
+	 * Type ids this type replaced, each with a mapping of the old lever positions onto its own.
+	 * Specs saved before a merge or a move still open: `migrateSpec` renames the slot and maps its
+	 * params, then snaps anything the mapping left illegal to a seeded legal variant.
+	 */
+	aliases?: Record<string, (params: Params) => Params>;
 }
 
 export interface SectionCategory {
 	slug: string;
 	title: string;
 	description: string;
+	/** The job the category does on a page (Proof, Product, Company…), used to group listings. */
+	group: string;
 	/** Where the category sits in an outline, used to order the library. */
 	order: number;
 }

@@ -23,7 +23,7 @@ const defaultCard = cva({
 		},
 		density: {
 			compact: 'py-lg gap-lg',
-			normal: 'py-xl gap-xl',
+			normal: 'py-xl gap-[var(--card-gap,var(--space-xl))]',
 			comfortable: 'py-layout-md gap-layout-md'
 		},
 		// The color itself flows through the data-color attribute (bg-color /
@@ -42,9 +42,15 @@ const defaultCard = cva({
 		// plain foreground on transparent/tinted surfaces (contrast text there is
 		// unreadable — it's meant for a color-filled background).
 		variant: {
-			solid: 'bg-color text-color-contrast ring-1 ring-neutral-muted',
+			// `--card-ring` lets a theme draw the card edge apart from the kit's hairline.
+			solid:
+				'bg-color text-color-contrast ring-1 ring-[color:var(--card-ring,var(--color-neutral-muted))]',
 			outline: 'bg-transparent text-color-readable ring-1 ring-color',
-			soft: 'bg-color-muted text-color-muted-readable',
+			// Every role's muted tint, the soft fill, sits one fixed step off the page, and so does
+			// `neutral-muted`, the hairline outline Buttons, Chips and fields draw. On a soft card
+			// that edge matched the fill and vanished (1.00:1), so the card's contents draw it one
+			// step stronger: 6% toward the ink, the hairline's page contrast again (light 1.14:1).
+			soft: 'bg-color-muted text-color-muted-readable [--card-soft-hairline:color-mix(in_oklab,var(--color-neutral-muted),var(--color-neutral)_6%)] *:[--color-neutral-muted:var(--card-soft-hairline)]',
 			// No ! on bg-transparent: it would also defeat the clickable hover bg.
 			ghost: 'bg-transparent text-neutral'
 		},
@@ -105,6 +111,16 @@ const defaultCard = cva({
 			color: 'neutral',
 			variant: 'outline',
 			class: 'ring-neutral-muted text-neutral'
+		},
+		// Neutral soft card: plain ink, not the grey `muted-readable` (titles and figures came out
+		// lighter than `text-neutral/70` body copy). Its fill is the neutral tint lifted 40% toward
+		// the floating surface, off the shared muted step every role's tint and the hairline sit on,
+		// so a primary-muted tile or avatar on it stays visible instead of matching it (1.00:1).
+		{
+			color: 'neutral',
+			variant: 'soft',
+			class:
+				'bg-[color:color-mix(in_oklab,var(--color-neutral-muted)_60%,var(--color-surface-floating))] text-neutral'
 		}
 	]
 });
@@ -151,7 +167,7 @@ const defaultCardHeader = cva({
 });
 
 const defaultCardTitle = cva({
-	base: 'font-medium leading-normal',
+	base: 'font-medium [font-weight:var(--title-weight,var(--font-weight-medium))] leading-normal',
 	variants: {
 		size: {
 			small: 'text-xs',
@@ -161,7 +177,7 @@ const defaultCardTitle = cva({
 		variant: {
 			solid: 'text-color-contrast group-data-[color=neutral]/card:text-neutral',
 			outline: 'text-color-readable group-data-[color=neutral]/card:text-neutral',
-			soft: 'text-color-muted-readable',
+			soft: 'text-color-muted-readable group-data-[color=neutral]/card:text-neutral',
 			ghost: 'text-color-readable group-data-[color=neutral]/card:text-neutral'
 		},
 		hasMedia: {
@@ -186,7 +202,7 @@ const defaultCardDescription = cva({
 		variant: {
 			solid: 'text-color-contrast group-data-[color=neutral]/card:text-neutral/70',
 			outline: '',
-			soft: 'text-color-muted-readable',
+			soft: 'text-color-muted-readable group-data-[color=neutral]/card:text-neutral/70',
 			ghost: ''
 		},
 		hasMedia: {

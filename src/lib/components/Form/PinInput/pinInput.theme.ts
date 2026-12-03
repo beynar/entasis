@@ -46,7 +46,7 @@ const defaultInput = cva({
 });
 
 const defaultCell = cva({
-	base: 'relative grid shrink-0 place-items-center overflow-hidden raised-1 bg-surface-raised font-mono font-medium tabular-nums text-neutral transition-[color,background-color,border-color,box-shadow]',
+	base: 'relative grid shrink-0 place-items-center overflow-hidden border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] font-mono font-medium tabular-nums text-neutral transition-[color,background-color,border-color,box-shadow]',
 	variants: {
 		size: {
 			small: 'size-8 rounded-md text-xs',
@@ -54,7 +54,8 @@ const defaultCell = cva({
 			large: 'size-12 rounded-md text-sm'
 		},
 		active: {
-			true: '[--raised-border:1px_solid_var(--color-neutral)] ring-2 ring-selected/40',
+			// The same focus ring as every other field.
+			true: 'ring-2 ring-focus/50',
 			false: ''
 		},
 		disabled: {

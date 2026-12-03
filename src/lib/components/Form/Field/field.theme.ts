@@ -26,7 +26,7 @@ const defaultField = cva({
 	variants: {
 		density: {
 			compact: 'gap-xs [&>legend]:mb-xs',
-			normal: 'gap-md [&>legend]:mb-md',
+			normal: 'gap-[var(--field-label-gap,var(--space-md))] [&>legend]:mb-md',
 			comfortable: 'gap-lg [&>legend]:mb-lg'
 		},
 		labelPosition: {
@@ -67,11 +67,12 @@ const defaultFieldHeader = cva({
 });
 
 const defaultFieldLabel = cva({
-	base: 'text-neutral text-sm',
+	// `--field-label-ink` and `--field-label-size` let a theme quiet its labels (Geist: 13px grey).
+	base: 'text-[color:var(--field-label-ink,var(--color-neutral))] text-sm [font-weight:var(--field-label-weight)]',
 	variants: {
 		size: {
 			small: 'text-xs',
-			normal: 'text-sm',
+			normal: 'text-sm [font-size:var(--field-label-size,var(--text-sm))]',
 			large: 'text-base'
 		},
 		hasError: {

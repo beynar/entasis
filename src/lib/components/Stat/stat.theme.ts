@@ -49,7 +49,8 @@ const defaultStatRoot = cva({
 		{
 			color: 'neutral',
 			variant: 'solid',
-			class: 'border-neutral-muted bg-surface text-neutral'
+			// `--stat-fill` lets a theme lift the tile to its card colour; unset, the page surface.
+			class: 'border-neutral-muted bg-[color:var(--stat-fill,var(--color-surface))] text-neutral'
 		},
 		{
 			color: 'neutral',
@@ -232,8 +233,11 @@ const defaultStatTrendIcon = cva({
 	base: 'inline-flex shrink-0 items-center text-current/70'
 });
 
+// The text runs inline, so a trend that wraps in a narrow card ends with its arrow beside the
+// last word. A flex row would stretch the wrapped text to the full line and push the arrow to the
+// card's far edge.
 const defaultStatTrendText = cva({
-	base: 'gap-xs inline-flex min-w-0 items-center',
+	base: 'block min-w-0',
 	variants: {
 		trend: {
 			up: 'text-success-readable',
@@ -244,6 +248,12 @@ const defaultStatTrendText = cva({
 	defaultVariants: {
 		trend: 'neutral'
 	}
+});
+
+// One line tall and centred like a flex item, so a one-line trend draws the arrow exactly where
+// the old flex row did; its start margin is the old row gap.
+const defaultStatTrendArrow = cva({
+	base: 'ms-xs inline-flex h-[1lh] items-center align-top'
 });
 
 const defaultStatDescription = cva({
@@ -331,6 +341,7 @@ export const statTheme = {
 	trend: defaultStatTrend,
 	trendIcon: defaultStatTrendIcon,
 	trendText: defaultStatTrendText,
+	trendArrow: defaultStatTrendArrow,
 	description: defaultStatDescription,
 	separator: defaultStatSeparator,
 	sparkline: defaultStatSparkline,

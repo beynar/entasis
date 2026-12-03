@@ -15,7 +15,7 @@ import { freshSeed, rngFor, weightedIndex } from '../engine/random.js';
 import { directedSpace, seededVariant, validateParams, variantIndex } from '../engine/space.js';
 import { parseSpec } from '../engine/spec.js';
 import type { PageSlot, PageSpec, Params } from '../engine/types.js';
-import { lookupSection, typesInCategory } from '../registry.js';
+import { lookupSection, migrateSpec, typesInCategory } from '../registry.js';
 import { recipes, specFromRecipe, type Recipe } from '../recipes.js';
 
 const STORAGE_KEY = 'entasis-generative-composer';
@@ -97,7 +97,9 @@ export class Composer {
 
 	restore(): boolean {
 		try {
-			const stored = parseSpec(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
+			const stored = migrateSpec(
+				parseSpec(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
+			);
 			if (!stored) return false;
 			this.spec = stored;
 			this.log = { attempts: 0, unresolved: this.violations };
@@ -109,7 +111,7 @@ export class Composer {
 
 	/** Replace the whole spec with an imported one; rejects anything the engine cannot read. */
 	load(value: unknown): string[] {
-		const spec = parseSpec(value);
+		const spec = migrateSpec(parseSpec(value));
 		if (!spec) return ['This is not a page spec (version 1 with seed, direction and sections).'];
 		const report = validateSpec(spec, findDirection(spec.direction), lookupSection);
 		if (report.issues.length)

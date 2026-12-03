@@ -27,7 +27,7 @@ const toolbar = cva({
 const toolbarGroup = cva({ base: 'flex min-w-0 flex-wrap items-center gap-md' });
 const search = cva({ base: 'w-full @md:w-64' });
 const viewport = cva({
-	base: 'relative isolate overflow-hidden rounded-lg border border-neutral-muted bg-surface [container-type:inline-size]',
+	base: 'relative isolate overflow-hidden rounded-lg border border-neutral-muted bg-[color:var(--table-fill,var(--color-surface))] [container-type:inline-size]',
 	variants: {
 		fill: {
 			true: 'min-h-0 flex-1',
@@ -48,9 +48,13 @@ const caption = cva({
 const header = cva({
 	base: 'z-20 grid bg-surface-raised'
 });
-const headerRow = cva({ base: 'grid border-b border-neutral-muted bg-surface-raised' });
+// `--table-header-fill`, `--table-header-ink` and `--table-header-size` let a theme band the header
+// (a recessed fill, smaller secondary text); unset, it is the raised surface in the body's ink.
+const headerRow = cva({
+	base: 'grid border-b border-neutral-muted bg-[color:var(--table-header-fill,var(--color-surface-raised))] text-[color:var(--table-header-ink,inherit)] text-[length:var(--table-header-size,inherit)]'
+});
 const headerCell = cva({
-	base: 'group/data-table-header relative flex min-w-0 items-center gap-xs overflow-visible border-neutral-muted font-medium whitespace-nowrap',
+	base: 'group/data-table-header relative flex min-w-0 items-center gap-xs overflow-visible border-neutral-muted font-[number:var(--table-header-weight,var(--font-weight-medium))] whitespace-nowrap',
 	variants: {
 		density: {
 			compact: 'h-row-sm px-sm',
@@ -62,7 +66,10 @@ const headerCell = cva({
 			center: 'justify-center text-center',
 			end: 'justify-end text-right'
 		},
-		pinned: { true: 'z-30 bg-surface-raised', false: '' }
+		pinned: {
+			true: 'z-30 bg-[color:var(--table-header-fill,var(--color-surface-raised))]',
+			false: ''
+		}
 	},
 	defaultVariants: { density: 'normal', align: 'start', pinned: false }
 });
@@ -115,7 +122,7 @@ const body = cva({ base: 'relative z-0 grid' });
 // Spelled out with the `data-[selected=true]:` prefix rather than imported — a Tailwind variant
 // prefix only applies to the first class of a string, so it cannot be composed from a constant.
 const row = cva({
-	base: 'state-layer grid min-w-full border-b border-neutral-muted transition-colors last:border-b-0 data-[selected=true]:bg-selected-muted data-[selected=true]:text-selected-muted-readable',
+	base: 'state-layer grid min-w-full border-b border-[color:var(--table-row-border,var(--color-neutral-muted))] transition-colors last:border-b-0 data-[selected=true]:bg-selected-muted data-[selected=true]:text-selected-muted-readable',
 	variants: {
 		density: { compact: 'min-h-row-sm', normal: 'min-h-row-md', comfortable: 'min-h-row-lg' },
 		grouped: { true: 'bg-surface-raised font-medium', false: '' },
@@ -124,7 +131,7 @@ const row = cva({
 	defaultVariants: { density: 'normal', grouped: false, activatable: false }
 });
 const cell = cva({
-	base: 'relative flex min-w-0 items-center overflow-hidden border-neutral-muted outline-none',
+	base: 'relative flex min-w-0 items-center overflow-hidden border-neutral-muted text-[color:var(--table-cell-ink,inherit)] outline-none',
 	variants: {
 		density: {
 			compact: 'min-h-row-sm px-sm py-xs',
@@ -136,7 +143,7 @@ const cell = cva({
 			center: 'justify-center text-center',
 			end: 'justify-end text-right'
 		},
-		pinned: { true: 'z-10 bg-surface', false: '' },
+		pinned: { true: 'z-10 bg-[color:var(--table-fill,var(--color-surface))]', false: '' },
 		focused: {
 			true: 'z-20 ring-2 ring-inset ring-selected/70',
 			false: ''

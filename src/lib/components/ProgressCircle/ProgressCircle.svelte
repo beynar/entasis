@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ProgressCircleProps } from './progressCircle.props.js';
 	import { useProgressCircleTheme } from './progressCircle.theme.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useSelectedColor } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -26,7 +26,7 @@
 	const t = $derived(useI18n());
 
 	const classes = $derived(useProgressCircleTheme(theme));
-	const resolvedColor = $derived(useDefaultColor(color));
+	const resolvedColor = $derived(useSelectedColor(color));
 	const pixelDiameter = $derived(
 		diameter !== undefined
 			? `${Number.isFinite(diameter) ? Math.max(diameter, 1) : 28}px`
