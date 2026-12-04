@@ -3,6 +3,8 @@
 	slash and block menus, toolbar, handles, tables, media, comments and suggestions) drawn with
 	entasis menus, with a Mod+K command palette. Local by default (edytor's local-first `<Edytor>`,
 	no CRDT or sync code); `collaboration` loads `<CollaborativeEdytor>` and presence on demand.
+	`history` adds a version history panel, loaded the first time it opens; `<Theme webmcp>` exposes
+	the document to agents through `documentEditor.webmcp.ts`, loaded only then.
 -->
 <script lang="ts">
 	import { getAllContexts, onMount, untrack } from 'svelte';
@@ -42,6 +44,8 @@
 		type UrlPasteController
 	} from 'edytor';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
+	import { actAsAgent, isAgentAction } from '$lib/utils/webmcp/webmcp.agent.js';
 	import Button from '../Button/Button.svelte';
 	import Command from '../Command/Command.svelte';
 	import type { CommandGroup } from '../Command/command.props.js';
@@ -55,6 +59,7 @@
 	import { textHOneIcon } from '../Icons/textHOne.js';
 	import { textHTwoIcon } from '../Icons/textHTwo.js';
 	import { textHThreeIcon } from '../Icons/textHThree.js';
+	import { clockCounterClockwiseIcon } from '../Icons/clockCounterClockwise.js';
 	import { xIcon } from '../Icons/x.js';
 	import { checkIcon } from '../Icons/check.js';
 	import DocumentEditorContext from './DocumentEditorContext.svelte';
@@ -92,6 +97,11 @@
 	} from './documentEditor.plugins.js';
 	import { edytorLabels } from './documentEditor.words.js';
 	import { iconOf } from './documentEditor.icons.js';
+	import type {
+		DocumentEditorEdit,
+		DocumentEditorToolFormat,
+		DocumentEditorToolSource
+	} from './documentEditor.webmcp.js';
 	import './documentEditor.styles.js';
 
 	let {
@@ -110,6 +120,8 @@
 		pages,
 		comments,
 		collaboration,
+		history,
+		tool,
 		commandPalette = true,
 		review = true,
 		nesting = true,
@@ -215,7 +227,22 @@
 	const changed = (doc: JSONDoc) => {
 		if (format !== 'markdown') return publish(doc);
 		const edytor = view;
-		void loadMarkdown().then((module) => publish(module.documentToMarkdown(doc, edytor)));
+		// An agent's edit stays one for `isAgentAction()` once the converter loaded.
+		const agent = isAgentAction();
+		void loadMarkdown().then((module) => {
+			const next = () => publish(module.documentToMarkdown(doc, edytor));
+			return agent ? actAsAgent(next) : next();
+		});
+	};
+
+	/**
+	 * Replaces the document with `doc` (a version restored on a local page): the view remounts on
+	 * it, every block keeping its id, and the value is published as an edit's.
+	 */
+	const replaceDocument = (doc: JSONDoc) => {
+		seed = doc;
+		revision += 1;
+		changed(doc);
 	};
 
 	// ── The plugins: read once, as edytor reads them ────────────────────────────────────────
@@ -277,8 +304,12 @@
 		return lines.join('\n');
 	};
 
-	/** Where an insertion goes: after the caret's top block, else the end of the document. */
+	/** Where an insertion goes: after the caret's top block or a block, else the end of the document. */
 	const destination = (edytor: EdytorInstance, position: DocumentEditorInsertPosition) => {
+		if (typeof position === 'object') {
+			const at = edytor.document.positionOf(position.after);
+			return at && { parent: at.parent, index: at.index + 1 };
+		}
 		const caret = edytor.selection.caret?.block;
 		if (position === 'caret' && caret?.isInTree && !caret.isRoot) {
 			const parent = caret.parent;
@@ -293,7 +324,71 @@
 	) => {
 		const edytor = view;
 		if (!edytor || !mounted || readOnly || edytor.readonly || blocks.length === 0) return false;
-		return edytor.insertBlocks(destination(edytor, position), blocks).status === 'applied';
+		const at = destination(edytor, position);
+		return !!at && edytor.insertBlocks(at, blocks).status === 'applied';
+	};
+
+	// ── What agents edit with (`documentEditor.webmcp.ts`): the view's own operations ─────────
+	/** A paragraph a line. */
+	const paragraphs = (text: string): JSONBlock[] =>
+		text.split(/\r?\n/).map((line) => ({
+			type: 'paragraph',
+			content: line ? [{ text: line }] : []
+		}));
+
+	const REFUSED: DocumentEditorEdit = { status: 'refused', ids: [] };
+
+	/** The live block `id` of a view that takes edits, or nothing. */
+	const editableBlock = (id: string) => {
+		const edytor = view;
+		if (!edytor || !mounted || readOnly || edytor.readonly) return undefined;
+		return edytor.document.hasBlock(id) && edytor.document.isVisibleBlock(id) ? edytor : undefined;
+	};
+
+	const agentInsert = (blocks: readonly JSONBlock[], after: string | null): DocumentEditorEdit => {
+		const edytor = view;
+		if (!edytor || !mounted || readOnly || edytor.readonly) return REFUSED;
+		const at = destination(edytor, after === null ? 'end' : { after });
+		return at ? edytor.insertBlocks(at, blocks) : REFUSED;
+	};
+
+	/**
+	 * A childless block that becomes one is rewritten in place, keeping its id; otherwise the new
+	 * blocks take its place, its children going with it.
+	 */
+	const agentReplace = (id: string, blocks: readonly JSONBlock[]): DocumentEditorEdit => {
+		const edytor = editableBlock(id);
+		const [only] = blocks;
+		if (!edytor || !only) return REFUSED;
+		if (blocks.length === 1 && !only.children?.length && !edytor.document.childrenIds(id).length) {
+			const result = edytor.setBlock(id, {
+				type: only.type,
+				data: only.data ?? {},
+				content: only.content ?? []
+			});
+			return result.status === 'applied' ? { status: 'applied', ids: [id] } : result;
+		}
+		const at = edytor.document.positionOf(id);
+		if (!at) return REFUSED;
+		return edytor.transact(() => {
+			const inserted = edytor.insertBlocks({ parent: at.parent, index: at.index + 1 }, blocks);
+			if (inserted.status !== 'applied') return inserted;
+			const removed = edytor.deleteBlock(id, { keepChildren: false });
+			return removed.status === 'refused' ? removed : inserted;
+		});
+	};
+
+	const agentRemove = (id: string): DocumentEditorEdit =>
+		editableBlock(id)?.deleteBlock(id, { keepChildren: false }) ?? REFUSED;
+
+	const agentParse = async (content: string, as: DocumentEditorToolFormat) =>
+		as === 'text'
+			? paragraphs(content)
+			: (await loadMarkdown()).markdownToDocument(content).children;
+
+	const agentMarkdown = async (blocks: readonly JSONBlock[]) => {
+		const module = await loadMarkdown();
+		return blocks.map((block) => module.documentToMarkdown({ children: [block] }, view).trim());
 	};
 
 	const placeCaret = (edge: 'start' | 'end') => {
@@ -306,6 +401,42 @@
 			block,
 			offset: edge === 'end' ? (block.lastText?.length ?? 0) : 0
 		});
+	};
+
+	// ── Version history: its panel loads the first time it opens ────────────────────────────
+	type HistoryModule = typeof import('./documentEditor.history.js');
+	let historyModule = $state.raw<HistoryModule>();
+	let historyOpen = $state(false);
+	/** The preview's plugins: the page's kinds without its menus, comments or shared suggestions. */
+	let historyPlugins = $state.raw<Plugin[]>();
+
+	const openHistory = () => {
+		if (!history || !view || !mounted) return false;
+		historyPlugins ??= documentEditorPlugins(
+			{
+				...pluginInput,
+				comments: false,
+				plugins: {
+					...pluginInput.plugins,
+					sharedSuggestions: false,
+					suggestionBar: false,
+					blockHandles: false,
+					blockMenu: false,
+					slashMenu: false,
+					toolbar: false,
+					marquee: false,
+					find: false
+				}
+			},
+			chrome
+		);
+		if (historyModule) historyOpen = true;
+		else
+			void import('./documentEditor.history.js').then((module) => {
+				historyModule = module;
+				historyOpen = true;
+			});
+		return true;
 	};
 
 	// ── The command palette ─────────────────────────────────────────────────────────────────
@@ -453,6 +584,16 @@
 				);
 			}
 		}
+		if (history)
+			actions.push({
+				value: 'action:history',
+				label: t.documentEditorHistory,
+				icon: clockCounterClockwiseIcon,
+				onSelect: () => {
+					paletteOpen = false;
+					setTimeout(openHistory, 0);
+				}
+			});
 		actions.push(
 			{
 				value: 'action:undo',
@@ -519,14 +660,7 @@
 		},
 		outline,
 		goTo,
-		insertText: (text, position = 'end') =>
-			insertBlocks(
-				text.split(/\r?\n/).map((line) => ({
-					type: 'paragraph',
-					content: line ? [{ text: line }] : []
-				})),
-				position
-			),
+		insertText: (text, position = 'end') => insertBlocks(paragraphs(text), position),
 		insertBlocks,
 		openFind: (query) => {
 			const find = view && findController(view);
@@ -535,11 +669,46 @@
 			return true;
 		},
 		openCommandPalette: openPalette,
+		openHistory: () => openHistory(),
 		undo: () => view?.historyUndo(),
 		redo: () => view?.historyRedo()
 	};
 	// eslint-disable-next-line no-useless-assignment -- Read by the parent through `bind:api`.
 	api = handle;
+
+	// ── Agents (`<Theme webmcp>`): the tools load with `documentEditor.webmcp.ts` ───────────
+	let rootElement = $state<HTMLElement | null>(null);
+	useWebMCPExposure<DocumentEditorToolSource>(() => import('./documentEditor.webmcp.js'), {
+		get tool() {
+			return tool;
+		},
+		get root() {
+			return rootElement;
+		},
+		get label() {
+			return label ?? t.documentEditorLabel;
+		},
+		get ready() {
+			return mounted && !!view;
+		},
+		get readOnly() {
+			return readOnly || !!view?.readonly;
+		},
+		get suggesting() {
+			return !!sharedSuggestions?.suggesting;
+		},
+		get pending() {
+			return sharedSuggestions?.changes().length ?? 0;
+		},
+		blocks: () => view?.value.children ?? [],
+		outline,
+		markdown: agentMarkdown,
+		parse: agentParse,
+		has: (id) => !!view?.document.hasBlock(id) && view.document.isVisibleBlock(id),
+		insert: agentInsert,
+		replace: agentReplace,
+		remove: agentRemove
+	});
 
 	// ── The menus edytor mounts in its overlay ──────────────────────────────────────────────
 	const chrome: DocumentEditorChrome = {
@@ -682,6 +851,7 @@
 	data-ready={mounted && view ? '' : undefined}
 	data-find={findOn ? '' : undefined}
 	onkeydown={keydown}
+	bind:this={rootElement}
 	{...attachments}
 >
 	{#if header}
@@ -773,5 +943,20 @@
 			empty={t.documentEditorPaletteEmpty}
 			items={paletteGroups}
 		/>
+	{/if}
+	{#if history && historyModule && historyPlugins}
+		{@const DocumentEditorHistory = historyModule.DocumentEditorHistory}
+		{#key history}
+			<DocumentEditorHistory
+				bind:open={historyOpen}
+				client={history}
+				document={() => view?.document}
+				current={() => view?.value}
+				write={shared ? undefined : replaceDocument}
+				plugins={historyPlugins}
+				{labels}
+				readOnly={readOnly || !!view?.readonly}
+			/>
+		{/key}
 	{/if}
 </div>

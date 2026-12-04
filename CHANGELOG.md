@@ -6,6 +6,30 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- DocumentEditor version history: a `history` prop (any edytor `HistoryClient`: a room's
+  `createHistoryClient`, or your own store) adds "Version history" to the command palette and
+  `DocumentEditorApi.openHistory()`. The dialog lists the versions with who edited them, when and
+  how many blocks they hold, previews the selected one read-only with what changed since
+  (highlighted, with counts), and restores it after a confirmation, with Undo restore. On a local
+  document the editor writes the restored version into the page; in a room the room does. The list
+  follows the listbox keyboard pattern. Off by default; its code (and edytor's `VersionHistory`)
+  loads the first time the panel opens. Every string comes from the catalog in the 8 locales.
+- DocumentEditor under `<Theme webmcp>`: agents read the document (`read_editor_document`: outline and
+  blocks with their ids, as markdown or text, a range at a time, capped with what was left out),
+  search it (`search_editor_document`), and insert (`insert_blocks`, at the end or after a block id),
+  replace (`replace_block`) or delete (`delete_block`) blocks. Agent edits are undoable, report
+  `isAgentAction()` in `onValueChange`, and become suggestions while the editor suggests. A
+  read-only document offers no edit tools and refuses them with the reason. `tool` names, describes
+  or turns off the exposure.
+- `DocumentEditorApi.insertBlocks` takes `{ after: blockId }` as a position.
+
+### Fixed
+
+- Unmounting a `<Confirmation />` no longer warns about proxy equality: Theme keeps its
+  confirmation host as raw state.
+
 ## 0.29.0 — 2026-12-04
 
 ### Added

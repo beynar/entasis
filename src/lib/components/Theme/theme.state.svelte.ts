@@ -94,9 +94,10 @@ export class ThemeState extends createBindableStateClass<ThemeOptions>() {
 	tooltipId = $state<string | null>(null);
 	/**
 	 * The mounted `<Confirmation />` host, registered by the component on mount and cleared
-	 * when it unmounts. `confirmation()` opens its dialogs through it.
+	 * when it unmounts. `confirmation()` opens its dialogs through it. Raw: a nested host that
+	 * unmounts compares itself with it, which a proxy would never equal.
 	 */
-	confirmation = $state<ConfirmationHost | null>(null);
+	confirmation = $state.raw<ConfirmationHost | null>(null);
 	readonly floatingWindows = new ThemeFloatingWindows();
 	// The surfaces `<Theme>` renders after its content for the components that need one: the
 	// dialog backdrop, the tooltip surface. Each is brought by the component that uses it

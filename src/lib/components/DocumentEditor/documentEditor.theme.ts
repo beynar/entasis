@@ -234,6 +234,89 @@ const defaultDocumentEditorSuggestionLabel = cva({
 	base: 'px-sm font-medium text-[color:var(--edytor-range-color,var(--color-primary-readable))]'
 });
 
+// The version history panel: the previewed version beside the list of versions (stacked on a
+// narrow screen, the list first), the change counts, Restore and Undo restore.
+// Its frame is the container the layout reads: the dialog's width, not the viewport's.
+const defaultDocumentEditorHistoryFrame = cva({ base: '@container min-w-0' });
+const defaultDocumentEditorHistory = cva({
+	base: 'grid h-[min(70vh,40rem)] min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-md @2xl:grid-cols-[minmax(0,1fr)_16rem] @2xl:grid-rows-1'
+});
+
+const defaultDocumentEditorHistoryPreview = cva({
+	base: 'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-neutral-muted bg-surface'
+});
+
+const defaultDocumentEditorHistoryHeader = cva({
+	base: 'flex flex-wrap items-center gap-x-md gap-y-xs border-b border-neutral-muted px-md py-xs'
+});
+
+const defaultDocumentEditorHistoryTitle = cva({
+	base: 'me-auto text-sm font-semibold text-neutral'
+});
+
+const defaultDocumentEditorHistoryLegend = cva({
+	base: 'flex flex-wrap items-center gap-x-sm gap-y-micro text-xs text-neutral/70'
+});
+
+// A change count, its square in the colour of the preview's highlight.
+const defaultDocumentEditorHistoryCount = cva({
+	base: "inline-flex items-center gap-micro tabular-nums before:size-2 before:rounded-sm before:content-['']",
+	variants: {
+		change: {
+			added: 'before:bg-[var(--edytor-version-added-bar,var(--color-success))]',
+			removed: 'before:bg-[var(--edytor-version-removed-bar,var(--color-danger))]',
+			changed: 'before:bg-[var(--edytor-version-changed-bar,var(--color-warning))]',
+			same: 'before:hidden'
+		}
+	},
+	defaultVariants: { change: 'same' }
+});
+
+const defaultDocumentEditorHistoryPage = cva({
+	base: 'relative min-h-0 flex-1 overflow-auto'
+});
+
+const defaultDocumentEditorHistorySide = cva({
+	base: 'order-first flex min-h-0 flex-col gap-xs @2xl:order-none'
+});
+
+const defaultDocumentEditorHistoryHeading = cva({
+	base: 'px-sm text-xs font-medium text-neutral/70'
+});
+
+const defaultDocumentEditorHistoryList = cva({
+	base: 'flex min-h-0 flex-1 flex-col gap-micro overflow-y-auto'
+});
+
+// A version: its day and half of the day, its editors, when it was saved and its size.
+const defaultDocumentEditorHistoryOption = cva({
+	base: 'state-layer flex w-full cursor-pointer flex-col items-start gap-micro rounded-md px-sm py-xs text-start text-neutral outline-none focus-visible:ring-2 focus-visible:ring-focus/50 data-selected:bg-selected-muted'
+});
+
+const defaultDocumentEditorHistoryOptionTitle = cva({
+	base: 'text-sm font-medium'
+});
+
+const defaultDocumentEditorHistoryOptionMeta = cva({
+	base: 'text-xs text-neutral/70 [overflow-wrap:anywhere]'
+});
+
+const defaultDocumentEditorHistoryEmpty = cva({
+	base: 'px-sm py-xs text-sm text-neutral/70'
+});
+
+const defaultDocumentEditorHistoryFooter = cva({
+	base: 'flex flex-col gap-xs border-t border-neutral-muted pt-sm'
+});
+
+const defaultDocumentEditorHistoryStatus = cva({
+	base: 'min-h-4 text-xs text-neutral/70 data-failed:text-danger-readable'
+});
+
+const defaultDocumentEditorHistoryActions = cva({
+	base: 'flex flex-wrap justify-end gap-xs'
+});
+
 export const documentEditorTheme = {
 	root: defaultDocumentEditorRoot,
 	page: defaultDocumentEditorPage,
@@ -273,7 +356,25 @@ export const documentEditorTheme = {
 	commentMeta: defaultDocumentEditorCommentMeta,
 	commentBody: defaultDocumentEditorCommentBody,
 	suggestionBar: defaultDocumentEditorSuggestionBar,
-	suggestionLabel: defaultDocumentEditorSuggestionLabel
+	suggestionLabel: defaultDocumentEditorSuggestionLabel,
+	historyFrame: defaultDocumentEditorHistoryFrame,
+	history: defaultDocumentEditorHistory,
+	historyPreview: defaultDocumentEditorHistoryPreview,
+	historyHeader: defaultDocumentEditorHistoryHeader,
+	historyTitle: defaultDocumentEditorHistoryTitle,
+	historyLegend: defaultDocumentEditorHistoryLegend,
+	historyCount: defaultDocumentEditorHistoryCount,
+	historyPage: defaultDocumentEditorHistoryPage,
+	historySide: defaultDocumentEditorHistorySide,
+	historyHeading: defaultDocumentEditorHistoryHeading,
+	historyList: defaultDocumentEditorHistoryList,
+	historyOption: defaultDocumentEditorHistoryOption,
+	historyOptionTitle: defaultDocumentEditorHistoryOptionTitle,
+	historyOptionMeta: defaultDocumentEditorHistoryOptionMeta,
+	historyEmpty: defaultDocumentEditorHistoryEmpty,
+	historyFooter: defaultDocumentEditorHistoryFooter,
+	historyStatus: defaultDocumentEditorHistoryStatus,
+	historyActions: defaultDocumentEditorHistoryActions
 };
 
 export type DocumentEditorTheme = typeof documentEditorTheme;

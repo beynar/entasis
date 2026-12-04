@@ -93,9 +93,13 @@ test("RichTextInput reaches edytor's local editor only, never its CRDT", async (
 		]),
 		async (root) => {
 			const { problems } = await checkEntry(path.join(root, entry), root);
-			assert.equal(problems.length, 2);
-			assert.match(problems[0], /CRDT .* imports \{ CollaborativeEdytor, \* \} from 'edytor'$/);
-			assert.match(problems[1], /CRDT .* imports 'edytor\/crdt\/edytor'$/);
+			const crdt = problems.filter((problem) => problem.includes('CRDT'));
+			assert.equal(crdt.length, 2);
+			assert.match(crdt[0], /CRDT .* imports \{ CollaborativeEdytor, \* \} from 'edytor'$/);
+			assert.match(crdt[1], /CRDT .* imports 'edytor\/crdt\/edytor'$/);
+			// The star export also reaches edytor's version history client.
+			assert.equal(problems.length, 3);
+			assert.match(problems.join(), /version history client: .* imports \{ \* \} from 'edytor'/);
 		}
 	);
 });
@@ -141,6 +145,46 @@ test('Ask may import its WebMCP module statically; nothing else may reach it', a
 	});
 });
 
+test("DocumentEditor's version history is reached only through its dynamic module", async () => {
+	const files = {
+		'components/DocumentEditor/index.js':
+			"export { default as DocumentEditor } from './DocumentEditor.svelte';",
+		'components/DocumentEditor/DocumentEditor.svelte':
+			"<script>\n\tconst load = () => import('./documentEditor.history.js');\n</script>",
+		'components/DocumentEditor/documentEditor.history.js':
+			"export { default as DocumentEditorHistory } from './DocumentEditorHistory.svelte';",
+		'components/DocumentEditor/DocumentEditorHistory.svelte':
+			"<script>\n\timport Panel from './DocumentEditorHistoryPanel.svelte';\n</script>",
+		'components/DocumentEditor/DocumentEditorHistoryPanel.svelte':
+			"<script>\n\timport { VersionHistory } from 'edytor';\n\timport { localHistoryClient } from './documentEditor.historyClient.js';\n</script>",
+		'components/DocumentEditor/documentEditor.historyClient.js': 'export {};',
+		'components/Other/index.js': "export { VersionHistory } from 'edytor';"
+	};
+	await fixture(files, async (root) => {
+		const editor = await checkEntry(path.join(root, 'components/DocumentEditor/index.js'), root);
+		assert.deepEqual(editor.problems, [], 'a dynamic import keeps the panel out');
+		const other = await checkEntry(path.join(root, 'components/Other/index.js'), root);
+		assert.match(
+			other.problems.join(),
+			/version history client: .* imports \{ VersionHistory \} from 'edytor'/
+		);
+	});
+	await fixture(
+		{
+			...files,
+			'components/DocumentEditor/DocumentEditor.svelte':
+				"<script>\n\timport { DocumentEditorHistory } from './documentEditor.history.js';\n</script>"
+		},
+		async (root) => {
+			const { problems } = await checkEntry(
+				path.join(root, 'components/DocumentEditor/index.js'),
+				root
+			);
+			assert.match(problems.join(), /version history loads the first time its panel opens/);
+		}
+	);
+});
+
 test('MapLibre and intl-tel-input are never imported, statically or dynamically', async () => {
 	await fixture(
 		{
@@ -158,7 +202,7 @@ test('MapLibre and intl-tel-input are never imported, statically or dynamically'
 			assert.deepEqual(cdn.problems, [], 'a CDN URL is not a bundled module');
 		}
 	);
-	assert.equal(absentRules.length, 8);
+	assert.equal(absentRules.length, 10);
 });
 
 test('the dialog backdrop and the tooltip surface are imported by their owners only', async () => {

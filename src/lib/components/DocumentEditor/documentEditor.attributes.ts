@@ -23,7 +23,12 @@ export const documentEditorDataAttributes = {
 	'data-current':
 		"On a block menu, toolbar or language row: `'true'` on the block's current kind, colour or language.",
 	'data-document-editor-handle': 'On the `+` and the grip beside a block: `add` or `grip`.',
-	'data-draggable': "On a block's grip: `'true'` while the block can be dragged."
+	'data-draggable': "On a block's grip: `'true'` while the block can be dragged.",
+	'data-document-editor-history':
+		"On the version history panel (`''`) and on its preview's page (`preview`).",
+	'data-document-editor-version': 'On a version of the history list: its key.',
+	'data-selected': 'On the version of the history list being previewed.',
+	'data-failed': "On the history's status line while its last outcome is a failure."
 } as const;
 
 /** The name of a DocumentEditor data attribute. */

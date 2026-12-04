@@ -13,6 +13,7 @@ import type {
 	EquationPluginOptions,
 	FilePluginOptions,
 	FindPluginOptions,
+	HistoryClient,
 	ImagePluginOptions,
 	JSONDoc,
 	MarqueePluginOptions,
@@ -29,6 +30,7 @@ import type {
 } from 'edytor';
 import type { Density, Sizes } from '$lib/types/theme.js';
 import type { WithAttachments } from '$lib/types/props.js';
+import type { WebMCPToolProp } from '$lib/utils/webmcp/webmcp.types.js';
 import type { Messages } from '$lib/i18n/en.js';
 import type { DocumentEditorApi } from './documentEditor.api.js';
 import type { DocumentEditorThemeProps } from './documentEditor.theme.js';
@@ -176,6 +178,22 @@ export type DocumentEditorProps = WithAttachments<{
 	 * a local document, with no CRDT, sync or presence code loaded.
 	 */
 	collaboration?: DocumentEditorCollaboration;
+	/**
+	 * The versions of the document, for the version history panel (the palette's "Version history"
+	 * and `api.openHistory()`): edytor's `HistoryClient`, an object with `list`, `read`, `restore`
+	 * and `undo` (`createHistoryClient({ server, room })` for a room's history, or your own store).
+	 * With `collaboration`, the room writes a restore and every view receives it; on a local
+	 * document the editor writes the restored version itself once `restore` answers `applied`.
+	 * The panel's code loads only once it opens. None (or `false`): no history.
+	 */
+	history?: HistoryClient | false;
+	/**
+	 * How the document appears to AI agents under `<Theme webmcp>`: `read_editor_document`,
+	 * `search_editor_document`, and, unless `readOnly`, `insert_blocks`, `replace_block` and
+	 * `delete_block`. `name`, `title` and `description` apply to `read_editor_document`, `consequential`
+	 * to the edits. `false` keeps it from agents.
+	 */
+	tool?: WebMCPToolProp;
 	/**
 	 * The command palette on Mod+K (insert a block, turn the block into another, go to a heading,
 	 * find, comments and suggestions). `false` leaves it out.

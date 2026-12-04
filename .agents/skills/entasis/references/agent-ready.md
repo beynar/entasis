@@ -35,19 +35,20 @@ lets another origin's agent use them too.
 
 ## What becomes a tool
 
-| Component                            | Tools                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------- |
-| Form                                 | one per form, named from `title` (else `form`); fills in, validates, submits    |
-| MultiStepForm                        | the current step's form                                                         |
-| `ask()`                              | `answer_dialog`, `cancel_dialog` while it is open                               |
-| Button                               | `click_button`; `click_danger_button` for `color="danger"` or consequential     |
-| Command, PopupMenu, MenuBar          | `run_command`, `run_consequential_command`                                      |
-| ContextMenu                          | `run_command`, only while it is open                                            |
-| Sidebar, NavigationMenu, Breadcrumbs | `navigate`, to links on this site                                               |
-| Tabs, Pagination                     | `select_tab`, `go_to_page`                                                      |
-| DataTable                            | `query_table`, and `move_row` while rows can be reordered                       |
-| Chart, DocumentViewer, JsonEditor    | `read_chart_data`; `search_document`, `read_document`; `read_json`, `edit_json` |
-| Kanban, EventCalendar                | `read_board`, `move_card`; `read_calendar`, `show_calendar`, `move_event`       |
+| Component                            | Tools                                                                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Form                                 | one per form, named from `title` (else `form`); fills in, validates, submits                                        |
+| MultiStepForm                        | the current step's form                                                                                             |
+| `ask()`                              | `answer_dialog`, `cancel_dialog` while it is open                                                                   |
+| Button                               | `click_button`; `click_danger_button` for `color="danger"` or consequential                                         |
+| Command, PopupMenu, MenuBar          | `run_command`, `run_consequential_command`                                                                          |
+| ContextMenu                          | `run_command`, only while it is open                                                                                |
+| Sidebar, NavigationMenu, Breadcrumbs | `navigate`, to links on this site                                                                                   |
+| Tabs, Pagination                     | `select_tab`, `go_to_page`                                                                                          |
+| DataTable                            | `query_table`, and `move_row` while rows can be reordered                                                           |
+| Chart, DocumentViewer, JsonEditor    | `read_chart_data`; `search_document`, `read_document`; `read_json`, `edit_json`                                     |
+| Kanban, EventCalendar                | `read_board`, `move_card`; `read_calendar`, `show_calendar`, `move_event`                                           |
+| DocumentEditor                       | `read_editor_document`, `search_editor_document`; `insert_blocks`, `replace_block`, `delete_block` unless read-only |
 
 Buttons and menu rows do not get a tool each: a page has one `click_button` whose `id` lists the
 buttons a person could press, so the model is not handed hundreds of tools.
@@ -76,6 +77,7 @@ Components that take a `tool` prop (generated from their props files):
 - Popup menu: `entasis/popup-menu`
 - Dialog: `entasis/dialog`
 - Document viewer: `entasis/document-viewer`
+- Document editor: `entasis/document-editor`
 
 <!-- component-contract:webmcp:end -->
 

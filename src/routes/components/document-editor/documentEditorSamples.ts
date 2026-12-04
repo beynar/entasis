@@ -1,4 +1,6 @@
-// The documentation's sample document, people and pages for DocumentEditor.
+// The documentation's sample document, people and pages for DocumentEditor, and the in-memory
+// version store of its history example.
+import type { HistoryClient, HistoryVersion, JSONBlock, JSONDoc } from 'edytor';
 import type {
 	DocumentEditorPage,
 	DocumentEditorPerson,
@@ -73,4 +75,84 @@ export const localUpload = async (file: File, report: { progress(fraction: numbe
 		report.progress(step);
 	}
 	return URL.createObjectURL(file);
+};
+
+/** A saved version of the history example: the document and who wrote it. */
+type Saved = { version: HistoryVersion; doc: JSONDoc };
+
+const countBlocks = (blocks: readonly JSONBlock[]): number =>
+	blocks.reduce((total, block) => total + 1 + countBlocks(block.children ?? []), 0);
+
+const copy = (doc: JSONDoc): JSONDoc => JSON.parse(JSON.stringify(doc));
+
+/**
+ * The history example's store: edytor's `HistoryClient` over versions kept in memory, newest
+ * first, and `save` for the page's "Save a version". A real app keeps them on its server.
+ */
+export const createMemoryHistory = () => {
+	const saved: Saved[] = [];
+	let restores = 0;
+	const save = (doc: JSONDoc, editors: string[], at = Date.now()) => {
+		const day = new Date(at);
+		const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+			.map((part) => String(part).padStart(2, '0'))
+			.join('-');
+		saved.unshift({
+			doc: copy(doc),
+			version: {
+				key: `version-${at}-${saved.length}`,
+				date,
+				slot: day.getHours() < 12 ? 'am' : 'pm',
+				bytes: JSON.stringify(doc).length,
+				blocks: countBlocks(doc.children),
+				editors,
+				more: 0,
+				at,
+				expiresAt: null
+			}
+		});
+		saved.sort((a, b) => b.version.at - a.version.at);
+	};
+	const history: HistoryClient = {
+		list: async () => saved.map(({ version }) => version),
+		read: async (key) => {
+			const found = saved.find(({ version }) => version.key === key);
+			return found ? copy(found.doc) : null;
+		},
+		restore: async (key) => {
+			if (!saved.some(({ version }) => version.key === key)) return { status: 'refused', key };
+			restores += 1;
+			return { status: 'applied', key };
+		},
+		undo: async () => {
+			if (restores === 0) return { status: 'noop' };
+			restores -= 1;
+			return { status: 'applied' };
+		}
+	};
+	return { history, save };
+};
+
+/** The history example's page and two earlier versions of it, by Ada and Grace. */
+export const historySample = () => {
+	// Every block, nested ones too, keeps one id across versions, so the comparison matches them.
+	const named = (blocks: JSONBlock[], prefix: string): JSONBlock[] =>
+		blocks.map((block, index) => ({
+			...block,
+			id: `${prefix}-${index}`,
+			...(block.children ? { children: named(block.children, `${prefix}-${index}`) } : {})
+		}));
+	const page: JSONDoc = {
+		children: named((sampleDocument() as JSONDoc).children.slice(0, 6), 'brief')
+	};
+	const store = createMemoryHistory();
+	const day = 24 * 60 * 60 * 1000;
+	const first = copy(page);
+	first.children = first.children.slice(0, 3);
+	first.children[0] = { ...first.children[0]!, content: [{ text: 'Brief' }] };
+	store.save(first, ['ada'], Date.now() - 2 * day - 3 * 60 * 60 * 1000);
+	const second = copy(page);
+	second.children = second.children.filter((block) => block.type !== 'callout');
+	store.save(second, ['ada', 'grace'], Date.now() - day);
+	return { page, ...store };
 };

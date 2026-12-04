@@ -54,6 +54,23 @@ export const absentRules = [
 		allowFrom: []
 	},
 	{
+		name: "DocumentEditor's version history loads the first time its panel opens",
+		// DocumentEditor imports `documentEditor.history.ts` with `import()` once `history` is set
+		// and the panel opens; the module brings the panel and edytor's history client.
+		file: /\/DocumentEditor\/(?:documentEditor\.history(?:Client)?\.(js|ts)|DocumentEditorHistory(?:Panel)?\.svelte)$/,
+		allowFrom: [
+			/\/DocumentEditor\/documentEditor\.history\.(js|ts)$/,
+			/\/DocumentEditor\/DocumentEditorHistory(?:Panel)?\.svelte$/
+		]
+	},
+	{
+		name: "No entry bundles edytor's version history client",
+		// `VersionHistory` and `createHistoryClient` reach edytor's room provider (its protocol and
+		// admission code): only the dynamic history module above may import them.
+		package: 'edytor',
+		names: ['VersionHistory', 'createHistoryClient']
+	},
+	{
 		name: "No entry bundles edytor's CRDT document, sync or presence",
 		// edytor 8 is local-first: `<Edytor>` bundles none of them, RichTextInput (with AIComposer
 		// and AIThread on it) edits a local document only, and DocumentEditor reaches

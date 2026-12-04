@@ -111,6 +111,30 @@
 	--edytor-background-red: #522e2a;
 }
 
+/*
+ * The version history: the preview's change highlights (edytor's, drawn in its overlay) and the
+ * squares of the legend beside them. A dark page gets Notion's dark colours, painted without the
+ * light theme's multiply blend, which a dark page would swallow.
+ */
+:root [data-document-editor-history] {
+	--edytor-version-added-bar: rgb(68 131 97);
+	--edytor-version-removed-bar: rgb(212 76 71);
+	--edytor-version-changed-bar: rgb(203 145 47);
+}
+:is(html[data-theme='dark'], .dark, [data-color-scheme='dark']) [data-document-editor-history] {
+	--edytor-version-added-bar: #529e72;
+	--edytor-version-removed-bar: #df5452;
+	--edytor-version-changed-bar: #ca9849;
+	--edytor-version-added: rgb(82 158 114 / 0.2);
+	--edytor-version-removed: rgb(223 84 82 / 0.2);
+	--edytor-version-changed: rgb(202 152 73 / 0.22);
+}
+:is(html[data-theme='dark'], .dark, [data-color-scheme='dark'])
+	[data-document-editor-history]
+	[data-edytor-version-change] {
+	mix-blend-mode: normal;
+}
+
 /* The theme's few literal colours, on the tokens. */
 :root [data-entasis-document-editor] :is([data-edytor-embed], [data-edytor-equation]:hover),
 :root [data-entasis-document-editor] [data-edytor-bookmark] a:hover,

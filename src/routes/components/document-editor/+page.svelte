@@ -5,6 +5,7 @@
 		type DocumentEditorApi,
 		type DocumentEditorValue
 	} from '$lib/components/DocumentEditor/index.js';
+	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button/Button.svelte';
 	import Stack from '$lib/components/Stack/Stack.svelte';
 	import Kbd from '$lib/components/Kbd/Kbd.svelte';
@@ -12,7 +13,13 @@
 	import DocPage from '../../DocPage.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import { densities, sizes } from '$lib/utils/tokens.js';
-	import { localUpload, pages, people, sampleDocument } from './documentEditorSamples.js';
+	import {
+		historySample,
+		localUpload,
+		pages,
+		people,
+		sampleDocument
+	} from './documentEditorSamples.js';
 
 	const controls = createComponentControls([
 		{ name: 'size', type: 'segmented', label: 'Size', value: 'normal', options: [...sizes] },
@@ -41,6 +48,16 @@
 	let value = $state<DocumentEditorValue>(sampleDocument());
 	const comments = createMemoryCommentsClient({ user: 'ada' });
 	let paletteApi = $state<DocumentEditorApi>();
+	const versions = historySample();
+	let historyApi = $state<DocumentEditorApi>();
+	let saved = $state(false);
+	const saveVersion = () => {
+		const doc = historyApi?.getJSON();
+		if (!doc) return;
+		versions.save(doc, ['ada']);
+		saved = true;
+		setTimeout(() => (saved = false), 1500);
+	};
 	let markdown = $state<DocumentEditorValue>(
 		'# Meeting notes\n\n- Decide the launch date\n- **Owner:** Grace\n\n> Ship small, ship often.'
 	);
@@ -66,6 +83,25 @@
 		'Tables, columns, code, callouts, equations, images, files, video, audio, embeds and bookmarks',
 		'Mentions, page links, a table of contents, find and replace',
 		'Comments and suggestions with a review bar',
+		{
+			label:
+				'Version history: preview a version with its changes, restore it after a confirmation, undo the restore',
+			test: 'history:document-editor.restore'
+		},
+		{
+			label:
+				'Version history list follows the listbox keyboard pattern in left-to-right and right-to-left',
+			test: 'a11y:document-editor.history-keyboard'
+		},
+		{
+			label:
+				'Agents read and edit it under <Theme webmcp>; a read-only document refuses their edits',
+			test: 'webmcp:document-editor.read-only'
+		},
+		{
+			label: "An agent's edits become suggestions while the editor suggests",
+			test: 'webmcp:document-editor.suggestions'
+		},
 		'Every bundled plugin on or off, with its options',
 		'Local by default; collaboration and presence load only when asked',
 		'JSON or markdown values'
@@ -201,6 +237,91 @@
 			</Stack>
 			<DocumentEditor bind:api={paletteApi} defaultValue={sampleDocument()} density="compact" />
 		</Stack>
+	</ComponentCard>
+
+	<ComponentCard
+		title="Version history"
+		description="Pass a history client (edytor's HistoryClient: list, read, restore, undo) and open the panel from the palette or the handle. Select a version to preview it with what changed since, then Restore it. Here the versions live in memory: Save a version adds one."
+		code={`<script lang="ts">
+	import type { HistoryClient, HistoryVersion, JSONDoc } from 'edytor';
+	import { DocumentEditor, type DocumentEditorApi } from 'entasis/document-editor';
+	import { Button } from 'entasis/button';
+
+	// Your store: here, versions kept in memory, newest first.
+	const saved: { version: HistoryVersion; doc: JSONDoc }[] = [];
+	const save = (doc: JSONDoc, editors: string[]) => {
+		const at = Date.now();
+		saved.unshift({
+			doc: structuredClone(doc),
+			version: {
+				key: String(at),
+				date: new Date(at).toISOString().slice(0, 10),
+				slot: new Date(at).getHours() < 12 ? 'am' : 'pm',
+				bytes: JSON.stringify(doc).length,
+				blocks: doc.children.length,
+				editors,
+				more: 0,
+				at,
+				expiresAt: null
+			}
+		});
+	};
+	const history: HistoryClient = {
+		list: async () => saved.map(({ version }) => version),
+		read: async (key) => saved.find(({ version }) => version.key === key)?.doc ?? null,
+		restore: async (key) => ({ status: 'applied', key }), // the editor writes it into the page
+		undo: async () => ({ status: 'applied' })
+	};
+	let api = $state<DocumentEditorApi>();
+</scr${'ipt'}>
+
+<Button onclick={() => save(api!.getJSON()!, ['ada'])}>Save a version</Button>
+<Button onclick={() => api?.openHistory()}>Version history</Button>
+<DocumentEditor bind:api {people} user="ada" {history} />`}
+	>
+		<Stack gap="md" class="w-full">
+			<Stack orientation="horizontal" gap="sm" align="center">
+				<Button variant="outline" size="small" onclick={saveVersion}>
+					{saved ? 'Saved' : 'Save a version'}
+				</Button>
+				<Button variant="outline" size="small" onclick={() => historyApi?.openHistory()}>
+					Version history
+				</Button>
+			</Stack>
+			<DocumentEditor
+				bind:api={historyApi}
+				defaultValue={versions.page}
+				{people}
+				user="ada"
+				history={versions.history}
+				density="compact"
+			/>
+		</Stack>
+	</ComponentCard>
+
+	<ComponentCard
+		title="Agents (WebMCP)"
+		description="Under <Theme webmcp>, agents in the browser read the document (outline and blocks with their ids, as markdown or text), search it, and insert, replace or delete blocks. Their edits are undoable, report isAgentAction() in onValueChange, become suggestions while the editor suggests, and are not offered when it is read-only. tool={false} keeps the document from them."
+		code={`<script lang="ts">
+	import { Theme } from 'entasis/theme';
+	import { DocumentEditor, type DocumentEditorValue } from 'entasis/document-editor';
+	import { isAgentAction } from 'entasis/webmcp';
+
+	let value = $state<DocumentEditorValue>({ children: [] });
+	const save = (next: DocumentEditorValue) => {
+		if (isAgentAction()) console.info('An agent edited the document');
+	};
+</scr${'ipt'}>
+
+<Theme webmcp>
+	<!-- read_editor_document, search_editor_document, insert_blocks, replace_block, delete_block -->
+	<DocumentEditor bind:value label="Launch plan" onValueChange={save} />
+</Theme>`}
+	>
+		<p class="text-neutral/70 text-sm">
+			See <a class="underline" href={resolve('/docs/webmcp')}>WebMCP</a> for the tools of every component
+			and how to try them in Chrome.
+		</p>
 	</ComponentCard>
 
 	<ComponentCard

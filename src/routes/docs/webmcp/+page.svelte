@@ -247,6 +247,12 @@ await document.modelContext.executeTool(form, { email: 'ada@example.com' });`;
 			note: 'Searching moves the viewer to the match, as it would for a person.'
 		},
 		{
+			component: 'DocumentEditor',
+			tools:
+				'read_editor_document, search_editor_document, insert_blocks, replace_block, delete_block',
+			note: 'Blocks by id, as markdown or text. Edits are undoable, become suggestions while it suggests, and are not offered when it is read-only.'
+		},
+		{
 			component: 'JsonEditor',
 			tools: 'read_json, edit_json',
 			note: 'Outside a Form. Held to its schema, and masked values stay hidden. A person can undo an edit.'
