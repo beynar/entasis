@@ -509,9 +509,15 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('diff', 'components/Diff', 'Content & graphics', 'Diff', {
 		related: ['code']
 	}),
-	component('document-editor', 'components/DocumentEditor', 'Content & graphics', 'Document editor', {
-		related: ['rich-text-input', 'markdown', 'command']
-	}),
+	component(
+		'document-editor',
+		'components/DocumentEditor',
+		'Content & graphics',
+		'Document editor',
+		{
+			related: ['rich-text-input', 'markdown', 'command']
+		}
+	),
 	component('globe', 'components/Globe', 'Content & graphics', 'Globe', {
 		related: ['map']
 	}),
