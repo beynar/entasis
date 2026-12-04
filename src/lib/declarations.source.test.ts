@@ -106,8 +106,17 @@ describe('sources that emit valid declarations', () => {
 		)
 			.filter(([, meta]) => meta.optional)
 			.map(([name]) => name);
+		// DocumentEditor is edytor's editor: its props pass edytor's plugin options through, and its
+		// own entry cannot run without edytor. Allowed only while no other module reaches them.
+		const peerBound = ['components/DocumentEditor/documentEditor.props.ts'];
+		const reachingPeerBound = sources.filter(
+			(file) =>
+				!file.startsWith('components/DocumentEditor/') &&
+				/from\s+['"][^'"]*documentEditor\.props(\.js)?['"]/.test(read(file))
+		);
+		expect(reachingPeerBound).toEqual([]);
 		const offenders = sources
-			.filter((file) => file.endsWith('.props.ts'))
+			.filter((file) => file.endsWith('.props.ts') && !peerBound.includes(file))
 			.filter((file) =>
 				[...read(file).matchAll(/from\s+['"]([^'"]+)['"]/g)].some(([, specifier]) =>
 					optionalPeers.some((peer) => specifier === peer || specifier.startsWith(`${peer}/`))
