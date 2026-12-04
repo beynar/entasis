@@ -1944,7 +1944,6 @@ export const componentInventory = [
 		exportedSymbols: [
 			'RichTextInput',
 			'RichTextInputChange',
-			'RichTextInputCollaboration',
 			'RichTextInputFormat',
 			'RichTextInputHandle',
 			'RichTextInputItem',

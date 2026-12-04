@@ -55,6 +55,49 @@ test('reads static, re-exported, dynamic and type-only imports', () => {
 	);
 	assert.deepEqual(found.static, ['./a.js', './d.js', './f.js', './side-effect.js']);
 	assert.deepEqual(found.dynamic, ['./h.js']);
+	assert.deepEqual(found.names, { './a.js': ['default'], './d.js': ['e'], './f.js': ['*'] });
+});
+
+test("RichTextInput reaches edytor's local editor only, never its CRDT", async () => {
+	const viewport = (lines) =>
+		Object.assign(
+			{
+				'components/RichTextInput/index.js':
+					"export { default as RichTextInput } from './RichTextInputViewport.svelte';"
+			},
+			{
+				'components/RichTextInput/RichTextInputViewport.svelte': [
+					'<script>',
+					...lines,
+					'</script>'
+				].join('\n')
+			}
+		);
+	const entry = 'components/RichTextInput/index.js';
+	await fixture(
+		viewport([
+			"\timport { Edytor, createRichTextPlugin } from 'edytor';",
+			"\timport { type CollaborativeEdytorProps } from 'edytor';",
+			"\timport type { JSONDoc } from 'edytor/crdt/edytor';"
+		]),
+		async (root) => {
+			const local = await checkEntry(path.join(root, entry), root);
+			assert.deepEqual(local.problems, [], 'the local editor and types are allowed');
+		}
+	);
+	await fixture(
+		viewport([
+			"\timport { Edytor as Local, CollaborativeEdytor as Shared } from 'edytor';",
+			"\timport { toBlockSpec } from 'edytor/crdt/edytor';",
+			"\texport * from 'edytor';"
+		]),
+		async (root) => {
+			const { problems } = await checkEntry(path.join(root, entry), root);
+			assert.equal(problems.length, 2);
+			assert.match(problems[0], /CRDT .* imports \{ CollaborativeEdytor, \* \} from 'edytor'$/);
+			assert.match(problems[1], /CRDT .* imports 'edytor\/crdt\/edytor'$/);
+		}
+	);
 });
 
 test('a dynamically imported WebMCP module is absent from the entry graph', async () => {
@@ -115,7 +158,7 @@ test('MapLibre and intl-tel-input are never imported, statically or dynamically'
 			assert.deepEqual(cdn.problems, [], 'a CDN URL is not a bundled module');
 		}
 	);
-	assert.equal(absentRules.length, 6);
+	assert.equal(absentRules.length, 7);
 });
 
 test('the dialog backdrop and the tooltip surface are imported by their owners only', async () => {

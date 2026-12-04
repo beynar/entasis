@@ -9,7 +9,6 @@
 	import type { AIComposerSelectionMenuController } from './composer/editor-selection-menu.svelte.js';
 	import type { AIComposerSuggestionHandle } from './composer/plugin.js';
 	import type { JSONDoc, Plugin } from 'edytor';
-	import type { RichTextInputCollaboration } from './richTextInput.props.js';
 	import type { RichTextInputSearchStatus } from './search.svelte.js';
 	import type { TriggerState } from './composer/trigger.js';
 	import type { RichTextInputFixedToolbarController } from './fixed-toolbar-controller.svelte.js';
@@ -22,7 +21,6 @@
 		rootElement: HTMLElement | null;
 		value: JSONDoc;
 		plugins: Plugin[];
-		collaboration?: RichTextInputCollaboration;
 		suggestions: AIComposerSuggestionHandle | undefined;
 		selectionMenuHandle: { focusFirst: () => void } | undefined;
 		size: Sizes;
@@ -61,7 +59,6 @@
 		rootElement,
 		value,
 		plugins,
-		collaboration,
 		suggestions = $bindable<AIComposerSuggestionHandle | undefined>(),
 		selectionMenuHandle = $bindable<{ focusFirst: () => void } | undefined>(),
 		size,
@@ -130,7 +127,6 @@
 		{rootElement}
 		{value}
 		{plugins}
-		{collaboration}
 		{size}
 		{theme}
 		{disabled}

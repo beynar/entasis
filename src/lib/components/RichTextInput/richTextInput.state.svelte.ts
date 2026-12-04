@@ -51,8 +51,6 @@ type RichTextInputStateOptions = {
 	toolbar: RichTextInputToolbar;
 	formats: RichTextInputFormat[];
 	disabled: boolean;
-	/** The editor edits a shared document: it, not \`value\`, is the source of truth. */
-	collaborative?: boolean;
 };
 
 const URL_RE = /^https?:\/\/\S+$/;
@@ -143,8 +141,8 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 			onAttached: (node) => {
 				this.editor = instance;
 				this.rootElement = node;
-				// A shared document may already hold content (another view seeded it, a room loaded it)
-				// that no change will announce: publish what the editor actually shows.
+				// The mounted document may differ from the value it was read from (edytor normalizes
+				// it) without a change announcing it: publish what the editor actually shows.
 				if (instance) this.emitChange(instance.value);
 				return () => {
 					this.closeMenu();
@@ -295,8 +293,6 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 	syncValue = () => {
 		const value = this.value;
 		const editor = this.editor;
-		// A shared document is edited by everyone in it: a parent's value never replaces it.
-		if (this.collaborative) return;
 		if (!editor || value === this.syncedValue) return;
 		this.syncedValue = value;
 		const doc = markdownToDoc(value, this.formats);

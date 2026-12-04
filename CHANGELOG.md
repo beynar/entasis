@@ -6,6 +6,34 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** RichTextInput, and AIComposer, AIChat and AIThread on it, run on edytor 8. The
+  optional peer is now `edytor@^8.0.1`: run `pnpm add edytor@^8.0.1`. The markdown `value`,
+  `defaultValue`, `onValueChange`, the triggers, formats, toolbars and methods are unchanged, and
+  the editor keeps the same plugins as before (rich text marks and blocks and the input's own
+  keys, rules and tokens; no block moves on Mod+Arrow, no edytor suggestion menu).
+- **Breaking:** RichTextInput is local-only: its `collaboration` prop and the
+  `RichTextInputCollaboration` type are removed, with everything behind them (`room`, `server`,
+  `params`, `actor`, `document`, `sync`, `presence`, `requireHydration`, `onSyncExpired`,
+  `onSyncRefused`). It edits an in-memory document, its `value` is always the source of truth, and
+  a new `value` from the parent always replaces the document. A collaborative document component
+  replaces it in this release: TODO(Arnaud): name the component, its entry and how to move a
+  `collaboration={{ … }}` input to it.
+- **Breaking, for stored collaborative documents:** edytor 8 moves its schema from generation 11
+  to 12. Rooms, IndexedDB copies and history snapshots written through `collaboration` with
+  entasis 0.28 or earlier (edytor 7) are refused with `GenerationMismatchError`. Before upgrading,
+  export each document to JSON with edytor 7 (a mounted view's `edytor.value`), then seed the
+  new document from that JSON. RichTextInput's markdown values are plain
+  strings and need nothing.
+- A RichTextInput page bundles neither Yjs nor edytor's sync providers, awareness or presence any
+  more: edytor 8's local-first `<Edytor>` mounts over a local document. A page with one
+  RichTextInput, minified, goes from 978 KB to 783 KB (319 KB to 256 KB gzipped); edytor's share
+  of it from about 445 KB to 250 KB (155 KB to 91 KB gzipped), and its Yjs, lib0, sync and
+  presence modules from 52 to none. `check:bundle-absent` now refuses any import of edytor's
+  `crdt`, `protocol` and `cloudflare` subpaths, `CollaborativeEdytor`, its document factories and
+  its presence plugin from a public entry.
+
 ## 0.28.0 — 2026-12-03
 
 ### Added

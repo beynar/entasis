@@ -7,7 +7,7 @@ AIComposer is a Markdown prompt composer built on the existing \`RichTextInput\`
 
 AIComposer embeds RichTextInput, which is built on edytor, an optional peer dependency of entasis, so install it alongside it:
 
-\`pnpm add edytor\`
+\`pnpm add edytor@^8.0.1\`
 
 ## Import
 

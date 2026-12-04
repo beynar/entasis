@@ -209,9 +209,11 @@ is horizontal/vertical. Numeric color ramps remain horizontal. Native layout res
 for overlay and list owners, its `<owner>.attributes.ts`, unless `tooling/test-coverage/exemptions.json`
 names the gap with a reason; a stale exemption fails, and a pull request cannot add a `todo`.
 `check:bundle-absent` refuses a static path from a public entry to a `*.webmcp.*` module (Ask and
-MultiStepForm excepted) and any import of MapLibre or intl-tel-input. Keyboard patterns are checked
-with the internal `src/lib/testing/apg.test-helper.ts` (`checkPattern`) in LTR and RTL. Local test
-runs go through `scripts/test-slot.sh`, which allows two at a time on one machine; CI retries
+MultiStepForm excepted), any import of edytor's `crdt`, `protocol` and `cloudflare` subpaths or of
+its `CollaborativeEdytor`, document factories and presence plugin (RichTextInput is local-only),
+and any import of MapLibre or intl-tel-input. Keyboard patterns are checked with the internal
+`src/lib/testing/apg.test-helper.ts` (`checkPattern`) in LTR and RTL. Local test runs go through
+`scripts/test-slot.sh`, which allows two at a time on one machine; CI retries
 browser and e2e tests twice and lists the ones that passed only on a retry in the job summary.
 
 The packed-library check installs an actual tarball in a temporary consumer with no source

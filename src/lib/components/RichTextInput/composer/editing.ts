@@ -1,12 +1,46 @@
 // Edits the input makes itself, outside typing: a new value from the parent, text or a token placed
 // at the selection, a suggestion's token over its trigger, the caret at the end.
-import type { EdytorInstance as Edytor, JSONBlock, JSONDoc } from 'edytor';
-import { toBlockSpec } from 'edytor/crdt/edytor';
+import type { BlockSpec, ContentItem, EdytorInstance as Edytor, JSONBlock, JSONDoc } from 'edytor';
 import { tokenAtom, type AIComposerTokenData } from './markdown.js';
 import type { TriggerState } from './trigger.js';
 
 const contentLength = (content: JSONBlock['content']) =>
 	(content ?? []).reduce((length, part) => length + ('text' in part ? part.text.length : 1), 0);
+
+const ID_ALPHABET = 'useandom26T198340PX75pxJACKVERYMINDBUSHWOLFGQZbfghjklqvwyzrict';
+
+/** A fresh block (`b`) or inline atom (`i`) id, minted as edytor mints its own. */
+function mintId(prefix: 'b' | 'i') {
+	let suffix = '';
+	for (const byte of crypto.getRandomValues(new Uint8Array(10))) suffix += ID_ALPHABET[61 & byte];
+	return `${prefix}_${suffix}`;
+}
+
+/**
+ * A JSON block as the spec edytor's `insertFlow` places: ids kept, minted where missing, so the
+ * caret can follow the last placed block. edytor's own `toBlockSpec` sits behind
+ * `edytor/crdt/edytor`, the CRDT document API, which RichTextInput must not import.
+ * Payloads are not cloned here: `insertFlow` sanitizes and clones every spec it admits.
+ */
+function toBlockSpec(block: JSONBlock): BlockSpec {
+	const content = block.content?.map((part): ContentItem =>
+		'text' in part
+			? { kind: 'text', text: part.text, ...(part.marks && { marks: part.marks }) }
+			: {
+					kind: 'inline',
+					id: part.id ?? mintId('i'),
+					type: part.type,
+					...(part.data && { data: part.data })
+				}
+	);
+	return {
+		id: block.id ?? mintId('b'),
+		type: block.type,
+		...(block.data && { data: block.data }),
+		...(content && { content }),
+		...(block.children && { children: block.children.map(toBlockSpec) })
+	};
+}
 
 /** The last block in document order (a list's last nested item). */
 function lastBlock(doc: JSONDoc): JSONBlock | null {

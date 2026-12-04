@@ -96,10 +96,6 @@ export type RichTextInputHandle = {
 	insertToken: (token: RichTextInputToken) => void;
 };
 
-import type { RichTextInputCollaboration } from './richTextInput.collaboration.js';
-
-export type { RichTextInputCollaboration };
-
 type RichTextInputFieldProps = Omit<InputProps<'rich-text'>, 'id' | 'theme' | 'onValueChange'>;
 
 export type RichTextInputProps = WithAttachments<
@@ -128,13 +124,6 @@ export type RichTextInputProps = WithAttachments<
 		onSubmitShortcut?: (event: KeyboardEvent) => void;
 		/** Keyboard shortcut that calls `onSubmitShortcut`. */
 		submitShortcut?: RichTextInputSubmitShortcut;
-		/**
-		 * Edit a shared document (edytor's CRDT): a local room, a server room, or a document shared
-		 * between views. The document is then the source of truth: \`value\` (or \`defaultValue\`)
-		 * only seeds a room that turns out empty, later \`value\` changes from the parent are not
-		 * loaded, and \`value\` / \`onValueChange\` follow every edit, remote ones included.
-		 */
-		collaboration?: RichTextInputCollaboration;
 		/** Formatting toolbar mode: selected text, fixed top, both, or none. */
 		toolbar?: RichTextInputToolbar;
 		/** Render only the editor chrome, without the Field wrapper or input surface. */

@@ -7,7 +7,7 @@ RichTextInput is a markdown rich text editor for AI-style composition. It suppor
 
 RichTextInput is built on edytor, an optional peer dependency of entasis, so install it alongside it:
 
-\`pnpm add edytor\`
+\`pnpm add edytor@^8.0.1\`
 
 ## Basic Usage
 
@@ -57,38 +57,11 @@ RichTextInput is built on edytor, an optional peer dependency of entasis, so ins
 />
 \`\`\`
 
-## Collaboration
+## Local document
 
-\`collaboration\` hands edytor's collaboration settings to the editor (read once): \`room\` alone
-keeps a local copy in the browser and syncs its open tabs; with \`server\` people edit the room
-together through edytor's room (a Cloudflare Durable Object, \`edytor/cloudflare\`); \`document\`
-shares one \`createDocument()\` between views. Collaborators' carets, names and selections show in
-their colors (\`actor\`).
-
-\`\`\`svelte
-<script lang="ts">
-  import { RichTextInput } from 'entasis/rich-text-input';
-
-  let { token, user }: { token: string; user: { id: string; name: string; color: string } } =
-    $props();
-  let notes = $state('');
-</script>
-
-<RichTextInput
-  label="Meeting notes"
-  bind:value={notes}
-  collaboration={{
-    server: 'wss://rooms.example.com/rooms',
-    room: 'meeting-42',
-    params: { token },
-    actor: user
-  }}
-/>
-\`\`\`
-
-The shared document is then the source of truth: \`value\` only seeds a room that turns out empty,
-later \`value\` changes from the parent are not loaded, and \`value\` / \`onValueChange\` follow every
-edit, remote ones included. \`clear()\` and the insert methods edit the document for everyone.
+RichTextInput edits a local, in-memory document through edytor's local-first \`<Edytor>\`: it
+bundles no CRDT, sync provider or presence, and it never shares its content. The bindable
+markdown \`value\` is the source of truth; a new \`value\` from the parent replaces the document.
 
 ## Props
 
@@ -102,7 +75,6 @@ edit, remote ones included. \`clear()\` and the insert methods edit the document
 - **disabled**: boolean (default: false) - Disables editing and suggestions.
 - **readOnly**: boolean (default: false) - The editor stays focusable and selectable but is not editable; the fixed toolbar is hidden and the value still submits.
 - **standalone**: boolean (default: false) - Renders only the rich text editor chrome without the Field wrapper or input surface.
-- **collaboration**: RichTextInputCollaboration - edytor's room, server, params, actor, document, sync, presence, requireHydration, onSyncExpired and onSyncRefused (see Collaboration).
 - **maxHeight**: number | string | false (default: false) - False lets the editor grow with content; a number/string caps the editor height.
 
 ### Suggestions

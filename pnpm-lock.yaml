@@ -34,7 +34,7 @@ importers:
         version: 1.5.2(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@pierre/trees':
         specifier: 1.0.0-beta.6
-        version: 1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)
+        version: 1.0.0-beta.6(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)
       '@tanstack/highlight':
         specifier: 1.1.0
         version: 1.1.0
@@ -163,8 +163,8 @@ importers:
         specifier: 3.2.0
         version: 3.2.0
       edytor:
-        specifier: 7.0.4
-        version: 7.0.4(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2))
+        specifier: 8.0.1
+        version: 8.0.1(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2))
       eslint:
         specifier: ^10.13.0
         version: 10.13.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -1949,8 +1949,8 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  edytor@7.0.4:
-    resolution: {integrity: sha512-OtgF2r2fZJ5UwjtDd8FAOxvkWOctLdRjPHoSOEZ65LcRnhJz/SHJI65Lb8XhR195CvxnGXVXR2Rg+yYUeKhISQ==}
+  edytor@8.0.1:
+    resolution: {integrity: sha512-2YJC5uDg5L+IizvPOxKZlbaA28pc4/k84YB7HxmHM+bd9tJfkQN/c1KBzPodqc8/I+YUvqiR92py4co8iOEzVA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       katex: '>=0.16.0'
@@ -3833,9 +3833,8 @@ snapshots:
 
   '@pierre/theme@2.0.0': {}
 
-  '@pierre/theming@1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)':
+  '@pierre/theming@1.0.0(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)':
     optionalDependencies:
-      '@pierre/theme': 2.0.0
       '@shikijs/themes': 4.5.0
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
@@ -3849,9 +3848,9 @@ snapshots:
       react-dom: 19.2.7(react@19.2.7)
       shiki: 4.5.0
 
-  '@pierre/trees@1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)':
+  '@pierre/trees@1.0.0-beta.6(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)':
     dependencies:
-      '@pierre/theming': 1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)
+      '@pierre/theming': 1.0.0(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(shiki@4.5.0)
       preact: 11.0.0-beta.0
       preact-render-to-string: 6.6.5(preact@11.0.0-beta.0)
       react: 19.2.7
@@ -4794,7 +4793,7 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  edytor@7.0.4(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2)):
+  edytor@8.0.1(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2)):
     dependencies:
       '@tanstack/highlight': 1.1.0
       '@tanstack/markdown': 1.0.0(react@19.2.7)

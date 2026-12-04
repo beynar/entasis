@@ -2,8 +2,7 @@
 	import { on } from 'svelte/events';
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Edytor, type EdytorProps, type JSONDoc, type Plugin } from 'edytor';
-	import type { RichTextInputCollaboration } from './richTextInput.props.js';
+	import { Edytor, type JSONDoc, type Plugin } from 'edytor';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import type { Sizes } from '$lib/types/theme.js';
 	import type { RichTextInputMaxHeight } from './richTextInput.props.js';
@@ -17,8 +16,6 @@
 		/** The document edytor mounts with (read once). */
 		value: JSONDoc;
 		plugins: Plugin[];
-		/** edytor's collaboration settings, passed as they are. */
-		collaboration?: RichTextInputCollaboration;
 		size: Sizes;
 		theme?: RichTextInputThemeProps;
 		disabled?: boolean;
@@ -33,25 +30,11 @@
 		onPressBelowContent?: () => void;
 	};
 
-	type EdytorCollaboration = Pick<EdytorProps, keyof RichTextInputCollaboration>;
-
-	// The public collaboration type is structural, so that entasis's declarations never name the
-	// optional edytor peer. The assignment below keeps it honest: svelte-check fails here when a
-	// field stops fitting edytor's own. Only the document and the sync provider, opaque in the
-	// public type, are left out of that check and cast.
-	const toEdytorCollaboration = (
-		settings: RichTextInputCollaboration | undefined
-	): EdytorCollaboration | undefined => {
-		const checked: Omit<EdytorCollaboration, 'document' | 'sync'> | undefined = settings;
-		return checked as EdytorCollaboration | undefined;
-	};
-
 	let {
 		id,
 		rootElement = null,
 		value,
 		plugins,
-		collaboration,
 		size,
 		theme,
 		disabled = false,
@@ -247,12 +230,11 @@
 			data-slot="rich-text-input-shell"
 			class={classes.editorShell({ size })}
 		>
+			<!-- edytor 8's local-first editor: no CRDT document, sync or presence is bundled. -->
 			<Edytor
-				{...toEdytorCollaboration(collaboration)}
 				{id}
 				{value}
 				{plugins}
-				defaultPlugins={false}
 				readonly={disabled || readOnly}
 				aria-label={placeholder}
 				class={classes.editor({ size, disabled })}

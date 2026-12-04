@@ -9,7 +9,9 @@ import ts from 'typescript';
  * Modules no entry may bundle. A rule names what is absent (`file` matches a library file name,
  * `package` a bare specifier and its subpaths) and, with `allowFrom`, the library files that may
  * import it statically anyway. `dynamic: true` also refuses a bare `import()`, which a consumer's
- * bundler would still pull into its build.
+ * bundler would still pull into its build. A `package` rule with `subpaths` or `names` refuses only
+ * those parts of the package: a specifier `subpaths` matches, or a static import or re-export of
+ * one of `names` (a namespace import or `export *` counts as all of them).
  */
 export const absentRules = [
 	{
@@ -44,6 +46,21 @@ export const absentRules = [
 		allowFrom: [/\/Theme\/index\.(js|ts)$/]
 	},
 	{
+		name: "No entry bundles edytor's CRDT document, sync or presence",
+		// edytor 8 is local-first: `<Edytor>` bundles none of them, and RichTextInput (with
+		// AIComposer and AIThread on it) edits a local document only. edytor's document API
+		// subpaths and the main entry's collaborative names would put Yjs back in all of them.
+		package: 'edytor',
+		subpaths: /^edytor\/(?:crdt|protocol|cloudflare)(?:\/|$)/,
+		names: [
+			'CollaborativeEdytor',
+			'createDocument',
+			'loadDocument',
+			'attachDocument',
+			'createPresencePlugin'
+		]
+	},
+	{
 		name: 'MapLibre loads from a CDN at runtime',
 		package: 'maplibre-gl',
 		dynamic: true
@@ -69,7 +86,10 @@ export function importsOf(source, filename) {
 		false,
 		ts.ScriptKind.TS
 	);
-	const found = { static: [], dynamic: [] };
+	const found = { static: [], dynamic: [], names: {} };
+	const bind = (specifier, names) => {
+		found.names[specifier] = [...new Set([...(found.names[specifier] ?? []), ...names])];
+	};
 	const visit = (node) => {
 		if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
 			const clause = node.importClause;
@@ -82,7 +102,19 @@ export function importsOf(source, filename) {
 					ts.isNamedImports(clause.namedBindings) &&
 					clause.namedBindings.elements.length > 0 &&
 					clause.namedBindings.elements.every((element) => element.isTypeOnly));
-			if (!typeOnly) found.static.push(node.moduleSpecifier.text);
+			if (!typeOnly) {
+				found.static.push(node.moduleSpecifier.text);
+				const bindings = clause?.isTypeOnly ? undefined : clause?.namedBindings;
+				if (clause?.name) bind(node.moduleSpecifier.text, ['default']);
+				if (bindings && ts.isNamespaceImport(bindings)) bind(node.moduleSpecifier.text, ['*']);
+				if (bindings && ts.isNamedImports(bindings))
+					bind(
+						node.moduleSpecifier.text,
+						bindings.elements
+							.filter((element) => !element.isTypeOnly)
+							.map((element) => (element.propertyName ?? element.name).text)
+					);
+			}
 			return;
 		}
 		if (
@@ -96,7 +128,17 @@ export function importsOf(source, filename) {
 					ts.isNamedExports(node.exportClause) &&
 					node.exportClause.elements.length > 0 &&
 					node.exportClause.elements.every((element) => element.isTypeOnly));
-			if (!typeOnly) found.static.push(node.moduleSpecifier.text);
+			if (!typeOnly) {
+				found.static.push(node.moduleSpecifier.text);
+				bind(
+					node.moduleSpecifier.text,
+					node.exportClause && ts.isNamedExports(node.exportClause)
+						? node.exportClause.elements
+								.filter((element) => !element.isTypeOnly)
+								.map((element) => (element.propertyName ?? element.name).text)
+						: ['*']
+				);
+			}
 			return;
 		}
 		if (
@@ -175,14 +217,24 @@ export async function checkEntry(entry, libRoot, rules = absentRules, cache = ne
 	while (queue.length) {
 		const filename = queue.shift();
 		const imports = await parse(filename);
-		for (const [kind, specifiers] of Object.entries(imports)) {
+		for (const kind of ['static', 'dynamic']) {
+			const specifiers = new Set(imports[kind]);
 			for (const specifier of specifiers) {
 				if (isBare(specifier)) {
+					const relative = `/${path.relative(libRoot, filename).split(path.sep).join('/')}`;
 					for (const rule of rules) {
 						if (rule.package !== packageOf(specifier)) continue;
 						if (kind === 'dynamic' && !rule.dynamic) continue;
+						if (rule.allowFrom?.some((pattern) => pattern.test(relative))) continue;
+						let what = '';
+						if (rule.subpaths || rule.names) {
+							const names = kind === 'static' ? (imports.names?.[specifier] ?? []) : [];
+							const named = names.filter((name) => name === '*' || rule.names?.includes(name));
+							if (!rule.subpaths?.test(specifier) && !named.length) continue;
+							if (named.length) what = `{ ${named.join(', ')} } from `;
+						}
 						problems.push(
-							`${rule.name}: ${chain(filename)} ${kind === 'dynamic' ? 'imports()' : 'imports'} '${specifier}'`
+							`${rule.name}: ${chain(filename)} ${kind === 'dynamic' ? 'imports()' : 'imports'} ${what}'${specifier}'`
 						);
 					}
 					continue;
