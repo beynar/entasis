@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.29.0 — 2026-12-04
+
 ### Added
 
 - Document editor (`entasis/document-editor`): `DocumentEditor`, a Notion-style document editor on
