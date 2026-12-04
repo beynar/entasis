@@ -158,7 +158,7 @@ test('MapLibre and intl-tel-input are never imported, statically or dynamically'
 			assert.deepEqual(cdn.problems, [], 'a CDN URL is not a bundled module');
 		}
 	);
-	assert.equal(absentRules.length, 7);
+	assert.equal(absentRules.length, 8);
 });
 
 test('the dialog backdrop and the tooltip surface are imported by their owners only', async () => {
@@ -225,6 +225,34 @@ test('the loading overlay and the theme transitions are imported dynamically', a
 			assert.match(
 				other.problems.join(),
 				/Theme transitions .*themeTransition\.js \(static import\)/
+			);
+		}
+	);
+});
+
+test('DocumentEditor reaches its collaborative half only through import()', async () => {
+	await fixture(
+		{
+			'components/DocumentEditor/index.js':
+				"export { default as DocumentEditor } from './DocumentEditor.svelte';",
+			'components/DocumentEditor/DocumentEditor.svelte': [
+				'<script>',
+				"\timport { Edytor } from 'edytor';",
+				"\tconst load = () => import('./documentEditor.collaboration.js');",
+				'</script>'
+			].join('\n'),
+			'components/DocumentEditor/documentEditor.collaboration.js':
+				"export { CollaborativeEdytor } from 'edytor';",
+			'components/Eager/index.js':
+				"export { CollaborativeEdytor } from '../DocumentEditor/documentEditor.collaboration.js';"
+		},
+		async (root) => {
+			const editor = await checkEntry(path.join(root, 'components/DocumentEditor/index.js'), root);
+			assert.deepEqual(editor.problems, [], 'the dynamic import is the supported path');
+			const eager = await checkEntry(path.join(root, 'components/Eager/index.js'), root);
+			assert.match(
+				eager.problems.join(),
+				/collaborative half .*documentEditor\.collaboration\.js \(static import\)/
 			);
 		}
 	);

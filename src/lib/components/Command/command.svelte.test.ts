@@ -136,6 +136,23 @@ describe('Command open changes', () => {
 		expect(screen.getByRole('combobox')).toBeInTheDocument();
 	});
 
+	test('the shortcut opens the palette, unless something on the page already handled the chord', async () => {
+		const onOpenChange = vi.fn();
+		renderInTheme(CommandLawHarness, { items: groups, dialog: true, shortcut: 'k', onOpenChange });
+		const editor = document.createElement('div');
+		document.body.append(editor);
+		editor.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+		await fireEvent.keyDown(editor, { key: 'k', metaKey: true });
+		expect(onOpenChange).not.toHaveBeenCalled();
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		await fireEvent.keyDown(editor, { key: 'k', metaKey: true });
+		expect(onOpenChange).toHaveBeenLastCalledWith(
+			true,
+			expect.objectContaining({ reason: 'trigger-press' })
+		);
+		editor.remove();
+	});
+
 	test('a trigger press and a selection report their reasons', async () => {
 		const onOpenChange = vi.fn();
 		renderInTheme(CommandLawHarness, { items: groups, dialog: true, onOpenChange });

@@ -137,6 +137,7 @@ export const componentAliases = {
 	'entasis/annotation': './src/lib/components/Annotation/index.ts',
 	'entasis/code': './src/lib/components/Code/index.ts',
 	'entasis/diff': './src/lib/components/Diff/index.ts',
+	'entasis/document-editor': './src/lib/components/DocumentEditor/index.ts',
 	'entasis/globe': './src/lib/components/Globe/index.ts',
 	'entasis/map': './src/lib/components/Map/index.ts',
 	'entasis/markdown': './src/lib/components/Markdown/index.ts',

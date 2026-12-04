@@ -826,6 +826,11 @@
 			"svelte": "./dist/components/Diff/index.js",
 			"default": "./dist/components/Diff/index.js"
 		},
+		"./document-editor": {
+			"types": "./dist/components/DocumentEditor/index.d.ts",
+			"svelte": "./dist/components/DocumentEditor/index.js",
+			"default": "./dist/components/DocumentEditor/index.js"
+		},
 		"./globe": {
 			"types": "./dist/components/Globe/index.d.ts",
 			"svelte": "./dist/components/Globe/index.js",
@@ -1334,6 +1339,9 @@
 			],
 			"diff": [
 				"dist/components/Diff/index.d.ts"
+			],
+			"document-editor": [
+				"dist/components/DocumentEditor/index.d.ts"
 			],
 			"globe": [
 				"dist/components/Globe/index.d.ts"

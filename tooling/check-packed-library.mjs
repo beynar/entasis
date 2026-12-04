@@ -176,7 +176,11 @@ try {
 		'typescript',
 		'@sveltejs/vite-plugin-svelte',
 		'tailwindcss',
-		'svelte-check'
+		'svelte-check',
+		// An optional peer whose types are DocumentEditor's public types (its document JSON,
+		// plugins, comments client, uploader and collaboration settings): an app using
+		// `entasis/document-editor` installs it.
+		'edytor'
 	]) {
 		const installed = JSON.parse(
 			await readFile(path.join(repositoryRoot, 'node_modules', dependency, 'package.json'), 'utf8')

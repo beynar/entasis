@@ -118,11 +118,13 @@ export class CommandState<Value extends string = string> extends BoundCommandOpt
 	constructor(options: CommandOptions<Value>) {
 		super(options);
 
-		// ⌘/Ctrl + shortcut toggles the palette. Dialog mode only.
+		// ⌘/Ctrl + shortcut toggles the palette. Dialog mode only. A chord something on the page
+		// already handled (an editor's own Mod+K, a consumer's preventDefault) is left alone.
 		$effect(() => {
 			if (!this.dialog || !this.shortcut) return;
 			const key = this.shortcut.toLowerCase();
 			const onKeydown = (event: KeyboardEvent) => {
+				if (event.defaultPrevented) return;
 				if (event.key.toLowerCase() === key && (event.metaKey || event.ctrlKey)) {
 					event.preventDefault();
 					untrack(() => this.toggle({ reason: 'trigger-press', event }));

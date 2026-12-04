@@ -4656,6 +4656,46 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'document-editor',
+		subpath: 'entasis/document-editor',
+		sourceIndex: 'src/lib/components/DocumentEditor/index.ts',
+		exportedSymbols: [
+			'DocumentEditor',
+			'DocumentEditorApi',
+			'DocumentEditorCollaboration',
+			'DocumentEditorCssVariable',
+			'DocumentEditorDataAttribute',
+			'DocumentEditorFormat',
+			'DocumentEditorHeading',
+			'DocumentEditorInsertPosition',
+			'DocumentEditorPage',
+			'DocumentEditorPerson',
+			'DocumentEditorPluginKey',
+			'DocumentEditorPluginOptions',
+			'DocumentEditorPlugins',
+			'DocumentEditorProps',
+			'DocumentEditorTheme',
+			'DocumentEditorThemeProps',
+			'DocumentEditorValue',
+			'documentEditorCssVariables',
+			'documentEditorDataAttributes',
+			'documentEditorTheme',
+			'setDocumentEditorTheme',
+			'useDocumentEditorTheme'
+		],
+		docs: [
+			{
+				id: 'document-editor',
+				route: '/components/document-editor',
+				category: 'Content & graphics',
+				label: 'Document editor'
+			}
+		],
+		capabilities: ['svelte', 'component', 'content-&Graphics'],
+		relatedComponents: ['rich-text-input', 'markdown', 'command'],
+		visibility: 'public'
+	},
+	{
 		id: 'globe',
 		subpath: 'entasis/globe',
 		sourceIndex: 'src/lib/components/Globe/index.ts',
@@ -5364,6 +5404,7 @@ export const relatedComponents = {
 	annotation: ['tour', 'tooltip', 'kbd'],
 	code: ['diff', 'markdown'],
 	diff: ['code'],
+	'document-editor': ['rich-text-input', 'markdown', 'command'],
 	globe: ['map'],
 	map: ['globe'],
 	markdown: ['code', 'rich-text-input'],

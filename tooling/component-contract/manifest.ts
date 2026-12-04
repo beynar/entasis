@@ -509,6 +509,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('diff', 'components/Diff', 'Content & graphics', 'Diff', {
 		related: ['code']
 	}),
+	component('document-editor', 'components/DocumentEditor', 'Content & graphics', 'Document editor', {
+		related: ['rich-text-input', 'markdown', 'command']
+	}),
 	component('globe', 'components/Globe', 'Content & graphics', 'Globe', {
 		related: ['map']
 	}),
@@ -1943,6 +1946,30 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'setAddressProvider',
 		'setAddressTheme',
 		'useAddressTheme'
+	],
+	'document-editor': [
+		'DocumentEditor',
+		'DocumentEditorApi',
+		'DocumentEditorCollaboration',
+		'DocumentEditorCssVariable',
+		'DocumentEditorDataAttribute',
+		'DocumentEditorFormat',
+		'DocumentEditorHeading',
+		'DocumentEditorInsertPosition',
+		'DocumentEditorPage',
+		'DocumentEditorPerson',
+		'DocumentEditorPluginKey',
+		'DocumentEditorPluginOptions',
+		'DocumentEditorPlugins',
+		'DocumentEditorProps',
+		'DocumentEditorTheme',
+		'DocumentEditorThemeProps',
+		'DocumentEditorValue',
+		'documentEditorCssVariables',
+		'documentEditorDataAttributes',
+		'documentEditorTheme',
+		'setDocumentEditorTheme',
+		'useDocumentEditorTheme'
 	],
 	'before-after': [
 		'BeforeAfter',

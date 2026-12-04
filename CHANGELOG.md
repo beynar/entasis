@@ -6,6 +6,31 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- Document editor (`entasis/document-editor`): `DocumentEditor`, a Notion-style document editor on
+  edytor 8 (the optional peer `edytor@^8.0.1`), drawn with entasis components in light and dark.
+  It ports edytor's starter without its page parts (cover, icon, title, properties): slash menu,
+  block handles and block menu (turn into, colour, duplicate, delete, move), a selection toolbar
+  (marks, links with a link card, colours, comment), tables, columns, code with languages,
+  callouts, equations, images, files, video, audio, embeds, bookmarks, mentions (`people`), page
+  links (`pages`), a table of contents, Markdown shortcuts, find and replace, marquee selection,
+  comments (`comments`, any edytor comments client) and suggestions with a review bar. Each
+  bundled plugin is on or off and configurable through `plugins`; `extraPlugins` adds your own.
+  `upload` stores images, files, video and audio. A Mod+K command palette on `Command` inserts a
+  block, turns the current block into another kind, goes to a heading, finds, and toggles comments
+  and suggestions (`commandPalette={false}` leaves it out). `value`, `defaultValue` and
+  `onValueChange` take edytor's JSON or, with `format="markdown"`, markdown (the converter loads on
+  demand). `readOnly`, `placeholder`, `label`, `size`, `density`, `fullWidth`, `header` and
+  `footer` snippets, and a `DocumentEditorApi` (`bind:api`: focus, getJSON, getText,
+  exportMarkdown, exportHTML, outline, goTo, insertText, insertBlocks, openFind,
+  openCommandPalette, undo, redo). Every string comes from the catalog in the 8 locales.
+- DocumentEditor is local by default (`<Edytor>`, no Yjs). `collaboration` switches to edytor's
+  `<CollaborativeEdytor>` with presence, loaded with `import()` only then: a page with a local
+  editor, minified, ships 899 KB (304 KB gzipped) with no Yjs, sync or presence code, and a
+  collaborative one adds a 170 KB chunk (60 KB gzipped) when it mounts. `check:bundle-absent`
+  refuses a static import of `documentEditor.collaboration`.
+
 ### Changed
 
 - **Breaking:** RichTextInput, and AIComposer, AIChat and AIThread on it, run on edytor 8. The
@@ -17,9 +42,17 @@ Unreleased section under the new version.
   `RichTextInputCollaboration` type are removed, with everything behind them (`room`, `server`,
   `params`, `actor`, `document`, `sync`, `presence`, `requireHydration`, `onSyncExpired`,
   `onSyncRefused`). It edits an in-memory document, its `value` is always the source of truth, and
-  a new `value` from the parent always replaces the document. A collaborative document component
-  replaces it in this release: TODO(Arnaud): name the component, its entry and how to move a
-  `collaboration={{ … }}` input to it.
+  a new `value` from the parent always replaces the document. For a shared document, use
+  DocumentEditor (`entasis/document-editor`, below): its `collaboration` prop takes the same
+  settings (`room`, `server`, `params`, `actor`, `presence`, `requireHydration`, `onSyncExpired`,
+  `onSyncRefused`, `document`, plus `sync` and `snapshot`), so
+  `<RichTextInput collaboration={{ room, server, params }} />` becomes
+  `<DocumentEditor format="markdown" collaboration={{ room, server, params }} {people} user="ada" />`.
+  `format="markdown"` keeps a markdown `value` and `onValueChange` (the shared document, not
+  `value`, stays the source of truth; `value` only seeds an empty room). Without an `actor`, the
+  current `user` among `people` names and colours the caret; a `document` of your own carries its
+  actor (`createDocument({ actor })`). DocumentEditor is a whole document (blocks, menus, comments),
+  not a form field: a collaborative field inside a Form has no direct replacement.
 - **Breaking, for stored collaborative documents:** edytor 8 moves its schema from generation 11
   to 12. Rooms, IndexedDB copies and history snapshots written through `collaboration` with
   entasis 0.28 or earlier (edytor 7) are refused with `GenerationMismatchError`. Before upgrading,
@@ -33,6 +66,12 @@ Unreleased section under the new version.
   presence modules from 52 to none. `check:bundle-absent` now refuses any import of edytor's
   `crdt`, `protocol` and `cloudflare` subpaths, `CollaborativeEdytor`, its document factories and
   its presence plugin from a public entry.
+
+### Fixed
+
+- Command's `shortcut` leaves a chord something on the page already handled
+  (`event.defaultPrevented`): an editor's own Mod+K, or a consumer's handler, no longer opens a
+  second palette.
 
 ## 0.28.0 — 2026-12-03
 

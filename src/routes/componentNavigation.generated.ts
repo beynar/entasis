@@ -600,6 +600,10 @@ export const componentNavigationSections = [
 				text: 'Diff'
 			},
 			{
+				href: '/components/document-editor',
+				text: 'Document editor'
+			},
+			{
 				href: '/components/globe',
 				text: 'Globe'
 			},

@@ -46,9 +46,18 @@ export const absentRules = [
 		allowFrom: [/\/Theme\/index\.(js|ts)$/]
 	},
 	{
+		name: "DocumentEditor's collaborative half loads only with `collaboration`",
+		// DocumentEditor imports `documentEditor.collaboration.ts` (edytor's CollaborativeEdytor:
+		// Yjs, sync, presence) with `import()` once `collaboration` is set; the edytor rule below
+		// cannot see past that module, so a static import of it must fail here.
+		file: /\/DocumentEditor\/documentEditor\.collaboration\.(js|ts)$/,
+		allowFrom: []
+	},
+	{
 		name: "No entry bundles edytor's CRDT document, sync or presence",
-		// edytor 8 is local-first: `<Edytor>` bundles none of them, and RichTextInput (with
-		// AIComposer and AIThread on it) edits a local document only. edytor's document API
+		// edytor 8 is local-first: `<Edytor>` bundles none of them, RichTextInput (with AIComposer
+		// and AIThread on it) edits a local document only, and DocumentEditor reaches
+		// CollaborativeEdytor only through the dynamic module above. edytor's document API
 		// subpaths and the main entry's collaborative names would put Yjs back in all of them.
 		package: 'edytor',
 		subpaths: /^edytor\/(?:crdt|protocol|cloudflare)(?:\/|$)/,
