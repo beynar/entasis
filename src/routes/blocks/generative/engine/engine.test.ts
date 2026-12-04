@@ -144,6 +144,7 @@ describe('the catalogue', () => {
 		}
 	});
 
+	// Walks every type's whole legal space: about 5 s on a CI runner, so it gets a minute.
 	it('keeps every type usable: a real but bounded legal space, every lever value reachable', () => {
 		for (const type of sectionTypes) {
 			const space = legalSpace(type);
@@ -163,7 +164,7 @@ describe('the catalogue', () => {
 				});
 			});
 		}
-	});
+	}, 60_000);
 
 	it('never empties a type under any direction', () => {
 		for (const direction of directions) {
