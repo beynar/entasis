@@ -82,7 +82,7 @@
 	title="AI Chat"
 	subtitle="An opinionated conversation surface assembled from the AI provider, transcript, composer, suggestions, and controls."
 	component="AIChat"
-	requires="pnpm add edytor@^8.0.1"
+	requires="pnpm add edytor@^8.1.0"
 	relatedComponents={['AIChatSkeleton']}
 	features={[
 		'Central conversation-state payloads',

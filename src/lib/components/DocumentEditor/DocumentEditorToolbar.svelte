@@ -21,7 +21,7 @@
 	import { chatCircleTextIcon } from '../Icons/chatCircleText.js';
 	import type { DocumentEditorIcon } from './documentEditor.icons.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
-	import { PALETTE, dom, float, mirrorArrows } from './documentEditor.chrome.js';
+	import { PALETTE, dom, float } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { colorName } from './documentEditor.words.js';
 
@@ -30,8 +30,6 @@
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
 	const fieldKey = createAttachmentKey();
-	// The tab stops edytor's toolbar keys rove between.
-	const STOPS = 'button:not([disabled]), input:not([disabled]), select:not([disabled])';
 
 	const MARK_ICONS: Record<string, DocumentEditorIcon> = {
 		bold: textBIcon,
@@ -61,7 +59,6 @@
 		role="toolbar"
 		aria-label={t.documentEditorToolbar}
 		tabindex="-1"
-		onkeydowncapture={mirrorArrows(STOPS)}
 		{@attach controller.popup}
 		{@attach controller.keys}
 	>

@@ -78,7 +78,7 @@
 	title="AI Composer"
 	subtitle="A Markdown composer with typed tokens, validated files, voice capture, steering, sortable queueing, and submit/stop lifecycle."
 	component="AIComposer"
-	requires="pnpm add edytor@^8.0.1"
+	requires="pnpm add edytor@^8.1.0"
 	features={[
 		'Enter sends, Shift+Enter adds a line',
 		'Existing RichTextInput editor',

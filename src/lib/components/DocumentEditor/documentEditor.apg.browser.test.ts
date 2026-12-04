@@ -62,7 +62,7 @@ describe.each(['ltr', 'rtl'] as const)('a11y:document-editor.apg (%s)', (dir) =>
 		});
 	});
 
-	test('the block menu follows the menu pattern, its search field keeping focus', async () => {
+	test('the block menu follows the menu pattern, focus returning to its grip', async () => {
 		await mount(dir);
 		const block = [...document.querySelectorAll<HTMLElement>('[data-edytor-block]')][1]!;
 		await userEvent.hover(block);
@@ -75,12 +75,9 @@ describe.each(['ltr', 'rtl'] as const)('a11y:document-editor.apg (%s)', (dir) =>
 			trigger: grip,
 			// Typing searches the actions in the field.
 			typeahead: false,
-			// edytor's block menu keeps focus in its search field and drives the rows (flyouts
-			// included) with aria-activedescendant, so ArrowRight shows a flyout without moving
-			// focus into it; Home and End edit the query. Escape (like a pick) gives focus back to
-			// the document with the block selected, as Notion does, not to the grip, so the
-			// Enter-reopens check that follows Escape cannot run. Open decision in the report.
-			skip: ['home-end', 'submenu', 'escape', 'activation']
+			// Focus stays in the search field, driving the rows with aria-activedescendant, where Home
+			// and End edit the query. Flyouts take focus, and Escape gives it back to the grip.
+			skip: ['home-end']
 		});
 	});
 

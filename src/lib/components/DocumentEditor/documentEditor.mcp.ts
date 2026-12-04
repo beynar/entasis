@@ -3,7 +3,7 @@ export const documentEditorDescription = `
 
 A Notion-style document editor on edytor 8: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmarks, mentions, page links, a table of contents, find and replace, comments and suggestions, all drawn with entasis menus, plus a Mod+K command palette. Local by default: edytor's local-first \`<Edytor>\`, with no CRDT, sync or presence code loaded. \`collaboration\` switches to edytor's \`<CollaborativeEdytor>\` (shared document, sync, carets of the other people), loaded on demand. \`history\` adds a version history panel (edytor's \`VersionHistory\`: versions, a read-only preview with what changed since, restore and undo), and under \`<Theme webmcp>\` agents read and edit the document as a person does.
 
-Requires the optional peer \`edytor\` (^8.0.1). Equations load KaTeX from a CDN by default.
+Requires the optional peer \`edytor\` (^8.1.0). Equations load KaTeX from a CDN by default.
 
 ## Basic Usage
 
@@ -105,7 +105,7 @@ Edits go through the view as a person's do: one undo step each (Mod+Z), \`onValu
 ## Keyboard
 - \`/\` opens the slash menu; \`@\` mentions; \`[[\` links a page; Markdown shortcuts (\`#\`, \`-\`, \`1.\`, \`[]\`, \`>\`, \`\`\`\`\`\`) turn a line into a block
 - Mod+K opens the command palette (with a selection, the toolbar's link field takes it first); Mod+F the find bar (Enter next, Shift+Enter previous, Escape closes)
-- Alt+F10 reaches the selection toolbar (arrows move, Escape returns); a block's grip opens its menu, Alt+arrows move the block; Mod+Shift+M comments the selection
+- Alt+F10 reaches the selection toolbar (arrows move, Escape returns); a block's grip opens its menu (its Turn into and Color flyouts take focus; Escape gives focus back to the grip, or set \`plugins.blockMenu.focusReturn: 'document'\` for Notion's return to the text), Alt+arrows move the block; Mod+Shift+M comments the selection
 - Menus keep the editor's caret: arrows move, Enter picks, Escape closes and restores the caret
 
 ## Styling hooks

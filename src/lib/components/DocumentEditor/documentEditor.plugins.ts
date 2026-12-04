@@ -193,7 +193,11 @@ export const documentEditorPlugins = (
 	on('toolbar', (options) =>
 		createToolbarPlugin({ toolbar: chrome.toolbar, card: chrome.linkCard, ...options })
 	);
-	on('blockMenu', (options) => createBlockMenuPlugin({ menu: chrome.blockMenu, ...options }));
+	// Focus goes back to the grip that opened the menu, and keyboard-opened flyouts take it (the
+	// menu pattern); `plugins.blockMenu.focusReturn: 'document'` gives Notion's behaviour back.
+	on('blockMenu', (options) =>
+		createBlockMenuPlugin({ menu: chrome.blockMenu, focusReturn: 'trigger', ...options })
+	);
 	on('columns', () => createColumnsPlugin());
 	on('find', (options) => createFindPlugin({ bar: chrome.findBar, ...options }));
 	on('marquee', (options) =>

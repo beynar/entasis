@@ -163,8 +163,8 @@ importers:
         specifier: 3.2.0
         version: 3.2.0
       edytor:
-        specifier: 8.0.1
-        version: 8.0.1(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2))
+        specifier: 8.1.0
+        version: 8.1.0(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2))
       eslint:
         specifier: ^10.13.0
         version: 10.13.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -1949,8 +1949,8 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  edytor@8.0.1:
-    resolution: {integrity: sha512-2YJC5uDg5L+IizvPOxKZlbaA28pc4/k84YB7HxmHM+bd9tJfkQN/c1KBzPodqc8/I+YUvqiR92py4co8iOEzVA==}
+  edytor@8.1.0:
+    resolution: {integrity: sha512-Q4L4bGRXtIa/em1I+xl2Hr1Pg2xKYrW505qINDIsipq27cnlZvC5DZVpcOhX7UueqJMVBaR11/IvddPg/QZP1g==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       katex: '>=0.16.0'
@@ -4793,7 +4793,7 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  edytor@8.0.1(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2)):
+  edytor@8.1.0(katex@0.16.47)(react@19.2.7)(svelte@5.57.2(@typescript-eslint/types@8.71.2)):
     dependencies:
       '@tanstack/highlight': 1.1.0
       '@tanstack/markdown': 1.0.0(react@19.2.7)

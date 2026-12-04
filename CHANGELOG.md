@@ -25,6 +25,14 @@ Unreleased section under the new version.
   or turns off the exposure.
 - `DocumentEditorApi.insertBlocks` takes `{ after: blockId }` as a position.
 
+### Changed
+
+- entasis now requires the optional peer `edytor@^8.1.0` (was ^8.0.1).
+- DocumentEditor's block menu follows the WAI-ARIA menu pattern: its Turn into and Color flyouts
+  take focus when opened from the keyboard, and Escape (or an action that leaves the caret alone)
+  gives focus back to the grip that opened it. `plugins.blockMenu.focusReturn: 'document'` keeps
+  the 0.29 behaviour (focus back to the text, as in Notion).
+
 ### Fixed
 
 - Unmounting a `<Confirmation />` no longer warns about proxy equality: Theme keeps its

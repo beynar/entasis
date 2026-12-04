@@ -174,7 +174,7 @@
 	title="Rich Text Input"
 	subtitle="Markdown editor with inline formatting, trigger suggestions, and token insertion."
 	component="RichTextInput"
-	requires="pnpm add edytor@^8.0.1"
+	requires="pnpm add edytor@^8.1.0"
 	features={[
 		'Bindable markdown value',
 		'Slash, mention, and skill trigger suggestions',

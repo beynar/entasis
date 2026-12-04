@@ -101,23 +101,6 @@ export const keepFocus = (event: MouseEvent) => {
 		event.preventDefault();
 };
 
-/**
- * edytor's toolbar keys read ArrowRight as "next" whatever the reading direction. In a right to
- * left page this capturing handler moves to the visual neighbour first and marks the event handled,
- * which edytor's handler honours (it ignores a `defaultPrevented` key).
- */
-export const mirrorArrows = (stops: string) => (event: KeyboardEvent) => {
-	if (event.defaultPrevented || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-	const bar = event.currentTarget as HTMLElement;
-	if (getComputedStyle(bar).direction !== 'rtl') return;
-	const list = [...bar.querySelectorAll<HTMLElement>(stops)];
-	const at = list.indexOf(event.target as HTMLElement);
-	if (at === -1) return;
-	const step = event.key === 'ArrowLeft' ? 1 : -1;
-	event.preventDefault();
-	list[(at + step + list.length) % list.length]?.focus();
-};
-
 /** A colour name of the palette (`default` is none). */
 export type DocumentEditorColorName =
 	'default' | 'gray' | 'brown' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'red';
