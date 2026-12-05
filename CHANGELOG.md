@@ -24,6 +24,10 @@ Unreleased section under the new version.
   read-only document offers no edit tools and refuses them with the reason. `tool` names, describes
   or turns off the exposure.
 - `DocumentEditorApi.insertBlocks` takes `{ after: blockId }` as a position.
+- Popover `topLayer`: a floating panel can stay in the document where the Popover renders and show
+  in the browser's top layer instead of portaling to the end of the page. It still paints above
+  sticky headers and stacking contexts, and inherits the custom properties, text styles and
+  direction of where it renders. Off by default.
 
 ### Changed
 
@@ -32,9 +36,19 @@ Unreleased section under the new version.
   take focus when opened from the keyboard, and Escape (or an action that leaves the caret alone)
   gives focus back to the grip that opened it. `plugins.blockMenu.focusReturn: 'document'` keeps
   the 0.29 behaviour (focus back to the text, as in Notion).
+- DocumentEditor's floating menus, bars and panels (slash menu, mentions and page links, pasted
+  links, block menu and its flyouts, selection toolbar and its panels, link card, code languages,
+  callout icons, table menus, find bar, equation editor, image toolbar and alt text) are entasis
+  Popovers: they open and close with the same motion as every other entasis menu and share the
+  popover surface, radius and elevation. The toolbar's Turn into, Link and Color panels open under
+  the bar, or above it when there is no room. The theme's `panel` slot no longer positions the
+  panel (`absolute top-full`); every slot name still applies.
 
 ### Fixed
 
+- DocumentEditor's menus no longer slide under a sticky bar or another stacking context of the
+  page (the docs page's Size / Density bar covered the slash and block menus): they show in the
+  browser's top layer.
 - Unmounting a `<Confirmation />` no longer warns about proxy equality: Theme keeps its
   confirmation host as raw state.
 

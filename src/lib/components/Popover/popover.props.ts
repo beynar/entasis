@@ -292,6 +292,17 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	 * @default false
 	 */
 	inline?: boolean;
+	/**
+	 * When true, a floating panel stays in the document where the component renders instead of
+	 * portaling to the end of the page, and shows in the browser's top layer (`popover="manual"`),
+	 * so it still paints above sticky headers, overflow and stacking contexts. In return it
+	 * inherits CSS custom properties, text styles and the writing direction from where it renders,
+	 * and its events bubble through those ancestors. For a panel whose owner tells its own
+	 * elements apart by DOM containment (an editor's overlay). Ignored by `inline` panels and the
+	 * mobile sheet; a browser without the Popover API leaves the panel fixed in place.
+	 * @default false
+	 */
+	topLayer?: boolean;
 	/** When true, mobile-sheet panels animate intrinsic height changes. */
 	mobileSheetSizeTransition?: boolean;
 	/** Per-instance theme overrides for popover layout and styling class names. */

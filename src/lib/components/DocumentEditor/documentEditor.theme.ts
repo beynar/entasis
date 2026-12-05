@@ -35,9 +35,10 @@ const defaultDocumentEditorLoading = cva({
 	base: 'flex items-center gap-sm py-md text-neutral/70'
 });
 
-// A floating surface: the menus, bars, panels and cards edytor places over the page.
+// A floating surface: the menus, bars, panels and cards edytor places over the page. On those
+// drawn by a Popover it styles the Popover's panel, on the theme's popover tokens (fill, radius).
 const defaultDocumentEditorSurface = cva({
-	base: 'raised-3 isolate rounded-lg bg-[color:var(--popover-fill,var(--color-surface-floating))] text-neutral outline-none',
+	base: 'raised-3 isolate rounded-[var(--popover-radius,var(--radius-lg))] bg-[color:var(--popover-fill,var(--color-surface-floating))] text-neutral outline-none',
 	variants: {
 		size: {
 			small: 'text-xs',
@@ -118,8 +119,9 @@ const defaultDocumentEditorDivider = cva({
 	base: 'mx-xs h-5 w-px shrink-0 bg-neutral-muted'
 });
 
+// A toolbar's panel (Turn into, Link, Color): its own Popover, under the bar.
 const defaultDocumentEditorPanel = cva({
-	base: 'absolute top-full start-0 mt-xs max-h-80 w-60 overflow-y-auto p-xs'
+	base: 'max-h-80 w-60 overflow-y-auto p-xs'
 });
 
 const defaultDocumentEditorSwatches = cva({

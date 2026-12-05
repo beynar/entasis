@@ -93,6 +93,31 @@ describe('DocumentEditor', () => {
 		await expect.poll(() => json(mounted)).toContain('"type":"heading"');
 	});
 
+	test('a menu is an entasis Popover in the top layer, inside the overlay host, and leaves with its exit', async () => {
+		await mount();
+		await caretAtEnd('Hello world');
+		await userEvent.keyboard('{Enter}/');
+		await expect.poll(() => shown('[data-testid="slash-menu"]')?.dataset.side).toBeTruthy();
+		const menu = shown('[data-testid="slash-menu"]')!;
+		const root = menu.closest<HTMLElement>('[popover]')!;
+		// In the top layer, so a sticky header or a stacking context of the page never covers it,
+		// and still in edytor's host, whose DOM containment tells chrome from the page.
+		expect(root.matches(':popover-open')).toBe(true);
+		expect(root.closest('[data-edytor-slash-menu-host]')).not.toBeNull();
+		expect(menu.parentElement?.getAttribute('data-open')).not.toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => shown('[data-testid="slash-menu"]')).toBeNull();
+		// Its copy plays the Popover's exit: it names, announces and matches nothing, then goes.
+		const copy = document.querySelector<HTMLElement>('[data-edytor-slash-menu-host] [popover]');
+		if (copy) {
+			expect(copy.inert).toBe(true);
+			expect(copy.querySelector('[role], [id], [data-testid]')).toBeNull();
+		}
+		await expect
+			.poll(() => document.querySelector('[data-edytor-slash-menu-host] [popover]'))
+			.toBeNull();
+	});
+
 	test('a11y:document-editor.menus-keyboard arrows move the slash menu and Escape closes it, the caret kept', async () => {
 		await mount();
 		await caretAtEnd('Hello world');

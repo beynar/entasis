@@ -45,6 +45,7 @@
 		fallbackAxisSide = 'none',
 		anchorTo = 'box',
 		inline = false,
+		topLayer = false,
 		mobileSheet = false,
 		mobileSheetSizeTransition = true,
 		focusOnOpen,
@@ -218,8 +219,26 @@
 				(popover.mounted && (popover.referenceElement || popover.externalRef)))
 	);
 
-	// Floating panels portal to the body layer; inline ones stay in normal document flow.
-	const maybePortal: Attachment<HTMLElement> = $derived(inline ? () => {} : portal());
+	// A `topLayer` panel stays where it renders and is promoted to the browser's top layer, shown
+	// before it is first placed (floating-ui then places it against the viewport). The attribute is
+	// written with the call that shows it, so the panel is never hidden by `[popover]` meanwhile.
+	const showInTopLayer: Attachment<HTMLElement> = (node) => {
+		if (typeof node.showPopover !== 'function') return;
+		node.setAttribute('popover', 'manual');
+		node.showPopover();
+		return () => {
+			if (node.matches(':popover-open')) node.hidePopover();
+			node.removeAttribute('popover');
+		};
+	};
+
+	// Floating panels portal to the body layer, or stay in place in the top layer (`topLayer`);
+	// inline ones stay in normal document flow.
+	const maybePortal: Attachment<HTMLElement> = $derived(
+		inline ? () => {} : topLayer ? showInTopLayer : portal()
+	);
+	// The browser's `[popover]` styles the wrapper does not already reset (its overflow and colour).
+	const topLayerClass = $derived(topLayer && !inline ? 'overflow-visible text-inherit' : undefined);
 
 	// The sheet's Dialog has no title to name it by: the sheet's content names the dialog around it.
 	const nameSheet: Attachment<HTMLElement> = (node) => {
@@ -354,7 +373,7 @@
 		{@attach popover.dialog}
 		open={true}
 		id={popover.id}
-		class={classes.root({ mode: popover.computedMode })}
+		class={classes.root({ mode: popover.computedMode, className: topLayerClass })}
 		aria-label={label}
 		aria-labelledby={labelledBy}
 		aria-modal={popover.isModal ? 'true' : undefined}
@@ -369,7 +388,7 @@
 		{@attach maybePortal}
 		{@attach popover.dialog}
 		id={popover.id}
-		class={classes.root({ mode: popover.computedMode })}
+		class={classes.root({ mode: popover.computedMode, className: topLayerClass })}
 		style:visibility={inline ? undefined : 'hidden'}
 		style:z-index={inline ? undefined : popover.layer?.zIndex}
 		{...attachments}

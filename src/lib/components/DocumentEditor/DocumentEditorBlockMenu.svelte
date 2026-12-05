@@ -13,7 +13,8 @@
 	import { caretRightIcon } from '../Icons/caretRight.js';
 	import { checkIcon } from '../Icons/check.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
-	import { PALETTE, float, keepFocus } from './documentEditor.chrome.js';
+	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
+	import { PALETTE, keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let { controller }: { controller: BlockMenuController } = $props();
@@ -137,70 +138,83 @@
 	{/each}
 {/snippet}
 
-<div class="gap-xs flex items-start" data-document-editor-block-menu-frame>
-	<div
-		class={[classes.surface({ size: ui.size }), classes.menu({ width: 'block' })]}
-		data-testid="block-menu"
-		data-document-editor-menu="block"
-		data-open=""
-		data-edytor-block-menu
-		tabindex="-1"
-		role="presentation"
-		onmousedown={keepFocus}
-		bind:this={menuNode}
-		{@attach float(() => controller.anchor, { placement: 'right-start', fallback: ['left-start'] })}
-	>
-		<div class={classes.menuField()}>
-			<TextInput
-				size="small"
-				placeholder={t.documentEditorBlockSearch}
-				value={controller.query}
-				onValueChange={(value) => controller.search(value ?? '')}
-				inputAttrs={{
-					'aria-label': t.documentEditorBlockSearchLabel,
-					autocomplete: 'off',
-					[keysKey]: controller.keys
-				}}
-			/>
-		</div>
+<DocumentEditorFloating
+	anchor={() => controller.anchor}
+	position="right-start"
+	surface={classes.surface({ size: ui.size })}
+>
+	{#snippet children(floating)}
 		<div
-			class={classes.menuList()}
-			role="menu"
-			aria-label={t.documentEditorBlockMenu}
-			{@attach controller.popup}
-		>
-			{#if !controller.query}
-				<div class={classes.menuHeading()} role="presentation">
-					{controller.currentKind?.label ?? t.documentEditorBlock}
-				</div>
-			{/if}
-			{@render list(rows, false)}
-			{#if rows.length === 0}
-				<div class={classes.menuEmpty()} role="presentation">{t.documentEditorNoResults}</div>
-			{/if}
-		</div>
-	</div>
-	<!-- The open flyout: a new element for each (its id, name and opening). -->
-	{#each controller.flyout ? [controller.flyout] : [] as flyout (flyout)}
-		<div
-			class={[classes.surface({ size: ui.size }), classes.menu({ width: 'flyout' })]}
-			data-document-editor-menu="block-flyout"
+			{...floating}
+			class={classes.menu({ width: 'block' })}
+			data-testid="block-menu"
+			data-document-editor-menu="block"
 			data-open=""
-			data-testid="block-menu-flyout"
-			role="menu"
+			data-edytor-block-menu
 			tabindex="-1"
-			aria-label={flyout === 'color' ? t.documentEditorColor : t.documentEditorTurnInto}
+			role="presentation"
 			onmousedown={keepFocus}
-			{@attach controller.flyoutMenu}
-			{@attach float(() => menuNode, {
-				placement: 'right-start',
-				gap: 4,
-				fallback: ['left-start']
-			})}
+			{@attach (node: HTMLElement) => {
+				menuNode = node;
+			}}
 		>
-			<div class={classes.menuList()} role="presentation">
-				{@render list(controller.flyoutRows, true)}
+			<div class={classes.menuField()}>
+				<TextInput
+					size="small"
+					placeholder={t.documentEditorBlockSearch}
+					value={controller.query}
+					onValueChange={(value) => controller.search(value ?? '')}
+					inputAttrs={{
+						'aria-label': t.documentEditorBlockSearchLabel,
+						autocomplete: 'off',
+						[keysKey]: controller.keys
+					}}
+				/>
+			</div>
+			<div
+				class={classes.menuList()}
+				role="menu"
+				aria-label={t.documentEditorBlockMenu}
+				{@attach controller.popup}
+			>
+				{#if !controller.query}
+					<div class={classes.menuHeading()} role="presentation">
+						{controller.currentKind?.label ?? t.documentEditorBlock}
+					</div>
+				{/if}
+				{@render list(rows, false)}
+				{#if rows.length === 0}
+					<div class={classes.menuEmpty()} role="presentation">{t.documentEditorNoResults}</div>
+				{/if}
 			</div>
 		</div>
-	{/each}
-</div>
+	{/snippet}
+</DocumentEditorFloating>
+<!-- The open flyout: a new element for each (its id, name and opening), beside the menu. -->
+{#each controller.flyout ? [controller.flyout] : [] as flyout (flyout)}
+	<DocumentEditorFloating
+		anchor={() => menuNode}
+		position="right-start"
+		offset={4}
+		surface={classes.surface({ size: ui.size })}
+	>
+		{#snippet children(floating)}
+			<div
+				{...floating}
+				class={classes.menu({ width: 'flyout' })}
+				data-document-editor-menu="block-flyout"
+				data-open=""
+				data-testid="block-menu-flyout"
+				role="menu"
+				tabindex="-1"
+				aria-label={flyout === 'color' ? t.documentEditorColor : t.documentEditorTurnInto}
+				onmousedown={keepFocus}
+				{@attach controller.flyoutMenu}
+			>
+				<div class={classes.menuList()} role="presentation">
+					{@render list(controller.flyoutRows, true)}
+				</div>
+			</div>
+		{/snippet}
+	</DocumentEditorFloating>
+{/each}

@@ -11,7 +11,8 @@
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
-	import { float, keepFocus } from './documentEditor.chrome.js';
+	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
+	import { keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { groupName } from './documentEditor.words.js';
 
@@ -35,82 +36,90 @@
 	const keysKey = createAttachmentKey();
 </script>
 
-<div
-	class={[classes.surface({ size: ui.size }), classes.menu({ width: 'slash' }), 'min-h-30']}
-	data-document-editor-menu="slash"
-	data-open=""
-	data-testid="slash-menu"
-	tabindex="-1"
-	role="presentation"
-	onmousedown={keepFocus}
-	{@attach float(() => controller.anchor)}
+<DocumentEditorFloating
+	anchor={() => controller.anchor}
+	haspopup="listbox"
+	surface={classes.surface({ size: ui.size })}
 >
-	{#if controller.addition}
-		<div class={classes.menuField()}>
-			<TextInput
-				size="small"
-				placeholder={t.documentEditorSlashFilter}
-				value={controller.query}
-				onValueChange={(value) => controller.search(value ?? '')}
-				inputAttrs={{
-					'aria-label': t.documentEditorSlashFilterLabel,
-					role: 'combobox',
-					'aria-expanded': 'true',
-					'aria-autocomplete': 'list',
-					'aria-controls': controller.listId,
-					autocomplete: 'off',
-					[keysKey]: controller.keys
-				}}
-			/>
-		</div>
-	{:else}
-		<div class="sr-only" data-testid="slash-menu-query" aria-live="polite">
-			/{controller.query}
-		</div>
-	{/if}
-	<div
-		class={classes.menuList()}
-		role="listbox"
-		aria-label={t.documentEditorSlashList}
-		{@attach controller.popup}
-	>
-		{#if commands.length === 0}
-			<div class={classes.menuEmpty()} data-testid="slash-menu-empty">
-				{t.documentEditorNoResults}
-			</div>
-		{/if}
-		{#each groups as group, at (`${at}:${group.name}`)}
-			<div role="group" aria-label={group.name ? groupName(t, group.name) : undefined}>
-				{#if group.name}
-					<div class={classes.menuHeading()} aria-hidden="true">{groupName(t, group.name)}</div>
+	{#snippet children(floating)}
+		<div
+			{...floating}
+			class={[classes.menu({ width: 'slash' }), 'min-h-30']}
+			data-document-editor-menu="slash"
+			data-open=""
+			data-testid="slash-menu"
+			tabindex="-1"
+			role="presentation"
+			onmousedown={keepFocus}
+		>
+			{#if controller.addition}
+				<div class={classes.menuField()}>
+					<TextInput
+						size="small"
+						placeholder={t.documentEditorSlashFilter}
+						value={controller.query}
+						onValueChange={(value) => controller.search(value ?? '')}
+						inputAttrs={{
+							'aria-label': t.documentEditorSlashFilterLabel,
+							role: 'combobox',
+							'aria-expanded': 'true',
+							'aria-autocomplete': 'list',
+							'aria-controls': controller.listId,
+							autocomplete: 'off',
+							[keysKey]: controller.keys
+						}}
+					/>
+				</div>
+			{:else}
+				<div class="sr-only" data-testid="slash-menu-query" aria-live="polite">
+					/{controller.query}
+				</div>
+			{/if}
+			<div
+				class={classes.menuList()}
+				role="listbox"
+				aria-label={t.documentEditorSlashList}
+				{@attach controller.popup}
+			>
+				{#if commands.length === 0}
+					<div class={classes.menuEmpty()} data-testid="slash-menu-empty">
+						{t.documentEditorNoResults}
+					</div>
 				{/if}
-				{#each group.rows as { command, index } (command.id)}
-					<MenuOption
-						role="option"
-						size={ui.size}
-						density="compact"
-						highlighted={controller.index === index}
-						data-command-id={command.id}
-						data-testid="slash-menu-item"
-						attrs={{ onmousemove: () => (controller.index = index) }}
-						onclick={() => void controller.run(command)}
-						{@attach controller.option(index)}
-					>
-						<DocumentEditorRowIcon id={command.id} glyph={command.icon} />
-						<span class="truncate">{command.label}</span>
-						{#if command.hint}<span class={classes.rowHint()}>{command.hint}</span>{/if}
-					</MenuOption>
+				{#each groups as group, at (`${at}:${group.name}`)}
+					<div role="group" aria-label={group.name ? groupName(t, group.name) : undefined}>
+						{#if group.name}
+							<div class={classes.menuHeading()} aria-hidden="true">{groupName(t, group.name)}</div>
+						{/if}
+						{#each group.rows as { command, index } (command.id)}
+							<MenuOption
+								role="option"
+								size={ui.size}
+								density="compact"
+								highlighted={controller.index === index}
+								data-command-id={command.id}
+								data-testid="slash-menu-item"
+								attrs={{ onmousemove: () => (controller.index = index) }}
+								onclick={() => void controller.run(command)}
+								{@attach controller.option(index)}
+							>
+								<DocumentEditorRowIcon id={command.id} glyph={command.icon} />
+								<span class="truncate">{command.label}</span>
+								{#if command.hint}<span class={classes.rowHint()}>{command.hint}</span>{/if}
+							</MenuOption>
+						{/each}
+					</div>
 				{/each}
 			</div>
-		{/each}
-	</div>
-	<button
-		type="button"
-		class={classes.menuFooter()}
-		tabindex="-1"
-		onclick={() => controller.dismiss()}
-	>
-		<span>{t.documentEditorSlashClose}</span>
-		<Kbd size="small">{t.documentEditorSlashCloseKey}</Kbd>
-	</button>
-</div>
+			<button
+				type="button"
+				class={classes.menuFooter()}
+				tabindex="-1"
+				onclick={() => controller.dismiss()}
+			>
+				<span>{t.documentEditorSlashClose}</span>
+				<Kbd size="small">{t.documentEditorSlashCloseKey}</Kbd>
+			</button>
+		</div>
+	{/snippet}
+</DocumentEditorFloating>

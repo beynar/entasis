@@ -1,73 +1,120 @@
-// What the document editor's menus share: their placement by an edytor controller's anchor, the
-// attachment that writes DOM attributes and listeners onto an entasis component's element, the
-// press that keeps the editor's focus, and the colour palette of the toolbar and the block menu.
-// edytor's controllers own each popup's focus, keys, ARIA and anchor; the chrome is only its look.
-import {
-	autoUpdate,
-	computePosition,
-	flip,
-	offset,
-	shift,
-	type OffsetOptions,
-	type Placement,
-	type VirtualElement
-} from '@floating-ui/dom';
+// What the document editor's menus share: the anchor their Popover is placed against, the exit
+// their panel plays when edytor unmounts it, the attachment that writes DOM attributes and
+// listeners onto an entasis component's element, the press that keeps the editor's focus, and the
+// colour palette of the toolbar and the block menu. edytor's controllers own each popup's focus,
+// keys, ARIA and anchor; the chrome is only its look (see `DocumentEditorFloating.svelte`).
+import type { VirtualElement } from '@floating-ui/dom';
+import type { TransitionConfig } from 'svelte/transition';
+import type { FSOParams } from '$lib/transitions/transition.js';
 import type { Attachment } from 'svelte/attachments';
 
-export type FloatOptions = {
-	placement?: Placement;
-	/** The distance from the anchor (floating-ui's `offset`). */
-	gap?: OffsetOptions;
-	/** Where it goes when `placement` has no room (default: the opposite side). */
-	fallback?: Placement[];
+/** What a menu is placed against: an edytor controller's anchor, or an element. */
+export type ChromeAnchor = VirtualElement | Element;
+
+/** Whether a box is edytor's empty one (its selection anchor once the selection left the editor). */
+export const isEmptyBox = (box: Pick<DOMRect, 'x' | 'y' | 'width' | 'height'> | null | undefined) =>
+	!box || (!box.x && !box.y && !box.width && !box.height);
+
+/**
+ * The anchor a menu's Popover is placed against: `anchor()`'s box, or the last box it had while
+ * it reads empty, so a menu whose field took the selection (the link field) stays where it was.
+ */
+export const steadyAnchor = (anchor: () => ChromeAnchor | null | undefined): VirtualElement => {
+	let last: ReturnType<VirtualElement['getBoundingClientRect']> | null = null;
+	return {
+		getBoundingClientRect: () => {
+			const box = anchor()?.getBoundingClientRect();
+			if (box && !isEmptyBox(box)) return (last = box);
+			return last ?? box ?? new DOMRect();
+		},
+		get contextElement() {
+			const at = anchor();
+			return at instanceof Element ? at : at?.contextElement;
+		}
+	};
 };
 
 /**
- * `{@attach float(() => controller.anchor, options)}` on a menu's outer element: fixed in the
- * viewport, `gap` from the anchor (the caret, the selection, a handle, a button), flipping to the
- * other side when there is no room, kept 8px inside the viewport and below what a sticky header
- * hides (the root's `scroll-padding-top`), following scrolls, resizes and the caret every frame.
- * An empty anchor box (edytor's when the selection left the editor) keeps the last place.
+ * A line across `anchor()`'s box, `inset` px below its top and in from its sides: what a panel
+ * placed `bottom-end` against it sits on to stand inside the box's top corner (the find bar in the
+ * editor's, the image toolbar in the image's). Empty while the anchor is.
  */
-export const float =
-	(
-		anchor: () => VirtualElement | Element | null | undefined,
-		{ placement = 'bottom-start', gap = 8, fallback }: FloatOptions = {}
-	): Attachment<HTMLElement> =>
-	(node) => {
-		const reference = anchor();
-		if (!reference) return;
-		Object.assign(node.style, { position: 'fixed', left: '0px', top: '0px' });
-		const root = node.ownerDocument.documentElement;
-		const header = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-		const padding = { top: 8 + header, right: 8, bottom: 8, left: 8 };
-		const update = () => {
-			// edytor's selection anchor reads an empty box once the page's selection left the
-			// editor: for a field of the menu (the link field) it stays where it was; for a
-			// selection made elsewhere (another editor on the page) it hides until it is back.
-			const box = reference.getBoundingClientRect();
-			if (!box.x && !box.y && !box.width && !box.height) {
-				if (!node.contains(node.ownerDocument.activeElement)) node.style.visibility = 'hidden';
-				return;
-			}
-			node.style.visibility = '';
-			return computePosition(reference, node, {
-				strategy: 'fixed',
-				placement,
-				middleware: [
-					offset(gap),
-					flip({ fallbackPlacements: fallback, padding }),
-					shift({ padding, crossAxis: true })
-				]
-			}).then(({ x, y, placement: placed }) => {
-				Object.assign(node.style, { left: `${x}px`, top: `${y}px` });
-				const [side, align] = placed.split('-');
-				node.dataset.side = side;
-				node.dataset.align = align ?? 'center';
-			});
-		};
-		return autoUpdate(reference, node, update, { animationFrame: true });
-	};
+export const insetAnchor = (
+	anchor: () => ChromeAnchor | null | undefined,
+	inset: { top: number; inline: number }
+): VirtualElement => ({
+	getBoundingClientRect: () => {
+		const box = anchor()?.getBoundingClientRect();
+		if (!box || isEmptyBox(box)) return new DOMRect();
+		const width = Math.max(0, box.width - 2 * inset.inline);
+		return new DOMRect(box.left + inset.inline, box.top + inset.top, width, 0);
+	},
+	get contextElement() {
+		const at = anchor();
+		return at instanceof Element ? at : at?.contextElement;
+	}
+});
+
+/** Attributes a leaving copy drops: it names, announces and matches nothing. */
+const IDENTITY =
+	/^(id|role|tabindex|name|for|data-testid|aria-.*|data-edytor.*|data-document-editor.*)$/;
+
+/** `css(t, u)`'s declarations as a keyframe. */
+const keyframe = (css: string) =>
+	Object.fromEntries(
+		css
+			.split(';')
+			.map((part) => part.split(/:(.*)/s).map((value) => value.trim()))
+			.filter(([property, value]) => property && value)
+			.map(([property, value]) => [
+				property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+				value
+			])
+	);
+
+/**
+ * Plays a menu's Popover exit after edytor unmounted it: edytor mounts a menu only while it is
+ * open, so the Popover is removed at once instead of playing its outro. A copy of its wrapper
+ * (`root`, already out of the page), stripped of ids, roles and test hooks and inert, takes its
+ * place in `parent` (edytor's host) and in the top layer, plays the outro the Popover would have
+ * played (`exit` with its `out` parameters: duration, easing, scale, the directed offset), then
+ * goes. Nothing plays under reduced motion.
+ */
+export const leaveGhost = (
+	root: HTMLElement,
+	parent: Node | null,
+	params: FSOParams,
+	exit: (node: HTMLElement, params: FSOParams) => TransitionConfig
+) => {
+	if (!parent?.isConnected || typeof root.showPopover !== 'function') return;
+	const ghost = root.cloneNode(true) as HTMLElement;
+	// Nested panels (a toolbar's) are popovers of their own, shown by their own copy if any.
+	for (const nested of ghost.querySelectorAll('[popover]')) nested.remove();
+	for (const element of [ghost, ...ghost.querySelectorAll('*')]) {
+		for (const { name } of [...element.attributes])
+			if (IDENTITY.test(name)) element.removeAttribute(name);
+	}
+	const panel = ghost.firstElementChild;
+	if (!(panel instanceof HTMLElement)) return;
+	ghost.inert = true;
+	ghost.setAttribute('aria-hidden', 'true');
+	ghost.style.pointerEvents = 'none';
+	panel.style.animation = '';
+	parent.appendChild(ghost);
+	ghost.setAttribute('popover', 'manual');
+	ghost.showPopover();
+	const config = exit(panel, params);
+	const duration = config.duration ?? 0;
+	if (!duration || !config.css) return ghost.remove();
+	const ease = config.easing ?? ((t: number) => t);
+	const steps = Math.max(2, Math.ceil(duration / 16));
+	const frames = Array.from({ length: steps + 1 }, (_, index) => {
+		const t = ease(1 - index / steps);
+		return keyframe(config.css!(t, 1 - t));
+	});
+	const done = () => ghost.remove();
+	panel.animate(frames, { duration, fill: 'forwards' }).finished.then(done, done);
+};
 
 type DomValue = string | number | boolean | null | undefined;
 type DomListeners = { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void };

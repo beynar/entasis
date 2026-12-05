@@ -10,7 +10,8 @@
 	import { dotsSixVerticalIcon } from '../Icons/dotsSixVertical.js';
 	import { dotsSixIcon } from '../Icons/dotsSix.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
-	import { float, keepFocus } from './documentEditor.chrome.js';
+	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
+	import { keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { tableRowName } from './documentEditor.words.js';
 
@@ -39,35 +40,43 @@
 		{/if}
 	</button>
 {:else if menu}
-	<div
-		class={[classes.surface({ size: ui.size }), classes.menu({ width: 'auto' }), 'p-xs']}
-		data-document-editor-menu="table"
-		data-open=""
-		data-testid="table-menu"
-		role="menu"
-		tabindex="-1"
-		aria-label={menuName(menu.menu?.kind)}
-		onmousedown={keepFocus}
-		{@attach menu.popup}
-		{@attach menu.keys}
-		{@attach float(() => menu.anchor, { gap: 4 })}
+	<DocumentEditorFloating
+		anchor={() => menu.anchor}
+		offset={4}
+		surface={classes.surface({ size: ui.size })}
 	>
-		{#each menu.items as item (item.item.id)}
-			<MenuOption
-				size={ui.size}
-				density="compact"
-				color={item.danger && item.selected ? 'danger' : 'neutral'}
-				highlighted={item.selected}
-				disabled={item.disabled}
-				attrs={{ 'data-testid': `table-menu-${item.item.id}`, onmousemove: item.select }}
-				onclick={item.run}
-				{@attach item.option}
+		{#snippet children(floating)}
+			<div
+				{...floating}
+				class={[classes.menu({ width: 'auto' }), 'p-xs']}
+				data-document-editor-menu="table"
+				data-open=""
+				data-testid="table-menu"
+				role="menu"
+				tabindex="-1"
+				aria-label={menuName(menu.menu?.kind)}
+				onmousedown={keepFocus}
+				{@attach menu.popup}
+				{@attach menu.keys}
 			>
-				<DocumentEditorRowIcon id={item.item.id} />
-				<span class="truncate">{tableRowName(t, item.item.id)}</span>
-			</MenuOption>
-		{/each}
-	</div>
+				{#each menu.items as item (item.item.id)}
+					<MenuOption
+						size={ui.size}
+						density="compact"
+						color={item.danger && item.selected ? 'danger' : 'neutral'}
+						highlighted={item.selected}
+						disabled={item.disabled}
+						attrs={{ 'data-testid': `table-menu-${item.item.id}`, onmousemove: item.select }}
+						onclick={item.run}
+						{@attach item.option}
+					>
+						<DocumentEditorRowIcon id={item.item.id} />
+						<span class="truncate">{tableRowName(t, item.item.id)}</span>
+					</MenuOption>
+				{/each}
+			</div>
+		{/snippet}
+	</DocumentEditorFloating>
 {:else if add}
 	{@const label = add.kind === 'row' ? t.documentEditorAddRow : t.documentEditorAddColumn}
 	<button
