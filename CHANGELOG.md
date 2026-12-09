@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.1 — 2026-12-09
+
 ### Changed
 
 - Reduced source, packaged, and bundled JS footprint and instantiation cost across the largest
