@@ -282,6 +282,7 @@
 		// A read-only input stays focusable (its text can be selected and read); a disabled one does not.
 		if (readOnly && !disabled) root.setAttribute('tabindex', '0');
 		else root.removeAttribute('tabindex');
+		if (disabled || readOnly) root.setAttribute('contenteditable', 'false');
 		if (!onFocus && !onBlur) return;
 		// `on()` runs the handler outside any reaction: a browser can blur the editor while Svelte
 		// updates the block that removes it, and the handler writes `focused`

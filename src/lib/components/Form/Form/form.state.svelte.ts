@@ -733,7 +733,8 @@ export class FormState<I extends FormInputs = FormInputs> {
 
 	private getActiveFieldDefinitions(value = this.valueCache): FlatFormField[] {
 		const activeFields: FlatFormField[] = [];
-		const activePaths = new SvelteMap<string, string>();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- ephemeral local dedupe map
+		const activePaths = new Map<string, string>();
 		for (const definition of flattenFormInputs(this.options.inputs)) {
 			if (!this.isFieldVisibleForValue(definition.input, definition.group, value)) continue;
 			const existingPath = activePaths.get(definition.name);

@@ -6,6 +6,14 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- Fixed a reactive loop (`effect_update_depth_exceeded`) in `FormState.getActiveFieldDefinitions()`
+  when exposing a `Form` under `<Theme webmcp>` by using a non-reactive local deduplication `Map`.
+- Restored explicit `contenteditable="false"` on read-only/disabled `RichTextInput` under `edytor` 9.
+- Added the newly published upgraded packages to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`
+  so pnpm 11 CI builds and releases pass.
+
 ## 0.30.1 — 2026-12-09
 
 ### Changed
