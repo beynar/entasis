@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.0 — 2026-12-09
+
 ### Added
 
 - DndGrid (`entasis/dnd-grid`): a dashboard grid whose items people drag and resize. The others
