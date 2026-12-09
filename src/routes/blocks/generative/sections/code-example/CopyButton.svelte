@@ -31,6 +31,8 @@
 	color="neutral"
 	{size}
 	prefix={copied ? checkIcon : copyIcon}
-	onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button
+	onclick={copy}
 >
+	{copied ? 'Copied' : 'Copy'}
+</Button>
 <span class="sr-only" role="status">{copied ? 'Copied to the clipboard' : ''}</span>

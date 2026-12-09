@@ -23,8 +23,10 @@
 		<header class="gap-xl flex flex-col items-center text-center">
 			<Chip size="small" variant="outline" color="neutral">Essay № 24</Chip><Heading
 				size="h2"
-				weight="normal">A little more attention.<br />A little less noise.</Heading
+				weight="normal"
 			>
+				A little more attention.<br />A little less noise.
+			</Heading>
 			<p class="text-neutral/70 text-lg">
 				Some thoughts on finding a sustainable pace for creative work.
 			</p>

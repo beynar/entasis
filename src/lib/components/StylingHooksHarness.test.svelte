@@ -77,8 +77,10 @@
 				<button
 					type="button"
 					{@attach dialog.trigger}
-					{@attach tooltip({ content: 'Dialog hint', delay: 0 })}>Open hinted dialog</button
+					{@attach tooltip({ content: 'Dialog hint', delay: 0 })}
 				>
+					Open hinted dialog
+				</button>
 			{/snippet}
 			<button type="button">Inside dialog</button>
 		</Dialog>

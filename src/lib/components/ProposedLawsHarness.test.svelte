@@ -153,8 +153,10 @@
 				onclick={() => {
 					removedOpenerDialog = true;
 					openerPresent = false;
-				}}>Open and remove</button
+				}}
 			>
+				Open and remove
+			</button>
 		{/if}
 		<Dialog
 			responsive={false}
@@ -174,8 +176,9 @@
 		<button
 			type="button"
 			{@attach tooltip({ content: 'Tooltip content', delay: 0, transition: zero })}
-			>Tooltip trigger</button
 		>
+			Tooltip trigger
+		</button>
 	{:else if scenario === 'rating-read-only'}
 		<RatingInput label="Score" name="score" defaultValue={3} {...undeclared({ readOnly: true })} />
 	{:else if scenario === 'select-read-only'}

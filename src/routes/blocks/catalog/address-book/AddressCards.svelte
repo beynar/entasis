@@ -44,7 +44,8 @@
 		{#each addresses as address (address.id)}<Card
 				variant={preferred === address.id ? 'soft' : 'outline'}
 				color={preferred === address.id ? 'primary' : 'neutral'}
-				><div class="gap-xl flex flex-col">
+			>
+				<div class="gap-xl flex flex-col">
 					<div class="gap-lg flex justify-between">
 						<h3 class="font-semibold">{address.label}</h3>
 						{#if preferred === address.id}<Chip size="small" variant="soft">Default</Chip>{/if}
@@ -54,21 +55,25 @@
 						{address.city}<br />{address.country}
 					</address>
 					<div class="gap-md flex">
-						<Button size="small" variant="outline" onclick={() => (editing = address.id)}
-							>Edit</Button
-						><Button
+						<Button size="small" variant="outline" onclick={() => (editing = address.id)}>
+							Edit
+						</Button><Button
 							size="small"
 							variant="ghost"
 							disabled={preferred === address.id}
-							onclick={() => (preferred = address.id)}>Use default</Button
+							onclick={() => (preferred = address.id)}
 						>
+							Use default
+						</Button>
 					</div>
-				</div></Card
-			>{/each}<Button
+				</div>
+			</Card>{/each}<Button
 			variant="outline"
 			class="min-h-48 border-dashed"
-			onclick={() => (editing = 'new')}>+ Add a delivery address</Button
+			onclick={() => (editing = 'new')}
 		>
+			+ Add a delivery address
+		</Button>
 	</div>
 	<Dialog
 		open={editing !== null}
@@ -77,7 +82,8 @@
 		}}
 		title={editing === 'new' ? 'Add address' : 'Edit address'}
 		description="Changes apply to this local address book."
-		>{#key editing}<Form
+	>
+		{#key editing}<Form
 				inputs={{
 					label: {
 						type: 'text',
@@ -136,6 +142,6 @@
 					{ children: 'Save address', onAction: (form) => form.submit() },
 					{ children: 'Cancel', variant: 'ghost', onAction: () => (editing = null) }
 				]}
-			/>{/key}</Dialog
-	>
+			/>{/key}
+	</Dialog>
 </section>

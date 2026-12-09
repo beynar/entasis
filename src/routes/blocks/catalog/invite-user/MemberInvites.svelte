@@ -21,16 +21,17 @@
 		</div>
 		<Button onclick={() => (open = true)}>Invite a teammate</Button>
 	</header>
-	<Card
-		><Table
+	<Card>
+		<Table
 			header={{ email: 'Email', role: 'Role', status: 'Status' }}
 			items={members.map((member) => ({ cells: member }))}
-		/></Card
-	><Dialog
+		/>
+	</Card><Dialog
 		bind:open
 		title="Invite a teammate"
 		description="This creates a pending invitation in the local preview."
-		><Form
+	>
+		<Form
 			inputs={{
 				email: {
 					type: 'email',
@@ -56,6 +57,6 @@
 				members = [...members, { email, role, status: 'Pending (demo)' }];
 				open = false;
 			}}
-		/></Dialog
-	>
+		/>
+	</Dialog>
 </Stack>

@@ -46,8 +46,10 @@
 		<LinkPreview
 			href="https://svelte.dev"
 			size={controls.value.size}
-			arrow={controls.value.arrow as boolean}>Svelte</LinkPreview
+			arrow={controls.value.arrow as boolean}
 		>
+			Svelte
+		</LinkPreview>
 	</ComponentCard>
 
 	{#snippet examples()}

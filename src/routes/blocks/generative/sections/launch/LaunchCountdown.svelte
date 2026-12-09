@@ -154,8 +154,10 @@
 	<span
 		class="font-mono text-xs tracking-widest uppercase {onColor
 			? 'text-primary-contrast'
-			: 'text-neutral/70'}">{unitLabels[unit]}</span
+			: 'text-neutral/70'}"
 	>
+		{unitLabels[unit]}
+	</span>
 {/snippet}
 
 <!-- A unit's tile: bare on the section, or a Card of the cards variant. -->
@@ -187,8 +189,10 @@
 					<span
 						class="leading-none font-semibold tracking-tighter tabular-nums {numeralSize} {bareOnBrand
 							? 'text-primary-contrast'
-							: 'text-neutral'}">{pad(p[unit])}</span
+							: 'text-neutral'}"
 					>
+						{pad(p[unit])}
+					</span>
 					{@render unitLabel(unit, bareOnBrand)}
 				</span>
 			{/snippet}
@@ -199,8 +203,9 @@
 					<span
 						aria-hidden="true"
 						class="gen-mobile-hidden absolute top-0 right-0 translate-x-1/2 -translate-y-[0.08em] leading-none font-light opacity-40 {numeralSize}"
-						>:</span
 					>
+						:
+					</span>
 				{/if}
 			</div>
 		{/each}
@@ -239,8 +244,10 @@
 						<span
 							class="absolute inset-0 grid place-items-center text-xl font-semibold tracking-tight tabular-nums @min-[48rem]/section:text-3xl {bareOnBrand
 								? 'text-primary-contrast'
-								: 'text-neutral'}">{pad(p[unit])}</span
+								: 'text-neutral'}"
 						>
+							{pad(p[unit])}
+						</span>
 					</span>
 					{@render unitLabel(unit, bareOnBrand)}
 				</span>
@@ -294,17 +301,21 @@
 					class="text-3xl font-semibold tracking-tight tabular-nums @min-[48rem]/section:text-5xl {bareOnBrand
 						? 'text-primary-contrast'
 						: 'text-neutral'}"
-					>{p.days}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">d</span>
-					{pad(p.hours)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">h</span>
-					{pad(p.minutes)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">m</span
-					>
-					{pad(p.seconds)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">s</span
-					></span
 				>
+					{p.days}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">d</span>
+					{pad(p.hours)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">h</span>
+					{pad(p.minutes)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">
+						m
+					</span>
+					{pad(p.seconds)}<span class="text-[0.55em] {bareOnBrand ? '' : 'text-neutral/70'}">
+						s
+					</span>
+				</span>
 				<span
 					class="font-mono text-xs tracking-wide uppercase {bareOnBrand ? '' : 'text-neutral/70'}"
-					>{Math.round((p.fraction ?? 0) * 100)}% of the wait is behind us</span
 				>
+					{Math.round((p.fraction ?? 0) * 100)}% of the wait is behind us
+				</span>
 			</div>
 			<Progress
 				value={(p.fraction ?? 0) * 100}
@@ -394,19 +405,23 @@
 						size={kit.step(1)}
 						prefix={calendarPlusIcon}
 						onclick={addToCalendar}
-						{...kit.action(onBrand)}>Add to calendar</Button
+						{...kit.action(onBrand)}
 					>
+						Add to calendar
+					</Button>
 				{:else}
 					<Button
 						href={resolve('/blocks/generative')}
 						size={kit.step(1)}
 						suffix={arrowRightIcon}
-						{...kit.action(onBrand)}>{copy.primary}</Button
+						{...kit.action(onBrand)}
 					>
+						{copy.primary}
+					</Button>
 				{/if}
-				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...secondary}
-					>{copy.secondary}</Button
-				>
+				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...secondary}>
+					{copy.secondary}
+				</Button>
 			</div>
 			{#if submitted}
 				<p role="status" class="text-sm font-medium">Saved: the invite is in your downloads.</p>
@@ -442,8 +457,10 @@
 					<Chip
 						size={kit.step(-1)}
 						variant={onColor ? 'solid' : tone === 'tint' ? 'outline' : kit.chip}
-						color={onColor || tone === 'tint' ? 'neutral' : kit.accent}>{item}</Chip
+						color={onColor || tone === 'tint' ? 'neutral' : kit.accent}
 					>
+						{item}
+					</Chip>
 				{/each}
 			</div>
 		{:else if subject === 'webinar'}
@@ -453,9 +470,9 @@
 						<Avatar name={host.name} size={kit.step(0)} />
 						<span class="flex min-w-0 flex-col leading-tight">
 							<span class="text-sm font-medium">{host.name}</span>
-							<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}"
-								>{host.role}</span
-							>
+							<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}">
+								{host.role}
+							</span>
 						</span>
 					</div>
 				{/each}
@@ -466,11 +483,13 @@
 				<span
 					class="text-lg tabular-nums line-through {onColor
 						? 'text-primary-contrast'
-						: 'text-neutral/70'}"><span class="sr-only">was </span>{salePrice.was}</span
+						: 'text-neutral/70'}"
 				>
-				<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}"
-					>{salePrice.per}</span
-				>
+					<span class="sr-only">was </span>{salePrice.was}
+				</span>
+				<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}">
+					{salePrice.per}
+				</span>
 			</div>
 		{:else}
 			<ol class="gap-sm flex flex-col">
@@ -479,12 +498,14 @@
 						<span
 							class="w-12 shrink-0 font-mono text-xs tabular-nums {onColor
 								? 'text-primary-contrast'
-								: 'text-neutral/70'}">{session.time}</span
+								: 'text-neutral/70'}"
 						>
+							{session.time}
+						</span>
 						<span class="min-w-0 flex-1 truncate text-sm font-medium">{session.title}</span>
-						<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}"
-							>{session.speaker}</span
-						>
+						<span class="text-xs {onColor ? 'text-primary-contrast' : 'text-neutral/70'}">
+							{session.speaker}
+						</span>
 					</li>
 				{/each}
 			</ol>

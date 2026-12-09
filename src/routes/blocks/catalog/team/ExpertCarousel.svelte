@@ -45,8 +45,10 @@
 				as="h2"
 				size="h2"
 				weight="bold"
-				class="mt-xl">A little experience. A lot of curiosity.</Heading
+				class="mt-xl"
 			>
+				A little experience. A lot of curiosity.
+			</Heading>
 		</div>
 		<Button href="/docs" variant="outline">Explore our approach</Button>
 	</div>
@@ -55,12 +57,13 @@
 		layout={{ xs: 1, md: 2, lg: 3 }}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item })}<Card variant="outline"
-				><div class="gap-xl flex min-h-80 flex-col">
+	>
+		{#snippet children({ item })}<Card variant="outline">
+				<div class="gap-xl flex min-h-80 flex-col">
 					<div class="gap-lg flex items-start justify-between">
-						<Avatar size="large" name={item.name} /><Chip size="small" variant="outline"
-							>{item.experience}</Chip
-						>
+						<Avatar size="large" name={item.name} /><Chip size="small" variant="outline">
+							{item.experience}
+						</Chip>
 					</div>
 					<div>
 						<Heading as="h3" size="h3">{item.name}</Heading>
@@ -69,7 +72,7 @@
 					<p class="text-neutral/70 flex-1">{item.bio}</p>
 					<Separator />
 					<p class="text-neutral/65 text-xs">{item.focus}</p>
-				</div></Card
-			>{/snippet}</Carousel
-	>
+				</div>
+			</Card>{/snippet}
+	</Carousel>
 </section>

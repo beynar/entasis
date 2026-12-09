@@ -61,8 +61,8 @@
 		<p class="text-primary-readable text-xs font-semibold tracking-widest uppercase">Our story</p>
 		<Heading size="h2" weight="bold">A few chapters. One simple idea.</Heading>
 	</header>
-	<Tabs items={chapters}
-		>{#snippet children({ item: chapter, index })}<div class="gap-xl py-xl grid md:grid-cols-2">
+	<Tabs items={chapters}>
+		{#snippet children({ item: chapter, index })}<div class="gap-xl py-xl grid md:grid-cols-2">
 				<img
 					src={photos[index].src}
 					alt={photos[index].title}
@@ -70,11 +70,11 @@
 					class="aspect-[4/3] w-full rounded-lg object-cover"
 				/>
 				<div class="gap-xl flex flex-col justify-center">
-					<Chip class="w-fit" variant="soft">{chapter.tag}</Chip><Heading size="h3"
-						>{chapter.title}</Heading
-					>
+					<Chip class="w-fit" variant="soft">{chapter.tag}</Chip><Heading size="h3">
+						{chapter.title}
+					</Heading>
 					<p class="text-neutral/65 text-lg leading-relaxed">{chapter.body}</p>
 				</div>
-			</div>{/snippet}</Tabs
-	>
+			</div>{/snippet}
+	</Tabs>
 </section>

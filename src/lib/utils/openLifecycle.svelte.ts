@@ -6,8 +6,16 @@
 // overlay "entering" forever. The lifecycle notes when the element's transition function is
 // called (Svelte calls it synchronously, in the flush that starts the transition) and completes
 // the phase itself once that flush has settled without one.
+import { BROWSER } from 'esm-env';
 import { tick, untrack } from 'svelte';
 import type { OpenTransitionStatus } from './stateAttributes.js';
+
+const SSR_LIFECYCLE: OpenLifecycle = Object.freeze({
+	status: 'closed',
+	transition: <Fn extends TransitionFunction>(fn: Fn): Fn => fn,
+	introEnd: () => {},
+	outroEnd: () => {}
+});
 
 export interface OpenLifecycleOptions {
 	/** The owner's open state. */
@@ -51,6 +59,7 @@ export interface OpenLifecycle {
  * closing one cancels the pending `onAfterClose`; each phase that completes reports once.
  */
 export function useOpenLifecycle(options: OpenLifecycleOptions): OpenLifecycle {
+	if (!BROWSER) return SSR_LIFECYCLE;
 	let status = $state<OpenTransitionStatus>('closed');
 	// The direction of the phase in progress: `true` opening or open, `false` closing or closed,
 	// `null` before the first run. Plain fields: read by event handlers, never rendered.

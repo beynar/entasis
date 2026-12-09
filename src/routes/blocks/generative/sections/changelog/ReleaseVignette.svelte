@@ -96,17 +96,20 @@
 								{#if index === 1}
 									<span
 										class="bg-primary text-primary-contrast truncate rounded-sm px-1 text-[0.625rem]"
-										>Beta</span
 									>
+										Beta
+									</span>
 								{:else if index === 3}
 									<span
 										class="bg-primary-muted text-primary-muted-readable truncate rounded-sm px-1 text-[0.625rem]"
-										>Review</span
 									>
+										Review
+									</span>
 									<span
 										class="bg-primary text-primary-contrast truncate rounded-sm px-1 text-[0.625rem]"
-										>Launch</span
 									>
+										Launch
+									</span>
 								{/if}
 							</div>
 						</div>

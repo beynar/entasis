@@ -93,9 +93,9 @@
 					A seed picks one. Nothing off the grid, off the palette, or off the type scale can come out.
 				</p>
 				<div class="gap-sm flex flex-wrap">
-					<Button href={resolve('/blocks/generative/compose')} suffix={arrowRightIcon}
-						>Compose a page</Button
-					>
+					<Button href={resolve('/blocks/generative/compose')} suffix={arrowRightIcon}>
+						Compose a page
+					</Button>
 					<Button href="#how-it-works" variant="outline" color="neutral">How it works</Button>
 				</div>
 			</div>
@@ -136,23 +136,26 @@
 				variant="outline"
 				color="neutral"
 				prefix={shuffleIcon}
-				onclick={() => (seed = freshSeed())}>Shuffle previews</Button
+				onclick={() => (seed = freshSeed())}
 			>
+				Shuffle previews
+			</Button>
 		</div>
 	</section>
 
 	<nav aria-label="Categories" class="gap-lg flex flex-col">
 		{#each groups as group (group.name)}
 			<div class="gap-sm flex flex-wrap items-baseline">
-				<span class="text-neutral/70 w-28 shrink-0 font-mono text-xs tracking-widest uppercase"
-					>{group.name}</span
-				>
+				<span class="text-neutral/70 w-28 shrink-0 font-mono text-xs tracking-widest uppercase">
+					{group.name}
+				</span>
 				{#each group.categories as category (category.slug)}
 					<a
 						href={`#${category.slug}`}
 						class="border-neutral-muted hover:bg-surface-recessed px-sm text-neutral rounded-full border py-0.5 text-xs"
-						>{category.title}</a
 					>
+						{category.title}
+					</a>
 				{/each}
 			</div>
 		{/each}
@@ -162,9 +165,9 @@
 		{@const types = typesInCategory(category.slug)}
 		{#if index === 0 || sectionCategories[index - 1].group !== category.group}
 			<div class="gap-md pt-lg flex items-center" role="presentation">
-				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-					>{category.group}</span
-				>
+				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+					{category.group}
+				</span>
 				<span class="border-neutral-muted flex-1 border-t"></span>
 			</div>
 		{/if}
@@ -208,9 +211,9 @@
 		<ol class="gap-lg grid sm:grid-cols-2 lg:grid-cols-5">
 			{#each steps as step, index (step.title)}
 				<li class="gap-sm flex flex-col">
-					<span class="text-primary-readable text-xs font-semibold tabular-nums"
-						>{String(index + 1).padStart(2, '0')}</span
-					>
+					<span class="text-primary-readable text-xs font-semibold tabular-nums">
+						{String(index + 1).padStart(2, '0')}
+					</span>
 					<h3 class="text-neutral text-sm font-semibold">{step.title}</h3>
 					<p class="text-neutral/70 text-sm">{step.body}</p>
 				</li>

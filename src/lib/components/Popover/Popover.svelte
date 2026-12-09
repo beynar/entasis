@@ -1,19 +1,50 @@
+<script lang="ts" module>
+	import type { Attachment } from 'svelte/attachments';
+
+	const POPOVER_I18N = { close: 'Close' } as const;
+	// `fitTrigger` panels grow past the trigger only up to the size cap, and a trigger wider than
+	// the cap keeps its own width (min-width would otherwise beat the class max-width silently).
+	const FIT_TRIGGER_CAP = { small: '16rem', normal: '20rem', large: '24rem' } as const;
+
+	type MobileSheetComponent = typeof import('./PopoverMobileSheet.svelte').default;
+	let loadedMobileSheet: MobileSheetComponent | null = null;
+	let loadingMobileSheet: Promise<MobileSheetComponent> | null = null;
+	const loadMobileSheet = () =>
+		(loadingMobileSheet ??= import('./PopoverMobileSheet.svelte').then(
+			(mod) => (loadedMobileSheet = mod.default),
+			(err) => {
+				loadingMobileSheet = null;
+				throw err;
+			}
+		));
+
+	// A `topLayer` panel stays where it renders and is promoted to the browser's top layer, shown
+	// before it is first placed (floating-ui then places it against the viewport). The attribute is
+	// written with the call that shows it, so the panel is never hidden by `[popover]` meanwhile.
+	const showInTopLayer: Attachment<HTMLElement> = (node) => {
+		if (typeof node.showPopover !== 'function') return;
+		node.setAttribute('popover', 'manual');
+		node.showPopover();
+		return () => {
+			if (node.matches(':popover-open')) node.hidePopover();
+			node.removeAttribute('popover');
+		};
+	};
+</script>
+
 <script lang="ts" generics="Payload = unknown">
+	import { BROWSER } from 'esm-env';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { getPopoverDialogTheme } from './popover.dialog.theme.js';
 	import type { PopoverProps } from './popover.props.js';
 	import { usePopoverTheme } from './popover.theme.js';
 	import { PopoverState } from './popover.state.svelte.js';
 	import PopoverSession from './PopoverSession.svelte';
 	import Button from '../Button/Button.svelte';
-	import Dialog from '../Dialog/Dialog.svelte';
 	import { fso } from '$lib/transitions/transition.js';
 	import { portal } from '$lib/attachments/portal.js';
-	import { transitionSize } from '$lib/attachments/transitionSize.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
-	import type { Attachment } from 'svelte/attachments';
 	import { SAFE_AREA_CLOSE_DELAY } from '$lib/utils/safeArea.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 
 	let {
 		id: customId,
@@ -73,7 +104,7 @@
 	);
 
 	const id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(POPOVER_I18N));
 	const popover = new PopoverState<Payload>({
 		get id() {
 			return customId || id;
@@ -200,10 +231,6 @@
 		}
 	});
 
-	// `fitTrigger` panels grow past the trigger only up to the size cap, and a trigger wider than
-	// the cap keeps its own width (min-width would otherwise beat the class max-width silently).
-	const FIT_TRIGGER_CAP = { small: '16rem', normal: '20rem', large: '24rem' } as const;
-
 	const classes = $derived(usePopoverTheme(theme));
 
 	// Wrapped so the lifecycle knows when the panel's transition plays (and when none does).
@@ -218,19 +245,6 @@
 				popover.isMobileSheet ||
 				(popover.mounted && (popover.referenceElement || popover.externalRef)))
 	);
-
-	// A `topLayer` panel stays where it renders and is promoted to the browser's top layer, shown
-	// before it is first placed (floating-ui then places it against the viewport). The attribute is
-	// written with the call that shows it, so the panel is never hidden by `[popover]` meanwhile.
-	const showInTopLayer: Attachment<HTMLElement> = (node) => {
-		if (typeof node.showPopover !== 'function') return;
-		node.setAttribute('popover', 'manual');
-		node.showPopover();
-		return () => {
-			if (node.matches(':popover-open')) node.hidePopover();
-			node.removeAttribute('popover');
-		};
-	};
 
 	// Floating panels portal to the body layer, or stay in place in the top layer (`topLayer`);
 	// inline ones stay in normal document flow.
@@ -252,21 +266,30 @@
 		};
 	};
 
-	const mobileSheetDialogTheme = $derived(
-		getPopoverDialogTheme(
-			classes.popover({
-				size: popover.computedSize,
-				mode: 'mobileSheet',
-				className
-			})
-		)
-	);
+	let MobileSheet = $state.raw<MobileSheetComponent | null>(loadedMobileSheet);
+	if (loadedMobileSheet) popover.mobileSheetReady = true;
+	if (BROWSER) {
+		$effect(() => {
+			if (!mobileSheet || !popover.isMobileSheet) return;
+			if (MobileSheet) {
+				popover.mobileSheetReady = true;
+				return;
+			}
+			void loadMobileSheet().then(
+				(Comp) => {
+					MobileSheet = Comp;
+					popover.mobileSheetReady = true;
+				},
+				() => {}
+			);
+		});
+	}
 	// The template's top-level blocks are written back to back: whitespace between them would be
 	// text nodes beside the trigger, so a popover trigger in running text (a mention opening a
 	// HoverCard at the start of a message) would start a space to the right of the line.
 </script>
 
-{#snippet emptyCloseButton()}{/snippet}{#if popover.sessionActive}
+{#if popover.sessionActive}
 	<!-- First in the template: what only an open popover needs (its layer, focus scope, safe area)
 	     exists before the panel below reads it, and stays until the closing transition ends. -->
 	<PopoverSession {popover} />
@@ -334,35 +357,27 @@
 	     container owns it; the span is out of the layout and names no content of its own. -->
 	<span class="sr-only" aria-owns={popover.id}></span>
 {/if}{#if popover.isMobileSheet}
-	<Dialog
-		id={popover.id}
-		open={popover.isOpen}
-		type="drawerBottom"
-		responsive={false}
-		{size}
-		{transition}
-		{closeOnEscape}
-		{closeOnClickOutside}
-		{focusOnClose}
-		{dismissible}
-		{onDismissAttempt}
-		closable={closeOnEscape || closeOnClickOutside}
-		swipeToDismiss={closeOnClickOutside}
-		thumb={false}
-		closeButton={emptyCloseButton}
-		theme={mobileSheetDialogTheme}
-		onOpenChange={(nextOpen, details) => popover.setOpen(nextOpen, details)}
-		onAfterOpen={popover.lifecycle.introEnd}
-		onAfterClose={popover.lifecycle.outroEnd}
-	>
-		<div
-			{@attach transitionSize({ isActive: () => mobileSheetSizeTransition })}
-			{@attach nameSheet}
-			{...attachments}
-		>
-			{@render children?.(popover)}
-		</div>
-	</Dialog>
+	{#if MobileSheet}
+		<MobileSheet
+			{popover}
+			{size}
+			{transition}
+			{closeOnEscape}
+			{closeOnClickOutside}
+			{focusOnClose}
+			{dismissible}
+			{onDismissAttempt}
+			{mobileSheetSizeTransition}
+			contentClass={classes.popover({
+				size: popover.computedSize,
+				mode: 'mobileSheet',
+				className
+			})}
+			{nameSheet}
+			{children}
+			{attachments}
+		/>
+	{/if}
 {:else if visible && popover.isDialogPopup}
 	<!-- Dialog content sits in a <dialog>; a menu, listbox, tree or grid gets a plain wrapper
 	     (below), so assistive technology does not announce an unnamed dialog around it. Two

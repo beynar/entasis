@@ -50,14 +50,14 @@
 		{#each photos.filter((photo) => category === 'All' || photo.category === category) as photo (photo.title)}<figure
 				class="gap-lg flex flex-col"
 			>
-				<ImageZoom
-					><img
+				<ImageZoom>
+					<img
 						src={photo.src}
 						alt={photo.title}
 						loading="lazy"
 						class="aspect-square w-full rounded-lg object-cover"
-					/></ImageZoom
-				>
+					/>
+				</ImageZoom>
 				<figcaption class="gap-md flex items-center justify-between">
 					<h3 class="font-medium">{photo.title}</h3>
 					<Chip size="small" variant="soft" color="neutral">{photo.category}</Chip>

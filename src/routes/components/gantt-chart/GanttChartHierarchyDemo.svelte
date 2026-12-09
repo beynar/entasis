@@ -98,9 +98,9 @@
 				{showHighRiskOnly ? 'Show all tasks' : 'Only high risk'}
 			</Button>
 			<Button size="small" variant="outline" onclick={() => chart?.expandAll()}>Expand all</Button>
-			<Button size="small" variant="outline" onclick={() => chart?.collapseAll()}
-				>Collapse all</Button
-			>
+			<Button size="small" variant="outline" onclick={() => chart?.collapseAll()}>
+				Collapse all
+			</Button>
 		</div>
 	</div>
 	<GanttChart

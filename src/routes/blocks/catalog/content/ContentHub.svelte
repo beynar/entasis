@@ -21,9 +21,9 @@
 	</header>
 	<div class="gap-xl grid md:grid-cols-2">
 		<div class="gap-xl p-xl bg-primary-muted flex flex-col rounded-lg">
-			<Chip class="w-fit" variant="soft">Start here</Chip><Heading size="h3"
-				>Good design is a series of good decisions.</Heading
-			>
+			<Chip class="w-fit" variant="soft">Start here</Chip><Heading size="h3">
+				Good design is a series of good decisions.
+			</Heading>
 			<p class="text-neutral/70">
 				Our field guides connect the principles of design with the daily work of making things.
 				Choose a topic and explore at your own pace.
@@ -35,10 +35,11 @@
 					href="/docs"
 					title={topic.title}
 					description={topic.description}
-					><p class="text-primary-readable text-xs tracking-widest uppercase">
+				>
+					<p class="text-primary-readable text-xs tracking-widest uppercase">
 						{topic.count} articles ↗
-					</p></Card
-				>{/each}
+					</p>
+				</Card>{/each}
 		</div>
 	</div>
 </section>

@@ -79,8 +79,8 @@
 				<div style="width: 60px">
 					<ToggleMenu bind:items={toolbar} label="Format" />
 				</div>
-				<output data-testid="state"
-					>{toolbar
+				<output data-testid="state">
+					{toolbar
 						.map((item) =>
 							item.type === 'toggle'
 								? `${item.label}:${item.value}`
@@ -88,8 +88,8 @@
 									? `${item.label}:${item.value}`
 									: ''
 						)
-						.join(',')}</output
-				>
+						.join(',')}
+				</output>
 			{/if}
 			<button type="button">After</button>
 		</div>

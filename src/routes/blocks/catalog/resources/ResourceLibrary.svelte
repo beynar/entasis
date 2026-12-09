@@ -59,16 +59,19 @@
 						.includes((query ?? '').toLowerCase())) as resource (resource.title)}<Card
 					title={resource.title}
 					description={resource.description}
-					><div class="gap-xl flex flex-col">
+				>
+					<div class="gap-xl flex flex-col">
 						<Chip variant="soft" class="w-fit" size="small">{resource.type}</Chip>
 						<div class="gap-md flex items-center justify-between">
 							<span class="text-neutral/65 text-sm">{resource.duration}</span><Button
 								href="/docs"
-								variant="link">Read ↗</Button
+								variant="link"
 							>
+								Read ↗
+							</Button>
 						</div>
-					</div></Card
-				>{:else}<p class="p-xl text-neutral/70">No resources match this search.</p>{/each}
+					</div>
+				</Card>{:else}<p class="p-xl text-neutral/70">No resources match this search.</p>{/each}
 		</div>
 	</div>
 </section>

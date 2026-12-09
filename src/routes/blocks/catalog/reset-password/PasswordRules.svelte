@@ -32,8 +32,8 @@
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
 	<Grid columns={{ minWidth: 220, max: 2 }} gap="xl">
-		<Card title="Set a new password" description="Use a password you haven’t used here before."
-			><Stack gap="lg">
+		<Card title="Set a new password" description="Use a password you haven’t used here before.">
+			<Stack gap="lg">
 				<Form
 					{inputs}
 					bind:value={values}
@@ -52,8 +52,8 @@
 						title="Demo result"
 						description={message}
 					/>{/if}
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 		<Stack as="aside" gap="lg" justify="center" class="bg-primary-muted p-xl rounded-lg">
 			<h3 class="text-xl font-semibold">A little stronger, a lot safer.</h3>
 			<p class="text-neutral/65 text-sm">Use a unique phrase that’s easy for you to remember.</p>

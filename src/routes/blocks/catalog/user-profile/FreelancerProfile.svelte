@@ -13,11 +13,11 @@
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
 	<div class="gap-xl grid md:grid-cols-3">
-		<Card class="md:col-span-1"
-			><Stack gap="lg">
-				<Avatar name="Sam Rivera" size="large" /><Chip color="success"
-					>Available for select projects</Chip
-				>
+		<Card class="md:col-span-1">
+			<Stack gap="lg">
+				<Avatar name="Sam Rivera" size="large" /><Chip color="success">
+					Available for select projects
+				</Chip>
 				<h2 class="text-3xl font-semibold">Sam Rivera</h2>
 				<p class="text-primary-readable text-sm">Independent designer & developer</p>
 				<p class="text-neutral/65 text-sm leading-relaxed">
@@ -30,11 +30,11 @@
 				<div class="gap-sm flex flex-wrap justify-between text-sm">
 					<span class="text-neutral/70">Experience</span><strong>8 years</strong>
 				</div>
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 		<div class="gap-lg grid md:col-span-2">
-			<Card title="How I can help"
-				><Grid columns={{ minWidth: 220, max: 2 }} gap="lg">
+			<Card title="How I can help">
+				<Grid columns={{ minWidth: 220, max: 2 }} gap="lg">
 					<div>
 						<h3 class="font-semibold">Product design</h3>
 						<p class="mt-sm text-neutral/65 text-sm">
@@ -47,12 +47,13 @@
 							Accessible, responsive products built with care.
 						</p>
 					</div>
-				</Grid></Card
-			><Card
+				</Grid>
+			</Card><Card
 				title="Tell me about your project"
 				description="Prepare an inquiry in this local preview."
-				><Stack gap="lg"
-					><Form
+			>
+				<Stack gap="lg">
+					<Form
 						inputs={{
 							name: { type: 'text', label: 'Your name', required: true },
 							email: { type: 'email', label: 'Your email', required: true },
@@ -76,9 +77,9 @@
 							variant="soft"
 							title="Demo result"
 							description={message}
-						/>{/if}</Stack
-				></Card
-			>
+						/>{/if}
+				</Stack>
+			</Card>
 		</div>
 	</div>
 </Stack>

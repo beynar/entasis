@@ -60,8 +60,10 @@
 			variant={cards}
 			{density}
 			class="h-full {extra}"
-			theme={{ content: { base: 'flex flex-1 flex-col' } }}>{@render body()}</Card
+			theme={{ content: { base: 'flex flex-1 flex-col' } }}
 		>
+			{@render body()}
+		</Card>
 	{/if}
 {/snippet}
 
@@ -104,9 +106,9 @@
 				<li class="min-w-0">
 					{#snippet body()}
 						<div class="gap-sm flex flex-col {itemAlign}">
-							<span class="text-4xl leading-none font-semibold tracking-tighter tabular-nums"
-								>{stat.value}</span
-							>
+							<span class="text-4xl leading-none font-semibold tracking-tighter tabular-nums">
+								{stat.value}
+							</span>
 							<span class="text-base font-medium">{stat.label}</span>
 							<span class="text-neutral/70 text-sm text-pretty">{stat.note}</span>
 						</div>
@@ -123,8 +125,10 @@
 						<div class="gap-md flex flex-col {itemAlign}">
 							<span
 								class="grid size-10 place-items-center rounded-md text-lg {tile}"
-								aria-hidden="true">{@render icons[index]()}</span
+								aria-hidden="true"
 							>
+								{@render icons[index]()}
+							</span>
 							<h4 class="{itemTitle} font-semibold text-balance">{service.title}</h4>
 							<p class="text-neutral/70 text-sm text-pretty">{service.body}</p>
 						</div>
@@ -170,9 +174,9 @@
 							? `border-t ${rule}`
 							: ''}"
 					>
-						<span class="grid size-9 place-items-center rounded-md {tile}" aria-hidden="true"
-							>{@render trophyIcon()}</span
-						>
+						<span class="grid size-9 place-items-center rounded-md {tile}" aria-hidden="true">
+							{@render trophyIcon()}
+						</span>
 						<div class="flex min-w-0 flex-col">
 							<span class="font-semibold">{award.title}</span>
 							<span class="text-neutral/70 text-sm">{award.by}</span>
@@ -220,9 +224,9 @@
 		{#if photos !== 'none'}{@render strip()}{/if}
 		<div class="gap-xl flex flex-col">
 			<h3 class={center ? 'text-center' : ''}>
-				<span class="font-mono text-xs font-medium tracking-widest uppercase {accentInk}"
-					>{profile.blockTitle[layout]}</span
-				>
+				<span class="font-mono text-xs font-medium tracking-widest uppercase {accentInk}">
+					{profile.blockTitle[layout]}
+				</span>
 			</h3>
 			{@render block()}
 		</div>

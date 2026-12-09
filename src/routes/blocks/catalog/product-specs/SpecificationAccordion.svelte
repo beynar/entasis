@@ -44,13 +44,14 @@
 		items={specifications}
 		variant="outline"
 		defaultValue={['0']}
-		>{#snippet content({ item: section })}<dl class="gap-lg grid">
+	>
+		{#snippet content({ item: section })}<dl class="gap-lg grid">
 				{#each section.rows as row (row[0])}<div
 						class="gap-xl border-neutral/10 py-lg grid grid-cols-2 border-b"
 					>
 						<dt class="text-neutral/65">{row[0]}</dt>
 						<dd class="text-right">{row[1]}</dd>
 					</div>{/each}
-			</dl>{/snippet}</Accordion
-	>
+			</dl>{/snippet}
+	</Accordion>
 </section>

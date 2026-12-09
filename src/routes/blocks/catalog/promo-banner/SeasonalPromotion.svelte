@@ -10,9 +10,11 @@
 			class="gap-xl bg-primary p-xl text-primary-contrast relative grid items-center rounded-lg sm:grid-cols-[1fr_auto]"
 		>
 			<div class="gap-lg flex flex-col">
-				<Chip variant="soft" color="neutral" class="w-fit">The archive edit</Chip><Heading size="h3"
-					>Good things, a little less.</Heading
+				<Chip variant="soft" color="neutral" class="w-fit">The archive edit</Chip><Heading
+					size="h3"
 				>
+					Good things, a little less.
+				</Heading>
 				<p>Save up to 30% on a considered selection from past collections.</p>
 			</div>
 			<div class="gap-lg flex flex-col items-start">
@@ -20,10 +22,12 @@
 					variant="soft"
 					color="neutral"
 					size="small"
-					onclick={() => (visible = false)}>Dismiss promotion</Button
+					onclick={() => (visible = false)}
 				>
+					Dismiss promotion
+				</Button>
 			</div>
-		</div>{:else}<Button variant="outline" class="self-start" onclick={() => (visible = true)}
-			>Show seasonal promotion</Button
-		>{/if}
+		</div>{:else}<Button variant="outline" class="self-start" onclick={() => (visible = true)}>
+			Show seasonal promotion
+		</Button>{/if}
 </section>

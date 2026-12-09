@@ -86,13 +86,17 @@
 	{#if params.marker === 'icon'}
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-md text-lg {markerTile}"
-			aria-hidden="true">{@render icons[index]()}</span
+			aria-hidden="true"
 		>
+			{@render icons[index]()}
+		</span>
 	{:else}
 		<span
 			class="bg-primary text-primary-contrast grid size-10 shrink-0 place-items-center rounded-full font-mono text-sm font-semibold tabular-nums"
-			aria-hidden="true">{index + 1}</span
+			aria-hidden="true"
 		>
+			{index + 1}
+		</span>
 	{/if}
 {/snippet}
 
@@ -176,8 +180,10 @@
 			{:else}
 				<span
 					class="font-mono text-4xl leading-none font-semibold tracking-tighter tabular-nums {ink}"
-					aria-hidden="true">{numberLabel(index)}</span
+					aria-hidden="true"
 				>
+					{numberLabel(index)}
+				</span>
 			{/if}
 			{@render copy(step, index)}
 			{#if visual}
@@ -203,8 +209,10 @@
 	>
 		<span
 			class="font-mono text-5xl leading-none font-semibold tracking-tighter tabular-nums {ink}"
-			aria-hidden="true">{numberLabel(index)}</span
+			aria-hidden="true"
 		>
+			{numberLabel(index)}
+		</span>
 		<div class="gap-xs flex flex-col">
 			{@render label(step, index)}
 			<h3 class="text-xl font-semibold tracking-tight text-balance">{step.title}</h3>
@@ -291,8 +299,9 @@
 										<span
 											class="bg-surface ring-neutral-muted text-neutral/70 absolute end-[calc(var(--gen-gutter)/-2)] top-1/2 z-10 hidden size-8 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full shadow-sm ring-1 @min-[56rem]/steps:grid rtl:-translate-x-1/2"
 											aria-hidden="true"
-											><span class="rtl:-scale-x-100">{@render arrowRightIcon()}</span></span
 										>
+											<span class="rtl:-scale-x-100">{@render arrowRightIcon()}</span>
+										</span>
 									{/if}
 								{/if}
 							</li>

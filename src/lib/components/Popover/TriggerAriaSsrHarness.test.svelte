@@ -22,9 +22,9 @@
 	{#if scenario === 'popover-snippet'}
 		<Popover>
 			{#snippet trigger(popover)}
-				<button type="button" {...popover.triggerAttributes} {@attach popover.trigger}
-					>Filters</button
-				>
+				<button type="button" {...popover.triggerAttributes} {@attach popover.trigger}>
+					Filters
+				</button>
 			{/snippet}
 			<p>Panel</p>
 		</Popover>
@@ -33,9 +33,9 @@
 	{:else if scenario === 'dialog-snippet'}
 		<Dialog title="Settings">
 			{#snippet trigger(dialog)}
-				<button type="button" {...dialog.triggerAttributes} {@attach dialog.trigger}
-					>Settings</button
-				>
+				<button type="button" {...dialog.triggerAttributes} {@attach dialog.trigger}>
+					Settings
+				</button>
 			{/snippet}
 			<p>Body</p>
 		</Dialog>
@@ -44,9 +44,9 @@
 	{:else if scenario === 'menu-snippet'}
 		<PopupMenu menu={{ items }}>
 			{#snippet trigger(popover)}
-				<button type="button" {...popover.triggerAttributes} {@attach popover.trigger}
-					>Actions</button
-				>
+				<button type="button" {...popover.triggerAttributes} {@attach popover.trigger}>
+					Actions
+				</button>
 			{/snippet}
 		</PopupMenu>
 	{:else}

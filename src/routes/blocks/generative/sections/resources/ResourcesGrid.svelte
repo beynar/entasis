@@ -102,8 +102,9 @@
 			<span class="absolute inset-0 grid place-items-center">
 				<span
 					class="bg-surface text-primary-readable grid size-14 place-items-center rounded-lg text-3xl shadow-md"
-					>{@render icons[kind]()}</span
 				>
+					{@render icons[kind]()}
+				</span>
 			</span>
 		</div>
 	{/if}
@@ -114,8 +115,10 @@
 		aria-hidden="true"
 		class="grid shrink-0 place-items-center rounded-md {tileSurface} {size === 'large'
 			? 'size-12 text-2xl'
-			: 'size-10 text-xl'}">{@render icons[kind]()}</span
+			: 'size-10 text-xl'}"
 	>
+		{@render icons[kind]()}
+	</span>
 {/snippet}
 
 {#snippet facts(item: Resource)}
@@ -134,9 +137,9 @@
 		<p class="text-neutral/70 text-pretty {lead ? 'text-base' : 'text-sm'}">{item.summary}</p>
 		<div class="gap-md pt-xs mt-auto flex flex-wrap items-center justify-between">
 			{@render facts(item)}
-			<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}"
-				>{action}<span aria-hidden="true">{@render arrowRightIcon()}</span></span
-			>
+			<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}">
+				{action}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+			</span>
 		</div>
 	</div>
 {/snippet}
@@ -183,9 +186,9 @@
 			{@render tile(compact ? 'normal' : 'large')}
 		{/if}
 		<div class="gap-xs flex min-w-0 flex-1 flex-col">
-			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase"
-				>{item.topic} · {item.badge}</span
-			>
+			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase">
+				{item.topic} · {item.badge}
+			</span>
 			<!-- A full-width row is a one-column list: its title reads a step up from a grid tile's. -->
 			<h3 class="font-semibold tracking-tight text-balance {compact ? 'text-base' : 'text-lg'}">
 				{item.title}
@@ -203,9 +206,9 @@
 		{#if !compact}
 			<div class="gap-xs hidden shrink-0 flex-col items-end @min-[40rem]/section:flex">
 				{@render facts(item)}
-				<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}"
-					>{action}<span aria-hidden="true">{@render arrowRightIcon()}</span></span
-				>
+				<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}">
+					{action}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+				</span>
 			</div>
 		{/if}
 	</div>
@@ -224,8 +227,10 @@
 					{href}
 					class="group hover:bg-surface-recessed/60 -mx-md px-md rounded-md transition-colors {compact
 						? 'flex flex-1 flex-col justify-center'
-						: ''} {rules ? 'py-lg' : 'py-md'}">{@render row(item, compact)}</a
+						: ''} {rules ? 'py-lg' : 'py-md'}"
 				>
+					{@render row(item, compact)}
+				</a>
 			{/each}
 		</div>
 	{:else}
@@ -235,8 +240,10 @@
 					{href}
 					variant={cards}
 					density={compact ? 'compact' : density}
-					class="flex-1 justify-center">{@render row(item, compact)}</Card
+					class="flex-1 justify-center"
 				>
+					{@render row(item, compact)}
+				</Card>
 			{/each}
 		</div>
 	{/if}

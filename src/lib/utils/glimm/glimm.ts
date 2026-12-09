@@ -1,14 +1,3 @@
-// A glimm sweep over one element: the iridescent WebGL band of the `glimm` package crosses the
-// element. A `change` made with it lands behind the band, while the content ahead of the band
-// keeps showing what was there before.
-//
-// The band is drawn on a canvas laid over the element in the top layer, so it shows above
-// anything the element sits in, dialogs included, and is clipped to the element's rounded box and
-// to the scroll containers around it. The before/after split comes from a view transition scoped
-// to the element where the browser has one (`element.startViewTransition`). Elsewhere a curtain in
-// the element's background colour covers it behind the band, the change runs under the curtain,
-// and a second pass reveals the result, which is glimm's own fallback.
-
 import { BROWSER } from 'esm-env';
 import { tick } from 'svelte';
 import type {
@@ -34,29 +23,9 @@ import {
 } from './glimm.shapes.js';
 
 export type { GlimmShape } from './glimm.shapes.js';
-
-/** The side the band leaves from: left to right, right to left, top to bottom, bottom to top. */
 export type GlimmDirection = Direction;
-
-/** A named glimm palette. */
 export type GlimmPaletteName = PaletteName;
-
-/**
- * The band's colours, instead of the ones `color` makes: a glimm palette name, or semantic roles of
- * the theme blended along the band (`['primary', 'info']`).
- */
 export type GlimmPalette = PaletteName | readonly Colors[];
-
-/**
- * A set of defaults for one use, each its own shape and timing. `reveal` (the default with
- * `change`) is one wide band that crosses the element. `glint` (the default without) is a thin,
- * quick streak of light from a corner. `ripple` is a ring that grows from the centre, or from the
- * point given as `origin` (a click). `double` is two soft bands, one from each side, that meet in the middle;
- * `split` is the reverse, two bands that open from the middle towards both sides. `wave` is a
- * bent band whose edge ripples. `surge` (the default with a `source`) draws its breath at the
- * control that started it, then leaves it as an arc that swells over the element, sparks riding
- * it, and leaves its colour on the edges. Options passed with a preset win over its values.
- */
 export type GlimmPreset = 'reveal' | 'glint' | 'ripple' | 'double' | 'split' | 'wave' | 'surge';
 
 type PresetValues = Pick<
@@ -80,7 +49,6 @@ type PresetValues = Pick<
 	| 'distort'
 >;
 
-/** The values each preset sets. */
 export const glimmPresets: Record<GlimmPreset, Readonly<PresetValues>> = {
 	reveal: {
 		shape: 'line',
@@ -159,16 +127,12 @@ export const glimmPresets: Record<GlimmPreset, Readonly<PresetValues>> = {
 	}
 };
 
-/** Where a `ring` grows from: a point in CSS pixels from the element's top-left, or a pointer event. */
 export type GlimmOrigin = readonly [x: number, y: number] | { clientX: number; clientY: number };
 
 export type GlimmOptions = {
 	/**
-	 * The update the sweep reveals. It runs as the sweep starts and may return a promise; the
-	 * content it produces shows behind the band while the content ahead still shows the old one. A
-	 * change that takes longer than 200 ms is not held back: the element updates when it is done
-	 * and the band then sweeps over the result. It always runs, even when the sweep is cancelled,
-	 * motion is reduced or WebGL is missing.
+	 * Runs while the band sweeps across the element and reveals the update behind it. Always runs,
+	 * even when the sweep is cancelled, motion is reduced or WebGL is missing.
 	 */
 	change?: () => unknown;
 	/**
@@ -272,21 +236,43 @@ export type GlimmHandle = {
 };
 
 type GlimmModule = typeof import('glimm');
+type Play = (
+	controller: ShaderController,
+	extra?: SweepOptions,
+	withEdges?: boolean
+) => Promise<void>;
+type ScopedElement = HTMLElement & {
+	startViewTransition?: (update: () => Promise<void>) => ViewTransition;
+};
+type Overlay = {
+	canvas: HTMLCanvasElement;
+	blur?: HTMLElement;
+	curtain: HTMLElement;
+	destroy: () => void;
+};
 
-// How long the element may stay frozen on its old picture while `change` works.
 const FREEZE_MS = 200;
+const SCOPE_ATTRIBUTE = 'data-glimm-scope';
+const NEIGHBOUR = 0.7;
+const RELEASE_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
 let modulePromise: Promise<GlimmModule> | undefined;
-const loadGlimm = () => (modulePromise ??= import('glimm'));
-
-// One sweep per element: a new one takes over from the running one.
+let scopes = 0;
+let probe: CanvasRenderingContext2D | null | undefined;
 const running = new WeakMap<Element, () => void>();
 
-/**
- * Plays a glimm sweep over `element`. With `change`, the update is revealed behind the band;
- * without, the band is a passing highlight. Starting another sweep on the same element cancels
- * this one. Browser only.
- */
+const loadGlimm = () => (modulePromise ??= import('glimm'));
+
+const raceFreeze = async (work: Promise<void>) => {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const inTime = await Promise.race([
+		work.then(() => true),
+		new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), FREEZE_MS)))
+	]);
+	clearTimeout(timer);
+	return inTime;
+};
+
 export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHandle {
 	let changeTask: Promise<void> | undefined;
 	const runChange = () =>
@@ -300,9 +286,9 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 		})());
 
 	let resolveDone!: () => void;
-	const done = new Promise<void>((resolve) => (resolveDone = resolve));
+	const done = new Promise<void>((r) => (resolveDone = r));
 	let resolveChanged!: () => void;
-	const changed = new Promise<void>((resolve) => (resolveChanged = resolve));
+	const changed = new Promise<void>((r) => (resolveChanged = r));
 	const change = () => {
 		const task = runChange();
 		void task.then(resolveChanged);
@@ -355,17 +341,17 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 				options.preset ?? (options.source ? 'surge' : options.change ? 'reveal' : 'glint')
 			]
 		};
-		for (const [key, value] of Object.entries(options)) {
-			if (value !== undefined) (settings as Record<string, unknown>)[key] = value;
+		for (const [k, v] of Object.entries(options)) {
+			if (v !== undefined) (settings as Record<string, unknown>)[k] = v;
 		}
 		settings.brightness ??= isDark(surfaceColor(element)) ? 0.8 : 1;
-		const direction = settings.direction ?? defaultDirection(element);
+		const style = getComputedStyle(element);
+		const direction = settings.direction ?? (style.direction === 'rtl' ? 'rtl' : 'ltr');
 		const bandTight = settings.bandTight ?? 16;
 		const shape = settings.shape ?? 'line';
 		const box = element.getBoundingClientRect();
 		const source = settings.source ? sourceRect(settings.source, box) : undefined;
 		const origin = resolveOrigin(settings.origin, box, source);
-		const content = contentRect(element, box);
 		const geometry = shapeGeometry(
 			shape,
 			direction,
@@ -373,14 +359,14 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 			box,
 			origin,
 			source ?? (settings.origin ? { x: origin[0], y: origin[1], width: 0, height: 0 } : undefined),
-			content
+			contentRect(element, box, style)
 		);
 		const palette = settings.palette
 			? resolvePalette(lib, settings.palette, element)
 			: rolePalette(lib, settings.color ?? 'primary', element);
 
 		const anticipation = Math.max(0, settings.anticipation ?? 0);
-		const overlay = createOverlay(element, { blur: Math.max(0, settings.blur ?? 0) });
+		const overlay = createOverlay(element, Math.max(0, settings.blur ?? 0));
 		cleanups.push(overlay.destroy);
 		const band = createShapeShader({
 			canvas: overlay.canvas,
@@ -395,10 +381,9 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 			span: settings.span,
 			sparks: Math.max(0, settings.sparks ?? 0),
 			edges: Math.max(0, Math.min(1, settings.edges ?? 0)),
-			corner: parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+			corner: parseFloat(style.borderTopLeftRadius) || 0,
 			blurLayer: overlay.blur,
 			sweepMs: settings.sweepMs ?? 1000,
-			// A ring from a control leaves the control clear, so it can change in place.
 			hold:
 				shape === 'ring' && source && !settings.origin
 					? Math.min(source.width, source.height) / 2
@@ -424,7 +409,6 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 		};
 		let gathered = false;
 		const play: Play = async (controller, extra = {}, withEdges = true) => {
-			// The breath before the first pass.
 			if (!gathered) {
 				gathered = true;
 				await band.gather(anticipation);
@@ -445,16 +429,13 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 				play,
 				change,
 				cleanups,
-				(next) => {
-					transition = next;
-				},
+				(next) => (transition = next),
 				() => cancelled,
 				Math.max(0, settings.distort ?? 0)
 			);
 		} else {
 			await coveredSweep(element, overlay, geometry, band, play, change, sweep, () => cancelled);
 		}
-		// The element is itself again while the last sparks burn out.
 		if (!cancelled) {
 			transition?.skipTransition();
 			await band.settled();
@@ -466,123 +447,66 @@ export function glimm(element: HTMLElement, options: GlimmOptions = {}): GlimmHa
 	return { changed, done, cancel };
 }
 
-const defaultDirection = (element: Element): Direction =>
-	getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr';
-
 const resolveOrigin = (
 	origin: GlimmOrigin | undefined,
 	box: DOMRect,
 	source?: SourceRect
-): [number, number] => {
-	if (!origin) {
-		return source
+): [number, number] =>
+	!origin
+		? source
 			? [source.x + source.width / 2, source.y + source.height / 2]
-			: [box.width / 2, box.height / 2];
-	}
-	if ('clientX' in origin) return [origin.clientX - box.left, origin.clientY - box.top];
-	return [origin[0], origin[1]];
-};
+			: [box.width / 2, box.height / 2]
+		: 'clientX' in origin
+			? [origin.clientX - box.left, origin.clientY - box.top]
+			: [origin[0], origin[1]];
 
-/**
- * The part of the element its content takes, from its top-left: the box its children occupy less
- * their own padding (a Card's slots carry its inner spacing), or the element's own content box when
- * it holds no element. The sweep's field spans it, so no time goes on empty padding.
- */
-function contentRect(element: HTMLElement, box: DOMRect): SourceRect {
-	const lengths = (style: CSSStyleDeclaration, side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
-		(parseFloat(style[`padding${side}`]) || 0) + (parseFloat(style[`border${side}Width`]) || 0);
-	const inner = (rect: DOMRect, style: CSSStyleDeclaration) => ({
-		left: rect.left + lengths(style, 'Left'),
-		top: rect.top + lengths(style, 'Top'),
-		right: rect.right - lengths(style, 'Right'),
-		bottom: rect.bottom - lengths(style, 'Bottom')
+function contentRect(
+	element: HTMLElement,
+	box: DOMRect,
+	ownStyle: CSSStyleDeclaration
+): SourceRect {
+	const inset = (s: CSSStyleDeclaration, side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
+		(parseFloat(s[`padding${side}`]) || 0) + (parseFloat(s[`border${side}Width`]) || 0);
+	const inner = (r: DOMRect, s: CSSStyleDeclaration) => ({
+		left: r.left + inset(s, 'Left'),
+		top: r.top + inset(s, 'Top'),
+		right: r.right - inset(s, 'Right'),
+		bottom: r.bottom - inset(s, 'Bottom')
 	});
-	const own = inner(box, getComputedStyle(element));
+	const own = inner(box, ownStyle);
 	let union: { left: number; top: number; right: number; bottom: number } | undefined;
 	for (const child of element.children) {
-		const style = getComputedStyle(child);
-		if (style.display === 'none' || style.position === 'absolute' || style.position === 'fixed') {
-			continue;
-		}
-		const rect = child.getBoundingClientRect();
-		if (rect.width === 0 || rect.height === 0) continue;
-		const part = child instanceof HTMLElement ? inner(rect, style) : rect;
+		const s = getComputedStyle(child);
+		if (s.display === 'none' || s.position === 'absolute' || s.position === 'fixed') continue;
+		const r = child.getBoundingClientRect();
+		if (r.width === 0 || r.height === 0) continue;
+		const p = child instanceof HTMLElement ? inner(r, s) : r;
 		union = union
 			? {
-					left: Math.min(union.left, part.left),
-					top: Math.min(union.top, part.top),
-					right: Math.max(union.right, part.right),
-					bottom: Math.max(union.bottom, part.bottom)
+					left: Math.min(union.left, p.left),
+					top: Math.min(union.top, p.top),
+					right: Math.max(union.right, p.right),
+					bottom: Math.max(union.bottom, p.bottom)
 				}
-			: { left: part.left, top: part.top, right: part.right, bottom: part.bottom };
+			: { left: p.left, top: p.top, right: p.right, bottom: p.bottom };
 	}
-	const area = union
-		? {
-				left: Math.max(own.left, union.left),
-				top: Math.max(own.top, union.top),
-				right: Math.min(own.right, union.right),
-				bottom: Math.min(own.bottom, union.bottom)
-			}
-		: own;
-	// Nothing left once the padding is out: the whole element.
-	if (area.right - area.left < 8 || area.bottom - area.top < 8) {
+	const left = union ? Math.max(own.left, union.left) : own.left;
+	const top = union ? Math.max(own.top, union.top) : own.top;
+	const right = union ? Math.min(own.right, union.right) : own.right;
+	const bottom = union ? Math.min(own.bottom, union.bottom) : own.bottom;
+	if (right - left < 8 || bottom - top < 8) {
 		return { x: 0, y: 0, width: box.width, height: box.height };
 	}
-	return {
-		x: area.left - box.left,
-		y: area.top - box.top,
-		width: area.right - area.left,
-		height: area.bottom - area.top
-	};
+	return { x: left - box.left, y: top - box.top, width: right - left, height: bottom - top };
 }
 
-// The source's box, from the element's top-left.
 const sourceRect = (source: Element, box: DOMRect): SourceRect => {
-	const rect = source.getBoundingClientRect();
-	return { x: rect.left - box.left, y: rect.top - box.top, width: rect.width, height: rect.height };
+	const r = source.getBoundingClientRect();
+	return { x: r.left - box.left, y: r.top - box.top, width: r.width, height: r.height };
 };
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Before and after                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
-
-/** One pass of the band; `withEdges` false for a pass whose colour should not stay on the edges. */
-type Play = (
-	controller: ShaderController,
-	extra?: SweepOptions,
-	withEdges?: boolean
-) => Promise<void>;
-
-// Element-scoped view transitions (Chromium) are not in TypeScript's DOM types yet.
-type ScopedElement = HTMLElement & {
-	startViewTransition?: (update: () => Promise<void>) => ViewTransition;
-};
-
-const SCOPE_ATTRIBUTE = 'data-glimm-scope';
-let scopes = 0;
-
-// The new picture lies over the old one, cut to the part the band has passed (no cross-fade, no
-// blend), and the element's own parts are captured with it as one picture.
-const scopeStyles = (scope: string) => `
-${scope} * { view-transition-name: none !important; }
-${scope}::view-transition { pointer-events: none; }
-${scope}::view-transition-group(root) {
-	animation: glimm-hold 86400s linear both !important;
-}
-${scope}::view-transition-group-children(root) {
-	animation: glimm-hold 86400s linear both !important;
-}
-${scope}::view-transition-image-pair(root) { isolation: auto; }
-${scope}::view-transition-old(root),
-${scope}::view-transition-new(root) {
-	animation: none !important;
-	mix-blend-mode: normal;
-	opacity: 1;
-}
-${scope}::view-transition-old(root) { z-index: 1; }
-${scope}::view-transition-new(root) { z-index: 2; }
-@keyframes glimm-hold { from { opacity: 1; } to { opacity: 1; } }
-`;
+const scopeStyles = (s: string) =>
+	`${s} *{view-transition-name:none!important}${s}::view-transition{pointer-events:none}${s}::view-transition-group(root){animation:glimm-hold 86400s linear both!important}${s}::view-transition-group-children(root){animation:glimm-hold 86400s linear both!important}${s}::view-transition-image-pair(root){isolation:auto}${s}::view-transition-old(root),${s}::view-transition-new(root){animation:none!important;mix-blend-mode:normal;opacity:1}${s}::view-transition-old(root){z-index:1}${s}::view-transition-new(root){z-index:2}@keyframes glimm-hold{from,to{opacity:1}}`;
 
 async function maskedSweep(
 	element: HTMLElement,
@@ -595,8 +519,6 @@ async function maskedSweep(
 	isCancelled: () => boolean,
 	distort: number
 ) {
-	// Each sweep marks the element with its own value: one that is taken over ends a moment after
-	// the next one has started, and must neither unmark the element nor style the new pictures.
 	const token = String(++scopes);
 	const scope = `[${SCOPE_ATTRIBUTE}="${token}"]`;
 	const style = applyCspNonce(document.createElement('style'));
@@ -605,12 +527,9 @@ async function maskedSweep(
 	element.setAttribute(SCOPE_ATTRIBUTE, token);
 	let clip: Animation | undefined;
 	const release = () => transition.skipTransition();
-	// Once the old picture is gone (cut through, skipped or never taken), the element is itself again.
 	const unscope = () => {
 		clip?.cancel();
-		for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
-			element.removeEventListener(type, release, true);
-		}
+		for (const type of RELEASE_EVENTS) element.removeEventListener(type, release, true);
 		if (element.getAttribute(SCOPE_ATTRIBUTE) === token) element.removeAttribute(SCOPE_ATTRIBUTE);
 		style.remove();
 	};
@@ -619,13 +538,7 @@ async function maskedSweep(
 	let late: Promise<void> | undefined;
 	const transition = (element as Required<ScopedElement>).startViewTransition(async () => {
 		const work = runChange();
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const inTime = await Promise.race([
-			work.then(() => true),
-			new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), FREEZE_MS)))
-		]);
-		clearTimeout(timer);
-		if (!inTime) late = work;
+		if (!(await raceFreeze(work))) late = work;
 	});
 	setTransition(transition);
 	void transition.finished.then(unscope, unscope);
@@ -634,11 +547,8 @@ async function maskedSweep(
 	try {
 		await transition.ready;
 	} catch {
-		// No snapshot (the element is not rendered, or another transition took over): the change
-		// still runs, and the band passes over its result.
 		await runChange();
-		if (isCancelled()) return;
-		await play(ctrl);
+		if (!isCancelled()) await play(ctrl);
 		return;
 	}
 	if (isCancelled()) return;
@@ -651,12 +561,9 @@ async function maskedSweep(
 		return;
 	}
 
-	// Touching the element shows it as it is now; the band carries on.
-	for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
+	for (const type of RELEASE_EVENTS) {
 		element.addEventListener(type, release, { capture: true, passive: true });
 	}
-	// One paused animation whose keyframe is rewritten each frame: a ring's circle or a glint's
-	// polygon is not a straight interpolation between two values.
 	let effect: KeyframeEffect | undefined;
 	try {
 		const start = geometry.clip(geometry.position(0));
@@ -669,12 +576,11 @@ async function maskedSweep(
 	} catch {
 		clip = undefined;
 	}
-	const cut = (progress: number) => {
-		const value = geometry.clip(geometry.position(progress));
-		effect?.setKeyframes([{ clipPath: value }, { clipPath: value }]);
+	const cut = (p: number) => {
+		const v = geometry.clip(geometry.position(p));
+		effect?.setKeyframes([{ clipPath: v }, { clipPath: v }]);
 	};
 	cut(0);
-	// The lens over both pictures, where the map can be drawn.
 	let lens: Distortion | null = null;
 	if (distort > 0) {
 		const box = element.getBoundingClientRect();
@@ -705,31 +611,25 @@ async function coveredSweep(
 	sweep: SweepOptions,
 	isCancelled: () => boolean
 ) {
-	const curtain = overlay.curtain;
+	const { curtain } = overlay;
 	curtain.style.background = surfaceColor(element);
 	const mask = (progress: number, covering: boolean) => {
 		const value = geometry.mask(geometry.position(progress), covering);
 		curtain.style.maskImage = value;
 		curtain.style.setProperty('-webkit-mask-image', value);
 	};
-	const show = (visible: boolean) => {
-		curtain.style.display = visible ? 'block' : 'none';
-	};
+	const show = (visible: boolean) => (curtain.style.display = visible ? 'block' : 'none');
 
 	const total = Number.isFinite(sweep.sweepMs) ? Math.max(0, sweep.sweepMs!) : 1100;
-	// An arc's quick start reaches the far side early: covering with it would leave the element
-	// hidden while the band crawls on past it. It covers at an even pace, and in less of the time.
 	const arc = geometry.arc !== undefined;
 	const split = arc ? 0.42 : 0.56;
 	let covering = true;
 	let late = false;
 
-	// The band covers the element behind it.
 	await play(
 		{
 			...ctrl,
 			getProgress: () => 0,
-			// The curtain goes up as the band leaves, not while it gathers at the control.
 			setProgress: (progress) => {
 				if (covering) {
 					show(true);
@@ -750,14 +650,8 @@ async function coveredSweep(
 				ctrl.setAlpha(0);
 				await nextPaint();
 				if (isCancelled()) return;
-				let timer: ReturnType<typeof setTimeout> | undefined;
 				const work = runChange();
-				const inTime = await Promise.race([
-					work.then(() => true),
-					new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), FREEZE_MS)))
-				]);
-				clearTimeout(timer);
-				if (!inTime) {
+				if (!(await raceFreeze(work))) {
 					late = true;
 					show(false);
 				}
@@ -765,12 +659,10 @@ async function coveredSweep(
 				await nextPaint();
 			}
 		},
-		// The colour stays on the edges after the pass that reveals, not this one.
 		false
 	);
 	if (isCancelled()) return;
 
-	// Then uncovers it, the change in place.
 	await play(
 		{
 			...ctrl,
@@ -780,12 +672,17 @@ async function coveredSweep(
 				ctrl.setProgress(progress);
 			}
 		},
-		{ sweepMs: total * (1 - split), midpoint: 1, onMidpoint: () => show(false) }
+		{
+			sweepMs: total * (1 - split),
+			midpoint: 1,
+			onMidpoint: () => {
+				show(false);
+			}
+		}
 	);
 	show(false);
 }
 
-// The colour the element shows: its own background, or the first opaque one around it.
 function surfaceColor(element: Element) {
 	for (let node: Element | null = element; node; node = parentOf(node)) {
 		const color = getComputedStyle(node).backgroundColor;
@@ -796,112 +693,72 @@ function surfaceColor(element: Element) {
 
 const alphaOf = (color: string) => {
 	if (!color || color === 'transparent') return 0;
-	const match = /(?:\/|,(?=[^,]*\)$))\s*([\d.]+)(%?)\s*\)$/.exec(color);
-	if (!match || !/^rgba|\//.test(color)) return 1;
-	return parseFloat(match[1]) / (match[2] ? 100 : 1);
+	const m = /(?:\/|,(?=[^,]*\)$))\s*([\d.]+)(%?)\s*\)$/.exec(color);
+	return !m || !/^rgba|\//.test(color) ? 1 : parseFloat(m[1]) / (m[2] ? 100 : 1);
 };
 
 const nextPaint = () =>
-	new Promise<void>((resolve) =>
-		requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-	);
+	new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Overlay                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
+const parentOf = (node: Element): Element | null =>
+	node.parentElement ?? (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null);
 
-type Overlay = {
-	canvas: HTMLCanvasElement;
-	/** A layer under the band whose backdrop blurs, when asked for. */
-	blur?: HTMLElement;
-	curtain: HTMLElement;
-	destroy: () => void;
-};
-
-const parentOf = (node: Element): Element | null => {
-	if (node.parentElement) return node.parentElement;
-	const root = node.parentNode;
-	return root instanceof ShadowRoot ? root.host : null;
-};
-
-// The ancestors whose overflow clips the element.
-const clippingAncestors = (element: Element) => {
+function clippingAncestors(element: Element) {
 	const ancestors: Element[] = [];
 	for (let node = parentOf(element); node; node = parentOf(node)) {
 		if (node === document.documentElement || node === document.body) continue;
-		const style = getComputedStyle(node);
-		if (style.overflowX !== 'visible' || style.overflowY !== 'visible') ancestors.push(node);
-		if (style.position === 'fixed') break;
+		const s = getComputedStyle(node);
+		if (s.overflowX !== 'visible' || s.overflowY !== 'visible') ancestors.push(node);
+		if (s.position === 'fixed') break;
 	}
 	return ancestors;
-};
+}
 
-// A box laid over the element in the top layer, out of the way of the pointer.
 const layer = () => {
 	const node = document.createElement('div');
 	node.setAttribute('aria-hidden', 'true');
 	if (typeof node.showPopover === 'function') node.popover = 'manual';
-	Object.assign(node.style, {
-		position: 'fixed',
-		inset: 'auto',
-		margin: '0',
-		padding: '0',
-		border: '0',
-		background: 'transparent',
-		overflow: 'hidden',
-		pointerEvents: 'none',
-		zIndex: '2147483647'
-	} satisfies Partial<CSSStyleDeclaration>);
+	node.style.cssText =
+		'position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:hidden;pointer-events:none;z-index:2147483647';
 	return node;
 };
 
-const fill = (node: HTMLElement) =>
-	Object.assign(node.style, {
-		position: 'absolute',
-		inset: '0',
-		width: '100%',
-		height: '100%',
-		display: 'block'
-	});
-
-function createOverlay(element: HTMLElement, options: { blur?: number } = {}): Overlay {
+function createOverlay(element: HTMLElement, blurPx: number): Overlay {
 	const host = layer();
 	host.dataset.glimmOverlay = '';
 
 	const curtain = document.createElement('div');
-	Object.assign(curtain.style, { position: 'absolute', inset: '0', display: 'none' });
+	curtain.style.cssText = 'position:absolute;inset:0;display:none';
 	const canvas = document.createElement('canvas');
-	fill(canvas);
+	canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
 	host.append(curtain, canvas);
-	// The blur is a layer of its own under the band: a backdrop blurs only up to an ancestor that
-	// clips or masks, and the band's layer clips to the scroll containers.
+
 	let blur: HTMLElement | undefined;
-	if (options.blur) {
+	if (blurPx) {
 		blur = layer();
 		blur.dataset.glimmBlur = '';
 		blur.style.visibility = 'hidden';
-		blur.style.backdropFilter = `blur(${options.blur}px)`;
-		blur.style.setProperty('-webkit-backdrop-filter', `blur(${options.blur}px)`);
+		blur.style.backdropFilter = `blur(${blurPx}px)`;
+		blur.style.setProperty('-webkit-backdrop-filter', `blur(${blurPx}px)`);
 	}
 	const layers = blur ? [blur, host] : [host];
-
 	const ancestors = clippingAncestors(element);
+
 	const sync = () => {
 		const box = element.getBoundingClientRect();
-		const style = getComputedStyle(element);
-
+		const radius = getComputedStyle(element).borderRadius;
 		let top = 0;
+		let left = 0;
 		let right = window.innerWidth;
 		let bottom = window.innerHeight;
-		let left = 0;
-		for (const ancestor of ancestors) {
-			const outer = ancestor.getBoundingClientRect();
-			const innerLeft = outer.left + ancestor.clientLeft;
-			const innerTop = outer.top + ancestor.clientTop;
-			left = Math.max(left, innerLeft);
-			top = Math.max(top, innerTop);
-			right = Math.min(right, innerLeft + (ancestor.clientWidth || outer.width));
-			bottom = Math.min(bottom, innerTop + (ancestor.clientHeight || outer.height));
+		for (const anc of ancestors) {
+			const outer = anc.getBoundingClientRect();
+			const iLeft = outer.left + anc.clientLeft;
+			const iTop = outer.top + anc.clientTop;
+			left = Math.max(left, iLeft);
+			top = Math.max(top, iTop);
+			right = Math.min(right, iLeft + (anc.clientWidth || outer.width));
+			bottom = Math.min(bottom, iTop + (anc.clientHeight || outer.height));
 		}
 		const cut = [
 			Math.max(0, top - box.top),
@@ -909,21 +766,19 @@ function createOverlay(element: HTMLElement, options: { blur?: number } = {}): O
 			Math.max(0, box.bottom - bottom),
 			Math.max(0, left - box.left)
 		];
-		const clipPath = cut.some((side) => side > 0)
-			? `inset(${cut.map((side) => `${side}px`).join(' ')})`
-			: '';
+		const clipPath = cut.some((s) => s > 0) ? `inset(${cut.map((s) => `${s}px`).join(' ')})` : '';
 		for (const node of layers) {
-			node.style.left = `${box.left}px`;
-			node.style.top = `${box.top}px`;
-			node.style.width = `${box.width}px`;
-			node.style.height = `${box.height}px`;
-			node.style.borderRadius = style.borderRadius;
-			node.style.clipPath = clipPath;
+			const s = node.style;
+			s.left = `${box.left}px`;
+			s.top = `${box.top}px`;
+			s.width = `${box.width}px`;
+			s.height = `${box.height}px`;
+			s.borderRadius = radius;
+			s.clipPath = clipPath;
 		}
 	};
 
 	sync();
-	// In the top layer in the order shown: the blur first, under the band.
 	for (const node of layers) {
 		document.body.append(node);
 		if (typeof node.showPopover === 'function') node.showPopover();
@@ -944,17 +799,16 @@ function createOverlay(element: HTMLElement, options: { blur?: number } = {}): O
 	};
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Palette                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
+const roleHex = (role: Colors, el: Element) => toHex(`var(--color-${role})`, el);
+const rgbHex = (rgb: readonly number[]) =>
+	`#${rgb
+		.map((c) =>
+			Math.round(Math.max(0, Math.min(1, c)) * 255)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
 
-// A semantic role, read on the element as the theme paints it there.
-const roleHex = (role: Colors, element: Element) => toHex(`var(--color-${role})`, element);
-
-// How far, in radians of OKLCH hue, the band reaches on either side of the role's colour.
-const NEIGHBOUR = 0.7;
-
-// The role's colour between its two hue neighbours, blended in OKLCH: on-brand, still iridescent.
 function rolePalette(lib: GlimmModule, role: Colors, element: Element): Palette {
 	const hex = roleHex(role, element);
 	if (!hex) return lib.resolvePalette(undefined);
@@ -964,46 +818,29 @@ function rolePalette(lib: GlimmModule, role: Colors, element: Element): Palette 
 	return lib.accentChain([turn(-NEIGHBOUR), hex, turn(NEIGHBOUR)]);
 }
 
-const rgbHex = (rgb: readonly number[]) =>
-	`#${rgb
-		.map((channel) =>
-			Math.round(Math.max(0, Math.min(1, channel)) * 255)
-				.toString(16)
-				.padStart(2, '0')
-		)
-		.join('')}`;
-
-// Whether a computed colour is dark enough for the band to be dimmed over it.
 function isDark(color: string) {
 	const hex = toHex(color, document.documentElement);
 	if (!hex) return false;
-	const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35;
 }
 
 function resolvePalette(lib: GlimmModule, palette: GlimmPalette, element: Element) {
 	if (!Array.isArray(palette)) return lib.resolvePalette(palette as PaletteName);
 	if (palette.length === 1) return rolePalette(lib, palette[0], element);
-	const hexes = palette
-		.map((role) => roleHex(role, element))
-		.filter((hex): hex is string => hex !== null);
+	const hexes = palette.map((r) => roleHex(r, element)).filter((h): h is string => h !== null);
 	if (hexes.length === 0) return lib.resolvePalette(undefined);
-	if (hexes.length === 1) return lib.accentPair(hexes[0], hexes[0]);
-	if (hexes.length === 2) return lib.accentPair(hexes[0], hexes[1]);
+	if (hexes.length <= 2) return lib.accentPair(hexes[0], hexes[1] ?? hexes[0]);
 	return lib.accentChain(hexes);
 }
 
-let probe: CanvasRenderingContext2D | null | undefined;
-
-// A CSS colour as `#rrggbb`: custom properties are read on the element, then the canvas parses
-// and converts the result (oklch, color-mix…) to sRGB.
 export function toHex(color: string, element: Element): string | null {
 	let value = color.trim();
 	const style = getComputedStyle(element);
-	for (let depth = 0; depth < 8; depth += 1) {
-		const variable = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value);
-		if (!variable) break;
-		value = style.getPropertyValue(variable[1]).trim() || variable[2]?.trim() || '';
+	for (let d = 0; d < 8; d++) {
+		const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value);
+		if (!m) break;
+		value = style.getPropertyValue(m[1]).trim() || m[2]?.trim() || '';
 	}
 	if (/^currentcolor$/i.test(value)) value = style.color;
 	if (!value) return null;
@@ -1014,7 +851,6 @@ export function toHex(color: string, element: Element): string | null {
 		probe = canvas.getContext('2d', { willReadFrequently: true });
 	}
 	if (!probe) return null;
-	// An unparsable colour leaves fillStyle as it was: try it over two different ones.
 	probe.fillStyle = '#000000';
 	probe.fillStyle = value;
 	const overBlack = probe.fillStyle;
@@ -1024,5 +860,5 @@ export function toHex(color: string, element: Element): string | null {
 	probe.clearRect(0, 0, 1, 1);
 	probe.fillRect(0, 0, 1, 1);
 	const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-	return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+	return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }

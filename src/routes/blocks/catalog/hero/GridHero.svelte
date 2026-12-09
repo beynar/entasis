@@ -9,8 +9,10 @@
 		as="h2"
 		size="h1"
 		weight="bold"
-		class="max-w-3xl">Good tools make ambitious ideas possible.</Heading
+		class="max-w-3xl"
 	>
+		Good tools make ambitious ideas possible.
+	</Heading>
 	<p class="text-neutral/70 max-w-xl text-lg">
 		Build a clear, expressive interface from components that were made to belong together.
 	</p>
@@ -18,8 +20,10 @@
 		<Button href="/components" size="large">Explore the library</Button><Button
 			href="/blocks"
 			size="large"
-			variant="outline">See the blocks</Button
+			variant="outline"
 		>
+			See the blocks
+		</Button>
 	</div>
 	<div
 		class="mt-xl gap-xl border-neutral-muted bg-surface p-xl flex w-full max-w-5xl flex-col rounded-2xl border"
@@ -31,8 +35,10 @@
 			class="gap-xl text-neutral/65 flex flex-wrap items-center justify-center text-xl font-semibold"
 		>
 			<span>Layers</span><span class="font-serif italic">Quotient</span><span>✳ Capsule</span><span
-				class="tracking-tight">Sisyphus</span
-			><span>◈ Circooles</span>
+				class="tracking-tight"
+			>
+				Sisyphus
+			</span><span>◈ Circooles</span>
 		</div>
 	</div>
 </section>

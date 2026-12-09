@@ -47,14 +47,14 @@
 	</header>
 	<div class="gap-xl grid sm:grid-cols-2 lg:grid-cols-3">
 		{#each photos as photo, i (photo.title)}<figure class="gap-lg flex flex-col">
-				<ImageZoom
-					><img
+				<ImageZoom>
+					<img
 						src={photo.src}
 						alt={photo.title}
 						loading="lazy"
 						class="aspect-[4/5] w-full rounded-lg object-cover"
-					/></ImageZoom
-				>
+					/>
+				</ImageZoom>
 				<figcaption class="gap-md flex justify-between text-sm">
 					<span>{photo.title}</span><span class="text-neutral/65">0{i + 1}</span>
 				</figcaption>

@@ -163,9 +163,9 @@ ${'</' + 'script>'}
 		>
 			<p class="text-neutral font-medium">Nested and two-sided sidebars</p>
 			<p>
-				AppShell intentionally manages one Sidebar. For one right-side navigation panel, pass <code
-					>side: 'right'</code
-				>
+				AppShell intentionally manages one Sidebar. For one right-side navigation panel, pass <code>
+					side: 'right'
+				</code>
 				in the <code>sidebar</code> config.
 			</p>
 			<p>

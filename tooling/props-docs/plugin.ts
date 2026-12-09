@@ -1,4 +1,3 @@
-// @ts-expect-error This build-only module runs in Node, whose ambient types are not a package dependency.
 import { resolve } from 'node:path';
 import { Project, type SourceFile } from 'ts-morph';
 import type { Plugin } from 'vite';

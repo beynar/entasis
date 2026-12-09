@@ -85,8 +85,10 @@
 		<span class="flex items-center {stacked ? 'gap-sm flex-col' : 'gap-md'}">
 			<span
 				class="grid size-12 shrink-0 place-items-center rounded-lg text-2xl {tile}"
-				aria-hidden="true">{@render framework.icon()}</span
+				aria-hidden="true"
 			>
+				{@render framework.icon()}
+			</span>
 			<span
 				class="flex flex-col leading-tight {stacked
 					? 'items-center text-center'
@@ -100,9 +102,9 @@
 		<span
 			class="gap-sm px-lg flex h-10 items-center rounded-full text-sm font-semibold whitespace-nowrap {pill}"
 		>
-			<span class="leading-none {brandInk ? '' : 'text-primary-readable'}" aria-hidden="true"
-				>{@render checkCircleIcon()}</span
-			>
+			<span class="leading-none {brandInk ? '' : 'text-primary-readable'}" aria-hidden="true">
+				{@render checkCircleIcon()}
+			</span>
 			{framework.name}
 		</span>
 	{/if}
@@ -119,9 +121,12 @@
 		     and not in others. -->
 		<span class="pt-sm mt-auto flex flex-col text-sm {center ? 'items-center' : 'items-start'}">
 			<span class="gap-xs inline-flex items-center font-medium">
-				<span class="flex leading-none {brandInk ? '' : 'text-primary-readable'}" aria-hidden="true"
-					>{@render checkCircleIcon()}</span
-				>{statusLabels[framework.status]}
+				<span
+					class="flex leading-none {brandInk ? '' : 'text-primary-readable'}"
+					aria-hidden="true"
+				>
+					{@render checkCircleIcon()}
+				</span>{statusLabels[framework.status]}
 			</span>
 			<span class={quiet}>{framework.detail}</span>
 		</span>
@@ -135,13 +140,16 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(0)}
 				prefix={fileLockIcon}
-				{...kit.action(onBrand)}>{complianceCopy.docs}</Button
+				{...kit.action(onBrand)}
 			>
+				{complianceCopy.docs}
+			</Button>
 			<a
 				href={resolve('/blocks/generative')}
 				class="gap-xs inline-flex items-center text-sm font-medium underline-offset-4 hover:underline {quiet}"
-				>{complianceCopy.trustCenter}<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 			>
+				{complianceCopy.trustCenter}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+			</a>
 		</div>
 	{/if}
 {/snippet}
@@ -214,8 +222,9 @@
 							<Card variant={cards} density="compact" class="w-full">
 								<span class="gap-sm flex flex-col items-center">
 									{@render mark(framework)}
-									{#if badge === 'seal'}<span class="text-sm font-medium">{framework.name}</span
-										>{/if}
+									{#if badge === 'seal'}<span class="text-sm font-medium">
+											{framework.name}
+										</span>{/if}
 								</span>
 							</Card>
 						{/if}

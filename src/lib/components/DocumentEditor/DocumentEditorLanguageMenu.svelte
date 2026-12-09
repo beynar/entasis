@@ -137,9 +137,9 @@
 					>
 						<span class="truncate">{item.label}</span>
 						{#if item.id === current}
-							<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true"
-								>{@render checkIcon({ size: '1em' })}</span
-							>
+							<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true">
+								{@render checkIcon({ size: '1em' })}
+							</span>
 						{/if}
 					</MenuOption>
 				{/each}

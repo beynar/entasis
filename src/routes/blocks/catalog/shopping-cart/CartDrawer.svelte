@@ -70,7 +70,8 @@
 		bind:open
 		title={`Your bag (${count})`}
 		description="A few useful things for everyday."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			{#each cart as product (product.id)}<article
 					class="gap-lg border-neutral/15 p-lg grid grid-cols-[6rem_1fr] rounded-lg border"
 				>
@@ -95,8 +96,9 @@
 							color="neutral"
 							class="self-start"
 							onclick={() => (cart = cart.filter((entry) => entry.id !== product.id))}
-							>Remove</Button
 						>
+							Remove
+						</Button>
 					</div>
 				</article>{:else}<Empty
 					title="Your bag is empty"
@@ -106,26 +108,27 @@
 				>
 					<span>Subtotal</span><span>{money(subtotal)}</span>
 				</div>
-				<Chip variant="soft" color="success" class="w-fit"
-					>{shipping ? 'Delivery ' + money(shipping) : 'Free delivery included'}</Chip
-				><Button fullWidth onclick={() => (review = true)}>Review checkout →</Button>{/if}
-		</div></Dialog
-	><Dialog
+				<Chip variant="soft" color="success" class="w-fit">
+					{shipping ? 'Delivery ' + money(shipping) : 'Free delivery included'}
+				</Chip><Button fullWidth onclick={() => (review = true)}>Review checkout →</Button>{/if}
+		</div>
+	</Dialog><Dialog
 		bind:open={review}
 		title="Your bag, ready to review"
 		description="This is a local checkout preview. No order has been placed."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			{#each cart as product (product.id)}<div class="gap-lg flex justify-between text-sm">
-					<span>{product.name} × {product.quantity}</span><span
-						>{money(product.price * product.quantity)}</span
-					>
+					<span>{product.name} × {product.quantity}</span><span>
+						{money(product.price * product.quantity)}
+					</span>
 				</div>{/each}
 			<div class="border-neutral/15 pt-lg flex justify-between border-t font-semibold">
 				<span>Estimated total</span><span>{money(subtotal + shipping)}</span>
 			</div>
 			<Button variant="outline" onclick={() => (review = false)}>Continue editing bag</Button>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

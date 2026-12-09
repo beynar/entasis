@@ -36,8 +36,7 @@
 		pressed={showResolved}
 		onclick={() => (showResolved = !showResolved)}
 		{@attach dom({ 'data-edytor-comments-toggle': '', 'data-testid': 'comments-toggle' })}
-		>{showResolved
-			? t.documentEditorHideResolved
-			: t.documentEditorShowResolved(resolvedCount)}</Button
 	>
+		{showResolved ? t.documentEditorHideResolved : t.documentEditorShowResolved(resolvedCount)}
+	</Button>
 {/if}

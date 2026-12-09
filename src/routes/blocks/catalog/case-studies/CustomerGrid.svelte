@@ -45,8 +45,8 @@
 		</p>
 	</header>
 	<div class="gap-xl grid md:grid-cols-3">
-		{#each stories as story (story.company)}<Card
-				><div class="gap-xl flex flex-col">
+		{#each stories as story (story.company)}<Card>
+				<div class="gap-xl flex flex-col">
 					<div class="gap-md flex items-center justify-between">
 						<h3 class="text-xl font-semibold">{story.company}</h3>
 						<Chip size="small" variant="soft" color="neutral">{story.category}</Chip>
@@ -63,7 +63,7 @@
 						/><span class="text-neutral/70">{story.label}</span>
 					</p>
 					<Button href="/docs" variant="link" class="self-start">Read story ↗</Button>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
 </section>

@@ -473,8 +473,10 @@ ${'</' + 'script>'}
 									<Button
 										size="small"
 										variant={dialog.currentSnapPoint === point ? 'solid' : 'soft'}
-										onclick={() => dialog.setSnapPoint(point)}>{point}</Button
+										onclick={() => dialog.setSnapPoint(point)}
 									>
+										{point}
+									</Button>
 								{/each}
 							</div>
 							<p class="whitespace-pre-line">{longText}</p>
@@ -585,8 +587,10 @@ ${'</' + 'script>'}
 									description: 'This cannot be undone.',
 									confirm: 'Delete',
 									cancel: 'Keep'
-								})}>Delete</Button
+								})}
 						>
+							Delete
+						</Button>
 					</div>
 				</Dialog>
 			</div>
@@ -606,8 +610,10 @@ ${'</' + 'script>'}
 							console.log('confirmed');
 						}
 					});
-				}}>Ask for confirmation</Button
+				}}
 			>
+				Ask for confirmation
+			</Button>
 		</ComponentCard>
 	{/snippet}
 </DocPage>

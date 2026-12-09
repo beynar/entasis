@@ -87,9 +87,9 @@
 		</div>
 	{:else if params.proof === 'logos'}
 		<div class="gap-sm pt-sm flex flex-col">
-			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
-				>{proofCopy.logosLabel}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+				{proofCopy.logosLabel}
+			</span>
 			<ul class="gap-x-xl gap-y-sm text-neutral/70 flex flex-wrap items-center">
 				{#each logoNames.slice(0, 4) as name (name)}
 					<li class="text-base font-semibold tracking-tight">{name}</li>
@@ -104,13 +104,14 @@
 		<a
 			{href}
 			class="gap-xs text-neutral hover:text-primary-readable inline-flex items-center text-sm font-medium"
-			>{signupCopy.alt}<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 		>
+			{signupCopy.alt}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+		</a>
 	{:else}
 		<div class="gap-md pt-sm flex flex-wrap">
-			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}
-				>{heroCopy.primary}</Button
-			>
+			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}>
+				{heroCopy.primary}
+			</Button>
 			<Button {href} size={kit.step(1)} {...kit.quiet()}>{heroCopy.secondary}</Button>
 		</div>
 	{/if}
@@ -122,14 +123,14 @@
 		{href}
 		class="border-neutral-muted bg-surface gap-sm py-micro ps-micro pe-md hover:border-neutral/30 order-first inline-flex max-w-full items-center rounded-full border text-sm transition-colors"
 	>
-		<Chip size="small" variant="solid" color={kit.accent} class="rounded-full"
-			>{announcement.tag}</Chip
-		>
+		<Chip size="small" variant="solid" color={kit.accent} class="rounded-full">
+			{announcement.tag}
+		</Chip>
 		<span class="truncate font-medium">{announcement.text}</span>
 		<span class="text-neutral/70 gen-mobile-hidden" aria-hidden="true">·</span>
-		<span class="text-neutral/70 gen-mobile-hidden gap-xs inline-flex items-center"
-			>{announcement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span></span
-		>
+		<span class="text-neutral/70 gen-mobile-hidden gap-xs inline-flex items-center">
+			{announcement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+		</span>
 	</a>
 {/snippet}
 
@@ -173,8 +174,10 @@
 	{:else if media === 'scenery'}
 		<span
 			class="bg-surface/90 text-neutral px-sm py-xs absolute start-[4%] bottom-[5%] rounded-md text-xs font-medium backdrop-blur-sm"
-			aria-hidden="true">Offsite · Lumen</span
+			aria-hidden="true"
 		>
+			Offsite · Lumen
+		</span>
 	{/if}
 {/snippet}
 

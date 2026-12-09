@@ -121,13 +121,15 @@
 							</address>
 						</div>
 						<div class="gap-md flex flex-wrap">
-							<Button variant="outline" size="small" onclick={() => (editing = address.id)}
-								>Edit</Button
-							>{#if preferred !== address.id}<Button
+							<Button variant="outline" size="small" onclick={() => (editing = address.id)}>
+								Edit
+							</Button>{#if preferred !== address.id}<Button
 									variant="ghost"
 									size="small"
-									onclick={() => (preferred = address.id)}>Make default</Button
-								>{/if}
+									onclick={() => (preferred = address.id)}
+								>
+									Make default
+								</Button>{/if}
 						</div>
 					</div>{/if}
 			</article>{/each}

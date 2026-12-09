@@ -57,8 +57,10 @@
 					{#each entry.docs as doc (doc.id)}
 						<a
 							class="text-primary text-sm font-medium hover:underline"
-							href={resolveLink(doc.route)}>{doc.label}</a
+							href={resolveLink(doc.route)}
 						>
+							{doc.label}
+						</a>
 					{:else}
 						<span class="text-neutral/40 text-sm">—</span>
 					{/each}

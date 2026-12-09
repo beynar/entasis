@@ -43,17 +43,19 @@
 		>
 			<aside class="gap-md flex flex-col">
 				<Chip variant="soft" class="w-fit">v{release.version}</Chip><time
-					class="text-neutral/65 text-sm">{release.date}</time
+					class="text-neutral/65 text-sm"
 				>
+					{release.date}
+				</time>
 			</aside>
 			<div class="gap-xl flex flex-col">
 				<Heading size="h3">{release.title}</Heading>
 				<p class="text-neutral/65">{release.body}</p>
-				<Card variant="soft"
-					><ul class="gap-md flex list-inside list-disc flex-col">
+				<Card variant="soft">
+					<ul class="gap-md flex list-inside list-disc flex-col">
 						{#each release.changes as change (change)}<li>{change}</li>{/each}
-					</ul></Card
-				>
+					</ul>
+				</Card>
 			</div>
 		</article>{/each}
 </section>

@@ -38,8 +38,8 @@
 			Choose which value to keep for each field. Both source records stay untouched in this preview.
 		</p>
 	</header>
-	<Card
-		><Stack gap="lg">
+	<Card>
+		<Stack gap="lg">
 			{#each fields as field (field)}<Stack gap="md" class="border-neutral-muted pb-lg border-b">
 					<h3 class="font-semibold">{field.label}</h3>
 					<RadioInput
@@ -51,8 +51,9 @@
 						]}
 						bind:value={choices[field.key]}
 					/>
-				</Stack>{/each}<Button onclick={() => (merged = true)}>Preview merged contact</Button
-			>{#if merged}<Alert
+				</Stack>{/each}<Button onclick={() => (merged = true)}>
+				Preview merged contact
+			</Button>{#if merged}<Alert
 					color="success"
 					title="Merged record preview"
 					description="No source record was deleted."
@@ -65,6 +66,6 @@
 						}
 					}))}
 				/>{/if}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

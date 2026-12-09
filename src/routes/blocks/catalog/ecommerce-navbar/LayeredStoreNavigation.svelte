@@ -21,8 +21,10 @@
 		<div class="gap-xl p-xl flex flex-wrap items-center justify-between">
 			<Button href="/docs" variant="ghost" color="neutral" size="small">Find a store</Button><a
 				href="/components"
-				class="text-2xl font-semibold tracking-widest">FIELD</a
-			><Button href="/components" variant="outline" size="small">Explore products</Button>
+				class="text-2xl font-semibold tracking-widest"
+			>
+				FIELD
+			</a><Button href="/components" variant="outline" size="small">Explore products</Button>
 		</div>
 		<nav
 			aria-label="Product categories"
@@ -31,21 +33,24 @@
 			{#each groups as group (group.title)}<Popover
 					position="bottom"
 					trigger={{ content: group.title, variant: 'ghost', color: 'neutral' }}
-					><div class="gap-md flex flex-col">
+				>
+					<div class="gap-md flex flex-col">
 						<p class="px-lg text-neutral/65 text-xs tracking-widest uppercase">{group.title}</p>
 						{#each group.links as link (link)}<Button
 								href="/components"
 								variant="ghost"
 								color="neutral"
-								class="justify-start">{link} →</Button
-							>{/each}
-					</div></Popover
-				>{/each}<Button href="/docs" variant="ghost" color="danger">Archive sale</Button>
+								class="justify-start"
+							>
+								{link} →
+							</Button>{/each}
+					</div>
+				</Popover>{/each}<Button href="/docs" variant="ghost" color="danger">Archive sale</Button>
 		</nav>
 		<div class="gap-xl p-xl flex flex-col items-center text-center">
-			<Chip class="w-fit" variant="soft">Considered essentials</Chip><Heading size="h3"
-				>Find something worth keeping.</Heading
-			>
+			<Chip class="w-fit" variant="soft">Considered essentials</Chip><Heading size="h3">
+				Find something worth keeping.
+			</Heading>
 			<p class="text-neutral/70">Explore lighting, objects, and useful everyday companions.</p>
 		</div>
 	</div>

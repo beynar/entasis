@@ -14,8 +14,8 @@
 		</div>
 	{/snippet}
 	<div class="mx-auto w-full max-w-sm">
-		<Card
-			><div class="gap-xl flex flex-col">
+		<Card>
+			<div class="gap-xl flex flex-col">
 				<div class="relative">
 					{@render productArt('lamp', 'Sand')}
 					<div class="left-lg top-lg absolute">
@@ -38,8 +38,8 @@
 				<p class="text-neutral/65 text-center text-xs" aria-live="polite">
 					{quantity ? `${quantity} in your sample bag` : 'Free delivery on orders over $150'}
 				</p>
-			</div></Card
-		>
+			</div>
+		</Card>
 	</div>
 </section>
 

@@ -52,9 +52,9 @@
 					<div class="bg-primary/15 h-10 rounded-lg"></div>
 					<div class="grid gap-2">
 						<strong>{token}</strong>
-						<span class="text-neutral/70 text-sm"
-							>This card uses gap-3, gap-2, p-4, and rounded-*.</span
-						>
+						<span class="text-neutral/70 text-sm">
+							This card uses gap-3, gap-2, p-4, and rounded-*.
+						</span>
 					</div>
 				</div>
 			{/each}

@@ -131,15 +131,17 @@
 			<span class="border-neutral/10 absolute inset-[32%] rounded-full border border-dashed"></span>
 			<span
 				class="bg-primary text-primary-contrast absolute top-1/2 left-1/2 grid size-11 -translate-1/2 place-items-center rounded-lg text-xl shadow-md"
-				>{@render compassIcon()}</span
 			>
+				{@render compassIcon()}
+			</span>
 			{#each orbit as node (node.angle)}
 				<span
 					class="bg-surface ring-neutral-muted text-neutral/80 absolute grid size-9 -translate-1/2 place-items-center rounded-full text-base shadow-sm ring-1"
 					style:left="{50 + 38 * Math.cos((node.angle * Math.PI) / 180)}%"
 					style:top="{50 + 38 * Math.sin((node.angle * Math.PI) / 180)}%"
-					>{@render node.icon()}</span
 				>
+					{@render node.icon()}
+				</span>
 			{/each}
 		</div>
 	{:else if tile === 'presence'}
@@ -164,8 +166,9 @@
 					<span class="text-primary text-sm">{@render cursorIconFill()}</span>
 					<span
 						class="bg-primary text-primary-contrast px-xs mt-sm rounded-sm text-[0.625rem] font-medium"
-						>Maya</span
 					>
+						Maya
+					</span>
 				</span>
 			</div>
 		</div>

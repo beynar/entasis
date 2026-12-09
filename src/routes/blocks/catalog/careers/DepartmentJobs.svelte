@@ -62,8 +62,10 @@
 						<div class="gap-lg flex items-center">
 							<Chip size="small" variant="soft" color="neutral">{job.type}</Chip><Button
 								variant="ghost"
-								onclick={() => (selectedJob = job)}>Details ↗</Button
+								onclick={() => (selectedJob = job)}
 							>
+								Details ↗
+							</Button>
 						</div>
 					</article>{/each}
 			</div>
@@ -74,13 +76,14 @@
 		}}
 		title={selectedJob?.title ?? 'Position details'}
 		description={selectedJob?.location}
-		><div class="gap-lg flex flex-col">
+	>
+		<div class="gap-lg flex flex-col">
 			<p>{selectedJob?.detail}</p>
 			<p class="text-neutral/70 text-sm">
 				This example shows the role details. Connect your application workflow when using this
 				block.
 			</p>
 			<Button variant="outline" onclick={() => (selectedJob = null)}>Close details</Button>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>

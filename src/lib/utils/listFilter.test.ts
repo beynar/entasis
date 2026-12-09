@@ -45,9 +45,9 @@ describe('createListFilter', () => {
 		expect(hi.contains('कीमत', 'कि')).toBe(false);
 		expect(hi.contains('नकिता', 'कि')).toBe(true);
 		// And every mark counts once the sensitivity keeps accents.
-		expect(
-			createListFilter({ locale: 'ar', sensitivity: 'accent' }).contains('مُحَمَّد', 'محمد')
-		).toBe(false);
+		expect(createListFilter({ locale: 'ar', sensitivity: 'accent' }).contains('مُحَمَّد', 'محمد')).toBe(
+			false
+		);
 	});
 
 	test('respects a stricter sensitivity', () => {

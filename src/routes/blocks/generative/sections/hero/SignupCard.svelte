@@ -50,9 +50,15 @@
 					class="w-full *:flex-1"
 				/>
 			</div>
-			<Button type="submit" size={kit.size} {...kit.action()} suffix={arrowRightIcon} class="w-full"
-				>{signupCopy.submit}</Button
+			<Button
+				type="submit"
+				size={kit.size}
+				{...kit.action()}
+				suffix={arrowRightIcon}
+				class="w-full"
 			>
+				{signupCopy.submit}
+			</Button>
 			<p class="text-neutral/70 text-xs">{signupCopy.note}</p>
 		</form>
 	{/if}

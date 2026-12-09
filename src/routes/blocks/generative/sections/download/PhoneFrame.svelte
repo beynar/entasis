@@ -43,20 +43,21 @@
 			<div class="px-md pt-lg gap-md flex flex-1 flex-col">
 				<div class="flex items-end justify-between">
 					<div class="flex flex-col">
-						<span class="text-neutral/70 text-[0.625rem] font-medium tracking-widest uppercase"
-							>Thursday</span
-						>
+						<span class="text-neutral/70 text-[0.625rem] font-medium tracking-widest uppercase">
+							Thursday
+						</span>
 						<span class="text-xl font-bold tracking-tight">Today</span>
 					</div>
 					<span
 						class="bg-primary text-primary-contrast grid size-7 place-items-center rounded-full text-sm"
-						>{@render compassIcon()}</span
 					>
+						{@render compassIcon()}
+					</span>
 				</div>
 				<div class="bg-primary-muted p-sm gap-xs flex flex-col rounded-lg">
-					<span class="text-primary-muted-readable text-[0.625rem] font-semibold"
-						>Q3 roadmap · 68%</span
-					>
+					<span class="text-primary-muted-readable text-[0.625rem] font-semibold">
+						Q3 roadmap · 68%
+					</span>
 					<Progress value={68} size="small" color={accent} />
 				</div>
 				{#each phoneScreens.today as item (item.title)}
@@ -87,8 +88,9 @@
 					>
 						<span
 							class="bg-primary text-primary-contrast grid size-6 shrink-0 place-items-center rounded-md text-xs"
-							>{@render compassIcon()}</span
 						>
+							{@render compassIcon()}
+						</span>
 						<div class="flex min-w-0 flex-col">
 							<span class="truncate text-[0.6875rem] font-semibold">{note.title}</span>
 							<span class="text-neutral/70 line-clamp-2 text-[0.625rem]">{note.body}</span>

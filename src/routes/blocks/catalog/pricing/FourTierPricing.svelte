@@ -57,8 +57,10 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Start where you are. Grow from there.</Heading
+			class="mt-xl"
 		>
+			Start where you are. Grow from there.
+		</Heading>
 		<p class="mt-lg text-neutral/70">Simple example plans for teams at different stages.</p>
 	</div>
 	<div class="gap-lg grid sm:grid-cols-2 xl:grid-cols-4">
@@ -66,13 +68,14 @@
 				class="justify-between"
 				variant={plan.name === 'Team' ? 'soft' : 'outline'}
 				color={plan.name === 'Team' ? 'primary' : 'neutral'}
-				><div class="gap-lg flex h-full flex-col items-start">
+			>
+				<div class="gap-lg flex h-full flex-col items-start">
 					<Heading as="h3" size="h4">{plan.name}</Heading>
 					<p class="text-neutral/70 min-h-12 text-sm">{plan.description}</p>
 					<div>
-						<strong class="text-4xl">{plan.price}</strong><span class="text-neutral/70 text-sm"
-							>{plan.unit}</span
-						>
+						<strong class="text-4xl">{plan.price}</strong><span class="text-neutral/70 text-sm">
+							{plan.unit}
+						</span>
 					</div>
 					<Separator />
 					<ul class="gap-md flex flex-1 flex-col">
@@ -82,11 +85,11 @@
 					</ul>
 				</div>
 				{#snippet footer()}
-					<Button href="/docs" fullWidth variant={plan.name === 'Team' ? 'solid' : 'outline'}
-						>{plan.action}</Button
-					>
-				{/snippet}</Card
-			>{/each}
+					<Button href="/docs" fullWidth variant={plan.name === 'Team' ? 'solid' : 'outline'}>
+						{plan.action}
+					</Button>
+				{/snippet}
+			</Card>{/each}
 	</div>
 	<p class="text-neutral/65 text-xs">
 		Illustrative Northstar plans. No purchase is made in this example.

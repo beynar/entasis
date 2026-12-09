@@ -1,5 +1,16 @@
+<script lang="ts" module>
+	const SELECT_I18N = {
+		selectOption: 'Select an option',
+		options: 'Options',
+		close: 'Close',
+		clear: 'Clear',
+		selection: 'selection'
+	} as const;
+</script>
+
 <script lang="ts" generics="Multiple extends boolean = false">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { BROWSER } from 'esm-env';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { on } from 'svelte/events';
@@ -66,7 +77,7 @@
 	let listEl = $state<HTMLDivElement | null>(null);
 	let viewportEl = $state<HTMLDivElement | null>(null);
 	let contentEl = $state<HTMLDivElement | null>(null);
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(SELECT_I18N, i18n));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {
@@ -204,17 +215,19 @@
 	// below must not override it, and a click on it focuses the trigger without opening the list.
 	// Only an unlabelled Select looks: `labels` scans the document.
 	let externallyLabelled = $state(false);
-	$effect(() => {
-		const node = field.node as HTMLButtonElement | null;
-		if (label || triggerAttrs?.['aria-labelledby'] || !node) {
-			externallyLabelled = false;
-			return;
-		}
-		const labels = Array.from(node.labels ?? []);
-		externallyLabelled = labels.length > 0;
-		const stops = labels.map((element) => on(element, 'click', () => select.noteLabelClick()));
-		return () => stops.forEach((stop) => stop());
-	});
+	if (BROWSER) {
+		$effect(() => {
+			const node = field.node as HTMLButtonElement | null;
+			if (label || triggerAttrs?.['aria-labelledby'] || !node) {
+				externallyLabelled = false;
+				return;
+			}
+			const labels = Array.from(node.labels ?? []);
+			externallyLabelled = labels.length > 0;
+			const stops = labels.map((element) => on(element, 'click', () => select.noteLabelClick()));
+			return () => stops.forEach((stop) => stop());
+		});
+	}
 	// The trigger names itself only when nothing else does: no field label, no labelledby, no
 	// external <label for>.
 	const triggerLabel = $derived(

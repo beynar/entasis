@@ -136,8 +136,10 @@
 					onblur={() => (hovered = null)}
 					class="relative text-sm font-medium transition-colors {slide
 						? `px-md py-xs ${chipRound} ${index === current ? 'text-neutral' : 'text-neutral/75 hover:text-neutral'}`
-						: 'text-neutral/75 hover:text-neutral underline-offset-4 hover:underline'}">{link}</a
+						: 'text-neutral/75 hover:text-neutral underline-offset-4 hover:underline'}"
 				>
+					{link}
+				</a>
 			{/each}
 		</nav>
 	{/if}
@@ -187,9 +189,9 @@
 		{/if}
 		<div class="gap-sm flex items-center">
 			{#if params.actions === 2}
-				<Button {href} variant="ghost" color="neutral" size={control} class="gen-mobile-hidden"
-					>Sign in</Button
-				>
+				<Button {href} variant="ghost" color="neutral" size={control} class="gen-mobile-hidden">
+					Sign in
+				</Button>
 			{/if}
 			<Button {href} size={control} {...kit.action()}>Start free</Button>
 			{@render toggle()}
@@ -245,8 +247,10 @@
 				<a {href} class="grid size-10 shrink-0 place-items-center">
 					<span
 						class="bg-primary text-primary-contrast grid size-7 place-items-center rounded-md"
-						aria-hidden="true">{@render compassIcon()}</span
+						aria-hidden="true"
 					>
+						{@render compassIcon()}
+					</span>
 					<span class="sr-only">{brand.name}</span>
 				</a>
 				<span class="bg-neutral-muted mx-xs h-6 w-px shrink-0" aria-hidden="true"></span>
@@ -264,9 +268,9 @@
 				{#if meta !== 'none'}
 					{@render metaLine('gen-mobile-hidden px-sm')}
 				{/if}
-				<Button {href} size={control} {...kit.action()} class={pill ? 'rounded-full' : ''}
-					>Start free</Button
-				>
+				<Button {href} size={control} {...kit.action()} class={pill ? 'rounded-full' : ''}>
+					Start free
+				</Button>
 			</div>
 		</div>
 	{:else if layout === 'joined'}

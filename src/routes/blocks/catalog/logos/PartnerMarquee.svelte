@@ -7,13 +7,16 @@
 	<Heading as="h2" size="h4" align="center">Ideas travel further in good company.</Heading><Marquee
 		speed="slow"
 		fade
-		><div class="gap-xl flex items-center">
+	>
+		<div class="gap-xl flex items-center">
 			{#each ['✳ Layers', 'Quotient', '◈ Capsule', 'Sisyphus', 'Circooles', 'Catalog', 'Feather'] as partner, index (partner)}<span
 					class={'text-neutral/65 min-w-40 text-center text-3xl ' +
-						(index % 2 ? 'font-serif italic' : 'font-semibold')}>{partner}</span
-				>{/each}
-		</div></Marquee
-	>
+						(index % 2 ? 'font-serif italic' : 'font-semibold')}
+				>
+					{partner}
+				</span>{/each}
+		</div>
+	</Marquee>
 	<p class="text-neutral/65 text-center text-xs">
 		Illustrative wordmarks for a partner or customer section.
 	</p>

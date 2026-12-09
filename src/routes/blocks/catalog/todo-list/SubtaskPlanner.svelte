@@ -52,12 +52,14 @@
 		oneAtATime
 		variant="outline"
 		defaultValue={['website']}
-		>{#snippet title({ item })}<div class="gap-md flex flex-wrap items-center justify-between">
+	>
+		{#snippet title({ item })}<div class="gap-md flex flex-wrap items-center justify-between">
 				<strong>{item.title}</strong><Chip
 					size="small"
 					color={item.tasks.every((task) => task.done) ? 'success' : 'neutral'}
-					>{item.tasks.filter((task) => task.done).length}/{item.tasks.length}</Chip
 				>
+					{item.tasks.filter((task) => task.done).length}/{item.tasks.length}
+				</Chip>
 			</div>{/snippet}{#snippet content({ item })}<Stack gap="lg">
 				{#each item.tasks as task (task)}<Checkbox
 						label={task.title}
@@ -75,6 +77,6 @@
 					]}
 					onSubmit={({ title }) => (item.tasks = [...item.tasks, { title, done: false }])}
 				/>
-			</Stack>{/snippet}</Accordion
-	>
+			</Stack>{/snippet}
+	</Accordion>
 </Stack>

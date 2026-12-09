@@ -25,8 +25,10 @@
 						<h3 class="text-sm font-semibold">{group.title}</h3>
 						{#each group.links as link (link)}<a
 								href="/docs"
-								class="text-neutral/70 hover:text-primary-readable text-sm">{link}</a
-							>{/each}
+								class="text-neutral/70 hover:text-primary-readable text-sm"
+							>
+								{link}
+							</a>{/each}
 					</div>{/each}
 			</div>
 		</div>
@@ -53,8 +55,10 @@
 				<a href="/docs">Privacy</a><a href="/docs">Terms</a><Chip
 					size="small"
 					variant="soft"
-					color="neutral">Secure checkout</Chip
+					color="neutral"
 				>
+					Secure checkout
+				</Chip>
 			</div>
 		</div>
 	</footer>

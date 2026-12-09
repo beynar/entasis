@@ -230,8 +230,10 @@
 		class="flex h-[1lh] shrink-0 items-center {onPrimary
 			? 'text-primary-contrast'
 			: 'text-primary-readable'}"
-		aria-hidden="true">{@render checkIcon()}</span
+		aria-hidden="true"
 	>
+		{@render checkIcon()}
+	</span>
 {/snippet}
 
 {#snippet price(plan: TierPlan, quiet: string, large: boolean)}
@@ -246,9 +248,9 @@
 				{/if}
 			</span>
 			{#if yearly && plan.monthly && plan.monthly !== plan.yearly}
-				<span class="text-lg tabular-nums line-through {quiet}"
-					><span class="sr-only">Was </span>{money(plan.monthly + extra)}</span
-				>
+				<span class="text-lg tabular-nums line-through {quiet}">
+					<span class="sr-only">Was </span>{money(plan.monthly + extra)}
+				</span>
 			{/if}
 		</div>
 		<span class="text-sm {quiet}">{cadenceOf(plan)}</span>
@@ -307,8 +309,9 @@
 			class="font-mono text-xs tracking-widest uppercase {onPrimary
 				? 'text-primary-contrast'
 				: 'text-neutral/70'}"
-			>{index > 0 ? `All of ${shown[index - 1].name}, plus` : 'What’s included'}</span
 		>
+			{index > 0 ? `All of ${shown[index - 1].name}, plus` : 'What’s included'}
+		</span>
 		<ul class="gap-sm flex flex-col text-sm">
 			{#each lists[index] as feature (feature)}
 				<li class="gap-sm flex items-start">
@@ -334,8 +337,9 @@
 			size={kit.size}
 			fullWidth
 			{...index === featuredIndex ? featuredAction(look.onPrimary) : quietAction()}
-			>{plan.cta}</Button
 		>
+			{plan.cta}
+		</Button>
 		{@render featureList(index, look.onPrimary)}
 	</div>
 {/snippet}
@@ -406,11 +410,13 @@
 			class="flex h-[1lh] shrink-0 items-center {onPrimary
 				? 'text-primary-contrast'
 				: 'text-primary-readable'}"
-			aria-hidden="true">{@render shieldCheckIcon()}</span
+			aria-hidden="true"
 		>
-		<span class={onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}
-			>30-day money-back guarantee. No questions asked.</span
-		>
+			{@render shieldCheckIcon()}
+		</span>
+		<span class={onPrimary ? 'text-primary-contrast' : 'text-neutral/70'}>
+			30-day money-back guarantee. No questions asked.
+		</span>
 	</div>
 {/snippet}
 
@@ -434,16 +440,20 @@
 				size={kit.step(1)}
 				fullWidth={!inline}
 				{...featuredAction(look.onPrimary)}
-				suffix={arrowRightIcon}>{plan.cta}</Button
+				suffix={arrowRightIcon}
 			>
+				{plan.cta}
+			</Button>
 			<Button
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				fullWidth={!inline}
 				{...look.onPrimary
 					? { color: 'neutral' as const, variant: 'ghost' as const, class: 'text-primary-contrast' }
-					: quietAction()}>Talk to sales</Button
+					: quietAction()}
 			>
+				Talk to sales
+			</Button>
 		</div>
 		{@render guarantee(look.onPrimary)}
 	</div>
@@ -473,15 +483,15 @@
 
 {#snippet included(columns: boolean)}
 	<div class="gap-lg flex flex-col">
-		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-			>Everything in {shown[0].name}</span
-		>
+		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+			Everything in {shown[0].name}
+		</span>
 		<ul class="gap-x-xl gap-y-md grid {columns ? '@min-[36rem]/section:grid-cols-2' : ''}">
 			{#each singleIncludes as item (item)}
 				<li class="gap-md flex items-start text-base">
-					<span class="text-primary-readable flex h-[1lh] shrink-0 items-center" aria-hidden="true"
-						>{@render checkCircleIcon()}</span
-					>
+					<span class="text-primary-readable flex h-[1lh] shrink-0 items-center" aria-hidden="true">
+						{@render checkCircleIcon()}
+					</span>
 					<span>{item}</span>
 				</li>
 			{/each}
@@ -494,9 +504,9 @@
 		<div class="gap-md flex items-baseline justify-between">
 			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">Team size</span>
 			<span class="gap-xs flex items-baseline">
-				<span class="text-2xl font-bold tracking-tight tabular-nums"
-					><AnimatedNumber value={seats} variant="blur" /></span
-				>
+				<span class="text-2xl font-bold tracking-tight tabular-nums">
+					<AnimatedNumber value={seats} variant="blur" />
+				</span>
 				<span class="text-neutral/70 text-sm">members</span>
 			</span>
 		</div>
@@ -586,11 +596,11 @@
 	<div class="gap-lg flex flex-col">
 		<div class="gap-x-lg gap-y-xs flex flex-wrap items-baseline justify-between">
 			<h3 class="text-base font-semibold">Add-ons</h3>
-			<span class="text-neutral/70 text-sm tabular-nums" aria-live="polite"
-				>{extra > 0
+			<span class="text-neutral/70 text-sm tabular-nums" aria-live="polite">
+				{extra > 0
 					? `+${money(extra)} per paid member, added to the prices above`
-					: 'Switch one on and the prices above follow'}</span
-			>
+					: 'Switch one on and the prices above follow'}
+			</span>
 		</div>
 		<div class="gen-items" data-cols="3">
 			{#each planAddons as addon (addon.id)}
@@ -607,9 +617,9 @@
 						<div class="gap-xs flex h-full min-w-0 flex-col">
 							<span class="text-sm font-semibold">{addon.title}</span>
 							<span class="text-neutral/70 text-sm text-pretty">{addon.body}</span>
-							<span class="pt-xs mt-auto text-sm font-medium tabular-nums"
-								>+{money(addon.price)} / member</span
-							>
+							<span class="pt-xs mt-auto text-sm font-medium tabular-nums">
+								+{money(addon.price)} / member
+							</span>
 						</div>
 						<Switch
 							size={kit.step(-1)}

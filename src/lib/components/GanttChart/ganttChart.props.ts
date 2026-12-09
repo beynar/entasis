@@ -44,6 +44,8 @@ import type {
 
 export type { GanttChartThemeProps } from './ganttChart.theme.js';
 
+type Empty = Record<never, never>;
+
 export type GanttDisplayOptions = Readonly<{
 	criticalPath: boolean;
 	baselines: boolean;
@@ -90,118 +92,102 @@ export type GanttTimelineOptions = Readonly<{
 }>;
 
 export type GanttGridOptions<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
 	/** Ordered built-in and custom tree columns. */
-	columns?: readonly GanttColumnDefinition<
-		TTaskFields,
-		TDependencyFields,
-		TResourceFields,
-		TAssignmentFields
-	>[];
+	columns?: readonly GanttColumnDefinition<T, D, R, A>[];
 }>;
 
 export type GanttLayoutOptions<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
 	/** Shared logical row height in pixels. Density supplies the default. */
 	rowHeight?: number;
 	/** Internal or page scrolling. Defaults to `contained`. */
 	scrollMode?: GanttScrollMode;
 	/** Tree-grid configuration; `false` renders the timeline only. */
-	grid?:
-		false | GanttGridOptions<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	grid?: false | GanttGridOptions<T, D, R, A>;
 }>;
 
-export type GanttInteractionOptions<TDependencyFields extends object = Record<never, never>> =
-	Readonly<{
-		moveTask?: boolean;
-		resizeStart?: boolean;
-		resizeEnd?: boolean;
-		resizeProgress?: boolean;
-		reorderRows?: boolean;
-		indent?: boolean;
-		outdent?: boolean;
-		createRange?: boolean;
-		keyboard?: boolean;
-		touch?: boolean;
-		/** Dependency-creation capability; omitted or false hides its affordances. */
-		dependencyCreation?:
-			| false
-			| Readonly<{
-					create: (payload: GanttDependencyCreationRequest) => GanttDependency<TDependencyFields>;
-			  }>;
-		/** Clipboard capability; `getId` is required for paste. */
-		clipboard?: false | Readonly<{ getId?: (payload: GanttPasteIdRequest) => string }>;
-		/** Immutable undo/redo history; defaults to 50 entries. */
-		history?: false | Readonly<{ limit?: number }>;
-	}>;
+export type GanttInteractionOptions<D extends object = Empty> = Readonly<{
+	moveTask?: boolean;
+	resizeStart?: boolean;
+	resizeEnd?: boolean;
+	resizeProgress?: boolean;
+	reorderRows?: boolean;
+	indent?: boolean;
+	outdent?: boolean;
+	createRange?: boolean;
+	keyboard?: boolean;
+	touch?: boolean;
+	/** Dependency-creation capability; omitted or false hides its affordances. */
+	dependencyCreation?:
+		false | Readonly<{ create: (payload: GanttDependencyCreationRequest) => GanttDependency<D> }>;
+	/** Clipboard capability; `getId` is required for paste. */
+	clipboard?: false | Readonly<{ getId?: (payload: GanttPasteIdRequest) => string }>;
+	/** Immutable undo/redo history; defaults to 50 entries. */
+	history?: false | Readonly<{ limit?: number }>;
+}>;
 
 export type GanttMutationPolicy<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
 	task?: Readonly<{
-		validate?: (payload: GanttTaskProposal<TTaskFields>) => boolean;
-		resolve?: (payload: GanttTaskProposal<TTaskFields>) => GanttTaskUpdateResult<TTaskFields>;
+		validate?: (payload: GanttTaskProposal<T>) => boolean;
+		resolve?: (payload: GanttTaskProposal<T>) => GanttTaskUpdateResult<T>;
 		/** Called after the task collection commits with its guarded transaction. */
-		onTasksChange?: (payload: GanttTasksChange<TTaskFields>) => void;
+		onTasksChange?: (payload: GanttTasksChange<T>) => void;
 	}>;
 	dependency?: Readonly<{
-		validate?: (payload: GanttDependencyProposal<TDependencyFields>) => boolean;
-		resolve?: (
-			payload: GanttDependencyProposal<TDependencyFields>
-		) => GanttDependencyUpdateResult<TDependencyFields>;
+		validate?: (payload: GanttDependencyProposal<D>) => boolean;
+		resolve?: (payload: GanttDependencyProposal<D>) => GanttDependencyUpdateResult<D>;
 		/** Called after the dependency collection commits with its guarded transaction. */
-		onDependenciesChange?: (payload: GanttDependenciesChange<TDependencyFields>) => void;
+		onDependenciesChange?: (payload: GanttDependenciesChange<D>) => void;
 	}>;
 	assignment?: Readonly<{
-		validate?: (payload: GanttAssignmentProposal<TAssignmentFields>) => boolean;
-		resolve?: (
-			payload: GanttAssignmentProposal<TAssignmentFields>
-		) => GanttAssignmentUpdateResult<TAssignmentFields>;
+		validate?: (payload: GanttAssignmentProposal<A>) => boolean;
+		resolve?: (payload: GanttAssignmentProposal<A>) => GanttAssignmentUpdateResult<A>;
 		/** Called after the assignment collection commits with its guarded transaction. */
-		onAssignmentsChange?: (payload: GanttAssignmentsChange<TAssignmentFields>) => void;
+		onAssignmentsChange?: (payload: GanttAssignmentsChange<A>) => void;
 	}>;
-	range?: Readonly<{
-		validate?: (payload: GanttRangeProposal) => boolean;
-	}>;
+	range?: Readonly<{ validate?: (payload: GanttRangeProposal) => boolean }>;
 }>;
 
 export type GanttSnapshot<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
 > = Readonly<{
-	tasks: readonly GanttTask<TTaskFields>[];
-	dependencies: readonly GanttDependency<TDependencyFields>[];
-	resources: readonly GanttResource<TResourceFields>[];
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
-	resolvedTasks: readonly GanttResolvedTaskNode<TTaskFields>[];
+	tasks: readonly GanttTask<T>[];
+	dependencies: readonly GanttDependency<D>[];
+	resources: readonly GanttResource<R>[];
+	assignments: readonly GanttAssignment<A>[];
+	resolvedTasks: readonly GanttResolvedTaskNode<T>[];
 	expandedTaskIds: readonly string[];
 	selection: GanttSelection;
 	zoom: GanttZoomLevel;
 	visibleRange: GanttRange;
 	loading: boolean;
 	disabled: boolean;
-	api: GanttChartApi<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	api: GanttChartApi<T, D, R, A>;
 }>;
 
 export type GanttHeaderPayload<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
 > = Readonly<
-	GanttSnapshot<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields> & {
+	GanttSnapshot<T, D, R, A> & {
 		zoomOut: Snippet;
 		zoomIn: Snippet;
 		fitProject: Snippet;
@@ -212,39 +198,31 @@ export type GanttHeaderPayload<
 >;
 
 export type GanttGridHeaderPayload<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
-> = Readonly<{
-	columns: readonly GanttColumnDefinition<
-		TTaskFields,
-		TDependencyFields,
-		TResourceFields,
-		TAssignmentFields
-	>[];
-	defaultContent: Snippet;
-}>;
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
+> = Readonly<{ columns: readonly GanttColumnDefinition<T, D, R, A>[]; defaultContent: Snippet }>;
 
 export type GanttColumnHeaderPayload<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
 > = Readonly<{
-	column: GanttColumnDefinition<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	column: GanttColumnDefinition<T, D, R, A>;
 	defaultLabel: string;
 	defaultContent: Snippet;
 }>;
 
 export type GanttTreeCellPayload<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
 > = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
-	column: GanttColumnDefinition<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	node: GanttResolvedTaskNode<T>;
+	column: GanttColumnDefinition<T, D, R, A>;
 	value: unknown;
 	isSelected: boolean;
 	isFocused: boolean;
@@ -252,8 +230,8 @@ export type GanttTreeCellPayload<
 	defaultContent: Snippet;
 }>;
 
-export type GanttTaskRowPayload<TTaskFields extends object> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttTaskRowPayload<T extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	isSelected: boolean;
 	isFocused: boolean;
 	defaultContent: Snippet;
@@ -266,13 +244,10 @@ export type GanttTimeHeaderPayload = Readonly<{
 	defaultContent: Snippet;
 }>;
 
-export type GanttTaskPayload<
-	TTaskFields extends object,
-	TAssignmentFields extends object
-> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttTaskPayload<T extends object, A extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	geometry: GanttTaskGeometry;
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
+	assignments: readonly GanttAssignment<A>[];
 	isSelected: boolean;
 	isFocused: boolean;
 	isDragging: boolean;
@@ -280,51 +255,48 @@ export type GanttTaskPayload<
 	defaultContent: Snippet;
 }>;
 
-export type GanttTaskLabelPayload<TTaskFields extends object> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttTaskLabelPayload<T extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	geometry: GanttTaskGeometry;
 	defaultLabel: string;
 	defaultContent: Snippet;
 }>;
 
 export type GanttTaskTooltipPayload<
-	TTaskFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	R extends object,
+	A extends object
 > = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
-	resources: readonly GanttResource<TResourceFields>[];
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
+	node: GanttResolvedTaskNode<T>;
+	resources: readonly GanttResource<R>[];
+	assignments: readonly GanttAssignment<A>[];
 	defaultAccessibleLabel: string;
 	defaultContent: Snippet;
 }>;
 
-export type GanttDependencyTooltipPayload<
-	TTaskFields extends object,
-	TDependencyFields extends object
-> = Readonly<{
-	dependency: GanttResolvedDependency<TTaskFields, TDependencyFields>;
+export type GanttDependencyTooltipPayload<T extends object, D extends object> = Readonly<{
+	dependency: GanttResolvedDependency<T, D>;
 	geometry: GanttDependencyGeometry;
 	defaultAccessibleLabel: string;
 	defaultContent: Snippet;
 }>;
 
-export type GanttProgressPayload<TTaskFields extends object> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttProgressPayload<T extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	progress: number;
 	expectedProgress: number | null;
 	defaultContent: Snippet;
 }>;
 
-export type GanttBaselinePayload<TTaskFields extends object> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttBaselinePayload<T extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	range: GanttRange;
 	geometry: GanttTaskGeometry;
 	defaultContent: Snippet;
 }>;
 
-export type GanttDeadlinePayload<TTaskFields extends object> = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
+export type GanttDeadlinePayload<T extends object> = Readonly<{
+	node: GanttResolvedTaskNode<T>;
 	deadline: Date;
 	left: number;
 	defaultContent: Snippet;
@@ -340,25 +312,25 @@ export type GanttNonWorkingTimePayload = Readonly<{
 }>;
 
 export type GanttResourceAssignmentsPayload<
-	TTaskFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	R extends object,
+	A extends object
 > = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
-	resources: readonly GanttResource<TResourceFields>[];
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
+	node: GanttResolvedTaskNode<T>;
+	resources: readonly GanttResource<R>[];
+	assignments: readonly GanttAssignment<A>[];
 	isOverAllocated: boolean;
 	defaultContent: Snippet;
 }>;
 
-export type GanttWorkloadCellPayload<TResourceFields extends object> = Readonly<{
-	resource: GanttResource<TResourceFields>;
+export type GanttWorkloadCellPayload<R extends object> = Readonly<{
+	resource: GanttResource<R>;
 	bucket: GanttWorkloadBucket;
 	defaultContent: Snippet;
 }>;
 
-export type GanttDragPreviewPayload<TTaskFields extends object> = Readonly<{
-	proposal: GanttTaskProposal<TTaskFields> | GanttRangeProposal;
+export type GanttDragPreviewPayload<T extends object> = Readonly<{
+	proposal: GanttTaskProposal<T> | GanttRangeProposal;
 	geometry: GanttTaskGeometry | null;
 	isValid: boolean;
 	invalidReason: string | null;
@@ -378,62 +350,43 @@ export type GanttLoadingPayload = Readonly<{
 }>;
 
 export type GanttRenderers<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
 	/** Replaces the built-in header; `false` removes it. */
-	header?:
-		| Snippet<
-				[GanttHeaderPayload<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>]
-		  >
-		| false;
-	actions?: Snippet<
-		[GanttSnapshot<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>]
-	>;
-	gridHeader?: Snippet<
-		[GanttGridHeaderPayload<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>]
-	>;
-	columnHeader?: Snippet<
-		[GanttColumnHeaderPayload<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>]
-	>;
-	treeCell?: Snippet<
-		[GanttTreeCellPayload<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>]
-	>;
-	taskRow?: Snippet<[GanttTaskRowPayload<TTaskFields>]>;
+	header?: Snippet<[GanttHeaderPayload<T, D, R, A>]> | false;
+	actions?: Snippet<[GanttSnapshot<T, D, R, A>]>;
+	gridHeader?: Snippet<[GanttGridHeaderPayload<T, D, R, A>]>;
+	columnHeader?: Snippet<[GanttColumnHeaderPayload<T, D, R, A>]>;
+	treeCell?: Snippet<[GanttTreeCellPayload<T, D, R, A>]>;
+	taskRow?: Snippet<[GanttTaskRowPayload<T>]>;
 	timeHeader?: Snippet<[GanttTimeHeaderPayload]>;
-	task?: Snippet<[GanttTaskPayload<TTaskFields, TAssignmentFields>]>;
-	taskLabel?: Snippet<[GanttTaskLabelPayload<TTaskFields>]>;
-	taskTooltip?: Snippet<[GanttTaskTooltipPayload<TTaskFields, TResourceFields, TAssignmentFields>]>;
-	dependencyTooltip?: Snippet<[GanttDependencyTooltipPayload<TTaskFields, TDependencyFields>]>;
-	progress?: Snippet<[GanttProgressPayload<TTaskFields>]>;
-	baseline?: Snippet<[GanttBaselinePayload<TTaskFields>]>;
-	deadline?: Snippet<[GanttDeadlinePayload<TTaskFields>]>;
+	task?: Snippet<[GanttTaskPayload<T, A>]>;
+	taskLabel?: Snippet<[GanttTaskLabelPayload<T>]>;
+	taskTooltip?: Snippet<[GanttTaskTooltipPayload<T, R, A>]>;
+	dependencyTooltip?: Snippet<[GanttDependencyTooltipPayload<T, D>]>;
+	progress?: Snippet<[GanttProgressPayload<T>]>;
+	baseline?: Snippet<[GanttBaselinePayload<T>]>;
+	deadline?: Snippet<[GanttDeadlinePayload<T>]>;
 	nonWorkingTime?: Snippet<[GanttNonWorkingTimePayload]>;
-	resourceAssignments?: Snippet<
-		[GanttResourceAssignmentsPayload<TTaskFields, TResourceFields, TAssignmentFields>]
-	>;
-	workloadCell?: Snippet<[GanttWorkloadCellPayload<TResourceFields>]>;
-	dragPreview?: Snippet<[GanttDragPreviewPayload<TTaskFields>]>;
+	resourceAssignments?: Snippet<[GanttResourceAssignmentsPayload<T, R, A>]>;
+	workloadCell?: Snippet<[GanttWorkloadCellPayload<R>]>;
+	dragPreview?: Snippet<[GanttDragPreviewPayload<T>]>;
 	empty?: Snippet<[GanttEmptyPayload]>;
 	loadingContent?: Snippet<[GanttLoadingPayload]>;
 }>;
 
-export type GanttEventHandlers<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>
-> = Readonly<{
+export type GanttEventHandlers<T extends object = Empty, D extends object = Empty> = Readonly<{
 	/** Reports the new selection model after a chart-driven selection change. */
 	onSelectionChange?: (payload: GanttSelection) => void;
 	onExpansionChange?: (expandedTaskIds: string[]) => void;
 	onZoomChange?: (zoom: GanttZoomLevel) => void;
 	onVisibleRangeChange?: (payload: GanttVisibleRangeInfo) => void;
-	onTaskClick?: (payload: GanttTaskClickPayload<TTaskFields>) => void;
-	onTaskDoubleClick?: (payload: GanttTaskClickPayload<TTaskFields>) => void;
-	onDependencyClick?: (
-		payload: GanttDependencyClickPayload<TTaskFields, TDependencyFields>
-	) => void;
+	onTaskClick?: (payload: GanttTaskClickPayload<T>) => void;
+	onTaskDoubleClick?: (payload: GanttTaskClickPayload<T>) => void;
+	onDependencyClick?: (payload: GanttDependencyClickPayload<T, D>) => void;
 	/** Reports the range a user picked on an empty row, as a proposal for a new task. */
 	onSelect?: (payload: GanttRangeProposal) => void;
 	onInteractionBlocked?: (payload: GanttInteractionBlockedInfo) => void;
@@ -441,19 +394,16 @@ export type GanttEventHandlers<
 }>;
 
 /** Task and native pointer event reported by task click callbacks. */
-export type GanttTaskClickPayload<TTaskFields extends object = Record<never, never>> = Readonly<{
-	task: GanttResolvedTaskNode<TTaskFields>;
+export type GanttTaskClickPayload<T extends object = Empty> = Readonly<{
+	task: GanttResolvedTaskNode<T>;
 	event: MouseEvent;
 }>;
 
 /** Dependency and native pointer event reported by dependency click callbacks. */
 export type GanttDependencyClickPayload<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>
-> = Readonly<{
-	dependency: GanttResolvedDependency<TTaskFields, TDependencyFields>;
-	event: MouseEvent;
-}>;
+	T extends object = Empty,
+	D extends object = Empty
+> = Readonly<{ dependency: GanttResolvedDependency<T, D>; event: MouseEvent }>;
 
 /** Constraint violations and the mutation boundary that reported them. */
 export type GanttScheduleViolationsPayload = Readonly<{
@@ -461,20 +411,15 @@ export type GanttScheduleViolationsPayload = Readonly<{
 	source: 'validation' | 'task-change' | 'dependency-change' | 'calendar-change';
 }>;
 
-type GanttOwnProps<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
-> = {
+type GanttOwnProps<T extends object, D extends object, R extends object, A extends object> = {
 	/** Bindable immutable task definitions. Defaults to `[]`. */
-	tasks?: GanttTask<TTaskFields>[];
+	tasks?: GanttTask<T>[];
 	/** Bindable immutable dependency definitions. Defaults to `[]`. */
-	dependencies?: GanttDependency<TDependencyFields>[];
+	dependencies?: GanttDependency<D>[];
 	/** Immutable resource definitions. Defaults to `[]`. */
-	resources?: GanttResource<TResourceFields>[];
+	resources?: GanttResource<R>[];
 	/** Bindable immutable assignment definitions. Defaults to `[]`. */
-	assignments?: GanttAssignment<TAssignmentFields>[];
+	assignments?: GanttAssignment<A>[];
 	/** Immutable explicit-zone working calendars. Defaults to the built-in all-time project calendar. */
 	calendars?: GanttCalendar[];
 	/** Bindable ordered unique expanded summary IDs. Defaults to summary definitions with `expanded` omitted, initially expanded. */
@@ -510,23 +455,22 @@ type GanttOwnProps<
 	/** Time-axis scales, snapping, decoration, and resource analysis. */
 	timeline?: GanttTimelineOptions;
 	/** Split-shell and tree-grid layout. */
-	layout?: GanttLayoutOptions<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	layout?: GanttLayoutOptions<T, D, R, A>;
 	/** Fine-grained interaction capabilities and materialization hooks. */
-	interactions?: GanttInteractionOptions<TDependencyFields>;
+	interactions?: GanttInteractionOptions<D>;
 	/** Proposal validation, adjustment, and immutable change notifications. */
-	mutations?: GanttMutationPolicy<TTaskFields, TDependencyFields, TAssignmentFields>;
+	mutations?: GanttMutationPolicy<T, D, A>;
 	/** View and activation notifications. */
-	events?: GanttEventHandlers<TTaskFields, TDependencyFields>;
+	events?: GanttEventHandlers<T, D>;
 	/** Semantic content customization inside component-owned behavior. */
-	render?: GanttRenderers<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>;
+	render?: GanttRenderers<T, D, R, A>;
 };
 
 export type GanttChartProps<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = WithAttachments<
-	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color' | 'dir'> &
-		GanttOwnProps<TTaskFields, TDependencyFields, TResourceFields, TAssignmentFields>
+	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color' | 'dir'> & GanttOwnProps<T, D, R, A>
 >;

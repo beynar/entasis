@@ -193,14 +193,18 @@ void main() {
 				as="h2"
 				size="h2"
 				weight="bold"
-				class="mt-lg">A little room for the unexpected.</Heading
+				class="mt-lg"
 			>
+				A little room for the unexpected.
+			</Heading>
 		</div>
 		<Button
 			variant="outline"
 			disabled={reducedMotion || !!failure}
-			onclick={() => (running = !running)}>{running ? 'Pause motion' : 'Resume motion'}</Button
+			onclick={() => (running = !running)}
 		>
+			{running ? 'Pause motion' : 'Resume motion'}
+		</Button>
 	</div>
 	<div class="border-neutral-muted relative overflow-hidden rounded-2xl border">
 		<canvas
@@ -210,8 +214,8 @@ void main() {
 		></canvas><span bind:this={secondaryColor} class="text-secondary hidden" aria-hidden="true"
 		></span>
 	</div>
-	<Card variant="outline"
-		><div class="gap-xl grid md:grid-cols-3">
+	<Card variant="outline">
+		<div class="gap-xl grid md:grid-cols-3">
 			<Slider
 				label="Flow speed"
 				value={speed}
@@ -239,6 +243,6 @@ void main() {
 						? 'Motion is paused by your system preference.'
 						: 'Colors follow the active theme. Pause to find a composition you like.')}
 			</p>
-		</div></Card
-	>
+		</div>
+	</Card>
 </section>

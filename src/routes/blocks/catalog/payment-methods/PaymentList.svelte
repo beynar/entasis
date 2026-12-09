@@ -54,8 +54,9 @@
 						<div class="gap-xl flex items-center">
 							<span
 								class="bg-surface-recessed grid h-12 w-20 place-items-center rounded-lg text-sm font-semibold"
-								>{method.brand}</span
 							>
+								{method.brand}
+							</span>
 							<div>
 								<div class="gap-md flex flex-wrap items-center">
 									<h3 class="font-semibold">{method.name} ···· {method.last4}</h3>
@@ -65,14 +66,16 @@
 							</div>
 						</div>
 						<div class="gap-md flex">
-							<Button variant="outline" size="small" onclick={() => (editing = method.id)}
-								>Edit details</Button
-							><Button
+							<Button variant="outline" size="small" onclick={() => (editing = method.id)}>
+								Edit details
+							</Button><Button
 								variant="ghost"
 								size="small"
 								disabled={preferred === method.id}
-								onclick={() => (preferred = method.id)}>Set default</Button
+								onclick={() => (preferred = method.id)}
 							>
+								Set default
+							</Button>
 						</div>
 					</div>{/if}
 			</article>{/each}

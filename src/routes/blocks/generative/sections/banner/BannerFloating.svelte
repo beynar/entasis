@@ -75,20 +75,24 @@
 				: 'size-10 text-lg'} {onBrand
 				? 'bg-primary-contrast/15 text-primary-contrast'
 				: 'bg-primary-muted text-primary-muted-readable'}"
-			aria-hidden="true">{@render copy.icon()}</span
+			aria-hidden="true"
 		>
+			{@render copy.icon()}
+		</span>
 	{:else if media === 'avatars'}
-		<span class="shrink-0 {pill ? 'gen-mobile-hidden' : ''}"
-			><AvatarGroup size={kit.stack(-1)} items={bannerPeople} /></span
-		>
+		<span class="shrink-0 {pill ? 'gen-mobile-hidden' : ''}">
+			<AvatarGroup size={kit.stack(-1)} items={bannerPeople} />
+		</span>
 		{#if pill}
 			<!-- On a phone the pill's faces give way to the content's icon, so the title keeps its room. -->
 			<span
 				class="gen-desktop-hidden grid size-7 shrink-0 place-items-center rounded-full {onBrand
 					? 'bg-primary-contrast/15 text-primary-contrast'
 					: 'bg-primary-muted text-primary-muted-readable'}"
-				aria-hidden="true">{@render copy.icon()}</span
+				aria-hidden="true"
 			>
+				{@render copy.icon()}
+			</span>
 		{/if}
 	{:else if media === 'image'}
 		<img
@@ -121,9 +125,9 @@
 {#snippet actions()}
 	<div class="gap-md flex shrink-0 flex-wrap items-center">
 		{#if params.action !== 'link'}
-			<Button {href} size={buttonSize} {...kit.action(onBrand)} class={pill ? 'rounded-full' : ''}
-				>{copy.button}</Button
-			>
+			<Button {href} size={buttonSize} {...kit.action(onBrand)} class={pill ? 'rounded-full' : ''}>
+				{copy.button}
+			</Button>
 		{/if}
 		{#if params.action !== 'button'}
 			<a
@@ -131,10 +135,11 @@
 				class="gap-xs inline-flex items-center text-sm font-medium underline-offset-4 hover:underline {onBrand
 					? 'text-primary-contrast'
 					: 'text-primary-readable'}"
-				>{params.action === 'link' ? copy.button : copy.link}<span aria-hidden="true"
-					>{@render arrowRightIcon()}</span
-				></a
 			>
+				{params.action === 'link' ? copy.button : copy.link}<span aria-hidden="true">
+					{@render arrowRightIcon()}
+				</span>
+			</a>
 		{/if}
 	</div>
 {/snippet}
@@ -163,11 +168,11 @@
 			>
 				{#if pill}
 					{@render lead()}
-					<span class="min-w-0 truncate text-sm font-medium {media === 'none' ? 'ps-sm' : ''}"
-						><span class="gen-mobile-hidden">{copy.title}</span><span class="gen-desktop-hidden"
-							>{copy.short}</span
-						></span
-					>
+					<span class="min-w-0 truncate text-sm font-medium {media === 'none' ? 'ps-sm' : ''}">
+						<span class="gen-mobile-hidden">{copy.title}</span><span class="gen-desktop-hidden">
+							{copy.short}
+						</span>
+					</span>
 					{@render actions()}
 					{@render dismissButton('')}
 				{:else if wide}

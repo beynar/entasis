@@ -6,6 +6,7 @@
 	import { caretLeftIcon } from '../Icons/caretLeft.js';
 	import { caretRightIcon } from '../Icons/caretRight.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { formatDateCached } from '$lib/utils/intl.js';
 	import type { MiniCalendarDayPayload, MiniCalendarProps } from './miniCalendar.props.js';
 	import { useMiniCalendarTheme } from './miniCalendar.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
@@ -75,7 +76,7 @@
 				date,
 				selected: valueState.value ? isSameDay(date, valueState.value) : false,
 				today: isSameDay(date, today),
-				monthLabel: date.toLocaleString(resolvedLocale, { month: 'short' }),
+				monthLabel: formatDateCached(date, resolvedLocale, { month: 'short' }, 'ms'),
 				dayNumber: date.getDate()
 			} satisfies MiniCalendarDayPayload;
 		})
@@ -100,9 +101,7 @@
 	// The name starts with what the cell shows ("Oct 19"), so a speech user can say it (WCAG 2.5.3,
 	// axe label-content-name-mismatch), then adds the weekday and year.
 	const dayLabel = (cell: { date: Date; monthLabel: string; dayNumber: number | string }) =>
-		`${cell.monthLabel} ${cell.dayNumber}, ${cell.date.toLocaleDateString(resolvedLocale, {
-			weekday: 'long'
-		})}, ${cell.date.getFullYear()}`;
+		`${cell.monthLabel} ${cell.dayNumber}, ${formatDateCached(cell.date, resolvedLocale, { weekday: 'long' }, 'wd-l')}, ${cell.date.getFullYear()}`;
 
 	// Direction of the last chevron navigation; drives the slide. Stays 0 until the first
 	// shift so the initial mount does not animate.

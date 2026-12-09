@@ -214,8 +214,10 @@
 				color="danger"
 				prefix={arrowsClockwiseIcon}
 				data-slot="ai-thread-error-retry"
-				onclick={() => void errorRetry?.()}>{t.aiThreadRetry}</Button
+				onclick={() => void errorRetry?.()}
 			>
+				{t.aiThreadRetry}
+			</Button>
 		{/if}
 	</span>
 {/snippet}
@@ -351,12 +353,15 @@
 											target="_blank"
 											rel="noopener noreferrer"
 											title={source.url}
-											class={classes.source()}>{source.title}</a
+											class={classes.source()}
 										>
+											{source.title}
+										</a>
 										<!-- eslint-enable svelte/no-navigation-without-resolve -->
 									{:else}
-										<span data-slot="ai-thread-source" class={classes.source()}>{source.title}</span
-										>
+										<span data-slot="ai-thread-source" class={classes.source()}>
+											{source.title}
+										</span>
 									{/if}
 								{/each}
 							</div>

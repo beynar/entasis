@@ -22,13 +22,15 @@
 		type="button"
 		onclick={() => (dialogOpen = dialog)}
 		{@attach tooltip({ content: 'First content', delay: 0, transition: zero, ...first })}
-		>First</button
 	>
+		First
+	</button>
 	<button
 		type="button"
 		{@attach tooltip({ content: 'Second content', delay: 0, transition: zero, ...second })}
-		>Second</button
 	>
+		Second
+	</button>
 	<button type="button">After</button>
 	{#if dialog}
 		<Dialog bind:open={dialogOpen} responsive={false} transition={zero} title="Tooltip dialog">

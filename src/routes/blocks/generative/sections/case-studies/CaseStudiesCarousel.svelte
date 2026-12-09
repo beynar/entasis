@@ -167,9 +167,9 @@
 						<span class="text-neutral/70 text-xs">{story.industry}</span>
 					</div>
 				{:else}
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-						>{story.industry}</span
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+						{story.industry}
+					</span>
 				{/if}
 				<h3
 					class="gen-display font-semibold tracking-tight text-balance {spotlight

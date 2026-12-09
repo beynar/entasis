@@ -27,8 +27,9 @@
 				{#each sections as section, i (section.title)}<a
 						href={`#${sectionId}-${i}`}
 						class="text-neutral/70 hover:text-primary-readable text-sm"
-						>0{i + 1} / {section.title}</a
-					>{/each}
+					>
+						0{i + 1} / {section.title}
+					</a>{/each}
 			</nav>
 		</aside>
 		<article class="gap-xl flex max-w-3xl flex-col">

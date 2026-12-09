@@ -32,9 +32,9 @@
 
 <section class="gap-xl p-lg md:p-xl mx-auto grid max-w-6xl md:grid-cols-3">
 	<div class="gap-xl flex flex-col items-start md:sticky md:top-0 md:self-start">
-		<Chip variant="outline">How we work</Chip><Heading as="h2" size="h2" weight="bold"
-			>A good process makes room for discovery.</Heading
-		>
+		<Chip variant="outline">How we work</Chip><Heading as="h2" size="h2" weight="bold">
+			A good process makes room for discovery.
+		</Heading>
 		<p class="text-neutral/70">
 			Clear steps. Useful conversations. Space to change your mind when the evidence changes.
 		</p>

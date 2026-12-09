@@ -230,9 +230,9 @@
 				<Button variant="outline" size="small" onclick={() => paletteApi?.openCommandPalette()}>
 					Open the palette
 				</Button>
-				<span class="text-neutral/70 text-sm"
-					>or press <Kbd size="small">⌘K</Kbd> in the document</span
-				>
+				<span class="text-neutral/70 text-sm">
+					or press <Kbd size="small">⌘K</Kbd> in the document
+				</span>
 			</Stack>
 			<DocumentEditor bind:api={paletteApi} defaultValue={sampleDocument()} density="compact" />
 		</Stack>

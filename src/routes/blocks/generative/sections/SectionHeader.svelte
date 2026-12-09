@@ -61,9 +61,9 @@
 		{#if onBrand}
 			<span class="text-primary-contrast text-sm font-medium">{eyebrow}</span>
 		{:else}
-			<Chip variant={chipVariant} color={chipColor} size={lead ? kit.size : kit.step(-1)}
-				>{eyebrow}</Chip
-			>
+			<Chip variant={chipVariant} color={chipColor} size={lead ? kit.size : kit.step(-1)}>
+				{eyebrow}
+			</Chip>
 		{/if}
 	{/if}
 	<Heading
@@ -72,8 +72,10 @@
 		size={headline}
 		weight="bold"
 		balanced
-		align={align === 'center' ? 'center' : 'left'}>{title}</Heading
+		align={align === 'center' ? 'center' : 'left'}
 	>
+		{title}
+	</Heading>
 	{#if body}
 		<p
 			class="max-w-2xl text-balance {lead ? 'text-lg' : 'text-base'} {onBrand

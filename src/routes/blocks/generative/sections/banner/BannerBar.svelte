@@ -55,8 +55,9 @@
 		{#if onBrand}
 			<span
 				class="bg-primary-contrast text-primary px-sm py-micro shrink-0 rounded-full text-xs font-semibold"
-				>New</span
 			>
+				New
+			</span>
 		{:else}
 			<Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent} class="shrink-0">New</Chip>
 		{/if}
@@ -69,13 +70,17 @@
 			class="gen-desktop-hidden shrink-0 {onBrand
 				? 'text-primary-contrast'
 				: 'text-primary-readable'}"
-			aria-hidden="true">{@render copy.icon()}</span
+			aria-hidden="true"
 		>
+			{@render copy.icon()}
+		</span>
 	{:else}
 		<span
 			class="shrink-0 {onBrand ? 'text-primary-contrast' : 'text-primary-readable'}"
-			aria-hidden="true">{@render copy.icon()}</span
+			aria-hidden="true"
 		>
+			{@render copy.icon()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -90,8 +95,10 @@
 							<span
 								class="px-xs py-micro rounded-sm {onBrand
 									? 'border-primary-contrast/50 border'
-									: 'bg-neutral/8'}">{pad(Number(value))}{unit}</span
+									: 'bg-neutral/8'}"
 							>
+								{pad(Number(value))}{unit}
+							</span>
 						{/each}
 					</span>
 				{/snippet}
@@ -107,12 +114,13 @@
 			class="gap-xs inline-flex shrink-0 items-center text-sm font-semibold underline-offset-4 hover:underline {onBrand
 				? 'text-primary-contrast'
 				: 'text-primary-readable'}"
-			>{copy.link}<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 		>
+			{copy.link}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+		</a>
 	{:else if params.action === 'button'}
-		<Button {href} size={kit.step(-1)} {...kit.action(onBrand)} class="shrink-0"
-			>{copy.button}</Button
-		>
+		<Button {href} size={kit.step(-1)} {...kit.action(onBrand)} class="shrink-0">
+			{copy.button}
+		</Button>
 	{:else if params.action === 'code'}
 		<button
 			type="button"
@@ -128,8 +136,10 @@
 	{:else if subscribed}
 		<span
 			class="text-sm font-medium {onBrand ? 'text-primary-contrast' : 'text-success-readable'}"
-			role="status">Done. Watch your inbox.</span
+			role="status"
 		>
+			Done. Watch your inbox.
+		</span>
 	{:else}
 		<form
 			class="gap-sm flex shrink-0 items-center"

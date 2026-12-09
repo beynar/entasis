@@ -55,15 +55,15 @@
 {#snippet actions()}
 	{#if cta === 'button'}
 		<div class="gap-sm flex flex-wrap {center ? 'justify-center' : ''}">
-			<Button {href} size={kit.step(0)} {...kit.action()} suffix={arrowRightIcon}
-				>{coversCopy.primary}</Button
-			>
+			<Button {href} size={kit.step(0)} {...kit.action()} suffix={arrowRightIcon}>
+				{coversCopy.primary}
+			</Button>
 			<Button {href} size={kit.step(0)} {...kit.quiet()}>{coversCopy.secondary}</Button>
 		</div>
 	{:else if cta === 'link'}
-		<Button {href} size={kit.step(-1)} {...kit.quiet()} suffix={arrowRightIcon}
-			>{coversCopy.secondary}</Button
-		>
+		<Button {href} size={kit.step(-1)} {...kit.quiet()} suffix={arrowRightIcon}>
+			{coversCopy.secondary}
+		</Button>
 	{/if}
 {/snippet}
 
@@ -80,8 +80,10 @@
 			size={headline}
 			weight="bold"
 			balanced
-			align={center ? 'center' : 'left'}>{coversCopy.title}</Heading
+			align={center ? 'center' : 'left'}
 		>
+			{coversCopy.title}
+		</Heading>
 		<p class="max-w-2xl text-base text-balance {quiet}">{coversCopy.body}</p>
 		{#if withActions && cta !== 'none'}
 			<div class="pt-sm">{@render actions()}</div>
@@ -95,8 +97,9 @@
 		<a
 			{href}
 			class="font-medium text-balance decoration-1 underline-offset-4 outline-none hover:underline focus-visible:underline"
-			>{issue.coverLine}</a
 		>
+			{issue.coverLine}
+		</a>
 		<span class={micro}>No. {issue.number} · {issue.season}</span>
 	</div>
 {/snippet}
@@ -169,9 +172,16 @@
 				<div class="gen-col gap-layout-md flex flex-col" style:--gen-span={6} style:--gen-start={7}>
 					<div class="gap-lg flex flex-col items-start">
 						<span class={micro}>{coversCopy.label}</span>
-						<Heading as="h2" class="gen-heading" size={headline} weight="bold" balanced align="left"
-							>{lead.coverLine}</Heading
+						<Heading
+							as="h2"
+							class="gen-heading"
+							size={headline}
+							weight="bold"
+							balanced
+							align="left"
 						>
+							{lead.coverLine}
+						</Heading>
 						<p class="text-base text-pretty {quiet}">
 							No. {lead.number}, {lead.season}. {coversCopy.body}
 						</p>
@@ -185,9 +195,9 @@
 										class="gap-lg py-md flex items-baseline justify-between border-t first:border-t-0 {rule}"
 									>
 										<span class="text-base font-medium text-pretty">{entry.title}</span>
-										<span class="shrink-0 font-mono text-sm whitespace-nowrap tabular-nums {quiet}"
-											>p. {entry.page}</span
-										>
+										<span class="shrink-0 font-mono text-sm whitespace-nowrap tabular-nums {quiet}">
+											p. {entry.page}
+										</span>
 									</li>
 								{/each}
 							</ol>
@@ -203,8 +213,9 @@
 									<a
 										{href}
 										class="font-mono text-xs tracking-wider uppercase decoration-1 underline-offset-4 outline-none hover:underline focus-visible:underline {quiet}"
-										>No. {issue.number}</a
 									>
+										No. {issue.number}
+									</a>
 								</li>
 							{/each}
 						</ol>

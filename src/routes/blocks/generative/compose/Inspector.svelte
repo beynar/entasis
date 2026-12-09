@@ -73,17 +73,19 @@
 		<header class="gap-md flex flex-col">
 			<div class="gap-sm flex items-start justify-between">
 				<div class="gap-xs flex min-w-0 flex-col">
-					<span class="text-neutral/60 text-xs font-medium tracking-wide uppercase"
-						>Section {composer.selectedIndex + 1}</span
-					>
+					<span class="text-neutral/60 text-xs font-medium tracking-wide uppercase">
+						Section {composer.selectedIndex + 1}
+					</span>
 					<h2 class="text-neutral truncate text-base font-semibold">{type.title}</h2>
 				</div>
 				<Button
 					size="small"
 					variant="ghost"
 					color="neutral"
-					onclick={() => (composer.selectedId = null)}>Page</Button
+					onclick={() => (composer.selectedId = null)}
 				>
+					Page
+				</Button>
 			</div>
 			{#if siblings.length > 1}
 				<SegmentedControl
@@ -102,16 +104,20 @@
 					color="neutral"
 					prefix={arrowsClockwiseIcon}
 					disabled={slot.locked}
-					onclick={() => composer.reroll(slot.id)}>Reroll</Button
+					onclick={() => composer.reroll(slot.id)}
 				>
+					Reroll
+				</Button>
 				<Button
 					size="small"
 					variant={slot.locked ? 'soft' : 'outline'}
 					color={slot.locked ? 'primary' : 'neutral'}
 					prefix={slot.locked ? lockSimpleIcon : lockSimpleOpenIcon}
 					pressed={slot.locked}
-					onclick={() => composer.toggleLock(slot.id)}>{slot.locked ? 'Locked' : 'Lock'}</Button
+					onclick={() => composer.toggleLock(slot.id)}
 				>
+					{slot.locked ? 'Locked' : 'Lock'}
+				</Button>
 				<Button
 					size="small"
 					variant="ghost"
@@ -273,9 +279,9 @@
 					Page rules · {rules.length}
 				</h2>
 				{#if composer.violations.length}
-					<Button size="small" variant="soft" prefix={wrenchIcon} onclick={() => composer.repair()}
-						>Repair</Button
-					>
+					<Button size="small" variant="soft" prefix={wrenchIcon} onclick={() => composer.repair()}>
+						Repair
+					</Button>
 				{/if}
 			</div>
 			<ul class="gap-sm flex flex-col">
@@ -283,13 +289,13 @@
 					{@const violation = composer.violations.find((entry) => entry.id === rule.id)}
 					<li class="gap-sm flex items-start text-xs">
 						{#if violation}
-							<span class="text-warning-readable pt-micro" aria-hidden="true"
-								>{@render warningCircleIcon()}</span
-							>
+							<span class="text-warning-readable pt-micro" aria-hidden="true">
+								{@render warningCircleIcon()}
+							</span>
 						{:else}
-							<span class="text-success-readable pt-micro" aria-hidden="true"
-								>{@render checkCircleIcon()}</span
-							>
+							<span class="text-success-readable pt-micro" aria-hidden="true">
+								{@render checkCircleIcon()}
+							</span>
 						{/if}
 						<div class="gap-xs flex min-w-0 flex-col">
 							<span class="text-neutral/80">{rule.text}</span>
@@ -305,8 +311,10 @@
 													composer.selectedId = id;
 													onFocusSection(id);
 												}
-											}}>{index + 1}. {titleOf(index)}</button
+											}}
 										>
+											{index + 1}. {titleOf(index)}
+										</button>
 									{/each}
 								</span>
 							{/if}
@@ -352,8 +360,10 @@
 				variant="outline"
 				color="neutral"
 				disabled={!importText.trim()}
-				onclick={importSpec}>Load spec</Button
+				onclick={importSpec}
 			>
+				Load spec
+			</Button>
 			{#if importErrors.length}
 				<div
 					role="alert"

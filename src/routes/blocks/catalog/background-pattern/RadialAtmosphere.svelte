@@ -11,8 +11,10 @@
 		as="h2"
 		size="h1"
 		weight="bold"
-		class="max-w-2xl">Turn an open canvas into your next chapter.</Heading
+		class="max-w-2xl"
 	>
+		Turn an open canvas into your next chapter.
+	</Heading>
 	<p class="text-neutral/70 max-w-lg">
 		A soft background that gives your message space, with colors drawn from your active theme.
 	</p>

@@ -117,9 +117,9 @@
 						class="min-w-0 flex-1"
 						inputAttrs={{ 'aria-label': 'Work email', autocomplete: 'email' }}
 					/>
-					<Button type="submit" size={kit.step(1)} {...kit.action(onBrand)}
-						>{heroCopy.primary}</Button
-					>
+					<Button type="submit" size={kit.step(1)} {...kit.action(onBrand)}>
+						{heroCopy.primary}
+					</Button>
 				</div>
 			</div>
 			<p role="status" class="text-xs {quiet}">{submitted ? mediaCopy.done : mediaCopy.trial}</p>
@@ -130,12 +130,14 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				suffix={arrowRightIcon}
-				{...kit.action(onBrand)}>{heroCopy.primary}</Button
+				{...kit.action(onBrand)}
 			>
+				{heroCopy.primary}
+			</Button>
 			{#if params.buttons === 2}
-				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...secondary}
-					>{heroCopy.secondary}</Button
-				>
+				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...secondary}>
+					{heroCopy.secondary}
+				</Button>
 			{/if}
 		</div>
 	{/if}
@@ -221,8 +223,10 @@
 						<span
 							class="px-sm py-xs rounded-sm {index === 0
 								? 'bg-primary-muted text-primary-muted-readable font-medium'
-								: 'text-neutral/70'}">{item}</span
+								: 'text-neutral/70'}"
 						>
+							{item}
+						</span>
 					{/each}
 				</div>
 				<div class="p-md gap-md flex min-w-0 flex-col">
@@ -264,9 +268,9 @@
 									class="gen-mobile-hidden"
 								/>
 								<span class="justify-self-end">
-									<Chip size="small" variant="soft" color={statusColour(row.status)}
-										>{row.status}</Chip
-									>
+									<Chip size="small" variant="soft" color={statusColour(row.status)}>
+										{row.status}
+									</Chip>
 								</span>
 							</div>
 						{/each}
@@ -294,17 +298,18 @@
 				<div
 					class="dotted-grid bg-primary-muted text-primary-muted-readable relative aspect-4/3 overflow-hidden rounded-md"
 				>
-					<span class="top-sm left-sm absolute font-mono text-xs tracking-wide uppercase">Plan</span
-					>
-					<span class="bottom-xs left-sm absolute text-5xl font-semibold tracking-tighter"
-						>{plan.quarter}</span
-					>
+					<span class="top-sm left-sm absolute font-mono text-xs tracking-wide uppercase">
+						Plan
+					</span>
+					<span class="bottom-xs left-sm absolute text-5xl font-semibold tracking-tighter">
+						{plan.quarter}
+					</span>
 				</div>
 			{/if}
 			<div class="gap-xs flex flex-col">
-				<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
-					>{plan.quarter} · 2026</span
-				>
+				<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+					{plan.quarter} · 2026
+				</span>
 				<!-- One line, so every cover of the fan is the same height and the rises below hold. -->
 				<span class="truncate text-sm font-semibold">{plan.title}</span>
 			</div>

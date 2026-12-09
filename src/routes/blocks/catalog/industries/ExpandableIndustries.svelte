@@ -46,27 +46,32 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Find the shape that fits your work.</Heading
+			class="mt-xl"
 		>
+			Find the shape that fits your work.
+		</Heading>
 	</div>
-	<Accordion items={industries} defaultValue={['product']} variant="outline" icon="plus-minus"
-		>{#snippet content({ item })}<div class="gap-xl grid items-center md:grid-cols-2">
+	<Accordion items={industries} defaultValue={['product']} variant="outline" icon="plus-minus">
+		{#snippet content({ item })}<div class="gap-xl grid items-center md:grid-cols-2">
 				<div class="gap-lg flex flex-col items-start">
 					<p class="text-neutral/70">{item.description}</p>
-					<Button href="/blocks" variant="link" suffix={arrowRightIcon}>See working examples</Button
-					>
+					<Button href="/blocks" variant="link" suffix={arrowRightIcon}>
+						See working examples
+					</Button>
 				</div>
-				<Card variant="soft" color="primary"
-					><Stack gap="lg"
-						><span class="text-primary-readable">{@render item.icon({ size: 32 })}</span><Heading
+				<Card variant="soft" color="primary">
+					<Stack gap="lg">
+						<span class="text-primary-readable">{@render item.icon({ size: 32 })}</span><Heading
 							as="h3"
-							size="h4">{item.outcome}</Heading
+							size="h4"
 						>
+							{item.outcome}
+						</Heading>
 						<div class="gap-sm flex flex-wrap">
 							{#each item.tags as tag (tag)}<Chip size="small" variant="outline">{tag}</Chip>{/each}
-						</div></Stack
-					></Card
-				>
-			</div>{/snippet}</Accordion
-	>
+						</div>
+					</Stack>
+				</Card>
+			</div>{/snippet}
+	</Accordion>
 </section>

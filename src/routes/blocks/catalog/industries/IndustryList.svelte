@@ -26,9 +26,9 @@
 
 <section class="gap-xl p-lg md:p-xl mx-auto grid max-w-6xl md:grid-cols-3">
 	<div class="gap-xl flex flex-col items-start">
-		<Chip variant="outline">Built for real work</Chip><Heading as="h2" size="h2" weight="bold"
-			>Different fields.<br />Shared possibilities.</Heading
-		>
+		<Chip variant="outline">Built for real work</Chip><Heading as="h2" size="h2" weight="bold">
+			Different fields.<br />Shared possibilities.
+		</Heading>
 		<p class="text-neutral/70">
 			The same thoughtful tools, shaped around the work your team actually does.
 		</p>
@@ -39,9 +39,9 @@
 				class="gap-lg border-neutral-muted py-xl grid border-t sm:grid-cols-2"
 			>
 				<div class="gap-lg flex items-center">
-					<span class="text-neutral/65 text-xs">0{index + 1}</span><Heading as="h3" size="h4"
-						>{industry.name}</Heading
-					>
+					<span class="text-neutral/65 text-xs">0{index + 1}</span><Heading as="h3" size="h4">
+						{industry.name}
+					</Heading>
 				</div>
 				<p class="text-neutral/70 text-sm">{industry.description}</p>
 			</div>{/each}

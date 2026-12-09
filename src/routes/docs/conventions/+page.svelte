@@ -76,8 +76,9 @@ onpointerleave={(event) => ...}
 onscroll={(event) => ...}`;
 </script>
 
-{#snippet ic(text: string)}<code class="bg-neutral-muted rounded px-1 py-0.5 text-sm">{text}</code
-	>{/snippet}
+{#snippet ic(text: string)}<code class="bg-neutral-muted rounded px-1 py-0.5 text-sm">
+		{text}
+	</code>{/snippet}
 
 <article class="text-neutral mx-auto grid max-w-3xl gap-4 pb-20">
 	<header class="grid gap-2">

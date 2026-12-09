@@ -15,7 +15,8 @@
 		class="mx-auto w-full max-w-md"
 		title="A little less to remember"
 		description="Access your workspace with a one-time email link."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			{#if address}<Alert
 					color="info"
 					title="Email link preview"
@@ -37,6 +38,6 @@
 					onSubmit={({ email }) => (address = email)}
 				/>{/if}<Separator />
 			<p class="text-neutral/70 text-center text-xs">One link. One use. Your next workday.</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

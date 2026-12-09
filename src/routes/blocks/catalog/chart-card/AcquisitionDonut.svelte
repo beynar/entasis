@@ -16,7 +16,8 @@
 		class="mx-auto w-full max-w-2xl"
 		title="Where people find us"
 		description="New visitors, June 2026"
-		><div class="gap-xl grid items-center sm:grid-cols-2">
+	>
+		<div class="gap-xl grid items-center sm:grid-cols-2">
 			<Chart
 				class="h-64"
 				data={channels}
@@ -38,11 +39,11 @@
 				{#each channels as source (source)}<div
 						class="gap-md border-neutral-muted pb-sm flex items-center justify-between border-b"
 					>
-						<span class="text-sm">{source.name}</span><strong class="text-sm tabular-nums"
-							>{source.value}%</strong
-						>
+						<span class="text-sm">{source.name}</span><strong class="text-sm tabular-nums">
+							{source.value}%
+						</strong>
 					</div>{/each}
 			</Stack>
-		</div></Card
-	>
+		</div>
+	</Card>
 </Stack>

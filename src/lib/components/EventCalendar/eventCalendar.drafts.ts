@@ -1,421 +1,235 @@
 import {
+	acceptInteraction,
+	createRejectInteraction,
+	pendingInteraction,
+	type InteractionResolution
+} from '$lib/utils/interactionResolution.js';
+import {
 	addCivilDays,
-	civilDayDifference,
+	civilDayDiff,
 	getZonedDay,
-	isSupportedDateDomainError,
-	resolveZonedMinutesOnDay,
-	snapInstant
+	isDomainError,
+	resolveZonedMinutes,
+	snapInstant,
+	wallMins
 } from './eventCalendar.date.js';
-import type {
-	EventCalendarAssistedStep,
-	EventCalendarDropTarget,
-	EventCalendarItemGesture,
-	EventCalendarItemOperation
-} from './eventCalendar.interactions.svelte.js';
-import type { EventCalendarResolvedTarget } from './eventCalendar.targets.js';
-import type { EventCalendarInteractionResolution } from './eventCalendar.interactionResolution.js';
-import {
-	replaceEventCalendarPlacement as replacePlacement,
-	replaceEventCalendarSchedule as replaceSchedule
-} from './eventCalendar.records.js';
-import {
-	replaceEventCalendarResourceAssignment,
-	setEventCalendarResourceIds
-} from './eventCalendar.resources.js';
-import type {
-	EventCalendarDateOnly,
-	EventCalendarItem,
-	EventCalendarOccurrence,
-	EventCalendarProposedUpdate,
-	EventCalendarSlot,
-	EventCalendarView
-} from './eventCalendar.types.js';
+import type { AssistedStep, ItemGesture, ItemOp } from './eventCalendar.interactions.svelte.js';
+import { replacePlace, replaceSched } from './eventCalendar.items.js';
+import { replaceRes, setResIds } from './eventCalendar.resources.js';
+import type { EventCalendarState } from './eventCalendar.state.svelte.js';
+import type { DropTarget, ResolvedTarget } from './eventCalendar.targets.js';
+import type * as C from './eventCalendar.types.js';
 
-const MINUTE_MS = 60_000;
+type DateOnly = C.EventCalendarDateOnly;
+type Item<T extends object> = C.EventCalendarItem<T>;
+type Prop<T extends object> = C.EventCalendarProposedUpdate<T>;
+type Slot = C.EventCalendarSlot;
+type View = C.EventCalendarView;
+type Reason = C.EventCalendarInteractionBlockedInfo['reason'];
 
-/**
- * Read-only inputs the draft derivation needs from the calendar. The controller
- * supplies these so the draft math stays free of component and DOM state.
- */
-export type EventCalendarDraftContext<TItemFields extends object> = Readonly<{
-	timeZone: string;
-	snapDuration: number;
-	defaultTimedItemDuration: number;
-	defaultAllDayItemDuration: number;
-	maintainDurationOnAllDayChange: boolean;
-	resolveItemLeafIds(item: EventCalendarItem<TItemFields>): string[];
-	resolveLeafId(resourceId?: string): string | undefined;
-	resourceColumns: readonly { resourceId?: string }[];
-	getOccurrencePlacementItem(
-		occurrence: EventCalendarOccurrence<TItemFields>
-	): EventCalendarItem<TItemFields>;
-	getConversionDurationTimeZone(occurrence: EventCalendarOccurrence<TItemFields>): string;
-}>;
+export type Res<P> = InteractionResolution<P, Reason>;
+export const pendingInt = pendingInteraction;
+export const acceptInt = acceptInteraction;
+export const rejectInt = createRejectInteraction<Reason>((r) => r);
 
-export type EventCalendarItemGestureDraft<TItemFields extends object> = Pick<
-	EventCalendarItemGesture<TItemFields>,
-	| 'kind'
-	| 'initialKind'
-	| 'source'
-	| 'inputMode'
-	| 'occurrence'
-	| 'resolution'
-	| 'grabOffsetMs'
-	| 'grabOffsetDays'
-	| 'sourceResourceId'
->;
-
-export function deriveEventCalendarItemProposal<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	gesture: EventCalendarItemGestureDraft<TItemFields>,
-	target: EventCalendarResolvedTarget
-): EventCalendarProposedUpdate<TItemFields> | null {
-	const { occurrence } = gesture;
-	const initialKind = gesture.initialKind;
-	const sourceItem = occurrence.item;
-	const sourceResourceIds = context.resolveItemLeafIds(sourceItem);
-	const targetIsCivilDay = target.kind === 'date' || target.kind === 'all-day';
+export function deriveProposal<T extends object, R extends object>(
+	c: EventCalendarState<T, R>,
+	g: ItemGesture<T>,
+	t: ResolvedTarget
+): Prop<T> | null {
+	const { occ, init } = g;
+	const src = occ.item;
+	const leaves = c.resourceModel.resolveItemLeafIds(src);
+	const isCivil = t.kind !== 'instant';
 	if (
-		initialKind !== 'move' &&
-		target.resource &&
-		(target.resource.id === undefined
-			? sourceResourceIds.length !== 0
-			: !sourceResourceIds.includes(target.resource.id))
-	) {
+		init !== 'move' &&
+		t.resource &&
+		(t.resource.id === undefined ? leaves.length !== 0 : !leaves.includes(t.resource.id))
+	)
 		return null;
-	}
-	const placementItem = context.getOccurrencePlacementItem(occurrence);
-	if (
-		gesture.source === 'external-drop' &&
-		sourceItem.recurrence !== undefined &&
-		targetIsCivilDay !== occurrence.allDay
-	) {
+	const base = c.getOccurrencePlacementItem(occ);
+	if (g.source === 'external-drop' && src.recurrence !== undefined && isCivil !== occ.allDay)
 		return null;
-	}
-	const isTimedMonthResize = initialKind !== 'move' && target.kind === 'date' && !occurrence.allDay;
-	if (initialKind !== 'move' && targetIsCivilDay !== occurrence.allDay && !isTimedMonthResize) {
-		return null;
-	}
-	let operation = initialKind;
-	let item: EventCalendarItem<TItemFields>;
+	const timedMonthRsz = init !== 'move' && t.kind === 'date' && !occ.allDay;
+	if (init !== 'move' && isCivil !== occ.allDay && !timedMonthRsz) return null;
+	const tz = c.timeZone;
+	const keepDur = c.interactions.maintainDurationOnAllDayChange;
+	let op = init;
+	let item: Item<T>;
 	try {
-		if (initialKind === 'move') {
-			if (target.kind === 'date' && !occurrence.allDay) {
-				item = moveEventCalendarTimedToMonthDay(context, placementItem, occurrence, target.date);
-			} else if (targetIsCivilDay) {
-				const day = target.kind === 'date' ? target.date : target.day;
-				item = moveEventCalendarToAllDay(
-					context,
-					placementItem,
-					occurrence,
-					day,
-					gesture.grabOffsetDays
-				);
+		if (init === 'move') {
+			if (t.kind === 'date' && !occ.allDay) {
+				const start = resolveZonedMinutes(t.date, wallMins(occ.start, tz), tz);
+				item = replaceSched(base, {
+					allDay: false,
+					start,
+					end: new Date(start.getTime() + occ.end.getTime() - occ.start.getTime())
+				});
+			} else if (isCivil) {
+				const start = addCivilDays(t.kind === 'date' ? t.date : t.day, -g.offDays);
+				const days = occ.allDay
+					? Math.max(
+							1,
+							keepDur
+								? civilDayDiff(getZonedDay(occ.start, tz), getZonedDay(occ.end, tz))
+								: civilDayDiff(base.start as DateOnly, base.end as DateOnly)
+						)
+					: keepDur
+						? touchedDays(occ.start, occ.end, c.getConversionDurationTimeZone(occ) ?? tz)
+						: c.defaultAllDayItemDuration;
+				item = replaceSched(base, { allDay: true, start, end: addCivilDays(start, days) });
 			} else {
-				item = moveEventCalendarToTimed(
-					context,
-					placementItem,
-					occurrence,
-					target,
-					gesture.grabOffsetMs
-				);
+				const start = snapInstant(new Date(t.instant.getTime() - g.offMs), tz, c.snapDuration);
+				let dur = !occ.allDay
+					? occ.end.getTime() - occ.start.getTime()
+					: c.defaultTimedItemDuration * 60_000;
+				if (occ.allDay && keepDur) {
+					const ctz = c.getConversionDurationTimeZone(occ) ?? tz;
+					const days = Math.max(1, civilDayDiff(base.start as DateOnly, base.end as DateOnly));
+					dur =
+						resolveZonedMinutes(
+							addCivilDays(getZonedDay(start, ctz), days),
+							wallMins(start, ctz),
+							ctz
+						).getTime() - start.getTime();
+				}
+				item = replaceSched(base, { allDay: false, start, end: new Date(start.getTime() + dur) });
 			}
-		} else if (isTimedMonthResize) {
-			const sourceEndpoint = initialKind === 'resize-start' ? occurrence.start : occurrence.end;
-			let endpoint = resolveZonedMinutesOnDay(
-				target.date,
-				getWallMinutes(sourceEndpoint, context.timeZone),
-				context.timeZone
-			);
-			let resize = resizeEventCalendarAcrossEdge(placementItem, initialKind, endpoint);
-			if (resize.operation !== initialKind) {
-				const oppositeEndpoint =
-					resize.operation === 'resize-start' ? occurrence.start : occurrence.end;
-				endpoint = resolveZonedMinutesOnDay(
-					target.date,
-					getWallMinutes(oppositeEndpoint, context.timeZone),
-					context.timeZone
-				);
-				resize = resizeEventCalendarAcrossEdge(placementItem, initialKind, endpoint);
-			}
-			operation = resize.operation;
-			item = resize.item;
-		} else if (target.kind !== 'instant') {
-			const targetDay = target.kind === 'date' ? target.date : target.day;
-			const resize = resizeEventCalendarAcrossEdge(placementItem, initialKind, targetDay);
-			operation = resize.operation;
-			item = resize.item;
 		} else {
-			const endpoint = target.instant;
-			const resize = resizeEventCalendarAcrossEdge(placementItem, initialKind, endpoint);
-			operation = resize.operation;
-			item = resize.item;
+			const ep = (k: 'resize-start' | 'resize-end') =>
+				resolveZonedMinutes(
+					(t as { date: DateOnly }).date,
+					wallMins(k === 'resize-start' ? occ.start : occ.end, tz),
+					tz
+				);
+			let r = resizeEdge(
+				base,
+				init,
+				timedMonthRsz
+					? ep(init)
+					: t.kind === 'instant'
+						? t.instant
+						: t.kind === 'date'
+							? t.date
+							: t.day
+			);
+			if (timedMonthRsz && r.op !== init) r = resizeEdge(base, init, ep(r.op));
+			op = r.op;
+			item = r.item;
 		}
-	} catch (error) {
-		if (isSupportedDateDomainError(error)) return null;
-		throw error;
+	} catch (e) {
+		if (isDomainError(e)) return null;
+		throw e;
 	}
-	if (gesture.source === 'external-drop' && targetIsCivilDay === occurrence.allDay) {
-		item = replacePlacement(placementItem, {
-			allDay: item.allDay === true,
-			start: item.start,
-			end: item.end
-		});
-	}
-	if (initialKind === 'move') {
+	if (g.source === 'external-drop' && isCivil === occ.allDay)
+		item = replacePlace(base, { allDay: item.allDay === true, start: item.start, end: item.end });
+	if (init === 'move' && t.resource)
 		item =
-			gesture.source === 'external-drop' && target.resource
-				? setEventCalendarResourceIds(item, target.resource.id ? [target.resource.id] : [])
-				: applyTargetResource(item, target, gesture.sourceResourceId);
-	}
+			g.source === 'external-drop'
+				? setResIds(item, t.resource.id ? [t.resource.id] : [])
+				: replaceRes(item, g.resId, t.resource.id);
 	return {
-		kind: operation,
+		kind: op,
 		source:
-			gesture.source === 'external-drop'
-				? gesture.source
-				: gesture.inputMode === 'pointer'
-					? operation === 'move'
-						? 'drag'
-						: operation
-					: gesture.source,
-		occurrence,
-		previousItem: sourceItem,
+			g.source === 'external-drop' || g.mode !== 'pointer' ? g.source : op === 'move' ? 'drag' : op,
+		occurrence: occ,
+		previousItem: src,
 		item
 	};
 }
 
-function moveEventCalendarTimedToMonthDay<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	item: EventCalendarItem<TItemFields>,
-	occurrence: EventCalendarOccurrence<TItemFields>,
-	day: EventCalendarDateOnly
-): EventCalendarItem<TItemFields> {
-	const start = resolveZonedMinutesOnDay(
-		day,
-		getWallMinutes(occurrence.start, context.timeZone),
-		context.timeZone
-	);
-	return replaceSchedule(item, {
-		allDay: false,
-		start,
-		end: new Date(start.getTime() + occurrence.end.getTime() - occurrence.start.getTime())
-	});
-}
-
-function moveEventCalendarToAllDay<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	item: EventCalendarItem<TItemFields>,
-	occurrence: EventCalendarOccurrence<TItemFields>,
-	targetDay: EventCalendarDateOnly,
-	grabOffsetDays: number
-): EventCalendarItem<TItemFields> {
-	const start = addCivilDays(targetDay, -grabOffsetDays);
-	const durationDays =
-		occurrence.allDay && context.maintainDurationOnAllDayChange
-			? Math.max(
-					1,
-					civilDayDifference(
-						getZonedDay(occurrence.start, context.timeZone),
-						getZonedDay(occurrence.end, context.timeZone)
-					)
-				)
-			: occurrence.allDay
-				? Math.max(
-						1,
-						civilDayDifference(
-							item.start as EventCalendarDateOnly,
-							item.end as EventCalendarDateOnly
-						)
-					)
-				: context.maintainDurationOnAllDayChange
-					? eventCalendarTouchedDayCount(
-							occurrence.start,
-							occurrence.end,
-							context.getConversionDurationTimeZone(occurrence)
-						)
-					: context.defaultAllDayItemDuration;
-	return replaceSchedule(item, {
-		allDay: true,
-		start,
-		end: addCivilDays(start, durationDays)
-	});
-}
-
-function moveEventCalendarToTimed<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	item: EventCalendarItem<TItemFields>,
-	occurrence: EventCalendarOccurrence<TItemFields>,
-	target: Extract<EventCalendarResolvedTarget, { kind: 'instant' }>,
-	grabOffsetMs: number
-): EventCalendarItem<TItemFields> {
-	const start = snapInstant(
-		new Date(target.instant.getTime() - grabOffsetMs),
-		context.timeZone,
-		context.snapDuration
-	);
-	let durationMs: number;
-	if (!occurrence.allDay) durationMs = occurrence.end.getTime() - occurrence.start.getTime();
-	else if (!context.maintainDurationOnAllDayChange) {
-		durationMs = context.defaultTimedItemDuration * MINUTE_MS;
-	} else {
-		const conversionTimeZone = context.getConversionDurationTimeZone(occurrence);
-		const days = Math.max(
-			1,
-			civilDayDifference(item.start as EventCalendarDateOnly, item.end as EventCalendarDateOnly)
-		);
-		const endDay = addCivilDays(getZonedDay(start, conversionTimeZone), days);
-		const parts = getWallMinutes(start, conversionTimeZone);
-		durationMs =
-			resolveZonedMinutesOnDay(endDay, parts, conversionTimeZone).getTime() - start.getTime();
-	}
-	return replaceSchedule(item, {
-		allDay: false,
-		start,
-		end: new Date(start.getTime() + durationMs)
-	});
-}
-
-function resizeEventCalendarAcrossEdge<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	initialKind: Exclude<EventCalendarItemOperation, 'move'>,
-	endpoint: Date | EventCalendarDateOnly
-): {
-	operation: Exclude<EventCalendarItemOperation, 'move'>;
-	item: EventCalendarItem<TItemFields>;
-} {
-	if (typeof endpoint === 'string') {
-		if (item.allDay !== true) return { operation: initialKind, item };
-		const crossingBoundary = initialKind === 'resize-start' ? item.end : item.start;
-		const operation = endpoint < crossingBoundary ? 'resize-start' : 'resize-end';
-		return {
-			operation,
-			item: replaceSchedule(item, {
-				allDay: true,
-				start: operation === 'resize-start' ? endpoint : item.start,
-				end: operation === 'resize-end' ? addCivilDays(endpoint, 1) : item.end
-			})
-		};
-	}
-	if (item.allDay === true) return { operation: initialKind, item };
-	const crossingBoundary = initialKind === 'resize-start' ? item.end : item.start;
-	const endpointTime = endpoint.getTime();
-	const crossingTime = crossingBoundary.getTime();
-	const operation =
-		endpointTime < crossingTime
-			? 'resize-start'
-			: endpointTime > crossingTime
-				? 'resize-end'
-				: initialKind;
+function resizeEdge<T extends object>(
+	item: Item<T>,
+	init: Exclude<ItemOp, 'move'>,
+	ep: Date | DateOnly
+) {
+	const isStr = typeof ep === 'string';
+	if (isStr !== (item.allDay === true)) return { op: init, item };
+	const cmp = isStr
+		? ep < (init === 'resize-start' ? (item.end as DateOnly) : (item.start as DateOnly))
+			? -1
+			: 1
+		: Math.sign(
+				ep.getTime() -
+					(init === 'resize-start' ? (item.end as Date) : (item.start as Date)).getTime()
+			);
+	const op: Exclude<ItemOp, 'move'> = cmp < 0 ? 'resize-start' : cmp > 0 ? 'resize-end' : init;
 	return {
-		operation,
-		item: replaceSchedule(item, {
-			allDay: false,
-			start: operation === 'resize-start' ? endpoint : item.start,
-			end: operation === 'resize-end' ? endpoint : item.end
+		op,
+		item: replaceSched(item, {
+			allDay: isStr,
+			start: op === 'resize-start' ? ep : item.start,
+			end: op === 'resize-end' ? (isStr ? addCivilDays(ep, 1) : ep) : item.end
 		})
 	};
 }
 
-export function applyEventCalendarAssistedStep<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	item: EventCalendarItem<TItemFields>,
-	operation: EventCalendarItemOperation,
-	step: EventCalendarAssistedStep,
-	sourceResourceId?: string
-): EventCalendarItem<TItemFields> {
-	let next = item;
-	const dayDelta = step.dayDelta ?? 0;
-	const minuteDelta = step.minuteDelta ?? 0;
-	const shouldShiftStart = operation !== 'resize-end';
-	const shouldShiftEnd = operation !== 'resize-start';
-	if (next.allDay === true) {
-		next = replacePlacement(next, {
+export function applyAssistedStep<T extends object, R extends object>(
+	c: EventCalendarState<T, R>,
+	item: Item<T>,
+	op: ItemOp,
+	step: AssistedStep,
+	srcResId?: string
+): Item<T> {
+	const [d, m, sS, sE, tz, rm] = [
+		step.dayDelta ?? 0,
+		step.minuteDelta ?? 0,
+		op !== 'resize-end',
+		op !== 'resize-start',
+		c.timeZone,
+		c.resourceModel
+	];
+	const shift = (ep: Date) => {
+		const s = new Date(ep.getTime() + m * 60_000);
+		return !d ? s : resolveZonedMinutes(addCivilDays(getZonedDay(s, tz), d), wallMins(s, tz), tz);
+	};
+	let next: Item<T>;
+	if (item.allDay)
+		next = replacePlace(item, {
 			allDay: true,
-			start: shouldShiftStart ? addCivilDays(next.start, dayDelta) : next.start,
-			end: shouldShiftEnd ? addCivilDays(next.end, dayDelta) : next.end
+			start: sS ? addCivilDays(item.start, d) : item.start,
+			end: sE ? addCivilDays(item.end, d) : item.end
 		});
-	} else {
-		if (operation === 'move') {
-			const duration = next.end.getTime() - next.start.getTime();
-			const start = shiftEventCalendarTimedEndpoint(context, next.start, dayDelta, minuteDelta);
-			next = replacePlacement(next, {
-				allDay: false,
-				start,
-				end: new Date(start.getTime() + duration)
-			});
-		} else {
-			next = replacePlacement(next, {
-				allDay: false,
-				start: shouldShiftStart
-					? shiftEventCalendarTimedEndpoint(context, next.start, dayDelta, minuteDelta)
-					: next.start,
-				end: shouldShiftEnd
-					? shiftEventCalendarTimedEndpoint(context, next.end, dayDelta, minuteDelta)
-					: next.end
-			});
-		}
+	else {
+		const start = sS ? shift(item.start) : item.start;
+		next = replacePlace(item, {
+			allDay: false,
+			start,
+			end:
+				op === 'move'
+					? new Date(start.getTime() + item.end.getTime() - item.start.getTime())
+					: sE
+						? shift(item.end)
+						: item.end
+		});
 	}
-	if (operation !== 'move' || !step.resourceDirection) return next;
-	const columns = context.resourceColumns;
-	const currentId = context.resolveLeafId(sourceResourceId) ?? context.resolveItemLeafIds(next)[0];
-	const currentIndex = columns.findIndex((column) => column.resourceId === currentId);
-	const target = columns[currentIndex + step.resourceDirection];
-	if (!target) return next;
-	return replaceEventCalendarResourceAssignment(next, currentId, target.resourceId);
+	if (op !== 'move' || !step.resourceDirection) return next;
+	const tgt = assistedResTarget(c, next, srcResId, step.resourceDirection);
+	return tgt
+		? replaceRes(next, rm.resolveLeafId(srcResId) ?? rm.resolveItemLeafIds(next)[0], tgt.resourceId)
+		: next;
 }
 
-export function getEventCalendarAssistedResourceTarget<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	item: EventCalendarItem<TItemFields>,
-	sourceResourceId: string | undefined,
-	direction: -1 | 1
-): { resourceId: string | undefined } | null {
-	const columns = context.resourceColumns;
-	const currentId = context.resolveLeafId(sourceResourceId) ?? context.resolveItemLeafIds(item)[0];
-	const currentIndex = columns.findIndex((column) => column.resourceId === currentId);
-	const target = columns[currentIndex + direction];
-	return target ? { resourceId: target.resourceId } : null;
+export function assistedResTarget<T extends object, R extends object>(
+	c: EventCalendarState<T, R>,
+	item: Item<T>,
+	srcResId: string | undefined,
+	dir: -1 | 1
+) {
+	const rm = c.resourceModel;
+	const cur = rm.resolveLeafId(srcResId) ?? rm.resolveItemLeafIds(item)[0];
+	const tgt = rm.columns[rm.columns.findIndex((x) => x.resourceId === cur) + dir];
+	return tgt ? { resourceId: tgt.resourceId } : null;
 }
 
-function shiftEventCalendarTimedEndpoint<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	endpoint: Date,
-	dayDelta: number,
-	minuteDelta: number
-): Date {
-	const shifted = new Date(endpoint.getTime() + minuteDelta * MINUTE_MS);
-	if (dayDelta === 0) return shifted;
-	return resolveZonedMinutesOnDay(
-		addCivilDays(getZonedDay(shifted, context.timeZone), dayDelta),
-		getWallMinutes(shifted, context.timeZone),
-		context.timeZone
-	);
-}
-
-export function eventCalendarSlotFromTarget(
-	target: EventCalendarDropTarget,
-	view: EventCalendarView
-): EventCalendarSlot;
-export function eventCalendarSlotFromTarget(
-	target: EventCalendarResolvedTarget,
-	view: EventCalendarView,
-	snapDuration: number
-): EventCalendarSlot;
-export function eventCalendarSlotFromTarget(
-	target: EventCalendarDropTarget | EventCalendarResolvedTarget,
-	view: EventCalendarView,
-	snapDuration?: number
-): EventCalendarSlot {
+export function slotFromTarget(target: DropTarget | ResolvedTarget, view: View, snap = 0): Slot {
 	if (target.kind === 'instant') {
 		const start = 'instant' in target ? target.instant : target.start;
 		return {
 			view,
 			allDay: false,
 			start: new Date(start),
-			end:
-				'instant' in target
-					? new Date(start.getTime() + (snapDuration ?? 0) * MINUTE_MS)
-					: new Date(target.end),
+			end: 'instant' in target ? new Date(start.getTime() + snap * 60_000) : new Date(target.end),
 			resourceId: target.resource?.id
 		};
 	}
@@ -429,81 +243,46 @@ export function eventCalendarSlotFromTarget(
 	};
 }
 
-export function hasSameEventCalendarLiveProposal<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	active: EventCalendarItemGestureDraft<TItemFields>,
-	proposal: EventCalendarProposedUpdate<TItemFields>,
-	operation: EventCalendarItemOperation
-): boolean {
-	const current = getResolutionProposal(active.resolution);
-	if (!current || active.kind !== operation || current.source !== proposal.source) return false;
-	return (
-		current.item.id === proposal.item.id &&
-		hasSameEventCalendarPlacement(context, current.item, proposal.item)
+export function sameLiveProposal<T extends object, R extends object>(
+	c: EventCalendarState<T, R>,
+	active: ItemGesture<T>,
+	prop: Prop<T>,
+	op: ItemOp
+) {
+	const cur = resProposal(active.res);
+	return Boolean(
+		cur &&
+		active.kind === op &&
+		cur.source === prop.source &&
+		cur.item.id === prop.item.id &&
+		samePlacement(c, cur.item, prop.item)
 	);
 }
 
-export function hasSameEventCalendarPlacement<TItemFields extends object>(
-	context: EventCalendarDraftContext<TItemFields>,
-	baseline: EventCalendarItem<TItemFields>,
-	candidate: EventCalendarItem<TItemFields>
-): boolean {
-	return (
-		(baseline.allDay === true) === (candidate.allDay === true) &&
-		isSameEndpoint(baseline.start, candidate.start) &&
-		isSameEndpoint(baseline.end, candidate.end) &&
-		areStringArraysEqual(
-			context.resolveItemLeafIds(baseline),
-			context.resolveItemLeafIds(candidate)
-		)
+export const samePlacement = <T extends object, R extends object>(
+	c: EventCalendarState<T, R>,
+	a: Item<T>,
+	b: Item<T>
+) => {
+	if (
+		(a.allDay === true) !== (b.allDay === true) ||
+		!sameEndpoint(a.start, b.start) ||
+		!sameEndpoint(a.end, b.end)
+	)
+		return false;
+	const rm = c.resourceModel;
+	const [la, lb] = [rm.resolveItemLeafIds(a), rm.resolveItemLeafIds(b)];
+	return la.length === lb.length && la.every((v, i) => v === lb[i]);
+};
+
+export const resProposal = <P>(r: Res<P>): P | null => (r.state === 'pending' ? null : r.proposal);
+export const sameEndpoint = (l: Date | DateOnly, r: Date | DateOnly) =>
+	l instanceof Date && r instanceof Date ? l.getTime() === r.getTime() : l === r;
+export const touchedDays = (s: Date, e: Date, tz: string) =>
+	Math.max(
+		1,
+		civilDayDiff(
+			getZonedDay(s, tz),
+			getZonedDay(new Date(Math.max(s.getTime(), e.getTime() - 1)), tz)
+		) + 1
 	);
-}
-
-export function getResolutionProposal<TProposal>(
-	resolution: EventCalendarInteractionResolution<TProposal>
-): TProposal | null {
-	return resolution.state === 'pending' ? null : resolution.proposal;
-}
-
-export function isSameEndpoint(
-	left: Date | EventCalendarDateOnly,
-	right: Date | EventCalendarDateOnly
-): boolean {
-	return left instanceof Date && right instanceof Date
-		? left.getTime() === right.getTime()
-		: left === right;
-}
-
-export function areStringArraysEqual(left: readonly string[], right: readonly string[]): boolean {
-	return left.length === right.length && left.every((value, index) => value === right[index]);
-}
-
-function applyTargetResource<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	target: EventCalendarResolvedTarget,
-	sourceResourceId?: string
-): EventCalendarItem<TItemFields> {
-	if (!target.resource) return item;
-	return replaceEventCalendarResourceAssignment(item, sourceResourceId, target.resource.id);
-}
-
-export function eventCalendarTouchedDayCount(start: Date, end: Date, timeZone: string): number {
-	const startDay = getZonedDay(start, timeZone);
-	const inclusiveEndDay = getZonedDay(
-		new Date(Math.max(start.getTime(), end.getTime() - 1)),
-		timeZone
-	);
-	return Math.max(1, civilDayDifference(startDay, inclusiveEndDay) + 1);
-}
-
-function getWallMinutes(instant: Date, timeZone: string): number {
-	const parts = new Intl.DateTimeFormat('en-US', {
-		timeZone,
-		hour: 'numeric',
-		minute: 'numeric',
-		hourCycle: 'h23'
-	}).formatToParts(instant);
-	const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
-	const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
-	return hour * 60 + minute;
-}

@@ -241,8 +241,10 @@
 						href="mailto:{contact.email}"
 						class="font-medium underline underline-offset-4 {onBrand
 							? 'text-primary-contrast'
-							: 'text-neutral'}">{contact.email}</a
+							: 'text-neutral'}"
 					>
+						{contact.email}
+					</a>
 				</p>
 			</div>
 		</div>
@@ -253,11 +255,13 @@
 						href={resolve('/blocks/generative')}
 						size={kit.step(0)}
 						suffix={arrowRightIcon}
-						{...kit.action(onBrand)}>{heroCopy.primary}</Button
+						{...kit.action(onBrand)}
 					>
-					<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}
-						>{heroCopy.secondary}</Button
-					>
+						{heroCopy.primary}
+					</Button>
+					<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}>
+						{heroCopy.secondary}
+					</Button>
 				</div>
 			{:else}
 				<form
@@ -311,8 +315,10 @@
 							<li>
 								<a
 									href={resolve('/blocks/generative')}
-									class="text-xs underline-offset-4 hover:underline {quiet}">{link}</a
+									class="text-xs underline-offset-4 hover:underline {quiet}"
 								>
+									{link}
+								</a>
 							</li>
 						{/each}
 					</ul>

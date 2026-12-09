@@ -124,14 +124,16 @@
 {#snippet heroRow()}
 	<div class="gap-md flex flex-wrap items-start justify-between">
 		<div class="gap-xs flex min-w-0 flex-col">
-			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-				>{toggle ? 'Year' : 'Jan – Dec'} {shown}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+				{toggle ? 'Year' : 'Jan – Dec'}
+				{shown}
+			</span>
 			<div class="gap-x-md flex flex-wrap items-baseline">
 				<span
 					class="text-neutral text-5xl font-semibold tracking-tighter tabular-nums @min-[40rem]/chart:text-6xl"
-					>{heroValue.value}</span
 				>
+					{heroValue.value}
+				</span>
 				<span class="text-neutral/70 text-base">{hero.label}</span>
 			</div>
 		</div>
@@ -144,9 +146,9 @@
 				onValueChange={(value) => (period = value as Period)}
 			/>
 		{:else}
-			<Chip variant="soft" color="success" size={kit.step(-1)} prefix={trendUpIcon}
-				>{heroValue.trend}</Chip
-			>
+			<Chip variant="soft" color="success" size={kit.step(-1)} prefix={trendUpIcon}>
+				{heroValue.trend}
+			</Chip>
 		{/if}
 	</div>
 {/snippet}
@@ -221,15 +223,18 @@
 			variant={cards}
 			{density}
 			class="h-full"
-			theme={{ content: { base: 'flex flex-1 flex-col' } }}>{@render body()}</Card
+			theme={{ content: { base: 'flex flex-1 flex-col' } }}
 		>
+			{@render body()}
+		</Card>
 	{/if}
 {/snippet}
 
 {#snippet metric(item: (typeof supporting)[number])}
 	<div class="gap-xs flex flex-col">
-		<span class="text-neutral text-3xl font-semibold tracking-tight tabular-nums">{item.value}</span
-		>
+		<span class="text-neutral text-3xl font-semibold tracking-tight tabular-nums">
+			{item.value}
+		</span>
 		<span class="text-sm font-medium">{item.label}</span>
 		{#if support === 'meters'}
 			<div class="pt-sm" aria-hidden="true">
@@ -254,8 +259,9 @@
 					density="compact"
 					class="h-full"
 					theme={{ content: { base: 'flex flex-1 flex-col justify-center' } }}
-					>{@render metric(item)}</Card
 				>
+					{@render metric(item)}
+				</Card>
 			{/each}
 		</div>
 	{:else}

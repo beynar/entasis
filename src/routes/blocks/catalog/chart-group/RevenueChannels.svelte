@@ -27,8 +27,9 @@
 			title="Revenue trend"
 			description="First half of 2026 · USD thousands"
 			class="lg:col-span-2"
-			><Stack gap="lg"
-				><Chart
+		>
+			<Stack gap="lg">
+				<Chart
 					x={{ scale: { type: 'band', padding: 0.2 } }}
 					y={{ scale: { type: 'linear' }, grid: true }}
 					class="h-64"
@@ -42,11 +43,11 @@
 						value="14.3%"
 						variant="ghost"
 					/>
-				</div></Stack
-			></Card
-		><Card title="Acquisition" description="A balanced channel mix"
-			><Stack gap="lg"
-				><Chart
+				</div>
+			</Stack>
+		</Card><Card title="Acquisition" description="A balanced channel mix">
+			<Stack gap="lg">
+				<Chart
 					class="h-64"
 					data={channels}
 					marks={[
@@ -59,8 +60,8 @@
 					]}
 					label="Acquisition channel shares"
 				/>
-				<p class="text-neutral/70 text-sm">Organic traffic leads at 48%.</p></Stack
-			></Card
-		>
+				<p class="text-neutral/70 text-sm">Organic traffic leads at 48%.</p>
+			</Stack>
+		</Card>
 	</div>
 </Stack>

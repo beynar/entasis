@@ -1,7 +1,3 @@
-// One vocabulary for why an overlay opens or closes. Every owner of open state calls
-// `onOpenChange(open, details)` *before* it changes that state; `details.cancel()` leaves the
-// overlay as it was and the originating event untouched (Base UI's change-event details).
-
 import { isAgentAction } from './webmcp/webmcp.agent.js';
 
 /** Why an overlay asked to open or close. One shared list for every component. */
@@ -16,10 +12,7 @@ export type OpenChangeReason =
 	| 'outside-press'
 	/** The Escape key. */
 	| 'escape-key'
-	/**
-	 * A platform close request such as the Android Back gesture (a `CloseWatcher`). Reported with
-	 * `interaction: 'touch'`: the event it fires carries no input modality of its own.
-	 */
+	/** The browser's CloseWatcher fired (Android back button, Escape where supported). */
 	| 'close-watcher'
 	/** A close button inside the overlay. */
 	| 'close-press'
@@ -39,22 +32,14 @@ export type OpenChangeReason =
 	| 'find-in-page'
 	/** A Skip button ended a walkthrough (a Tour) before its last step. */
 	| 'skip-press'
-	/**
-	 * A walkthrough (a Tour) finished: Done on its last step, or the last step's `advanceOn` event.
-	 */
+	/** A guided flow finished on its final step. */
 	| 'complete'
-	/**
-	 * The element a step points at never appeared (or left the page) and the owner was told to
-	 * stop rather than skip it or show it centred (a Tour with `missingTarget: 'stop'`).
-	 */
+	/** A Tour's target could not be found. */
 	| 'target-missing'
 	/** Code called `open()`, `close()`, `toggle()` or `setOpen()` with no user event behind it. */
 	| 'imperative-action';
 
-/**
- * The input modality behind a change: `programmatic` when no user input caused it, and `agent` when
- * a WebMCP tool did, whatever event that tool dispatched to get there.
- */
+/** The input modality behind an open-state change. */
 export type OpenChangeInteraction =
 	'mouse' | 'touch' | 'pen' | 'keyboard' | 'programmatic' | 'agent';
 
@@ -68,11 +53,7 @@ export interface OpenChangeDetails {
 	readonly trigger?: HTMLElement;
 	/** The input modality behind the change. */
 	readonly interaction: OpenChangeInteraction;
-	/**
-	 * Keeps the overlay as it was: the state does not change and the originating event is left
-	 * untouched (a cancelled Escape is not `defaultPrevented`). Has no effect when the platform
-	 * does not allow the request to be refused (a repeated Android Back gesture).
-	 */
+	/** Refuses the change when cancelable; leaves state and originating event untouched. */
 	cancel(): void;
 	/** Whether `cancel()` took effect. */
 	readonly isCanceled: boolean;
@@ -92,17 +73,9 @@ export interface OpenChangeInit {
 }
 
 const BRAND = Symbol('entasis:open-change-details');
+const isPointerKind = (v: unknown): v is 'mouse' | 'touch' | 'pen' =>
+	v === 'mouse' || v === 'touch' || v === 'pen';
 
-const isPointerKind = (value: unknown): value is 'mouse' | 'touch' | 'pen' =>
-	value === 'mouse' || value === 'touch' || value === 'pen';
-
-/**
- * The modality behind an event. A click with `detail === 0` and no pointer type is a virtual
- * click: Enter or Space on a control, or a screen reader's activation. `pointerType` is the type
- * of the press that preceded a click, for browsers whose click event does not carry one (Safari).
- * Anything a WebMCP tool sets off is `agent`: its press is a virtual click that would otherwise
- * read as the keyboard.
- */
 export function getInteractionType(
 	event?: Event | null,
 	pointerType?: string | null
@@ -121,7 +94,6 @@ export function getInteractionType(
 	return 'programmatic';
 }
 
-/** Builds the details object an owner passes to `onOpenChange`. */
 export function createOpenChangeDetails(init: OpenChangeInit = {}): OpenChangeDetails {
 	let canceled = false;
 	const cancelable = init.cancelable ?? true;
@@ -130,8 +102,6 @@ export function createOpenChangeDetails(init: OpenChangeInit = {}): OpenChangeDe
 		reason: init.reason ?? 'imperative-action',
 		event: init.event,
 		trigger: init.trigger,
-		// An owner that tracks its own modality (the pointer of a hover, the keyboard of a focus
-		// move) still reports the agent, which caused the event it read.
 		interaction: isAgentAction() ? 'agent' : (init.interaction ?? getInteractionType(init.event)),
 		cancel() {
 			if (cancelable) canceled = true;
@@ -142,15 +112,9 @@ export function createOpenChangeDetails(init: OpenChangeInit = {}): OpenChangeDe
 	} as OpenChangeDetails;
 }
 
-/** Whether `value` is a details object built by `createOpenChangeDetails`. */
 export const isOpenChangeDetails = (value: unknown): value is OpenChangeDetails =>
 	typeof value === 'object' && value !== null && BRAND in value;
 
-/**
- * Normalises what `open()`, `close()`, `toggle()` and `setOpen()` receive: existing details pass
- * through unchanged (so a nested owner shares the caller's `cancel()`), an `Event` (from
- * `onclick={popover.toggle}`) becomes its `event`, and anything else is an `OpenChangeInit`.
- */
 export function resolveOpenChangeDetails(
 	init?: OpenChangeDetails | OpenChangeInit | Event | null,
 	fallback?: OpenChangeInit
@@ -162,10 +126,6 @@ export function resolveOpenChangeDetails(
 	return createOpenChangeDetails({ ...fallback, ...(init ?? {}) });
 }
 
-/**
- * Runs `onOpenChange` before a change and reports whether the owner may apply it. Call it with
- * the details the change was requested with; it returns `false` when the callback cancelled.
- */
 export function requestOpenChange(
 	onOpenChange: OpenChangeHandler | undefined,
 	open: boolean,

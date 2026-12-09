@@ -184,10 +184,21 @@ export const COUNTRY_CODES: readonly string[] = (
 ).split(' ');
 
 const displayNames = new Map<string, Intl.DisplayNames | null>();
+const countryNameCache = new Map<string, Map<string, string>>();
+const sortedCountryItemsCache = new Map<string, { value: string; label: string }[]>();
 
 /** The name of the country `code` in `locale`, or the code itself when Intl cannot name it. */
 export function countryName(code: string, locale?: string): string {
 	const key = locale ?? '';
+	const upper = code.toUpperCase();
+	let byCode = countryNameCache.get(key);
+	if (!byCode) {
+		byCode = new Map();
+		countryNameCache.set(key, byCode);
+	}
+	const hit = byCode.get(upper);
+	if (hit !== undefined) return hit;
+
 	if (!displayNames.has(key)) {
 		try {
 			displayNames.set(
@@ -198,10 +209,25 @@ export function countryName(code: string, locale?: string): string {
 			displayNames.set(key, null);
 		}
 	}
-	const upper = code.toUpperCase();
+	let name: string;
 	try {
-		return displayNames.get(key)?.of(upper) ?? upper;
+		name = displayNames.get(key)?.of(upper) ?? upper;
 	} catch {
-		return upper;
+		name = upper;
 	}
+	byCode.set(upper, name);
+	return name;
+}
+
+/** Sorted `{ value, label }` entries for all `COUNTRY_CODES` in `locale`, cached per locale. */
+export function getSortedCountryItems(locale?: string): { value: string; label: string }[] {
+	const key = locale ?? '';
+	let items = sortedCountryItemsCache.get(key);
+	if (!items) {
+		items = COUNTRY_CODES.map((code) => ({ value: code, label: countryName(code, locale) })).sort(
+			(a, b) => a.label.localeCompare(b.label, locale)
+		);
+		sortedCountryItemsCache.set(key, items);
+	}
+	return items;
 }

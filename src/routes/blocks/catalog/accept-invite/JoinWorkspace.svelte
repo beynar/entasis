@@ -25,9 +25,9 @@
 				{#each ['Maya Chen', 'Sam Rivera', 'Alex Park'] as name (name)}<Avatar {name} />{/each}
 			</Stack>
 		</Stack>
-		<Card title="Join Northstar" description="Create your local preview profile."
-			><Stack gap="lg"
-				><Form
+		<Card title="Join Northstar" description="Create your local preview profile.">
+			<Stack gap="lg">
+				<Form
 					inputs={{
 						name: { type: 'text', label: 'Your name', required: true },
 						email: { type: 'email', label: 'Invited email', required: true },
@@ -48,8 +48,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</Grid>
 </Stack>

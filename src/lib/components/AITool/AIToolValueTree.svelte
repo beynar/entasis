@@ -19,11 +19,11 @@
 	<li data-slot="ai-tool-value-tree-node" class={classes.treeNode()}>
 		{#if node.kind === 'branch'}
 			<div data-slot="ai-tool-value-tree-branch" class={classes.treeBranch()}>
-				{#if node.key}<span data-slot="ai-tool-value-tree-key" class={classes.treeKey()}
-						>{node.key}</span
-					>{/if}<span data-slot="ai-tool-value-tree-summary" class={classes.treeSummary()}
-					>{node.summary}</span
-				>
+				{#if node.key}<span data-slot="ai-tool-value-tree-key" class={classes.treeKey()}>
+						{node.key}
+					</span>{/if}<span data-slot="ai-tool-value-tree-summary" class={classes.treeSummary()}>
+					{node.summary}
+				</span>
 			</div>
 			<ul data-slot="ai-tool-value-tree-children" class={classes.treeChildren()}>
 				{#each node.children as child, index (`${child.key}-${index}`)}{@render treeNode(
@@ -32,12 +32,14 @@
 			</ul>
 		{:else}
 			<div data-slot="ai-tool-value-tree-leaf" class={classes.treeLeaf({ keyed: node.key !== '' })}>
-				{#if node.key}<span data-slot="ai-tool-value-tree-key" class={classes.treeKey()}
-						>{node.key}</span
-					>{/if}<span
+				{#if node.key}<span data-slot="ai-tool-value-tree-key" class={classes.treeKey()}>
+						{node.key}
+					</span>{/if}<span
 					data-slot="ai-tool-value-tree-value"
-					class={classes.treeValue({ kind: node.valueKind, tone })}>{node.value}</span
+					class={classes.treeValue({ kind: node.valueKind, tone })}
 				>
+					{node.value}
+				</span>
 			</div>
 		{/if}
 	</li>

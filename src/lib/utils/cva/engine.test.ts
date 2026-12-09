@@ -112,6 +112,32 @@ describe('cva', () => {
 		const button = cva({ base: 'px-2' });
 		expect(button({ className: 'px-8' })).toBe('px-8');
 	});
+
+	it('does not collide cache keys across primitive types in compoundVariants', () => {
+		const badge = cva({
+			base: 'badge',
+			variants: {
+				active: { true: 'is-active', false: 'is-inactive' },
+				tone: { neutral: 'tone-neutral' }
+			},
+			compoundVariants: [
+				{ active: true, tone: 'neutral', class: 'compound-bool-true' },
+				{ active: 'true' as unknown as boolean, tone: 'neutral', class: 'compound-str-true' },
+				{ active: false, tone: '' as unknown as 'neutral', class: 'compound-empty-str' },
+				{ active: false, tone: undefined, class: 'compound-undef' }
+			]
+		});
+		expect(badge({ active: true, tone: 'neutral' })).toBe(
+			'badge is-active tone-neutral compound-bool-true'
+		);
+		expect(badge({ active: 'true' as unknown as boolean, tone: 'neutral' })).toBe(
+			'badge is-active tone-neutral compound-str-true'
+		);
+		expect(badge({ active: false, tone: undefined })).toBe('badge is-inactive compound-undef');
+		expect(badge({ active: false, tone: '' as unknown as 'neutral' })).toBe(
+			'badge is-inactive compound-empty-str'
+		);
+	});
 });
 
 describe('compose', () => {

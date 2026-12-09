@@ -23,7 +23,9 @@
 		class="grid place-items-center rounded-md {size === 'large' ? 'size-8' : 'size-6'} {onBrand
 			? 'bg-primary-contrast text-primary'
 			: 'bg-primary text-primary-contrast'}"
-		aria-hidden="true">{@render compassIcon()}</span
+		aria-hidden="true"
 	>
+		{@render compassIcon()}
+	</span>
 	{brand.name}
 </a>

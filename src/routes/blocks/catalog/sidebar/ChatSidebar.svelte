@@ -52,7 +52,8 @@
 		}
 	]}
 	footerButton={{ title: 'Alex Morgan', subtitle: 'Available', avatar: { fallback: 'AM' } }}
-	>{#snippet children(sidebar)}<main class="gap-lg p-lg flex min-h-screen flex-col">
+>
+	{#snippet children(sidebar)}<main class="gap-lg p-lg flex min-h-screen flex-col">
 			<header class="gap-md border-neutral-muted pb-lg flex items-center border-b">
 				<Button
 					label="Toggle channels"
@@ -94,5 +95,5 @@
 					draft = { message: '' };
 				}}
 			/>
-		</main>{/snippet}</Sidebar
->
+		</main>{/snippet}
+</Sidebar>

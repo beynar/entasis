@@ -39,8 +39,8 @@
 		/><Stat label="Error rate" value="0.02%" />
 	</Grid>
 	<Grid columns={{ minWidth: 220, max: 2 }} gap="lg">
-		<Card title="Request volume" description={`${region} · sample minute intervals`}
-			><Chart
+		<Card title="Request volume" description={`${region} · sample minute intervals`}>
+			<Chart
 				x={{ scale: { type: 'point' } }}
 				y={{ scale: { type: 'linear' }, grid: true }}
 				class="h-64"
@@ -57,17 +57,17 @@
 					}
 				]}
 				label="Requests per minute"
-			/></Card
-		><Card title="Response time" description="p95 latency in milliseconds"
-			><Chart
+			/>
+		</Card><Card title="Response time" description="p95 latency in milliseconds">
+			<Chart
 				x={{ scale: { type: 'point' } }}
 				y={{ scale: { type: 'linear' }, grid: true }}
 				class="h-64"
 				data={samples}
 				marks={[{ type: 'series', x: 'minute', y: 'latency', stroke: 'warning', points: true }]}
 				label="Response latency per minute"
-			/></Card
-		>
+			/>
+		</Card>
 	</Grid>
 	<Alert
 		color="success"

@@ -57,9 +57,9 @@
 				alt="Desert light"
 				loading="lazy"
 				class="aspect-video w-full rounded-lg object-cover"
-			/><Chip size="small" variant="soft" class="w-fit">Editor's pick</Chip><Heading size="h3"
-				>Making room for the things that matter</Heading
-			>
+			/><Chip size="small" variant="soft" class="w-fit">Editor's pick</Chip><Heading size="h3">
+				Making room for the things that matter
+			</Heading>
 			<p class="text-neutral/65">
 				A conversation about the objects we live with, and the space between them.
 			</p>

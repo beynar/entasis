@@ -2,7 +2,6 @@
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import type { Attachment } from 'svelte/attachments';
 	import { lazySpinnerOverlay } from '$lib/attachments/spinnerOverlay.lazy.svelte.js';
-	import Slot from '../Slot/Slot.svelte';
 	import type { ButtonInternalProps } from './button.props.js';
 	import { useButtonTheme } from './button.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
@@ -169,7 +168,7 @@
 	class={slots.root({ className })}
 	{@attach refuseInactiveActivation}
 	{@attach loadingOverlay()}
-	{@attach offerToAgents}
+	{@attach webmcp.options && tool !== false && !inactive ? offerToAgents : undefined}
 	{onclick}
 	onpointerenter={onpointerenter ? handlePointerEnter : undefined}
 	onpointerleave={onpointerleave ? handlePointerLeave : undefined}
@@ -177,10 +176,14 @@
 >
 	<!-- Most buttons have neither: an absent prefix or suffix mounts nothing and resolves no class. -->
 	{#if prefix}
-		<Slot render={prefix} as="span" class={slots.prefix()} />
+		<span class={slots.prefix()}>
+			{#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
+		</span>
 	{/if}
-	<Slot render={children} />
+	{#if typeof children === 'string'}{children}{:else if children}{@render children()}{/if}
 	{#if suffix}
-		<Slot render={suffix} as="span" class={slots.suffix()} />
+		<span class={slots.suffix()}>
+			{#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
+		</span>
 	{/if}
 </svelte:element>

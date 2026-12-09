@@ -11,8 +11,10 @@
 		<Chip variant="soft">Keep the useful signals close</Chip><Heading
 			as="h2"
 			size="h2"
-			weight="bold">A clearer picture of the work.</Heading
+			weight="bold"
 		>
+			A clearer picture of the work.
+		</Heading>
 		<p class="text-neutral/70">
 			Switch the period to see how a few steady weeks add up to a meaningful quarter.
 		</p>

@@ -36,9 +36,9 @@
 			class="gap-xl border-neutral-muted py-xl grid items-start border-t md:grid-cols-3"
 		>
 			<div class="gap-lg flex items-start">
-				<span class="text-neutral/65 text-sm">0{index + 1}</span><Heading as="h3" size="h3"
-					>{service.title}</Heading
-				>
+				<span class="text-neutral/65 text-sm">0{index + 1}</span><Heading as="h3" size="h3">
+					{service.title}
+				</Heading>
 			</div>
 			<p class="text-neutral/70">{service.description}</p>
 			<div class="gap-lg flex flex-col items-start">

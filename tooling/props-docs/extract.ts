@@ -1,6 +1,4 @@
-// @ts-expect-error This build-only module runs in Node, whose ambient types are not a package dependency.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-// @ts-expect-error This build-only module runs in Node, whose ambient types are not a package dependency.
 import { basename, dirname, join } from 'node:path';
 import { Node, type Project, type Type, type Symbol as MorphSymbol, ts } from 'ts-morph';
 import type { ComponentDocs, PropCategory, PropDoc } from './types.js';

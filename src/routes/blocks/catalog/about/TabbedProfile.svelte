@@ -45,18 +45,23 @@
 		<Chip class="self-start" variant="soft">Inside Northstar</Chip><Heading
 			as="h2"
 			size="h1"
-			weight="bold">The people behind the product.</Heading
-		><Tabbar items={tabs} bind:value={active} />
-		<p class="text-neutral/70 text-lg">{panel.body}</p>
-		<Button href="/docs" variant="link" class="self-start" suffix={arrowRightIcon}
-			>Discover our approach</Button
+			weight="bold"
 		>
+			The people behind the product.
+		</Heading><Tabbar items={tabs} bind:value={active} />
+		<p class="text-neutral/70 text-lg">{panel.body}</p>
+		<Button href="/docs" variant="link" class="self-start" suffix={arrowRightIcon}>
+			Discover our approach
+		</Button>
 	</div>
-	<Card variant="soft" color="primary" class="min-h-80"
-		><div class="gap-xl flex h-full flex-col justify-between">
-			<span class="text-sm tracking-widest uppercase">{panel.label}</span><Heading as="h3" size="h2"
-				>{panel.quote}</Heading
+	<Card variant="soft" color="primary" class="min-h-80">
+		<div class="gap-xl flex h-full flex-col justify-between">
+			<span class="text-sm tracking-widest uppercase">{panel.label}</span><Heading
+				as="h3"
+				size="h2"
 			>
+				{panel.quote}
+			</Heading>
 			<div class="gap-md grid grid-cols-2">
 				<Stat variant="ghost" label={panel.firstLabel} value={panel.first} /><Stat
 					variant="ghost"
@@ -64,6 +69,6 @@
 					value={panel.second}
 				/>
 			</div>
-		</div></Card
-	>
+		</div>
+	</Card>
 </section>

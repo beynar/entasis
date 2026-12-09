@@ -33,16 +33,18 @@
 				color="neutral"
 				onclick={() =>
 					(message = 'Google authentication needs a connected provider. No account was accessed.')}
-				>Continue with Google</Button
-			><Button
+			>
+				Continue with Google
+			</Button><Button
 				variant="outline"
 				color="neutral"
 				onclick={() =>
 					(message = 'Enterprise SSO needs your identity provider. This is a local preview.')}
-				>Continue with SSO</Button
-			><Separator /><Button variant="ghost" onclick={() => (showEmail = !showEmail)}
-				>{showEmail ? 'Hide email form' : 'Use email instead'}</Button
-			>{#if showEmail}<Form
+			>
+				Continue with SSO
+			</Button><Separator /><Button variant="ghost" onclick={() => (showEmail = !showEmail)}>
+				{showEmail ? 'Hide email form' : 'Use email instead'}
+			</Button>{#if showEmail}<Form
 					inputs={{ email: { type: 'email', label: 'Email address', required: true } }}
 					actions={[
 						{ children: 'Continue with email', fullWidth: true, onAction: (form) => form.submit() }

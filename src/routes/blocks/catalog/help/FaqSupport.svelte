@@ -41,16 +41,18 @@
 			<Accordion items={questions} oneAtATime /><Card
 				title="A useful support request"
 				variant="soft"
-				><p class="text-neutral/65 text-sm">
-					Tell us what you expected, what happened, and the steps that led there.
-				</p></Card
 			>
+				<p class="text-neutral/65 text-sm">
+					Tell us what you expected, what happened, and the steps that led there.
+				</p>
+			</Card>
 		</Stack>
 		<Card
 			title="Still need a hand?"
 			description="Describe the issue and we’ll prepare a local ticket preview."
-			><Stack gap="lg"
-				><Form
+		>
+			<Stack gap="lg">
+				<Form
 					inputs={{
 						email: { type: 'email', label: 'Your email', required: true },
 						subject: { type: 'text', label: 'Subject', required: true },
@@ -64,8 +66,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</div>
 </Stack>

@@ -104,8 +104,10 @@
 				placement={controls.value.placement as AnnotationPlacement}
 				color={controls.value.color as AnnotationColor}
 				highlight={controls.value.highlight}
-				draw={controls.value.draw}>in real time</Annotation
-			>.
+				draw={controls.value.draw}
+			>
+				in real time
+			</Annotation>.
 		</p>
 	</ComponentCard>
 

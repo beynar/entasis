@@ -181,11 +181,12 @@
 					onclick={() => void handleCopy()}
 					{@attach withTooltip(actionState.copied ? t.copied : t.copy)}
 					class={classes.button({ size })}
-					><IconSwap swapped={actionState.copied} pulse>
+				>
+					<IconSwap swapped={actionState.copied} pulse>
 						{#snippet from()}{@render copyIcon({ size: 14 })}{/snippet}
 						{#snippet to()}{@render checkIcon({ size: 14 })}{/snippet}
-					</IconSwap></Button
-				>{/if}
+					</IconSwap>
+				</Button>{/if}
 			{#if actionState.canEdit}<Button
 					type="button"
 					squared
@@ -194,8 +195,10 @@
 					label={t.aiMessageEdit}
 					onclick={() => void handleEdit()}
 					{@attach withTooltip(t.aiMessageEdit)}
-					class={classes.button({ size })}>{@render pencilSimpleIcon({ size: 14 })}</Button
-				>{/if}
+					class={classes.button({ size })}
+				>
+					{@render pencilSimpleIcon({ size: 14 })}
+				</Button>{/if}
 			{#if actionState.canRetry}<Button
 					type="button"
 					squared
@@ -204,8 +207,10 @@
 					label={t.aiMessageRetry}
 					onclick={() => void handleRetry()}
 					{@attach withTooltip(t.aiMessageRetry)}
-					class={classes.button({ size })}>{@render arrowsClockwiseIcon({ size: 14 })}</Button
-				>{/if}
+					class={classes.button({ size })}
+				>
+					{@render arrowsClockwiseIcon({ size: 14 })}
+				</Button>{/if}
 		{/if}
 	</div>
 	{#if errorMessage}<div data-slot="ai-message-actions-error" class={classes.error()}>

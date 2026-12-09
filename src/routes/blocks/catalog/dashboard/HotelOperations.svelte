@@ -35,7 +35,8 @@
 			title="Today’s arrivals"
 			description="Check guests in to update this local desk."
 			class="lg:col-span-2"
-			><Stack gap="lg">
+		>
+			<Stack gap="lg">
 				{#each guests as guest (guest)}<div
 						class="gap-md border-neutral-muted pb-lg flex flex-wrap items-center justify-between border-b"
 					>
@@ -51,26 +52,27 @@
 							variant={guest.checkedIn ? 'soft' : 'outline'}
 							disabled={guest.checkedIn}
 							onclick={() => (guest.checkedIn = true)}
-							>{guest.checkedIn ? 'Checked in' : 'Check in'}</Button
 						>
+							{guest.checkedIn ? 'Checked in' : 'Check in'}
+						</Button>
 					</div>{/each}
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 		<Stack gap="lg">
-			<Card title="Room readiness"
-				><Stack gap="lg">
+			<Card title="Room readiness">
+				<Stack gap="lg">
 					<Meter label="Clean and inspected" value={38} color="success" max={48} /><Meter
 						label="Housekeeping"
 						value={7}
 						color="warning"
 						max={48}
 					/><Meter label="Maintenance" value={3} color="neutral" max={48} />
-				</Stack></Card
-			><Card title="Front desk note" description="A small detail makes a memorable stay."
-				><p class="text-neutral/65 text-sm">
+				</Stack>
+			</Card><Card title="Front desk note" description="A small detail makes a memorable stay.">
+				<p class="text-neutral/65 text-sm">
 					Room 204 is celebrating an anniversary. A welcome note is ready at reception.
-				</p></Card
-			>
+				</p>
+			</Card>
 		</Stack>
 	</div>
 </Stack>

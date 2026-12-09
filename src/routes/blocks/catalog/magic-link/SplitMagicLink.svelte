@@ -14,9 +14,9 @@
 			<span class="text-lg font-semibold">Northstar</span>
 			<div>
 				<p class="text-4xl leading-tight font-light sm:text-5xl">
-					The right work.<br />The right people.<br /><span class="text-primary-readable"
-						>One place.</span
-					>
+					The right work.<br />The right people.<br /><span class="text-primary-readable">
+						One place.
+					</span>
 				</p>
 			</div>
 			<div class="gap-md flex items-center">

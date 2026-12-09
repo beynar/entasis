@@ -331,15 +331,17 @@
 		>
 			<div class="flex w-full flex-col gap-3">
 				<div class="flex flex-wrap gap-2">
-					<Button size="small" variant="outline" prefix={plusIcon} onclick={addWidget}
-						>Add widget</Button
-					>
+					<Button size="small" variant="outline" prefix={plusIcon} onclick={addWidget}>
+						Add widget
+					</Button>
 					<Button
 						size="small"
 						variant="outline"
 						prefix={sparkleIcon}
-						onclick={() => widgetsApi?.optimize()}>Optimize</Button
+						onclick={() => widgetsApi?.optimize()}
 					>
+						Optimize
+					</Button>
 				</div>
 				<DndGrid
 					bind:value={widgets}
@@ -388,10 +390,10 @@
 					<label class="text-neutral/70 flex items-center gap-3 text-xs">
 						Frame width
 						<input type="range" min="25" max="100" bind:value={frameWidth} />
-						<span class="tabular-nums"
-							>{frameWidth}% · {currentColumns}
-							{currentColumns === 1 ? 'column (list)' : 'columns'}</span
-						>
+						<span class="tabular-nums">
+							{frameWidth}% · {currentColumns}
+							{currentColumns === 1 ? 'column (list)' : 'columns'}
+						</span>
 					</label>
 					{#if currentColumns < 12}
 						<div class="flex items-center gap-2">
@@ -424,9 +426,9 @@
 								class="p-sm flex size-full flex-col justify-between @[220px]:flex-row @[220px]:items-center"
 							>
 								<span class="text-neutral truncate text-sm font-medium">{item.label}</span>
-								<span class="text-neutral/60 shrink-0 text-xs tabular-nums"
-									>{item.w} × {item.h} · {c}c</span
-								>
+								<span class="text-neutral/60 shrink-0 text-xs tabular-nums">
+									{item.w} × {item.h} · {c}c
+								</span>
 							</div>
 						{/snippet}
 					</DndGrid>

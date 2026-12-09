@@ -15,9 +15,9 @@
 	class="text-surface ring-offset-surface group-focus-visible:ring-focus/50 flex size-9 items-center justify-center drop-shadow-md group-focus-visible:ring-2 group-focus-visible:ring-offset-2"
 	style:color
 >
-	<span class="inline-flex items-center justify-center [&_svg]:size-9" aria-hidden="true"
-		>{@render mapPinIcon()}</span
-	>
+	<span class="inline-flex items-center justify-center [&_svg]:size-9" aria-hidden="true">
+		{@render mapPinIcon()}
+	</span>
 </span>
 {#if marker.label}
 	<span

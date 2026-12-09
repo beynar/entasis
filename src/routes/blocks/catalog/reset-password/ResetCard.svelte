@@ -24,8 +24,8 @@
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
 	<div class="mx-auto w-full max-w-md">
-		<Card title="Set a new password" description="Use a password you haven’t used here before."
-			><Stack gap="lg">
+		<Card title="Set a new password" description="Use a password you haven’t used here before.">
+			<Stack gap="lg">
 				<Form
 					{inputs}
 					bind:value={values}
@@ -44,7 +44,7 @@
 						title="Demo result"
 						description={message}
 					/>{/if}
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</div>
 </Stack>

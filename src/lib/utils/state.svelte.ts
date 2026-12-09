@@ -1,3 +1,4 @@
+/* eslint-disable svelte/prefer-svelte-reactivity -- prototype/key bookkeeping Sets are non-reactive */
 import { BROWSER } from 'esm-env';
 import { untrack } from 'svelte';
 
@@ -36,11 +37,85 @@ export function createBindableValue<Value>(
 	};
 }
 
+const OPTIONS = Symbol('entasis:options');
+const INSTALLED_KEYS = Symbol('entasis:installed-keys');
+
 export const bind = (ref: object, props: object) => {
-	const descriptors = Object.getOwnPropertyDescriptors(props);
-	for (const key in descriptors) {
-		Object.defineProperty(ref, key, descriptors[key]);
+	const proto = Object.getPrototypeOf(ref);
+	if (proto && proto !== Object.prototype && !Object.hasOwn(ref, OPTIONS)) {
+		(ref as Record<symbol, unknown>)[OPTIONS] = props;
+		let installed = Object.hasOwn(proto, INSTALLED_KEYS)
+			? (proto as Record<symbol, Set<string>>)[INSTALLED_KEYS]
+			: undefined;
+		if (!installed) {
+			installed = new Set();
+			Object.defineProperty(proto, INSTALLED_KEYS, { value: installed });
+		}
+		for (const key in props) {
+			const desc = Object.getOwnPropertyDescriptor(props, key);
+			if (!desc) continue;
+			// Own class fields (ES2022) shadow prototype accessors, and plain data properties must not
+			// mutate the caller's options object when reassigned on the instance.
+			const isAccessor = Boolean(desc.get || desc.set);
+			if (!isAccessor || Object.hasOwn(ref, key)) {
+				Object.defineProperty(ref, key, desc);
+				continue;
+			}
+			if (installed.has(key)) continue;
+			if (key in proto) {
+				Object.defineProperty(ref, key, desc);
+				continue;
+			}
+			installed.add(key);
+			Object.defineProperty(proto, key, {
+				enumerable: true,
+				configurable: true,
+				get(this: Record<symbol, Record<string, unknown>>) {
+					return this[OPTIONS]?.[key];
+				},
+				set(this: Record<symbol, Record<string, unknown>>, value: unknown) {
+					if (this[OPTIONS]) this[OPTIONS][key] = value;
+				}
+			});
+		}
+		return;
 	}
+	Object.defineProperties(ref, Object.getOwnPropertyDescriptors(props));
+};
+
+/**
+ * Installs prototype getters (and optional setters) reading from a single hidden options slot,
+ * avoiding per-instance `Object.getOwnPropertyDescriptors` + `Object.defineProperties` overhead
+ * and keeping state classes monomorphic in V8.
+ */
+export const defineOptionAccessors = <T extends object>(
+	proto: object,
+	keys: readonly (keyof T & string)[],
+	writable?: readonly (keyof T & string)[]
+) => {
+	const writableSet = writable ? new Set<string>(writable) : null;
+	const descriptors: PropertyDescriptorMap = {};
+	for (let i = 0; i < keys.length; i++) {
+		const key = keys[i];
+		const desc: PropertyDescriptor = {
+			enumerable: true,
+			configurable: true,
+			get(this: Record<symbol, Record<string, unknown>>) {
+				return this[OPTIONS][key];
+			}
+		};
+		if (writableSet?.has(key)) {
+			desc.set = function (this: Record<symbol, Record<string, unknown>>, value: unknown) {
+				this[OPTIONS][key] = value;
+			};
+		}
+		descriptors[key] = desc;
+	}
+	Object.defineProperties(proto, descriptors);
+};
+
+export const attachOptions = <T extends object>(ref: object, options: T): void => {
+	(ref as Record<symbol, unknown>)[OPTIONS] = options;
 };
 
 /**

@@ -53,11 +53,13 @@
 		{#each ['All', 'High', 'Medium', 'Low'] as priority (priority)}<Button
 				size="small"
 				variant={filter === priority ? 'soft' : 'ghost'}
-				onclick={() => (filter = priority)}>{priority}</Button
-			>{/each}
+				onclick={() => (filter = priority)}
+			>
+				{priority}
+			</Button>{/each}
 	</nav>
-	{#if adding}<Card title="New task"
-			><Form
+	{#if adding}<Card title="New task">
+			<Form
 				inputs={{
 					title: { type: 'text', label: 'Task name', required: true },
 					priority: {
@@ -76,13 +78,14 @@
 					tasks = [...tasks, { id: nextId++, title, priority, done: false, project: 'Inbox' }];
 					adding = false;
 				}}
-			/></Card
-		>{/if}
+			/>
+		</Card>{/if}
 	<Grid columns={{ minWidth: 220, max: 2 }} gap="lg">
 		{#each ['To do', 'Complete'] as status (status)}<Card
 				title={status}
 				description={`${tasks.filter((task) => task.done === (status === 'Complete') && (filter === 'All' || task.priority === filter)).length} tasks`}
-				><Stack gap="md">
+			>
+				<Stack gap="md">
 					{#each tasks.filter((task) => task.done === (status === 'Complete') && (filter === 'All' || task.priority === filter)) as task (task)}<Stack
 							gap="md"
 							class="bg-surface-recessed p-md rounded-lg"
@@ -95,11 +98,13 @@
 							<div class="gap-md flex justify-between">
 								<span class="text-neutral/70 text-xs">{task.project}</span><Chip
 									size="small"
-									color={priorityColors[task.priority]}>{task.priority}</Chip
+									color={priorityColors[task.priority]}
 								>
+									{task.priority}
+								</Chip>
 							</div>
 						</Stack>{:else}<p class="p-lg text-neutral/70 text-sm">No tasks in this view.</p>{/each}
-				</Stack></Card
-			>{/each}
+				</Stack>
+			</Card>{/each}
 	</Grid>
 </Stack>

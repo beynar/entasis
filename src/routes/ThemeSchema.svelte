@@ -88,9 +88,9 @@
 										>
 											{option.value}
 										</span>
-										<code class="text-neutral/70 font-mono text-[12.5px] break-words"
-											>{option.classes}</code
-										>
+										<code class="text-neutral/70 font-mono text-[12.5px] break-words">
+											{option.classes}
+										</code>
 									</div>
 								{/each}
 							</div>

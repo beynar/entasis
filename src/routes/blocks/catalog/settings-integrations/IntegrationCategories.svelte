@@ -49,29 +49,30 @@
 		<nav class="gap-xs grid content-start" aria-label="Integration categories">
 			{#each ['All', 'Design', 'Development', 'Communication'] as name (name)}<Button
 					variant={category === name ? 'soft' : 'ghost'}
-					onclick={() => (category = name)}>{name}</Button
-				>{/each}
+					onclick={() => (category = name)}
+				>
+					{name}
+				</Button>{/each}
 		</nav>
 		<Stack gap="lg">
-			{#each tools.filter((tool) => category === 'All' || tool.category === category) as tool (tool)}<Card
-					><div
-						class="gap-md flex flex-col items-start justify-between sm:flex-row sm:items-center"
-					>
+			{#each tools.filter((tool) => category === 'All' || tool.category === category) as tool (tool)}<Card>
+					<div class="gap-md flex flex-col items-start justify-between sm:flex-row sm:items-center">
 						<div class="gap-md flex items-center">
 							<span
 								class="bg-surface-recessed grid size-12 place-items-center rounded-lg font-semibold"
-								>{tool.name.slice(0, 1)}</span
 							>
+								{tool.name.slice(0, 1)}
+							</span>
 							<div>
 								<strong>{tool.name}</strong>
 								<p class="text-neutral/70 text-sm">{tool.description}</p>
 							</div>
 						</div>
-						<Button variant="outline" size="small" onclick={() => (selected = tool)}
-							>Configure</Button
-						>
-					</div></Card
-				>{/each}
+						<Button variant="outline" size="small" onclick={() => (selected = tool)}>
+							Configure
+						</Button>
+					</div>
+				</Card>{/each}
 		</Stack>
 	</div>
 	<Dialog
@@ -82,7 +83,8 @@
 		type="drawerRight"
 		title={selected ? `${selected.name} settings` : 'Integration settings'}
 		description="Preferences apply only to this local preview."
-		>{#if selected}<Stack gap="lg">
+	>
+		{#if selected}<Stack gap="lg">
 				<Switch label="Enable integration preview" bind:value={selected.enabled} /><Switch
 					label="Include project notifications"
 					bind:value={selected.notifications}
@@ -91,6 +93,6 @@
 					title="Preview configuration"
 					description="No provider account is connected and no data is synced."
 				/>
-			</Stack>{/if}</Dialog
-	>
+			</Stack>{/if}
+	</Dialog>
 </Stack>

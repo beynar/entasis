@@ -35,8 +35,10 @@
 					variant={index === i ? 'soft' : 'ghost'}
 					size="small"
 					onclick={() => (index = i)}
-					pressed={index === i}>Activity {i + 1}</Button
-				>{/each}
+					pressed={index === i}
+				>
+					Activity {i + 1}
+				</Button>{/each}
 		</div>
 	</div>
 </section>

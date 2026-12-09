@@ -14,9 +14,9 @@
 
 <article class="gap-xl mx-auto flex w-full max-w-7xl flex-col">
 	<header class="gap-lg border-neutral-muted py-xl flex flex-col border-b">
-		<Button href="/blocks" prefix={arrowLeftIcon} variant="link" size="small" class="w-fit"
-			>All blocks</Button
-		>
+		<Button href="/blocks" prefix={arrowLeftIcon} variant="link" size="small" class="w-fit">
+			All blocks
+		</Button>
 		<div class="gap-md flex flex-wrap items-center">
 			<h1 class="text-neutral text-3xl font-semibold tracking-tight md:text-4xl">
 				{data.category.title}
@@ -28,8 +28,10 @@
 			{#each data.category.blocks as block (block.id)}<Chip
 					href={`#${block.id}`}
 					variant="outline"
-					size="small">{block.title}</Chip
-				>{/each}
+					size="small"
+				>
+					{block.title}
+				</Chip>{/each}
 		</nav>
 	</header>
 	<div class="gap-xl flex flex-col">

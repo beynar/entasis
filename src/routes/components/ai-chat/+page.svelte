@@ -158,8 +158,9 @@ ${'</' + 'script>'}
 									size="small"
 									variant="ghost"
 									onclick={() => (errorPreview = new Error('The model provider is unavailable.'))}
-									>Fail again</Button
 								>
+									Fail again
+								</Button>
 							</div>
 						{/if}
 					{/snippet}

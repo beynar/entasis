@@ -141,9 +141,9 @@
 			>
 				<div class="gap-md flex items-baseline justify-between">
 					<h3 class="text-lg font-semibold">{active.label}</h3>
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums"
-						>{active.questions.length} answers</span
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums">
+						{active.questions.length} answers
+					</span>
 				</div>
 				{#key active.id}
 					{@render accordion(active.questions)}
@@ -195,8 +195,10 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(-1)}
 				{...kit.quiet()}
-				prefix={chatCircleTextIcon}>Talk to support</Button
+				prefix={chatCircleTextIcon}
 			>
+				Talk to support
+			</Button>
 		</div>
 	</Card>
 {/snippet}
@@ -218,8 +220,10 @@
 				href={resolve('/blocks/generative')}
 				size={kit.size}
 				{...kit.action()}
-				prefix={chatCircleTextIcon}>Talk to support</Button
+				prefix={chatCircleTextIcon}
 			>
+				Talk to support
+			</Button>
 		</div>
 	</Card>
 {/snippet}
@@ -229,8 +233,10 @@
 	<div class="flex h-full items-start {row ? 'gap-md flex-row' : 'gap-lg flex-col'}">
 		<span
 			class="bg-primary-muted text-primary-muted-readable grid size-10 shrink-0 place-items-center rounded-md text-lg"
-			aria-hidden="true">{@render icons[index]()}</span
+			aria-hidden="true"
 		>
+			{@render icons[index]()}
+		</span>
 		<div class="{row ? 'gap-sm' : 'gap-md'} flex flex-1 flex-col items-start">
 			<div class="gap-xs flex flex-1 flex-col">
 				<!-- Beside the 40px tile, the title's first line centres on it. -->
@@ -242,17 +248,19 @@
 			<a
 				href={resolve('/blocks/generative')}
 				class="text-primary-readable gap-xs inline-flex items-center text-sm font-medium hover:underline"
-				>{item.action} {@render arrowRightIcon()}</a
 			>
+				{item.action}
+				{@render arrowRightIcon()}
+			</a>
 		</div>
 	</div>
 {/snippet}
 
 {#snippet channels(cols: 1 | 3)}
 	<div class="gap-lg flex flex-col {cols === 3 && center ? 'items-center' : ''}">
-		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-			>More ways to get help</span
-		>
+		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+			More ways to get help
+		</span>
 		{#if cols === 1}
 			<!-- In a column the three channels share one card, divided by hairlines on its surface. -->
 			<Card density="compact" elevation={1} class="text-neutral w-full">

@@ -28,8 +28,10 @@
 			<nav aria-label="Article sections" class="gap-lg flex flex-col">
 				{#each sections as section, i (section.title)}<a
 						href={`#${sectionId}-${i}`}
-						class="hover:text-primary-readable text-sm">{section.title}</a
-					>{/each}
+						class="hover:text-primary-readable text-sm"
+					>
+						{section.title}
+					</a>{/each}
 			</nav>
 			<div class="gap-md flex items-center">
 				<Avatar name="Maya Chen" />
@@ -60,9 +62,9 @@
 				>
 					<Heading size="h3">{section.title}</Heading>
 					<p class="text-neutral/75 max-w-prose leading-relaxed">{section.body}</p>
-				</section>{/each}<Button href="/docs" variant="link" class="self-start"
-				>More from the journal ↗</Button
-			>
+				</section>{/each}<Button href="/docs" variant="link" class="self-start">
+				More from the journal ↗
+			</Button>
 		</article>
 	</div>
 </section>

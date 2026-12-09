@@ -166,8 +166,9 @@
 	<a
 		href={resolve('/blocks/generative')}
 		class="gap-xs text-neutral/75 hover:text-neutral inline-flex items-center text-sm font-medium underline-offset-4 hover:underline"
-		>Read the {company} story<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 	>
+		Read the {company} story<span aria-hidden="true">{@render arrowRightIcon()}</span>
+	</a>
 {/snippet}
 
 {#snippet captionOf(entry: Entry)}
@@ -175,18 +176,18 @@
 	{#if outcome}
 		{#if caption === 'metric'}
 			<div class="gap-xs flex flex-col">
-				<span class="text-4xl leading-none font-semibold tracking-tight tabular-nums"
-					>{outcome.value}</span
-				>
+				<span class="text-4xl leading-none font-semibold tracking-tight tabular-nums">
+					{outcome.value}
+				</span>
 				<span class="text-neutral/70 text-sm text-pretty">{outcome.label}</span>
 			</div>
 		{:else if caption === 'quote'}
 			<p class="text-base leading-snug font-medium text-pretty">“{outcome.quote}”</p>
 		{:else if caption === 'award'}
 			<p class="gap-sm text-neutral/70 flex items-start text-sm text-pretty">
-				<span class="text-primary-readable mt-px leading-none" aria-hidden="true"
-					>{@render trophyIconFill()}</span
-				>
+				<span class="text-primary-readable mt-px leading-none" aria-hidden="true">
+					{@render trophyIconFill()}
+				</span>
 				<!-- The year holds to the award's last word, so a wrap never opens a line on “· 2026”. -->
 				<span><span class="text-neutral font-medium">{outcome.award}</span>&nbsp;·&nbsp;2026</span>
 			</p>
@@ -243,10 +244,11 @@
 				class="gap-xs inline-flex items-center font-medium hover:underline {tone === 'tint'
 					? 'text-primary-muted-readable'
 					: 'text-primary-readable'}"
-				>{caption === 'award' ? 'See every winner' : wallCopy.explore}<span aria-hidden="true"
-					>{@render arrowRightIcon()}</span
-				></a
 			>
+				{caption === 'award' ? 'See every winner' : wallCopy.explore}<span aria-hidden="true">
+					{@render arrowRightIcon()}
+				</span>
+			</a>
 		</p>
 	{/if}
 {/snippet}
@@ -256,36 +258,36 @@
 		<thead>
 			<tr class="border-neutral-muted border-b">
 				<th scope="col" class="pb-md pe-lg text-start font-normal {micro}">Customer</th>
-				<th scope="col" class="gen-mobile-hidden pb-md pe-lg text-start font-normal {micro}"
-					>Industry</th
-				>
+				<th scope="col" class="gen-mobile-hidden pb-md pe-lg text-start font-normal {micro}">
+					Industry
+				</th>
 				{#if captioned}
-					<th scope="col" class="pb-md pe-lg text-start font-normal {micro}"
-						>{tableHeads[caption]}</th
-					>
+					<th scope="col" class="pb-md pe-lg text-start font-normal {micro}">
+						{tableHeads[caption]}
+					</th>
 				{/if}
-				<th scope="col" class="pb-md text-end font-normal {micro}"
-					><span class="sr-only">Story</span></th
-				>
+				<th scope="col" class="pb-md text-end font-normal {micro}">
+					<span class="sr-only">Story</span>
+				</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each entries as entry (entry.mark.name)}
 				<tr class="border-neutral-muted border-b align-middle">
 					<td class="py-lg pe-lg">{@render mark(entry.mark)}</td>
-					<td class="gen-mobile-hidden py-lg pe-lg text-neutral/70 text-sm"
-						>{entry.outcome?.sector}</td
-					>
+					<td class="gen-mobile-hidden py-lg pe-lg text-neutral/70 text-sm">
+						{entry.outcome?.sector}
+					</td>
 					{#if captioned}
 						<td class="py-lg pe-lg">
 							{#if caption === 'metric' && entry.outcome}
 								<span class="gap-sm flex flex-wrap items-baseline">
-									<span class="text-2xl leading-none font-semibold tracking-tight tabular-nums"
-										>{entry.outcome.value}</span
-									>
-									<span class="gen-mobile-hidden text-neutral/70 text-sm"
-										>{entry.outcome.label}</span
-									>
+									<span class="text-2xl leading-none font-semibold tracking-tight tabular-nums">
+										{entry.outcome.value}
+									</span>
+									<span class="gen-mobile-hidden text-neutral/70 text-sm">
+										{entry.outcome.label}
+									</span>
 								</span>
 							{:else if caption === 'year'}
 								<span class="text-sm tabular-nums">{entry.outcome?.since}</span>
@@ -298,10 +300,11 @@
 						<a
 							href={resolve('/blocks/generative')}
 							class="text-neutral/75 hover:text-neutral gap-xs inline-flex items-center text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline"
-							><span class="gen-mobile-hidden">Story</span><span class="sr-only"
-								>{entry.mark.name} story</span
-							><span aria-hidden="true">{@render arrowRightIcon()}</span></a
 						>
+							<span class="gen-mobile-hidden">Story</span><span class="sr-only">
+								{entry.mark.name} story
+							</span><span aria-hidden="true">{@render arrowRightIcon()}</span>
+						</a>
 					</td>
 				</tr>
 			{/each}

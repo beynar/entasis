@@ -151,9 +151,9 @@
 								</span>
 								<span class="truncate">{person(item).label}</span>
 								{#if person(item).description}
-									<span class={classes.rowHint({ class: 'truncate' })}
-										>{person(item).description}</span
-									>
+									<span class={classes.rowHint({ class: 'truncate' })}>
+										{person(item).description}
+									</span>
 								{/if}
 							{:else if kind === 'page'}
 								<span class={classes.rowIcon()} aria-hidden="true">{page(item).icon ?? '📄'}</span>

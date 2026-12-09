@@ -1,5 +1,5 @@
 export { default as GanttChart } from './GanttChart.svelte';
-export { GanttChartError, type GanttChartErrorCode } from './ganttChart.error.js';
+export { GanttChartError, type GanttChartErrorCode } from './ganttChart.intl.js';
 export { ganttChartDescription } from './ganttChart.mcp.js';
 export type {
 	GanttAssignment,

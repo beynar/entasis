@@ -43,8 +43,8 @@
 			</p>
 		</article>
 		<aside class="md:top-xl md:sticky md:self-start">
-			<Card title="Inside this guide" description="A useful starting point for your team"
-				><div class="gap-xl flex flex-col">
+			<Card title="Inside this guide" description="A useful starting point for your team">
+				<div class="gap-xl flex flex-col">
 					<Chip class="w-fit" variant="soft">Design systems</Chip>
 					<ol class="gap-lg flex list-inside list-decimal flex-col text-sm">
 						<li>Find the repeated patterns</li>
@@ -54,8 +54,8 @@
 					</ol>
 					<Button href="/components" fullWidth>Explore the components</Button>
 					<p class="text-neutral/65 text-xs">Updated June 2026</p>
-				</div></Card
-			>
+				</div>
+			</Card>
 		</aside>
 	</div>
 </section>

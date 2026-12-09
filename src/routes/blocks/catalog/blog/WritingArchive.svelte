@@ -57,12 +57,13 @@
 				{#each posts.slice(yearIndex, yearIndex + 3) as post (post.title)}<a
 						href="/docs"
 						class="group gap-lg border-neutral/15 py-xl flex items-center justify-between border-b"
-						><div class="gap-sm flex flex-col">
+					>
+						<div class="gap-sm flex flex-col">
 							<span class="text-neutral/70 text-xs">{post.date.slice(0, 5)}</span>
 							<h3 class="group-hover:text-primary-readable text-lg font-medium">{post.title}</h3>
 						</div>
-						<Chip color="neutral" variant="outline" size="small">{post.category}</Chip></a
-					>{/each}
+						<Chip color="neutral" variant="outline" size="small">{post.category}</Chip>
+					</a>{/each}
 			</div>
 		</div>{/each}
 </section>

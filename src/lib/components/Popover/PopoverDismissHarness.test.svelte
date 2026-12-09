@@ -33,9 +33,9 @@
 	>
 		{#snippet children(popover)}
 			<input aria-label="Inside field" />
-			<button type="button" onclick={(event) => popover.close({ reason: 'close-press', event })}
-				>Done</button
-			>
+			<button type="button" onclick={(event) => popover.close({ reason: 'close-press', event })}>
+				Done
+			</button>
 		{/snippet}
 	</Popover>
 </Theme>

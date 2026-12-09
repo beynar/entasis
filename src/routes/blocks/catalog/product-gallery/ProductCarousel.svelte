@@ -27,15 +27,16 @@
 		layout={{ xs: 1, md: 2, lg: 2, xl: 2 }}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item: view, index })}<figure class="gap-lg flex flex-col">
+	>
+		{#snippet children({ item: view, index })}<figure class="gap-lg flex flex-col">
 				<div style:transform={`rotate(${view.rotation}deg)`}>
 					{@render productArt('lamp', view.color)}
 				</div>
 				<figcaption class="gap-lg flex justify-between">
 					<span>{view.label}</span><Chip size="small" variant="soft">0{index + 1}</Chip>
 				</figcaption>
-			</figure>{/snippet}</Carousel
-	>
+			</figure>{/snippet}
+	</Carousel>
 </section>
 
 <style>

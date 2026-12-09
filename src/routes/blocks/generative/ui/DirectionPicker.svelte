@@ -58,13 +58,13 @@
 		<p class="text-neutral/65 text-xs">{direction.description}</p>
 	{/if}
 	<div class="gap-sm flex items-center justify-between">
-		<span class="text-neutral/60 truncate text-xs"
-			>Tokens · {presetLabel} theme, {direction.palette}</span
-		>
+		<span class="text-neutral/60 truncate text-xs">
+			Tokens · {presetLabel} theme, {direction.palette}
+		</span>
 		{#if applied}
-			<span class="gap-xs text-success-readable inline-flex shrink-0 items-center text-xs"
-				>{@render checkIcon()} Applied</span
-			>
+			<span class="gap-xs text-success-readable inline-flex shrink-0 items-center text-xs">
+				{@render checkIcon()} Applied
+			</span>
 		{:else}
 			<Button size="small" variant="ghost" prefix={paletteIcon} onclick={apply}>Apply theme</Button>
 		{/if}

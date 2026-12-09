@@ -1,4 +1,5 @@
-import { untrack } from 'svelte';
+import { BROWSER } from 'esm-env';
+import { onDestroy, untrack } from 'svelte';
 import { bind } from '$lib/utils/state.svelte.js';
 import { createOptionIds, useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
 import { createTypeahead } from '$lib/utils/typeahead.js';
@@ -110,7 +111,7 @@ export class SelectState {
 	#sessionStarted = false;
 	/** Focus has been given to the trigger for the open session in progress. */
 	#focusedSession = false;
-	#ids!: ReturnType<typeof createOptionIds<string>>;
+	#ids: ReturnType<typeof createOptionIds<string>> | null = null;
 
 	listboxId = $derived.by(() => `${this.id}-listbox`);
 
@@ -207,61 +208,25 @@ export class SelectState {
 	// One search session for the open list (moves the highlight) and the closed trigger (picks the
 	// match, as a native select does). Space belongs to the search while it has characters.
 	#keyEvent: KeyboardEvent | undefined;
-	#typeahead = createTypeahead<string>({
-		getItems: () => this.enabledValues,
-		getText: (value) => this.flatOptions.find((option) => option.value === value)?.label ?? value,
-		getCurrentIndex: () => {
-			const current = this.isOpen ? this.nav.highlighted : this.selectedValues[0];
-			return current === undefined ? -1 : this.enabledValues.indexOf(current);
-		},
-		onMatch: (_index, value) => {
-			if (this.isOpen) this.nav.highlight(value, { reason: 'keyboard', event: this.#keyEvent });
-			else this.#commitSingle(value);
-		}
-	});
+	#typeahead: ReturnType<typeof createTypeahead<string>> | null = null;
+	#getTypeahead() {
+		return (this.#typeahead ??= createTypeahead<string>({
+			getItems: () => this.enabledValues,
+			getText: (value) => this.flatOptions.find((option) => option.value === value)?.label ?? value,
+			getCurrentIndex: () => {
+				const current = this.isOpen ? this.nav.highlighted : this.selectedValues[0];
+				return current === undefined ? -1 : this.enabledValues.indexOf(current);
+			},
+			onMatch: (_index, value) => {
+				if (this.isOpen) this.nav.highlight(value, { reason: 'keyboard', event: this.#keyEvent });
+				else this.#commitSingle(value);
+			}
+		}));
+	}
 
 	constructor(options: SelectStateOptions) {
 		bind(this, options);
-		this.#ids = createOptionIds(this.id);
-		// An item-aligned panel sits on the trigger, so the page holds still while it is open, as
-		// it does for a native select. Popover's body lock does not reach an app's own scroll
-		// container (a scrolling <main>), so wheel and touch scrolling are blocked outside the
-		// panel. The panel is portaled under the locked body: its own scrolling cannot chain out.
-		$effect(() => {
-			if (!this.isOpen || this.dropdown) return;
-			const block = (event: Event) => {
-				// The content sits in the popover's panel, the only child of its positioning wrapper.
-				const panel = this.contentEl?.parentElement?.parentElement;
-				// The composed path, not `event.target`: a window listener sees a shadow root's events
-				// retargeted to its host.
-				if (panel && event.composedPath().includes(panel)) return;
-				event.preventDefault();
-			};
-			const listen = { capture: true, passive: false };
-			window.addEventListener('wheel', block, listen);
-			window.addEventListener('touchmove', block, listen);
-			return () => {
-				window.removeEventListener('wheel', block, listen);
-				window.removeEventListener('touchmove', block, listen);
-			};
-		});
-		// A press outside the list moves focus away from the trigger, which closes it: remember the
-		// press so that close can name it. A key press ends the claim (Tab is a keyboard blur).
-		$effect(() => {
-			if (!this.isOpen) return;
-			const press = (event: PointerEvent) => {
-				this.#outsidePress = this.contains(event.composedPath()[0] ?? event.target) ? null : event;
-			};
-			const clear = () => (this.#outsidePress = null);
-			const listen = { capture: true };
-			window.addEventListener('pointerdown', press, listen);
-			window.addEventListener('keydown', clear, listen);
-			return () => {
-				window.removeEventListener('pointerdown', press, listen);
-				window.removeEventListener('keydown', clear, listen);
-				this.#outsidePress = null;
-			};
-		});
+		if (!BROWSER) return;
 		// A list opened from outside (`open`, `defaultOpen`) never went through `setOpen`: it starts
 		// a fresh session all the same, with no measurement or touch flag left from the last one.
 		// Before the DOM updates, so the panel positions against the clean state.
@@ -275,27 +240,57 @@ export class SelectState {
 			this.#alignment = null;
 			this.#touch = false;
 		});
-		// Keys and blur drive the list through the trigger, so an externally opened list takes focus
-		// there, as an open through the trigger does.
+		// Pending search cleanup belongs to unmount only, not open/dropdown transitions.
+		onDestroy(() => this.#typeahead?.reset());
+		// Single combined open-session effect (saves 4 effect nodes per closed Select):
+		// handles disabled close, trigger focus, outside-press tracking, and item-aligned scroll lock.
 		$effect(() => {
-			if (!this.isOpen || this.#focusedSession) {
-				if (!this.isOpen) this.#focusedSession = false;
+			if (!this.isOpen) {
+				this.#focusedSession = false;
 				return;
 			}
-			const trigger = this.triggerEl;
-			if (!trigger) return;
-			this.#focusedSession = true;
-			untrack(() => {
-				if (document.activeElement !== trigger) trigger.focus();
-			});
+			if (this.disabled) {
+				untrack(() => this.setOpen(false, { reason: 'imperative-action', cancelable: false }));
+				return;
+			}
+			if (!this.#focusedSession) {
+				const trigger = this.triggerEl;
+				if (trigger) {
+					this.#focusedSession = true;
+					untrack(() => {
+						if (document.activeElement !== trigger) trigger.focus();
+					});
+				}
+			}
+			const press = (event: PointerEvent) => {
+				this.#outsidePress = this.contains(event.composedPath()[0] ?? event.target) ? null : event;
+			};
+			const clear = () => (this.#outsidePress = null);
+			const capture = { capture: true };
+			window.addEventListener('pointerdown', press, capture);
+			window.addEventListener('keydown', clear, capture);
+
+			let block: ((event: Event) => void) | undefined;
+			if (!this.dropdown) {
+				block = (event: Event) => {
+					const panel = this.contentEl?.parentElement?.parentElement;
+					if (panel && event.composedPath().includes(panel)) return;
+					event.preventDefault();
+				};
+				const listen = { capture: true, passive: false };
+				window.addEventListener('wheel', block, listen);
+				window.addEventListener('touchmove', block, listen);
+			}
+			return () => {
+				window.removeEventListener('pointerdown', press, capture);
+				window.removeEventListener('keydown', clear, capture);
+				if (block) {
+					window.removeEventListener('wheel', block, { capture: true });
+					window.removeEventListener('touchmove', block, { capture: true });
+				}
+				this.#outsidePress = null;
+			};
 		});
-		// A disabled Select has no list.
-		$effect(() => {
-			if (!this.disabled || !this.isOpen) return;
-			untrack(() => this.setOpen(false, { reason: 'imperative-action', cancelable: false }));
-		});
-		// A pending search must not outlive the Select.
-		$effect(() => () => this.#typeahead.reset());
 	}
 
 	/**
@@ -303,7 +298,7 @@ export class SelectState {
 	 * values that would collide once sanitised ('a.b', 'a_b') never share an id, and a lookup costs
 	 * the same however long the list is.
 	 */
-	optionId = (value: string) => this.#ids.get(value);
+	optionId = (value: string) => (this.#ids ??= createOptionIds(this.id)).get(value);
 
 	/** Whether `value` is selected. */
 	isSelected = (value: string) => this.selectedSet.has(value);
@@ -429,7 +424,7 @@ export class SelectState {
 		} else {
 			this.isOpen = false;
 			this.#sessionStarted = false;
-			this.#typeahead.reset();
+			this.#typeahead?.reset();
 		}
 		return true;
 	};
@@ -562,7 +557,7 @@ export class SelectState {
 		// has characters, and only then.
 		if (open || (!this.multiple && !this.readOnly)) {
 			this.#keyEvent = event;
-			const consumed = this.#typeahead.handleKey(event);
+			const consumed = this.#getTypeahead().handleKey(event);
 			this.#keyEvent = undefined;
 			if (consumed) {
 				event.preventDefault();

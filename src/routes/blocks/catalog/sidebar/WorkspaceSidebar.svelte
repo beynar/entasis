@@ -57,22 +57,24 @@
 		}
 	]}
 	footerButton={{ title: 'Alex Morgan', subtitle: 'Workspace admin', avatar: { fallback: 'AM' } }}
-	>{#snippet children(sidebar)}<Stack as="main" gap="lg" class="p-md sm:p-xl min-w-0">
-			<Button class="w-fit" variant="outline" prefix={sidebarIcon} onclick={sidebar.toggle}
-				>Navigation</Button
-			>
+>
+	{#snippet children(sidebar)}<Stack as="main" gap="lg" class="p-md sm:p-xl min-w-0">
+			<Button class="w-fit" variant="outline" prefix={sidebarIcon} onclick={sidebar.toggle}>
+				Navigation
+			</Button>
 			<p class="text-neutral/70 text-sm">{workspace}</p>
 			<h2 class="text-3xl font-semibold">{page}</h2>
 			<Card
 				title={`${page} in ${workspace}`}
 				description="Use the workspace menu and navigation to explore this contained sidebar."
-				><Grid columns={{ minWidth: 220, max: 2 }} gap="md">
+			>
+				<Grid columns={{ minWidth: 220, max: 2 }} gap="md">
 					<Stat
 						label="Open projects"
 						value={workspace === 'Personal' ? '3' : '12'}
 						variant="outline"
 					/><Stat label="Members" value={workspace === 'Personal' ? '1' : '8'} variant="outline" />
-				</Grid></Card
-			>
-		</Stack>{/snippet}</Sidebar
->
+				</Grid>
+			</Card>
+		</Stack>{/snippet}
+</Sidebar>

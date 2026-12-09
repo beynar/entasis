@@ -97,7 +97,7 @@
 		size = 'normal',
 		density = 'normal',
 		fullWidth = false,
-		// eslint-disable-next-line no-useless-assignment -- Written below, for `bind:api`.
+
 		api = $bindable(),
 		header,
 		footer,
@@ -904,7 +904,7 @@
 			view?.redo();
 		}
 	};
-	// eslint-disable-next-line no-useless-assignment -- Read by the parent through `bind:api`.
+
 	api = handle;
 
 	// ── Agents (`<Theme webmcp>`): the tools load with `documentEditor.webmcp.ts` ───────────

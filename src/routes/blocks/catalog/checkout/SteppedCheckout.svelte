@@ -38,8 +38,10 @@
 							size="small"
 							variant={index === step ? 'soft' : 'ghost'}
 							disabled={index > furthest}
-							onclick={() => (step = index)}>{index + 1}. {label}</Button
-						>{/each}
+							onclick={() => (step = index)}
+						>
+							{index + 1}. {label}
+						</Button>{/each}
 				</nav>
 				{#if step === 0}<Form
 						title="Contact details"
@@ -109,7 +111,8 @@
 					/>{:else}<Card
 						title="Review your details"
 						description="No payment or order has been submitted."
-						><div class="gap-xl flex flex-col">
+					>
+						<div class="gap-xl flex flex-col">
 							<div>
 								<h3 class="font-medium">Contact</h3>
 								<p class="mt-lg text-neutral/70 text-sm">{contact.name}<br />{contact.email}</p>
@@ -121,15 +124,15 @@
 									{address.city}<br />{address.country}
 								</address>
 							</div>
-							<Chip variant="soft" color="success" class="w-fit"
-								>Details checked · No order placed</Chip
-							><Button variant="outline" onclick={() => (step = 0)}>Edit details</Button>
-						</div></Card
-					>{/if}
+							<Chip variant="soft" color="success" class="w-fit">
+								Details checked · No order placed
+							</Chip><Button variant="outline" onclick={() => (step = 0)}>Edit details</Button>
+						</div>
+					</Card>{/if}
 			</div>
 			<aside>
-				<Card title="Your order"
-					><div class="gap-xl flex flex-col">
+				<Card title="Your order">
+					<div class="gap-xl flex flex-col">
 						{@render productArt('lamp', 'Sand')}
 						<h3 class="font-medium">Arc desk lamp</h3>
 						<p class="text-neutral/65 text-sm">Sand · Quantity 1</p>
@@ -147,8 +150,8 @@
 								<dd>$156</dd>
 							</div>
 						</dl>
-					</div></Card
-				>
+					</div>
+				</Card>
 			</aside>
 		</div>
 	</div>

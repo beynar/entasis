@@ -26,10 +26,11 @@
 						: 'gap-xl bg-neutral p-xl text-neutral-contrast flex flex-col rounded-xl'}
 				>
 					<div class="gap-xl flex justify-between">
-						<span class="text-xl font-semibold">{method.brand}</span
-						>{#if preferred === method.id}<Chip color="neutral" size="small" variant="soft"
-								>Default</Chip
-							>{/if}
+						<span class="text-xl font-semibold">
+							{method.brand}
+						</span>{#if preferred === method.id}<Chip color="neutral" size="small" variant="soft">
+								Default
+							</Chip>{/if}
 					</div>
 					<div class="my-lg h-8 w-11 rounded-md border border-current opacity-50"></div>
 					<p class="text-2xl tracking-widest">•••• •••• •••• {method.last4}</p>
@@ -38,15 +39,16 @@
 					</div>
 				</div>
 				<div class="gap-lg flex justify-between">
-					<Button variant="outline" size="small" onclick={() => (editing = method.id)}
-						>Edit nickname</Button
-					><Button
+					<Button variant="outline" size="small" onclick={() => (editing = method.id)}>
+						Edit nickname
+					</Button><Button
 						variant="ghost"
 						size="small"
 						onclick={() => (preferred = method.id)}
 						disabled={preferred === method.id}
-						>{preferred === method.id ? 'Default card' : 'Make default'}</Button
 					>
+						{preferred === method.id ? 'Default card' : 'Make default'}
+					</Button>
 				</div>
 			</article>{/each}
 	</div>
@@ -60,7 +62,8 @@
 		}}
 		title="Edit card display"
 		description="Update this sample card’s nickname and expiry label."
-		>{#key editing}<Form
+	>
+		{#key editing}<Form
 				inputs={{
 					name: {
 						type: 'text',
@@ -88,6 +91,6 @@
 					{ children: 'Save changes', onAction: (form) => form.submit() },
 					{ children: 'Cancel', variant: 'ghost', onAction: () => (editing = null) }
 				]}
-			/>{/key}</Dialog
-	>
+			/>{/key}
+	</Dialog>
 </section>

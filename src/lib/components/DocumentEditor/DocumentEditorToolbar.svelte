@@ -256,9 +256,9 @@
 </script>
 
 {#snippet chevron()}
-	<span class="text-neutral/45" aria-hidden="true"
-		>{@render caretDownIcon({ size: '0.75rem' })}</span
-	>
+	<span class="text-neutral/45" aria-hidden="true">
+		{@render caretDownIcon({ size: '0.75rem' })}
+	</span>
 {/snippet}
 
 {#if ctrlState.visible}
@@ -404,9 +404,9 @@
 							<DocumentEditorRowIcon id={kind.id} />
 							<span class="truncate">{kind.label}</span>
 							{#if current}
-								<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true"
-									>{@render checkIcon({ size: '1em' })}</span
-								>
+								<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true">
+									{@render checkIcon({ size: '1em' })}
+								</span>
 							{/if}
 						</MenuOption>
 					{/each}
@@ -446,8 +446,9 @@
 						tool={false}
 						onclick={applyLink}
 						{@attach dom({ 'data-testid': 'toolbar-link-apply', title: t.documentEditorApplyLink })}
-						>{t.documentEditorApply}</Button
 					>
+						{t.documentEditorApply}
+					</Button>
 					<Button
 						variant="ghost"
 						size="small"
@@ -456,8 +457,10 @@
 						{@attach dom({
 							'data-testid': 'toolbar-link-remove',
 							title: t.documentEditorRemoveLink
-						})}>{t.documentEditorRemove}</Button
+						})}
 					>
+						{t.documentEditorRemove}
+					</Button>
 				</div>
 			{/snippet}
 		</DocumentEditorFloating>
@@ -499,8 +502,10 @@
 									onclick={() => {
 										setMark(editor, mark, text ? color.text : color.background);
 										panel = null;
-									}}>{text ? 'A' : ''}</button
+									}}
 								>
+									{text ? 'A' : ''}
+								</button>
 							{/each}
 						</div>
 					{/each}

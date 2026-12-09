@@ -27,7 +27,8 @@
 		class="mx-auto w-full max-w-2xl"
 		title="Build your team"
 		description="Add colleagues to a local invitation list."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Form
 				{inputs}
 				bind:value={draft}
@@ -43,8 +44,9 @@
 			<Stack orientation="horizontal" wrap="wrap" gap="sm">
 				{#each recipients as recipient (recipient)}<Chip
 						onclick={() => (recipients = recipients.filter((email) => email !== recipient))}
-						>{recipient} ×</Chip
-					>{:else}<p class="text-neutral/70 text-sm">No recipients added yet.</p>{/each}
+					>
+						{recipient} ×
+					</Chip>{:else}<p class="text-neutral/70 text-sm">No recipients added yet.</p>{/each}
 			</Stack>
 			<Select
 				label="Everyone joins as"
@@ -57,14 +59,15 @@
 				disabled={recipients.length === 0}
 				onclick={() =>
 					(message = `${recipients.length} ${role?.toLowerCase()} invitations prepared locally. No email was sent.`)}
-				>Prepare {recipients.length} invitations</Button
-			>{#if message}<Alert
+			>
+				Prepare {recipients.length} invitations
+			</Button>{#if message}<Alert
 					color="info"
 					variant="soft"
 					title="Demo result"
 					description={message}
 				/>{/if}
 			<p class="text-neutral/70 text-xs">Select an email chip to remove it.</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

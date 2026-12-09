@@ -72,21 +72,27 @@
 			<div class="gap-xl pb-xs text-neutral flex items-center">
 				<div class="gap-xs flex flex-col">
 					<span class="text-2xl font-semibold tabular-nums">{blockCount}</span><span
-						class="text-neutral/65 text-xs">blocks</span
+						class="text-neutral/65 text-xs"
 					>
+						blocks
+					</span>
 				</div>
 				<div class="border-neutral-muted h-8 border-l"></div>
 				<div class="gap-xs flex flex-col">
 					<span class="text-2xl font-semibold tabular-nums">{blockCategories.length}</span><span
-						class="text-neutral/65 text-xs">categories</span
+						class="text-neutral/65 text-xs"
 					>
+						categories
+					</span>
 				</div>
 			</div>
 		</div>
 		<div class="gap-sm text-neutral/65 flex flex-wrap items-center text-xs">
 			<span>Live previews</span><span aria-hidden="true">/</span><span>Copyable Svelte</span><span
-				aria-hidden="true">/</span
-			><span>Your theme, throughout</span>
+				aria-hidden="true"
+			>
+				/
+			</span><span>Your theme, throughout</span>
 		</div>
 	</header>
 	<section
@@ -103,9 +109,9 @@
 			</p>
 		</div>
 		<div class="gap-sm flex flex-wrap">
-			<Button href={resolve('/blocks/generative')} variant="outline" color="neutral"
-				>Explore the levers</Button
-			>
+			<Button href={resolve('/blocks/generative')} variant="outline" color="neutral">
+				Explore the levers
+			</Button>
 			<Button href={resolve('/blocks/generative/compose')}>Compose a page</Button>
 		</div>
 	</section>
@@ -150,8 +156,10 @@
 						onclick={() => {
 							query = '';
 							group = 'All';
-						}}>Clear filters</Button
-					>{/snippet}
+						}}
+					>
+						Clear filters
+					</Button>{/snippet}
 			</Empty>
 		{/if}
 	</section>
@@ -171,8 +179,9 @@
 			{#each workflowBlocks as block (block.slug)}<a
 					href={resolve('/blocks/[category]', { category: block.slug })}
 					class="state-layer border-neutral-muted p-lg text-neutral rounded-md border text-sm"
-					>{block.title} <span class="text-neutral/65" aria-hidden="true">↗</span></a
-				>{/each}
+				>
+					{block.title} <span class="text-neutral/65" aria-hidden="true">↗</span>
+				</a>{/each}
 		</div>
 	</section>
 </article>

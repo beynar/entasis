@@ -45,9 +45,9 @@
 				class="gap-xl p-xl border-neutral/15 flex flex-col rounded-lg border"
 			>
 				<div class="gap-md flex justify-between">
-					<Chip size="small" variant="soft" color={release.type === 'New' ? 'primary' : 'success'}
-						>{release.type}</Chip
-					><span class="text-neutral/65 text-xs">{release.date}</span>
+					<Chip size="small" variant="soft" color={release.type === 'New' ? 'primary' : 'success'}>
+						{release.type}
+					</Chip><span class="text-neutral/65 text-xs">{release.date}</span>
 				</div>
 				<h3 class="text-2xl font-semibold">{release.title}</h3>
 				<p class="text-neutral/65">{release.body}</p>
@@ -55,9 +55,9 @@
 					{#each release.changes as change (change)}<li>{change}</li>{/each}
 				</ul>
 				<div class="gap-md border-neutral/15 pt-lg mt-auto flex items-center border-t">
-					<Avatar size="small" name="The product team" /><span class="text-neutral/65 text-xs"
-						>The product team · v{release.version}</span
-					>
+					<Avatar size="small" name="The product team" /><span class="text-neutral/65 text-xs">
+						The product team · v{release.version}
+					</span>
 				</div>
 			</article>{/each}
 	</div>

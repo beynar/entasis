@@ -128,8 +128,10 @@
 				<Button
 					size="small"
 					variant={activeResourceId === resource.id ? 'solid' : 'outline'}
-					onclick={() => (activeResourceId = resource.id)}>{resource.title}</Button
+					onclick={() => (activeResourceId = resource.id)}
 				>
+					{resource.title}
+				</Button>
 			{/each}
 		</div>
 	</div>

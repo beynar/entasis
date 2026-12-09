@@ -46,14 +46,18 @@
 		<span
 			class="bg-neutral/10 text-neutral/70 grid size-6 shrink-0 place-items-center rounded-full text-xs"
 			role="img"
-			aria-label="Before">{@render xIcon()}</span
+			aria-label="Before"
 		>
+			{@render xIcon()}
+		</span>
 	{:else}
 		<span
 			class="bg-primary text-primary-contrast grid size-6 shrink-0 place-items-center rounded-full text-xs"
 			role="img"
-			aria-label="After">{@render checkIcon()}</span
+			aria-label="After"
 		>
+			{@render checkIcon()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -65,8 +69,10 @@
 				: cards === 'soft'
 					? 'text-neutral'
 					: 'text-primary-readable'
-			: 'text-neutral/70'}">{versus[side].label}</span
+			: 'text-neutral/70'}"
 	>
+		{versus[side].label}
+	</span>
 {/snippet}
 
 {#snippet list(side: Side)}
@@ -81,9 +87,9 @@
 						<span class="text-neutral/70 text-sm text-pretty">{item.body}</span>
 					</div>
 				{:else}
-					<span class="pt-0.5 text-sm {side === 'before' ? 'text-neutral/70' : 'font-medium'}"
-						>{item.title}</span
-					>
+					<span class="pt-0.5 text-sm {side === 'before' ? 'text-neutral/70' : 'font-medium'}">
+						{item.title}
+					</span>
 				{/if}
 			</li>
 		{/each}
@@ -121,8 +127,10 @@
 {#snippet orPill()}
 	<span
 		class="bg-surface ring-neutral-muted text-neutral grid size-11 place-items-center rounded-full font-mono text-xs font-semibold tracking-widest uppercase shadow-md ring-1"
-		aria-hidden="true">or</span
+		aria-hidden="true"
 	>
+		or
+	</span>
 {/snippet}
 
 {#snippet split()}
@@ -225,9 +233,9 @@
 			<ul class="gap-md flex flex-col">
 				{#each versus.before.items as item, index (item.title)}
 					<li>
-						<Card variant={cards} density="compact" class="text-neutral w-full"
-							>{@render painRow(index)}</Card
-						>
+						<Card variant={cards} density="compact" class="text-neutral w-full">
+							{@render painRow(index)}
+						</Card>
 					</li>
 				{/each}
 			</ul>

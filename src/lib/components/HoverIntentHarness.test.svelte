@@ -47,8 +47,9 @@
 		<button
 			type="button"
 			{@attach tooltip({ content: 'Inner tip', delay: tooltipDelay, transition: zero })}
-			>Inner tooltip</button
 		>
+			Inner tooltip
+		</button>
 	</HoverCard>
 	<HoverCard trigger="Card B" transition={zero}>
 		<p>Card B body</p>
@@ -56,11 +57,13 @@
 	<button
 		type="button"
 		{@attach tooltip({ content: 'Page tip', delay: tooltipDelay, transition: zero })}
-		>Page tooltip</button
 	>
+		Page tooltip
+	</button>
 	<button
 		type="button"
 		{@attach tooltip({ content: 'Second tip', delay: tooltipDelay, transition: zero })}
-		>Second tooltip</button
 	>
+		Second tooltip
+	</button>
 </Theme>

@@ -4,20 +4,19 @@ import type { ScheduleScrollMode } from '$lib/scheduling/scheduleViewport.js';
 import type { Colors } from '$lib/types/theme.js';
 import type { PointerDragActivation } from '$lib/utils/pointerDrag.js';
 
+type Empty = Record<never, never>;
+
 export type GanttColor = Colors | (string & {});
 export type GanttDateOnly = CivilDateOnly;
 export type GanttWeekday = CivilWeekday;
 export type GanttRange = ScheduleRange;
 export type GanttScrollMode = ScheduleScrollMode;
 
-type GanttCustomFields<
-	TFields extends object,
-	TOwnedKey extends PropertyKey
-> = TFields extends unknown
-	? string extends keyof TFields
+type CustomFields<F extends object, K extends PropertyKey> = F extends unknown
+	? string extends keyof F
 		? never
-		: Extract<keyof TFields, TOwnedKey> extends never
-			? TFields
+		: Extract<keyof F, K> extends never
+			? F
 			: never
 	: never;
 
@@ -38,17 +37,10 @@ export type GanttConstraint =
 			date: Date;
 	  }>;
 
-export type GanttTaskSegment = Readonly<{
-	start: Date;
-	end: Date;
-}>;
+export type GanttTaskSegment = Readonly<{ start: Date; end: Date }>;
+export type GanttTaskBaseline = Readonly<{ start: Date; end: Date }>;
 
-export type GanttTaskBaseline = Readonly<{
-	start: Date;
-	end: Date;
-}>;
-
-type GanttTaskBase = {
+type TaskBase = {
 	id: string;
 	title: string;
 	parentId?: string;
@@ -69,44 +61,20 @@ type GanttTaskBase = {
 	constraint?: GanttConstraint;
 };
 
-type GanttScheduledLeafTask = {
-	type?: 'task';
-	start: Date;
-	end: Date;
-	segments?: GanttTaskSegment[];
-};
+type TaskShape =
+	| { type?: 'task'; start: Date; end: Date; segments?: GanttTaskSegment[] }
+	| { type?: 'task'; start?: never; end?: never; segments?: never }
+	| { type: 'summary'; start?: never; end?: never; segments?: never }
+	| { type: 'milestone'; start: Date; end: Date; segments?: never };
 
-type GanttUnscheduledLeafTask = {
-	type?: 'task';
-	start?: never;
-	end?: never;
-	segments?: never;
-};
-
-type GanttSummaryTask = {
-	type: 'summary';
-	start?: never;
-	end?: never;
-	segments?: never;
-};
-
-type GanttMilestoneTask = {
-	type: 'milestone';
-	start: Date;
-	end: Date;
-	segments?: never;
-};
-
-type GanttOwnedTaskKey = keyof GanttTaskBase | 'type' | 'start' | 'end' | 'segments';
-
-export type GanttTask<TTaskFields extends object = Record<never, never>> = GanttCustomFields<
-	TTaskFields,
-	GanttOwnedTaskKey
+export type GanttTask<T extends object = Empty> = CustomFields<
+	T,
+	keyof TaskBase | 'type' | 'start' | 'end' | 'segments'
 > &
-	GanttTaskBase &
-	(GanttScheduledLeafTask | GanttUnscheduledLeafTask | GanttSummaryTask | GanttMilestoneTask);
+	TaskBase &
+	TaskShape;
 
-type GanttDependencyBase = {
+type DepBase = {
 	id: string;
 	fromTaskId: string;
 	toTaskId: string;
@@ -115,9 +83,7 @@ type GanttDependencyBase = {
 	readOnly?: boolean;
 };
 
-export type GanttDependency<TDependencyFields extends object = Record<never, never>> =
-	GanttCustomFields<TDependencyFields, keyof GanttDependencyBase> & GanttDependencyBase;
-
+export type GanttDependency<D extends object = Empty> = CustomFields<D, keyof DepBase> & DepBase;
 export type GanttDependencyEndpoint = 'start' | 'end';
 
 /** Owned pointer intent passed to the consumer materialization boundary. */
@@ -126,10 +92,10 @@ export type GanttDependencyCreationRequest = Readonly<{
 	fromEndpoint: GanttDependencyEndpoint;
 	toTaskId: string;
 	toEndpoint: GanttDependencyEndpoint;
-	type: GanttDependencyBase['type'];
+	type: DepBase['type'];
 }>;
 
-type GanttResourceBase = {
+type ResBase = {
 	id: string;
 	title: string;
 	parentId?: string;
@@ -139,18 +105,11 @@ type GanttResourceBase = {
 	readOnly?: boolean;
 };
 
-export type GanttResource<TResourceFields extends object = Record<never, never>> =
-	GanttCustomFields<TResourceFields, keyof GanttResourceBase> & GanttResourceBase;
+export type GanttResource<R extends object = Empty> = CustomFields<R, keyof ResBase> & ResBase;
 
-type GanttAssignmentBase = {
-	id: string;
-	taskId: string;
-	resourceId: string;
-	units: number;
-};
-
-export type GanttAssignment<TAssignmentFields extends object = Record<never, never>> =
-	GanttCustomFields<TAssignmentFields, keyof GanttAssignmentBase> & GanttAssignmentBase;
+type AssignBase = { id: string; taskId: string; resourceId: string; units: number };
+export type GanttAssignment<A extends object = Empty> = CustomFields<A, keyof AssignBase> &
+	AssignBase;
 
 export type GanttWorkingInterval = Readonly<{
 	/** Canonical same-day wall time, `HH:mm`. */
@@ -176,11 +135,7 @@ export type GanttCalendar = Readonly<{
 	exceptions?: readonly GanttCalendarException[];
 }>;
 
-export type GanttHoliday = Readonly<{
-	date: GanttDateOnly;
-	title?: string;
-	color?: GanttColor;
-}>;
+export type GanttHoliday = Readonly<{ date: GanttDateOnly; title?: string; color?: GanttColor }>;
 
 export type GanttConstraintViolation = Readonly<{
 	taskId: string;
@@ -199,8 +154,8 @@ export type GanttConstraintViolation = Readonly<{
 	actualDate?: Date;
 }>;
 
-export type GanttResolvedTaskNode<TTaskFields extends object = Record<never, never>> = Readonly<{
-	task: GanttTask<TTaskFields>;
+export type GanttResolvedTaskNode<T extends object = Empty> = Readonly<{
+	task: GanttTask<T>;
 	taskId: string;
 	parentId: string | null;
 	childIds: readonly string[];
@@ -225,14 +180,11 @@ export type GanttResolvedTaskNode<TTaskFields extends object = Record<never, nev
 	violations: readonly GanttConstraintViolation[];
 }>;
 
-export type GanttResolvedDependency<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>
-> = Readonly<{
-	dependency: GanttDependency<TDependencyFields>;
+export type GanttResolvedDependency<T extends object = Empty, D extends object = Empty> = Readonly<{
+	dependency: GanttDependency<D>;
 	isCritical: boolean;
-	fromTask: GanttResolvedTaskNode<TTaskFields>;
-	toTask: GanttResolvedTaskNode<TTaskFields>;
+	fromTask: GanttResolvedTaskNode<T>;
+	toTask: GanttResolvedTaskNode<T>;
 }>;
 
 export type GanttSelection =
@@ -275,22 +227,22 @@ export type GanttColumnAlignment = 'start' | 'center' | 'end';
 export type GanttSortDirection = 'ascending' | 'descending';
 
 export type GanttColumnEditContext<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
-	node: GanttResolvedTaskNode<TTaskFields>;
-	dependencies: readonly GanttDependency<TDependencyFields>[];
-	resources: readonly GanttResource<TResourceFields>[];
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
+	node: GanttResolvedTaskNode<T>;
+	dependencies: readonly GanttDependency<D>[];
+	resources: readonly GanttResource<R>[];
+	assignments: readonly GanttAssignment<A>[];
 }>;
 
 export type GanttColumnDefinition<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = Readonly<{
 	id: GanttColumnId;
 	title?: string;
@@ -302,42 +254,15 @@ export type GanttColumnDefinition<
 	sortable?: boolean;
 	sortDirection?: GanttSortDirection | null;
 	editable?: boolean;
-	value?: (
-		context: GanttColumnEditContext<
-			TTaskFields,
-			TDependencyFields,
-			TResourceFields,
-			TAssignmentFields
-		>
-	) => unknown;
-	compare?: (
-		left: GanttResolvedTaskNode<TTaskFields>,
-		right: GanttResolvedTaskNode<TTaskFields>
-	) => number;
-	applyEdit?: (
-		context: GanttColumnEditContext<
-			TTaskFields,
-			TDependencyFields,
-			TResourceFields,
-			TAssignmentFields
-		>,
-		value: unknown
-	) => GanttTask<TTaskFields>;
-	filter?: (
-		context: GanttColumnEditContext<
-			TTaskFields,
-			TDependencyFields,
-			TResourceFields,
-			TAssignmentFields
-		>
-	) => boolean;
+	value?: (context: GanttColumnEditContext<T, D, R, A>) => unknown;
+	compare?: (left: GanttResolvedTaskNode<T>, right: GanttResolvedTaskNode<T>) => number;
+	applyEdit?: (context: GanttColumnEditContext<T, D, R, A>, value: unknown) => GanttTask<T>;
+	filter?: (context: GanttColumnEditContext<T, D, R, A>) => boolean;
 }>;
 
 export type GanttTouchActivation = PointerDragActivation;
-
 export type GanttMutationSource =
 	'pointer' | 'keyboard' | 'inline-edit' | 'clipboard' | 'history' | 'api';
-
 export type GanttTaskMutationKind =
 	| 'add'
 	| 'update'
@@ -351,49 +276,38 @@ export type GanttTaskMutationKind =
 	| 'outdent'
 	| 'paste';
 
-type GanttTaskProposalBase<TTaskFields extends object> = Readonly<{
+type TaskProposalBase<T extends object> = Readonly<{
 	kind: GanttTaskMutationKind;
 	source: GanttMutationSource;
-	propagatedTasks: readonly GanttTask<TTaskFields>[];
+	propagatedTasks: readonly GanttTask<T>[];
 }>;
 
-export type GanttTaskProposal<TTaskFields extends object = Record<never, never>> =
-	| (GanttTaskProposalBase<TTaskFields> &
-			Readonly<{
-				kind: 'add' | 'paste';
-				previousTask: null;
-				task: GanttTask<TTaskFields>;
-			}>)
-	| (GanttTaskProposalBase<TTaskFields> &
-			Readonly<{
-				kind: 'remove';
-				previousTask: GanttTask<TTaskFields>;
-				task: null;
-			}>)
-	| (GanttTaskProposalBase<TTaskFields> &
+export type GanttTaskProposal<T extends object = Empty> =
+	| (TaskProposalBase<T> &
+			Readonly<{ kind: 'add' | 'paste'; previousTask: null; task: GanttTask<T> }>)
+	| (TaskProposalBase<T> & Readonly<{ kind: 'remove'; previousTask: GanttTask<T>; task: null }>)
+	| (TaskProposalBase<T> &
 			Readonly<{
 				kind: Exclude<GanttTaskMutationKind, 'add' | 'remove' | 'paste'>;
-				previousTask: GanttTask<TTaskFields>;
-				task: GanttTask<TTaskFields>;
+				previousTask: GanttTask<T>;
+				task: GanttTask<T>;
 			}>);
 
 export type GanttDependencyMutationKind = 'add' | 'update' | 'remove';
-export type GanttDependencyProposal<TDependencyFields extends object = Record<never, never>> =
-	Readonly<{
-		kind: GanttDependencyMutationKind;
-		source: GanttMutationSource;
-		previousDependency: GanttDependency<TDependencyFields> | null;
-		dependency: GanttDependency<TDependencyFields> | null;
-	}>;
+export type GanttDependencyProposal<D extends object = Empty> = Readonly<{
+	kind: GanttDependencyMutationKind;
+	source: GanttMutationSource;
+	previousDependency: GanttDependency<D> | null;
+	dependency: GanttDependency<D> | null;
+}>;
 
 export type GanttAssignmentMutationKind = 'add' | 'update' | 'remove';
-export type GanttAssignmentProposal<TAssignmentFields extends object = Record<never, never>> =
-	Readonly<{
-		kind: GanttAssignmentMutationKind;
-		source: GanttMutationSource;
-		previousAssignment: GanttAssignment<TAssignmentFields> | null;
-		assignment: GanttAssignment<TAssignmentFields> | null;
-	}>;
+export type GanttAssignmentProposal<A extends object = Empty> = Readonly<{
+	kind: GanttAssignmentMutationKind;
+	source: GanttMutationSource;
+	previousAssignment: GanttAssignment<A> | null;
+	assignment: GanttAssignment<A> | null;
+}>;
 
 export type GanttRangeProposal = Readonly<{
 	source: 'pointer' | 'keyboard';
@@ -402,42 +316,39 @@ export type GanttRangeProposal = Readonly<{
 	parentId?: string;
 }>;
 
-export type GanttTaskUpdateResult<TTaskFields extends object = Record<never, never>> =
-	false | true | void | GanttTask<TTaskFields>;
-export type GanttDependencyUpdateResult<TDependencyFields extends object = Record<never, never>> =
-	false | true | void | GanttDependency<TDependencyFields>;
-export type GanttAssignmentUpdateResult<TAssignmentFields extends object = Record<never, never>> =
-	false | true | void | GanttAssignment<TAssignmentFields>;
+export type GanttTaskUpdateResult<T extends object = Empty> = boolean | void | GanttTask<T>;
+export type GanttDependencyUpdateResult<D extends object = Empty> =
+	boolean | void | GanttDependency<D>;
+export type GanttAssignmentUpdateResult<A extends object = Empty> =
+	boolean | void | GanttAssignment<A>;
 
-export type GanttTasksChange<TTaskFields extends object = Record<never, never>> = Readonly<{
+export type GanttTasksChange<T extends object = Empty> = Readonly<{
 	kind: GanttTaskMutationKind | 'schedule';
 	source: GanttMutationSource;
-	previousTasks: readonly GanttTask<TTaskFields>[];
-	tasks: readonly GanttTask<TTaskFields>[];
+	previousTasks: readonly GanttTask<T>[];
+	tasks: readonly GanttTask<T>[];
 	affectedTaskIds: readonly string[];
 	violations: readonly GanttConstraintViolation[];
 	revert: () => void;
 }>;
 
-export type GanttDependenciesChange<TDependencyFields extends object = Record<never, never>> =
-	Readonly<{
-		kind: GanttDependencyMutationKind;
-		source: GanttMutationSource;
-		previousDependencies: readonly GanttDependency<TDependencyFields>[];
-		dependencies: readonly GanttDependency<TDependencyFields>[];
-		affectedDependencyIds: readonly string[];
-		revert: () => void;
-	}>;
+export type GanttDependenciesChange<D extends object = Empty> = Readonly<{
+	kind: GanttDependencyMutationKind;
+	source: GanttMutationSource;
+	previousDependencies: readonly GanttDependency<D>[];
+	dependencies: readonly GanttDependency<D>[];
+	affectedDependencyIds: readonly string[];
+	revert: () => void;
+}>;
 
-export type GanttAssignmentsChange<TAssignmentFields extends object = Record<never, never>> =
-	Readonly<{
-		kind: GanttAssignmentMutationKind;
-		source: GanttMutationSource;
-		previousAssignments: readonly GanttAssignment<TAssignmentFields>[];
-		assignments: readonly GanttAssignment<TAssignmentFields>[];
-		affectedAssignmentIds: readonly string[];
-		revert: () => void;
-	}>;
+export type GanttAssignmentsChange<A extends object = Empty> = Readonly<{
+	kind: GanttAssignmentMutationKind;
+	source: GanttMutationSource;
+	previousAssignments: readonly GanttAssignment<A>[];
+	assignments: readonly GanttAssignment<A>[];
+	affectedAssignmentIds: readonly string[];
+	revert: () => void;
+}>;
 
 export type GanttInteractionBlockedInfo = Readonly<{
 	reason:
@@ -464,13 +375,10 @@ export type GanttVisibleRangeInfo = Readonly<{
 	timeZone: string;
 }>;
 
-export type GanttScheduleAnalysis<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>
-> = Readonly<{
+export type GanttScheduleAnalysis<T extends object = Empty, D extends object = Empty> = Readonly<{
 	projectRange: GanttRange | null;
-	tasks: readonly GanttResolvedTaskNode<TTaskFields>[];
-	dependencies: readonly GanttResolvedDependency<TTaskFields, TDependencyFields>[];
+	tasks: readonly GanttResolvedTaskNode<T>[];
+	dependencies: readonly GanttResolvedDependency<T, D>[];
 	criticalTaskIds: readonly string[];
 	criticalDependencyIds: readonly string[];
 	violations: readonly GanttConstraintViolation[];
@@ -513,10 +421,10 @@ export type GanttPasteIdRequest = Readonly<{
 }>;
 
 export type GanttChartApi<
-	TTaskFields extends object = Record<never, never>,
-	TDependencyFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>,
-	TAssignmentFields extends object = Record<never, never>
+	T extends object = Empty,
+	D extends object = Empty,
+	R extends object = Empty,
+	A extends object = Empty
 > = {
 	fitProject(): boolean;
 	zoomIn(anchorDate?: Date): boolean;
@@ -525,13 +433,13 @@ export type GanttChartApi<
 	scrollToDate(date: Date, options?: { align?: 'start' | 'center' | 'end' }): boolean;
 	scrollToTask(taskId: string, options?: { align?: 'start' | 'center' | 'end' }): boolean;
 	getVisibleRange(): GanttRange;
-	getTask(taskId: string): GanttTask<TTaskFields> | null;
-	getResolvedTask(taskId: string): GanttResolvedTaskNode<TTaskFields> | null;
-	getVisibleTasks(): readonly GanttResolvedTaskNode<TTaskFields>[];
-	getDependency(dependencyId: string): GanttDependency<TDependencyFields> | null;
-	getAssignment(assignmentId: string): GanttAssignment<TAssignmentFields> | null;
-	getResources(): readonly GanttResource<TResourceFields>[];
-	getScheduleAnalysis(): GanttScheduleAnalysis<TTaskFields, TDependencyFields>;
+	getTask(taskId: string): GanttTask<T> | null;
+	getResolvedTask(taskId: string): GanttResolvedTaskNode<T> | null;
+	getVisibleTasks(): readonly GanttResolvedTaskNode<T>[];
+	getDependency(dependencyId: string): GanttDependency<D> | null;
+	getAssignment(assignmentId: string): GanttAssignment<A> | null;
+	getResources(): readonly GanttResource<R>[];
+	getScheduleAnalysis(): GanttScheduleAnalysis<T, D>;
 	getWorkload(range?: GanttRange): readonly GanttWorkloadBucket[];
 	expandTask(taskId: string): void;
 	collapseTask(taskId: string): void;
@@ -540,14 +448,14 @@ export type GanttChartApi<
 	collapseAll(): void;
 	select(selection: GanttSelection): void;
 	clearSelection(): void;
-	addTask(task: GanttTask<TTaskFields>): void;
-	updateTask(task: GanttTask<TTaskFields>): void;
+	addTask(task: GanttTask<T>): void;
+	updateTask(task: GanttTask<T>): void;
 	removeTask(taskId: string): void;
-	addDependency(dependency: GanttDependency<TDependencyFields>): void;
-	updateDependency(dependency: GanttDependency<TDependencyFields>): void;
+	addDependency(dependency: GanttDependency<D>): void;
+	updateDependency(dependency: GanttDependency<D>): void;
 	removeDependency(dependencyId: string): void;
-	addAssignment(assignment: GanttAssignment<TAssignmentFields>): void;
-	updateAssignment(assignment: GanttAssignment<TAssignmentFields>): void;
+	addAssignment(assignment: GanttAssignment<A>): void;
+	updateAssignment(assignment: GanttAssignment<A>): void;
 	removeAssignment(assignmentId: string): void;
 	copySelection(): boolean;
 	paste(): boolean;

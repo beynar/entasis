@@ -99,12 +99,12 @@
 {#snippet trustActions()}
 	{#if cta === 'trust-center'}
 		<div class="gap-md flex flex-wrap {center ? 'justify-center' : ''}">
-			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...kit.action(onBrand)}
-				>{complianceCopy.trustCenter}</Button
-			>
-			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}
-				>{complianceCopy.contact}</Button
-			>
+			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...kit.action(onBrand)}>
+				{complianceCopy.trustCenter}
+			</Button>
+			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}>
+				{complianceCopy.contact}
+			</Button>
 		</div>
 	{/if}
 {/snippet}
@@ -122,9 +122,9 @@
 		>
 			{#each frameworks.slice(0, 4) as framework (framework.id)}
 				<li class="gap-sm flex items-center text-sm font-medium">
-					<span class="leading-none {accentInk(false)}" aria-hidden="true"
-						>{@render checkCircleIcon()}</span
-					>
+					<span class="leading-none {accentInk(false)}" aria-hidden="true">
+						{@render checkCircleIcon()}
+					</span>
 					{framework.name}
 					<span class={quiet(false)}>· {statusLabels[framework.status]}</span>
 				</li>
@@ -142,23 +142,27 @@
 				<div class="gap-md flex flex-col items-start">
 					<span
 						class="grid size-10 place-items-center rounded-md text-xl {tile(true)}"
-						aria-hidden="true">{@render downloadSimpleIcon()}</span
+						aria-hidden="true"
 					>
+						{@render downloadSimpleIcon()}
+					</span>
 					<h3 class="text-xl font-semibold text-balance">{securityPack.title}</h3>
 					<p class="text-neutral/70 text-sm text-pretty">{securityPack.body}</p>
 					<Button
 						href={resolve('/blocks/generative')}
 						size={kit.step(0)}
 						suffix={downloadSimpleIcon}
-						{...kit.action()}>{securityPack.action}</Button
+						{...kit.action()}
 					>
+						{securityPack.action}
+					</Button>
 				</div>
 				<ul class="gap-x-xl gap-y-md grid @min-[36rem]/section:grid-cols-2">
 					{#each securityPack.items as entry (entry)}
 						<li class="gap-sm border-neutral-muted pb-md flex items-center border-b text-sm">
-							<span class="text-primary-readable leading-none" aria-hidden="true"
-								>{@render checkIcon()}</span
-							>
+							<span class="text-primary-readable leading-none" aria-hidden="true">
+								{@render checkIcon()}
+							</span>
 							{entry}
 						</li>
 					{/each}
@@ -178,9 +182,9 @@
 			<div class="gap-sm flex flex-col">
 				<div class="flex items-baseline justify-between">
 					<span class="text-neutral/70 text-sm">Controls passing</span>
-					<span class="text-sm font-semibold tabular-nums"
-						>{posture.controls.passing} / {posture.controls.total}</span
-					>
+					<span class="text-sm font-semibold tabular-nums">
+						{posture.controls.passing} / {posture.controls.total}
+					</span>
 				</div>
 				<Progress value={100} color="success" size="small" />
 			</div>
@@ -192,8 +196,9 @@
 							<span
 								class="leading-none {passing ? 'text-success-readable' : 'text-warning-readable'}"
 								aria-hidden="true"
-								>{#if passing}{@render checkCircleIcon()}{:else}{@render clockIcon()}{/if}</span
 							>
+								{#if passing}{@render checkCircleIcon()}{:else}{@render clockIcon()}{/if}
+							</span>
 							{check.label}
 						</span>
 						<span class="text-neutral/70">{check.state}</span>
@@ -222,8 +227,10 @@
 	>
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-md text-xl {tile(inCard)}"
-			aria-hidden="true">{@render entry.icon()}</span
+			aria-hidden="true"
 		>
+			{@render entry.icon()}
+		</span>
 		<div class="gap-xs flex flex-col {center && !compact ? 'items-center' : ''}">
 			<h3 class="{itemTitle} font-semibold text-balance">{entry.title}</h3>
 			<p class="text-sm text-pretty {quiet(inCard)}">{entry.body}</p>
@@ -231,9 +238,9 @@
 				<ul class="gap-xs mt-sm flex flex-col">
 					{#each entry.points as point (point)}
 						<li class="gap-sm flex items-start text-start text-sm">
-							<span class="flex h-lh shrink-0 items-center {accentInk(inCard)}" aria-hidden="true"
-								>{@render checkIcon()}</span
-							>
+							<span class="flex h-lh shrink-0 items-center {accentInk(inCard)}" aria-hidden="true">
+								{@render checkIcon()}
+							</span>
 							<span class="text-pretty">{point}</span>
 						</li>
 					{/each}
@@ -254,11 +261,13 @@
 			<div class="gap-md flex items-start justify-between">
 				<span
 					class="grid size-10 place-items-center rounded-md text-xl {tile(true)}"
-					aria-hidden="true">{@render framework.icon()}</span
+					aria-hidden="true"
 				>
-				<Chip variant={kit.chip} color={statusColor[framework.status]} size={kit.step(-1)}
-					>{statusLabels[framework.status]}</Chip
-				>
+					{@render framework.icon()}
+				</span>
+				<Chip variant={kit.chip} color={statusColor[framework.status]} size={kit.step(-1)}>
+					{statusLabels[framework.status]}
+				</Chip>
 			</div>
 			<div class="gap-xs flex flex-col">
 				<h3 class="{itemTitle} font-semibold">{framework.name}</h3>
@@ -314,8 +323,9 @@
 									{density}
 									class="h-full"
 									theme={{ content: { base: 'flex flex-1 flex-col' } }}
-									>{@render pillar(entry, true, false)}</Card
 								>
+									{@render pillar(entry, true, false)}
+								</Card>
 							{/if}
 						</li>
 					{/each}

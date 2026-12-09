@@ -41,14 +41,16 @@
 			{#each tools as tool, toolIndex (toolIndex)}
 				<span
 					class="bg-surface ring-neutral-muted text-neutral/80 grid size-8 shrink-0 place-items-center rounded-md ring-1"
-					>{@render tool()}</span
 				>
+					{@render tool()}
+				</span>
 			{/each}
 			<span class="border-primary/40 min-w-4 flex-1 border-t border-dashed"></span>
 			<span
 				class="bg-primary text-primary-contrast grid size-8 shrink-0 place-items-center rounded-md"
-				>{@render compassIcon()}</span
 			>
+				{@render compassIcon()}
+			</span>
 		</div>
 	{:else if index === 1}
 		<div class="gap-sm flex flex-col">
@@ -57,8 +59,10 @@
 					<span
 						class="bg-primary text-primary-contrast px-xs absolute inset-y-0 flex items-center truncate rounded-sm text-[0.625rem] font-medium"
 						style:inset-inline-start="{bar.start}%"
-						style:width="{bar.width}%">{bar.label}</span
+						style:width="{bar.width}%"
 					>
+						{bar.label}
+					</span>
 				</div>
 			{/each}
 		</div>

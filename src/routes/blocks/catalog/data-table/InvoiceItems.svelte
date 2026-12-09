@@ -15,8 +15,8 @@
 </script>
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
-	<Card title="Invoice #INV-2026-048" description="Northstar Studio → Orbit Labs"
-		><Stack gap="lg">
+	<Card title="Invoice #INV-2026-048" description="Northstar Studio → Orbit Labs">
+		<Stack gap="lg">
 			<div class="gap-lg bg-surface-recessed p-lg flex flex-wrap justify-between rounded-lg">
 				<div>
 					<p class="text-neutral/70 text-xs">BILL TO</p>
@@ -42,22 +42,27 @@
 						max={99}
 						value={line.quantity}
 						onValueChange={(quantity) => (line.quantity = quantity ?? 1)}
-					/><strong class="tabular-nums">${(line.quantity * line.rate).toLocaleString()}</strong
-					><Button
+					/><strong class="tabular-nums">
+						${(line.quantity * line.rate).toLocaleString()}
+					</strong><Button
 						label={`Remove ${line.name}`}
 						size="small"
 						variant="ghost"
 						color="danger"
-						onclick={() => (lines = lines.filter((candidate) => candidate !== line))}>Remove</Button
+						onclick={() => (lines = lines.filter((candidate) => candidate !== line))}
 					>
+						Remove
+					</Button>
 				</div>{/each}<Button
 				variant="outline"
 				onclick={() =>
 					(lines = [
 						...lines,
 						{ name: 'Additional design hours', rate: 120, unit: 'hour', quantity: 1 }
-					])}>Add design hours</Button
+					])}
 			>
+				Add design hours
+			</Button>
 			<Stack gap="md" class="ml-auto w-full max-w-xs text-sm">
 				<div class="flex justify-between">
 					<span>Subtotal</span><strong>${subtotal.toLocaleString()}</strong>
@@ -71,6 +76,6 @@
 				</div>
 			</Stack>
 			<p class="text-neutral/70 text-xs">Local invoice preview. No invoice has been sent.</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

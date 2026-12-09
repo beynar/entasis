@@ -54,9 +54,9 @@
 	</div>
 	<div class="gap-lg columns-1 sm:columns-2 lg:columns-3">
 		{#each quotes as quote (quote.name)}<div class="mb-lg break-inside-avoid">
-				<Card variant="outline"
-					><Stack gap="lg"
-						><Rating value={quote.rating} size="small" />
+				<Card variant="outline">
+					<Stack gap="lg">
+						<Rating value={quote.rating} size="small" />
 						<blockquote class="leading-relaxed">“{quote.text}”</blockquote>
 						<Separator />
 						<div class="gap-md flex items-center">
@@ -65,9 +65,9 @@
 								<strong class="text-sm">{quote.name}</strong>
 								<p class="text-neutral/65 text-xs">{quote.role}</p>
 							</div>
-						</div></Stack
-					></Card
-				>
+						</div>
+					</Stack>
+				</Card>
 			</div>{/each}
 	</div>
 </section>

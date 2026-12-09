@@ -32,6 +32,7 @@
 		type="button"
 		onclick={() =>
 			editor?.insertToken({ kind: 'file', id: 'f1', label: 'brief.md', path: 'docs/brief.md' })}
-		>Insert token</button
 	>
+		Insert token
+	</button>
 </Theme>

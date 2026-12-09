@@ -62,9 +62,10 @@
 						mailbox = folder;
 						selected = null;
 					}}
-					>{folder} ({messages.filter((message) => message.archived === (folder === 'Archived'))
-						.length})</Button
-				>{/each}
+				>
+					{folder} ({messages.filter((message) => message.archived === (folder === 'Archived'))
+						.length})
+				</Button>{/each}
 		</nav>
 		<p class="text-neutral/70 text-xs">Local inbox preview</p>
 	</Stack>
@@ -80,12 +81,15 @@
 					color="neutral"
 					fullWidth
 					onclick={() => (selected = mail.id)}
-					><Stack gap="xs" class="w-full text-left">
+				>
+					<Stack gap="xs" class="w-full text-left">
 						<strong>{mail.sender}</strong><span class="text-sm">{mail.subject}</span><span
-							class="text-neutral/70 text-xs">{mail.preview}</span
+							class="text-neutral/70 text-xs"
 						>
-					</Stack></Button
-				>{:else}<p class="p-lg text-neutral/70 text-sm">This mailbox is empty.</p>{/each}
+							{mail.preview}
+						</span>
+					</Stack>
+				</Button>{:else}<p class="p-lg text-neutral/70 text-sm">This mailbox is empty.</p>{/each}
 		</Stack>
 		<Stack gap="lg" class="p-lg sm:p-xl">
 			{#if current}<div class="gap-md flex flex-wrap items-start justify-between">
@@ -102,8 +106,10 @@
 						onclick={() => {
 							if (current) current.archived = !current.archived;
 							selected = null;
-						}}>{current.archived ? 'Move to inbox' : 'Archive'}</Button
+						}}
 					>
+						{current.archived ? 'Move to inbox' : 'Archive'}
+					</Button>
 				</div>
 				<h2 class="text-2xl font-semibold">{current.subject}</h2>
 				<p class="text-neutral/70 leading-relaxed">{current.body}</p>

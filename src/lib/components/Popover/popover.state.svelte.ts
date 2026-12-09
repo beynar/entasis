@@ -1,4 +1,5 @@
-import { bind } from '$lib/utils/state.svelte.js';
+import { BROWSER } from 'esm-env';
+import { attachOptions, defineOptionAccessors } from '$lib/utils/state.svelte.js';
 import { Registry } from '$lib/utils/registry.svelte.js';
 import { getContext, hasContext, onDestroy, onMount, setContext, untrack } from 'svelte';
 import { on } from 'svelte/events';
@@ -12,7 +13,7 @@ import { composedContains, getDeepActiveElement, isTextField } from '$lib/utils/
 import { provideLayer, useParentLayer, type LayerHandle } from '$lib/utils/layers.svelte.js';
 import type { Attachment } from 'svelte/attachments';
 import { useSafeArea } from '$lib/utils/safeArea.svelte.js';
-import { useHoverAction } from '$lib/utils/useHoverAction.svelte.js';
+import { trackPointer, useHoverAction } from '$lib/utils/useHoverAction.svelte.js';
 import { useOpenLifecycle, type OpenLifecycle } from '$lib/utils/openLifecycle.svelte.js';
 import {
 	getInteractionType,
@@ -126,7 +127,55 @@ export type PopoverOpenChangeInput = OpenChangeDetails | OpenChangeInit | Event;
 // `bind(this, options)` installs the option properties on the instance; this type-only base
 // class is what declares them to TypeScript. (Merging an empty `interface` into the class
 // would be unsafe declaration merging: the interface promises members the class never defines.)
+const EMPTY_CHILDREN: readonly PopoverState[] = Object.freeze([]);
+
+const POPOVER_OPTION_KEYS = [
+	'id',
+	'size',
+	'position',
+	'transition',
+	'onOpenChange',
+	'onAfterOpen',
+	'onAfterClose',
+	'offset',
+	'directedTransition',
+	'closeOnEscape',
+	'lockScroll',
+	'closeOnMouseLeave',
+	'debugSafeArea',
+	'closeOnClickOutside',
+	'openOnHover',
+	'delay',
+	'closeDelay',
+	'openOnClick',
+	'mobileSheet',
+	'inline',
+	'focusOnOpen',
+	'focusOnClose',
+	'haspopup',
+	'positionPanel',
+	'collisionBoundary',
+	'shiftBoundary',
+	'fallbackAxisSide',
+	'anchorTo',
+	'modal',
+	'label',
+	'labelledBy',
+	'tabBridge',
+	'closeOnFocusOut',
+	'arrow',
+	'dismissible',
+	'onDismissAttempt',
+	'isOpen',
+	'externalRef',
+	'fitTrigger',
+	'motion'
+] as const;
+
 const PopoverOptionsBase = class {} as unknown as new <Payload>() => PopoverOptions<Payload>;
+defineOptionAccessors<PopoverOptions>(PopoverOptionsBase.prototype, POPOVER_OPTION_KEYS, [
+	'isOpen'
+]);
 
 /** The role a non-dialog popup's content element carries, by `haspopup`. */
 const POPUP_ROLE = {
@@ -290,12 +339,14 @@ export class PopoverState<Payload = unknown>
 		)
 	});
 	parent = getContext<PopoverState | null>('popover');
-	// Nested popovers join while they mount and leave when torn down; see `Registry`.
-	readonly #children = new Registry<PopoverState>();
+	// Nested popovers join while they mount and leave when torn down; allocated lazily on first child.
+	#children = $state.raw<Registry<PopoverState> | null>(null);
 	get children(): readonly PopoverState[] {
-		return this.#children.items;
+		return this.#children ? this.#children.items : EMPTY_CHILDREN;
 	}
-	hasChildOpen = $derived(this.children.some((d) => d.isOpen));
+	hasChildOpen = $derived(this.#children ? this.#children.items.some((d) => d.isOpen) : false);
+	/** Whether the lazy mobile-sheet Dialog chunk is mounted and owns enter/exit lifecycle. */
+	mobileSheetReady = $state(false);
 	theme = useTheme();
 	/**
 	 * Open → entering → open → exiting → closed; completes even when no transition plays.
@@ -417,27 +468,37 @@ export class PopoverState<Payload = unknown>
 	);
 	computedPosition = $derived(this.theme.resolveResponsiveProps(this.position, 'top'));
 
-	hoverAction = useHoverAction({
-		isActive: () => this.openOnHover && !this.modal && !this.isOpen,
-		onMouseEnter: (event) => {
-			this.setOpen(true, {
-				reason: 'trigger-hover',
-				event,
-				trigger: this.#hoveredTrigger ?? undefined,
-				interaction: 'mouse'
+	#hoverAction: ReturnType<typeof useHoverAction> | null = null;
+	#stopHoverRoot: (() => void) | null = null;
+	#getHoverAction() {
+		if (!this.#hoverAction) {
+			let created!: ReturnType<typeof useHoverAction>;
+			this.#stopHoverRoot = $effect.root(() => {
+				created = useHoverAction({
+					isActive: () => this.openOnHover && !this.modal && !this.isOpen,
+					onMouseEnter: (event) => {
+						this.setOpen(true, {
+							reason: 'trigger-hover',
+							event,
+							trigger: this.#hoveredTrigger ?? undefined,
+							interaction: 'mouse'
+						});
+					},
+					delay: () => this.delay,
+					group: () => (this.openOnHover && !this.parent ? this.theme.hoverIntent : null),
+					isOpen: () => this.isOpen,
+					contains: (node) => !!this.dialogElement?.contains(node)
+				});
 			});
-		},
-		// A function, read on each enter: field initialisers run before `bind(this, options)`
-		// installs the options, so a plain `this.delay` here would be `undefined` (no delay).
-		delay: () => this.delay,
-		// Root hover popovers share the warm-up with tooltips and hover cards. Submenus keep their
-		// delay: it is what lets the pointer cross sibling rows on the way to an open submenu.
-		group: () => (this.openOnHover && !this.parent ? this.theme.hoverIntent : null),
-		isOpen: () => this.isOpen,
-		contains: (node) => !!this.dialogElement?.contains(node)
-	});
+			this.#hoverAction = created;
+		}
+		return this.#hoverAction;
+	}
 
-	addChild = (child: PopoverState) => () => this.#children.add(child);
+	addChild = (child: PopoverState) => () => {
+		this.#children ??= new Registry<PopoverState>();
+		return this.#children.add(child);
+	};
 
 	/** The element the panel is anchored to, for its writing direction. */
 	#anchorElement = (): HTMLElement | null => {
@@ -451,10 +512,10 @@ export class PopoverState<Payload = unknown>
 
 	constructor(options: PopoverOptions<Payload>) {
 		super();
-		bind(this, options);
+		attachOptions(this, options);
 		this.lifecycle = useOpenLifecycle({
 			isOpen: () => this.isOpen,
-			external: () => this.isMobileSheet,
+			external: () => this.isMobileSheet && this.mobileSheetReady,
 			onAfterOpen: () => this.onAfterOpen?.(this),
 			onAfterClose: () => {
 				this.#currentSession?.focusScope.restore();
@@ -468,36 +529,37 @@ export class PopoverState<Payload = unknown>
 		// Layers registered inside the panel (a nested popover, a dialog it opens) sit above this
 		// popover's layer, which exists only while it is open.
 		provideLayer(() => this.#currentSession?.layer ?? null);
-		// The parent registers its children whatever their payload type.
-		if (this.parent) onMount(this.parent.addChild(this as unknown as PopoverState));
-		onMount(() => {
-			this.#mounted = true;
-		});
-		// Details describe the change `setOpen` made: an open state moved from outside (the bound
-		// `open` prop) leaves none, so a later close does not read the one that opened it.
-		$effect.pre(() => {
-			const open = this.isOpen;
-			untrack(() => {
-				if (this.#appliedOpen !== open) this.lastOpenChange = null;
-				this.#appliedOpen = open;
+		if (BROWSER) {
+			// The parent registers its children whatever their payload type.
+			if (this.parent) onMount(this.parent.addChild(this as unknown as PopoverState));
+			onMount(() => {
+				this.#mounted = true;
 			});
-		});
-		onDestroy(() => {
-			this.#destroyed = true;
-		});
-
-		// An open state that did not come through `setOpen` (the `open` prop, `defaultOpen`) is a
-		// programmatic open: focus returns to whatever had it when it opened.
-		$effect.pre(() => {
-			const open = this.isOpen;
-			untrack(() => {
-				const committed = this.#committed;
-				this.#committed = null;
-				if (committed === open || !open) return;
-				this.openReason = 'programmatic';
-				this.#opener = focusedElement();
+			onDestroy(() => {
+				this.#stopHoverRoot?.();
+				this.#stopHoverRoot = null;
+				this.#hoverAction = null;
 			});
-		});
+			// Combined `.pre` effect: clears stale open details on external open-state changes, and
+			// treats an external open (bound `open` prop / `defaultOpen`) as programmatic so focus
+			// returns to whatever had it when it opened.
+			$effect.pre(() => {
+				const open = this.isOpen;
+				untrack(() => {
+					if (this.#appliedOpen !== open) this.lastOpenChange = null;
+					this.#appliedOpen = open;
+					const committed = this.#committed;
+					this.#committed = null;
+					if (committed !== open && open) {
+						this.openReason = 'programmatic';
+						this.#opener = focusedElement();
+					}
+				});
+			});
+			onDestroy(() => {
+				this.#destroyed = true;
+			});
+		}
 	}
 
 	/**
@@ -930,7 +992,7 @@ export class PopoverState<Payload = unknown>
 		if (!requestOpenChange(this.onOpenChange, nextOpen, details)) return false;
 		// A hover open still waiting on its delay belongs to the state before this change: left
 		// pending, it would reopen a popover the user just closed by click or Escape.
-		this.hoverAction.cancel();
+		this.#hoverAction?.cancel();
 		if (nextOpen) {
 			const trigger =
 				details.trigger && this.#triggers.has(details.trigger) ? details.trigger : null;
@@ -1260,6 +1322,9 @@ export class PopoverState<Payload = unknown>
 				controls: anchored ? props.controls : undefined
 			});
 		});
+		// Read `openOnHover` outside `untrack` so a trigger that starts disabled (and therefore
+		// has `openOnHover = false`) attaches hover listeners once it becomes enabled.
+		const hover = this.openOnHover;
 		return untrack(() => {
 			watchPageInput(node.ownerDocument);
 			this.#triggers.set(node, ++this.#triggerSequence);
@@ -1272,13 +1337,19 @@ export class PopoverState<Payload = unknown>
 			// Inside the layer and anchoring the safe area while open; see `openSession`.
 			this.#currentSession?.addTrigger(node);
 			cleanups.push(() => this.#currentSession?.removeTrigger(node));
-			// Before the hover action's own listener, which may open at once (no delay).
-			cleanups.push(
-				on(node, 'mouseenter', () => {
-					this.#hoveredTrigger = node;
-				})
-			);
-			cleanups.push(this.hoverAction.reference?.(node));
+			if (hover) {
+				// Before the hover action's own listener, which may open at once (no delay).
+				cleanups.push(
+					on(node, 'mouseenter', () => {
+						this.#hoveredTrigger = node;
+					})
+				);
+				cleanups.push(this.#getHoverAction().reference?.(node));
+			} else {
+				// Keep shared pointer coordinates current so a hover submenu that opens from this
+				// trigger knows whether the pointer is resting under it.
+				cleanups.push(trackPointer());
+			}
 			// Capture phase: these run before the element's own (delegated) handlers, so a
 			// `popover.toggle()` called from `onclick` knows the press it belongs to.
 			cleanups.push(

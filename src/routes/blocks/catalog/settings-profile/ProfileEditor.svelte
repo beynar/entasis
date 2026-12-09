@@ -30,9 +30,9 @@
 		<div
 			class="gap-md bg-primary p-lg text-primary-contrast flex h-40 flex-wrap items-end justify-between"
 		>
-			<span class="text-sm">Northstar / Your profile</span><Chip color="neutral" variant="soft"
-				>Personal settings</Chip
-			>
+			<span class="text-sm">Northstar / Your profile</span><Chip color="neutral" variant="soft">
+				Personal settings
+			</Chip>
 		</div>
 		<Stack gap="xl" class="bg-surface p-lg sm:p-xl">
 			<div class="gap-lg flex flex-wrap items-center">

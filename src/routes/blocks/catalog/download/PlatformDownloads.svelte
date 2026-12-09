@@ -43,8 +43,8 @@
 		</p>
 	</div>
 	<div class="gap-lg grid md:grid-cols-3">
-		{#each platforms as platform (platform.name)}<Card variant="outline"
-				><div class="gap-xl flex min-h-72 flex-col items-start">
+		{#each platforms as platform (platform.name)}<Card variant="outline">
+				<div class="gap-xl flex min-h-72 flex-col items-start">
 					<span class="text-primary-readable">{@render platform.icon({ size: 38 })}</span>
 					<div>
 						<Heading as="h3" size="h3">{platform.name}</Heading>
@@ -55,10 +55,12 @@
 						href={'data:text/plain;charset=utf-8,' + encodeURIComponent(platform.notes)}
 						download={platform.file}
 						variant="outline"
-						prefix={downloadSimpleIcon}>Download setup notes</Button
+						prefix={downloadSimpleIcon}
 					>
-				</div></Card
-			>{/each}
+						Download setup notes
+					</Button>
+				</div>
+			</Card>{/each}
 	</div>
 	<p class="text-neutral/70 text-sm">
 		These downloads contain installation notes, not application binaries.

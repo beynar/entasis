@@ -71,9 +71,9 @@
 {/snippet}
 
 {#snippet shared(api: SidebarApi, entry: SidebarMenuEntry | SidebarMenuSubEntry)}
-	<span data-testid="shared" data-display-state={api.displayState}
-		>{entry.href === '#invoices' ? '7' : '2'} · {entry.label}</span
-	>
+	<span data-testid="shared" data-display-state={api.displayState}>
+		{entry.href === '#invoices' ? '7' : '2'} · {entry.label}
+	</span>
 {/snippet}
 
 {#snippet chip()}
@@ -91,8 +91,10 @@
 				onclick={() => {
 					onsuffixclick?.();
 					popover.toggle();
-				}}>…</button
+				}}
 			>
+				…
+			</button>
 		{/snippet}
 	</PopupMenu>
 {/snippet}

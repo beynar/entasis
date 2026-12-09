@@ -65,7 +65,8 @@
 		bind:open
 		title="Search the collection"
 		description="Useful things, easy to find."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			<TextInput
 				label="Product name or category"
 				placeholder="Search products"
@@ -90,8 +91,8 @@
 			<p class="text-success text-sm" aria-live="polite">
 				{added ? `${added} added to sample bag.` : ''}
 			</p>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

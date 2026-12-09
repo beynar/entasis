@@ -25,8 +25,10 @@
 					variant={selected === i ? 'soft' : 'outline'}
 					class="flex-1 md:flex-none"
 					onclick={() => (selected = i)}
-					pressed={selected === i}>{finish}</Button
-				>{/each}
+					pressed={selected === i}
+				>
+					{finish}
+				</Button>{/each}
 		</nav>
 		<figure class="gap-xl flex flex-col">
 			{@render productArt('vase', finishes[selected])}

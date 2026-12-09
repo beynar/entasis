@@ -157,9 +157,9 @@
 
 {#snippet kicker(post: Post)}
 	<div class="gap-sm flex flex-wrap items-center">
-		<Chip size={kit.step(-1)} variant={chipVariant} color={chipColor}
-			>{categoryLabel(post.category)}</Chip
-		>
+		<Chip size={kit.step(-1)} variant={chipVariant} color={chipColor}>
+			{categoryLabel(post.category)}
+		</Chip>
 		<span class="text-neutral/70 text-xs">{post.minutes} min read</span>
 	</div>
 {/snippet}
@@ -300,9 +300,9 @@
 			</div>
 		{/if}
 		<div class="gap-xs flex min-w-0 flex-col">
-			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase"
-				>{categoryLabel(post.category)} · {post.minutes} min</span
-			>
+			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase">
+				{categoryLabel(post.category)} · {post.minutes} min
+			</span>
 			<h3 class="text-base font-semibold tracking-tight text-balance">{post.title}</h3>
 			<time datetime={post.date} class="text-neutral/70 text-xs">{post.dateLabel}</time>
 		</div>
@@ -339,9 +339,9 @@
 {/snippet}
 
 {#snippet more()}
-	<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}
-		>{blogHeader.more}</Button
-	>
+	<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}>
+		{blogHeader.more}
+	</Button>
 {/snippet}
 
 {#snippet posts()}
@@ -362,16 +362,18 @@
 								{href}
 								class="group flex flex-1 flex-col justify-center {rules
 									? 'py-lg first:pt-0 last:pb-0'
-									: ''}">{@render sideRow(entry)}</a
+									: ''}"
 							>
+								{@render sideRow(entry)}
+							</a>
 						{/each}
 					</div>
 				{:else}
 					<div class="flex h-full flex-col gap-(--gen-gutter)">
 						{#each items.slice(1) as entry (entry.slug)}
-							<Card {href} variant={cards} density="compact" class="flex-1 justify-center"
-								>{@render sideRow(entry)}</Card
-							>
+							<Card {href} variant={cards} density="compact" class="flex-1 justify-center">
+								{@render sideRow(entry)}
+							</Card>
 						{/each}
 					</div>
 				{/if}

@@ -57,15 +57,19 @@
 						{...kit.quiet()}
 						squared
 						label="Previous photo"
-						onclick={() => step(-1)}>{@render arrowLeftIcon()}</Button
+						onclick={() => step(-1)}
 					>
+						{@render arrowLeftIcon()}
+					</Button>
 					<Button
 						size={kit.step(-1)}
 						{...kit.quiet()}
 						squared
 						label="Next photo"
-						onclick={() => step(1)}>{@render arrowRightIcon()}</Button
+						onclick={() => step(1)}
 					>
+						{@render arrowRightIcon()}
+					</Button>
 				</span>
 			</figcaption>
 		</figure>

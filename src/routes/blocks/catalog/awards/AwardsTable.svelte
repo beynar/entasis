@@ -34,21 +34,23 @@
 	</header>
 	<div class="overflow-x-auto">
 		<table class="w-full min-w-[32rem] text-left">
-			<thead class="text-neutral/65 text-xs tracking-widest uppercase"
-				><tr
-					><th class="py-lg">Award</th><th>Project</th><th>Recognition</th><th class="text-right"
-						>Year</th
-					></tr
-				></thead
-			><tbody
-				>{#each awards as award (award.project)}<tr class="border-neutral/15 border-t"
-						><th class="py-xl font-semibold">{award.name}</th><td class="text-neutral/65"
-							>{award.project}</td
-						><td><Chip size="small" variant="soft" color="neutral">{award.honor}</Chip></td><td
-							class="text-neutral/65 text-right">{award.year}</td
-						></tr
-					>{/each}</tbody
-			>
+			<thead class="text-neutral/65 text-xs tracking-widest uppercase">
+				<tr>
+					<th class="py-lg">Award</th><th>Project</th><th>Recognition</th><th class="text-right">
+						Year
+					</th>
+				</tr>
+			</thead><tbody>
+				{#each awards as award (award.project)}<tr class="border-neutral/15 border-t">
+						<th class="py-xl font-semibold">{award.name}</th><td class="text-neutral/65">
+							{award.project}
+						</td><td><Chip size="small" variant="soft" color="neutral">{award.honor}</Chip></td><td
+							class="text-neutral/65 text-right"
+						>
+							{award.year}
+						</td>
+					</tr>{/each}
+			</tbody>
 		</table>
 	</div>
 </section>

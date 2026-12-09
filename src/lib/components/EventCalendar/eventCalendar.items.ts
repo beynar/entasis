@@ -1,691 +1,384 @@
 import { compareScheduleValues } from '$lib/scheduling/scheduleOrder.js';
+import * as D from './eventCalendar.date.js';
+import { EventCalendarError, fail } from './eventCalendar.error.js';
 import {
-	addCivilDays,
-	assertDateOnly,
-	assertRenderableDateOnly,
-	assertValidInstant,
-	assertValidRange,
-	assertValidTimeZone,
-	civilDayDifference,
-	getZonedDay,
-	startOfZonedDay
-} from './eventCalendar.date.js';
-import { EventCalendarError } from './eventCalendar.error.js';
-import {
-	canonicalEventCalendarRecurrenceOrigin,
+	canonicalEventCalendarRecurrenceOrigin as canonOrig,
 	expandEventCalendarRecurrence,
-	validateEventCalendarRecurrence
+	validateRecurrence
 } from './eventCalendar.recurrence.js';
-import type {
-	EventCalendarDateOnly,
-	EventCalendarItem,
-	EventCalendarOccurrence,
-	EventCalendarRange,
-	EventCalendarRecurrenceExpander,
-	EventCalendarSegment
-} from './eventCalendar.types.js';
+import type * as C from './eventCalendar.types.js';
 
-export type EventCalendarDayBucket<TItemFields extends object> = {
-	all: readonly EventCalendarSegment<TItemFields>[];
-	foreground: readonly EventCalendarSegment<TItemFields>[];
-	background: readonly EventCalendarSegment<TItemFields>[];
-	allDay: readonly EventCalendarSegment<TItemFields>[];
-	timed: readonly EventCalendarSegment<TItemFields>[];
+type DateOnly = C.EventCalendarDateOnly;
+type Item<T extends object> = C.EventCalendarItem<T>;
+type Occ<T extends object> = C.EventCalendarOccurrence<T>;
+type Seg<T extends object> = C.EventCalendarSegment<T>;
+type Range = C.EventCalendarRange;
+type SchedVal = Date | DateOnly;
+type SchedPatch = { allDay: boolean; start: SchedVal; end: SchedVal };
+type ResSrc = { resourceId?: string; resourceIds?: readonly string[] };
+
+export type DayBucket<T extends object> = {
+	all: readonly Seg<T>[];
+	foreground: readonly Seg<T>[];
+	background: readonly Seg<T>[];
+	allDay: readonly Seg<T>[];
+	timed: readonly Seg<T>[];
+};
+export type ItemIndex<T extends object> = {
+	occurrences: readonly Occ<T>[];
+	segmentsByDay: ReadonlyMap<DateOnly, DayBucket<T>>;
+	getOccurrence(key: string): Occ<T> | null;
 };
 
-export type EventCalendarItemIndex<TItemFields extends object> = {
-	occurrences: readonly EventCalendarOccurrence<TItemFields>[];
-	segmentsByDay: ReadonlyMap<EventCalendarDateOnly, EventCalendarDayBucket<TItemFields>>;
-	occurrencesByKey: ReadonlyMap<string, EventCalendarOccurrence<TItemFields>>;
-	getOccurrence(key: string): EventCalendarOccurrence<TItemFields> | null;
-	getOccurrences(range?: EventCalendarRange): readonly EventCalendarOccurrence<TItemFields>[];
-	getOccurrencesForDay(day: EventCalendarDateOnly): readonly EventCalendarOccurrence<TItemFields>[];
-};
+export const cloneVal = <V extends SchedVal>(v: V): V => (v instanceof Date ? new Date(v) : v) as V;
+export function cloneRule<D extends SchedVal>(
+	r: C.EventCalendarRecurrenceRule<D>
+): C.EventCalendarRecurrenceRule<D> {
+	const c: C.EventCalendarRecurrenceRule<D> = { ...r };
+	if (r.until !== undefined) c.until = cloneVal(r.until);
+	if (r.byWeekday) c.byWeekday = r.byWeekday.map((w) => (typeof w === 'string' ? w : { ...w }));
+	if (r.byMonthDay) c.byMonthDay = [...r.byMonthDay];
+	if (r.byMonth) c.byMonth = [...r.byMonth];
+	if (r.exDates) c.exDates = r.exDates.map(cloneVal);
+	if (r.rDates) c.rDates = r.rDates.map(cloneVal);
+	return c;
+}
 
-export type CreateEventCalendarItemIndexOptions<TItemFields extends object> = {
-	items: readonly EventCalendarItem<TItemFields>[];
-	range: EventCalendarRange;
+export function cloneItem<T extends object>(it: Item<T>): Item<T> {
+	const c: Record<string, unknown> = { ...it, start: cloneVal(it.start), end: cloneVal(it.end) };
+	if (it.originalStart !== undefined) c.originalStart = cloneVal(it.originalStart);
+	if (it.resourceIds) c.resourceIds = [...it.resourceIds];
+	if (it.recurrence && typeof it.recurrence === 'object')
+		c.recurrence = cloneRule(it.recurrence as C.EventCalendarRecurrenceRule);
+	return c as Item<T>;
+}
+
+function patchItem<T extends object>(it: Item<T>, s: SchedPatch, stripRec: boolean, res?: ResSrc) {
+	const t: Record<string, unknown> = { ...it, start: cloneVal(s.start), end: cloneVal(s.end) };
+	if (stripRec)
+		for (const k of ['recurrence', 'recurrenceTimeZone', 'recurringItemId', 'originalStart'])
+			delete t[k];
+	if (s.allDay) t.allDay = true;
+	else delete t.allDay;
+	if (res) {
+		delete t.resourceId;
+		delete t.resourceIds;
+		if (res.resourceIds !== undefined) t.resourceIds = [...res.resourceIds];
+		else if (res.resourceId !== undefined) t.resourceId = res.resourceId;
+	}
+	return t as Item<T>;
+}
+export const replaceSched = <T extends object>(it: Item<T>, s: SchedPatch, res?: ResSrc) =>
+	patchItem(it, s, true, res);
+export const replacePlace = <T extends object>(it: Item<T>, s: SchedPatch, res?: ResSrc) =>
+	patchItem(it, s, false, res);
+export const seriesIdOf = <T extends object>(o: Occ<T>) =>
+	!o.isRecurring && o.item.recurringItemId === undefined
+		? undefined
+		: (o.item.recurringItemId ?? o.item.id);
+export const occPlaceItem = <T extends object>(o: Occ<T>, tz: string) =>
+	replacePlace(o.item, {
+		allDay: o.allDay,
+		start: o.allDay ? D.getZonedDay(o.start, tz) : new Date(o.start),
+		end: o.allDay ? D.getZonedDay(o.end, tz) : new Date(o.end)
+	});
+
+function invItem(m = 'Invalid item.'): never {
+	fail('invalid-item', m);
+}
+function invRec(m = 'Invalid recurrence.'): never {
+	fail('invalid-recurrence', m);
+}
+const wrapErr = <R>(fn: () => R, onErr: () => never): R => {
+	try {
+		return fn();
+	} catch (e) {
+		if (!(e instanceof EventCalendarError)) throw e;
+		onErr();
+	}
+};
+const encKey = (ns: string, parts: readonly string[]) =>
+	`${ns.length}:${ns}${parts.map((p) => `${p.length}:${p}`).join('')}`;
+const hits = (s: number, e: number, r: Range) =>
+	s === e
+		? s >= r.start.getTime() && s < r.end.getTime()
+		: s < r.end.getTime() && r.start.getTime() < e;
+
+export function createEventCalendarItemIndex<T extends object>(o: {
+	items: readonly Item<T>[];
+	range: Range;
 	displayTimeZone: string;
-	expandRecurrence?: EventCalendarRecurrenceExpander<TItemFields>;
-};
-
-export type EventCalendarAdmittedException<TItemFields extends object> = {
-	/** The exception item carrying the overridden placement. */
-	item: EventCalendarItem<TItemFields>;
-	/** The resolved recurring source the exception targets. */
-	source: EventCalendarItem<TItemFields>;
-	/** The validated origin representation matching the source's temporal kind. */
-	originalStart: Date | EventCalendarDateOnly;
-	/** createRecurringOccurrenceKey(source.id, originalStart). */
-	occurrenceKey: string;
-};
-
-export type EventCalendarAdmittedItems<TItemFields extends object> = {
-	items: readonly EventCalendarItem<TItemFields>[];
-	exceptions: readonly EventCalendarAdmittedException<TItemFields>[];
-};
-
-/** Creates the active occurrence index from one admitted item snapshot. */
-export function createEventCalendarItemIndex<TItemFields extends object>(
-	options: CreateEventCalendarItemIndexOptions<TItemFields>
-): EventCalendarItemIndex<TItemFields> {
-	validateIndexOptions(options);
-	return projectEventCalendarOccurrences(
-		admitEventCalendarItems(options.items, {
-			hasCustomExpander: options.expandRecurrence !== undefined
-		}),
-		{
-			range: options.range,
-			displayTimeZone: options.displayTimeZone,
-			expandRecurrence: options.expandRecurrence
-		}
+	expandRecurrence?: C.EventCalendarRecurrenceExpander<T>;
+}): ItemIndex<T> {
+	if (!o || typeof o !== 'object') invItem();
+	D.assertValidRange(o.range, 'item index range');
+	D.assertValidTimeZone(o.displayTimeZone);
+	return projectOccurrences(
+		admitEventCalendarItems(o.items, { hasCustomExpander: o.expandRecurrence !== undefined }),
+		o
 	);
 }
 
-/** Validates item fields and resolves exception links without expanding recurrence. */
-export function admitEventCalendarItems<TItemFields extends object>(
-	items: readonly EventCalendarItem<TItemFields>[],
-	options: { hasCustomExpander: boolean }
-): EventCalendarAdmittedItems<TItemFields> {
-	if (!Array.isArray(items)) {
-		throw new EventCalendarError('invalid-item', 'items must be an array.');
+export function admitEventCalendarItems<T extends object>(
+	items: readonly Item<T>[],
+	o: { hasCustomExpander: boolean }
+) {
+	if (!Array.isArray(items as unknown)) invItem('items must be an array.');
+	const byId = new Map<string, Item<T>>();
+	for (const it of items) {
+		if (
+			!it ||
+			typeof it !== 'object' ||
+			typeof it.id !== 'string' ||
+			!it.id ||
+			typeof it.title !== 'string'
+		)
+			invItem();
+		if (byId.has(it.id)) fail('duplicate-item-id', `Duplicate item id: ${it.id}.`);
+		valFields(it);
+		byId.set(it.id, it);
 	}
-	const itemsById = new Map<string, EventCalendarItem<TItemFields>>();
-	for (const item of items) {
-		if (!item || typeof item !== 'object') {
-			throw new EventCalendarError('invalid-item', 'Every item must be an object.');
-		}
-		if (typeof item.id !== 'string' || item.id.length === 0)
-			throw new EventCalendarError('invalid-item', 'Every item must have a non-empty string id.');
-		if (itemsById.has(item.id)) {
-			throw new EventCalendarError('duplicate-item-id', `Duplicate item id: ${item.id}.`, {
-				id: item.id
-			});
-		}
-		if (typeof item.title !== 'string')
-			throw new EventCalendarError('invalid-item', `Item ${item.id} must have a string title.`, {
-				id: item.id
-			});
-		validateItemDisplayFields<TItemFields>(item);
-		validateItemPlacement<TItemFields>(item);
-		itemsById.set(item.id, item);
+	const origins = new Set<string>();
+	const exceptions: ReturnType<typeof admitExc<T>>[] = [];
+	for (const it of items) {
+		if (it.recurringItemId !== undefined || it.originalStart !== undefined)
+			exceptions.push(admitExc(it, byId, origins));
+		else if (it.recurrence !== undefined) {
+			if (o.hasCustomExpander && typeof it.recurrence === 'string') {
+				if (!it.recurrence.trim()) invRec();
+			} else validateRecurrence(it);
+		} else if (it.recurrenceTimeZone !== undefined) invRec();
 	}
-	return {
-		items,
-		exceptions: admitExceptionIdentities(items, itemsById, options.hasCustomExpander)
-	};
+	return { items, exceptions };
 }
 
-/**
- * Projects admitted items into the range-windowed occurrence index. Phase order is fixed:
- * exception origins are verified against per-exception expansions first, recurring sources expand
- * over the range skipping verified origins, plain definitions are range-checked, then exceptions
- * whose current span intersects the range overlay their suppressed originals.
- */
-export function projectEventCalendarOccurrences<TItemFields extends object>(
-	admitted: EventCalendarAdmittedItems<TItemFields>,
-	options: {
-		range: EventCalendarRange;
+export function projectOccurrences<T extends object>(
+	admitted: ReturnType<typeof admitEventCalendarItems<T>>,
+	o: {
+		range: Range;
 		displayTimeZone: string;
-		expandRecurrence?: EventCalendarRecurrenceExpander<TItemFields>;
+		expandRecurrence?: C.EventCalendarRecurrenceExpander<T>;
 	}
-): EventCalendarItemIndex<TItemFields> {
-	const exceptionOrigins = validateExceptionOrigins(admitted, options);
-	const occurrences: EventCalendarOccurrence<TItemFields>[] = [];
-
-	for (const item of admitted.items) {
-		if (item.recurringItemId !== undefined) continue;
-		if (item.recurrence !== undefined) {
-			for (const expanded of expandEventCalendarRecurrence({
-				item,
-				range: options.range,
-				displayTimeZone: options.displayTimeZone,
-				expandRecurrence: options.expandRecurrence
-			})) {
-				const key = createRecurringOccurrenceKey(item.id, expanded.originalStart);
-				if (exceptionOrigins.has(key)) continue;
-				occurrences.push(
-					createOccurrence(
-						item,
-						key,
-						expanded.start,
-						expanded.end,
-						expanded.originalStart,
-						options.displayTimeZone
-					)
-				);
+): ItemIndex<T> {
+	const tz = o.displayTimeZone;
+	const excOrigins = new Set<string>();
+	for (const exc of admitted.exceptions) {
+		const src = exc.source;
+		const origId = canonOrig(exc.originalStart);
+		const vr = wrapErr<Range>(() => {
+			const s = exc.originalStart;
+			return src.allDay
+				? {
+						start: D.startOfZonedDay(s as DateOnly, tz),
+						end: D.startOfZonedDay(
+							D.addCivilDays(s as DateOnly, D.civilDayDiff(src.start, src.end)),
+							tz
+						)
+					}
+				: {
+						start: new Date(s as Date),
+						end: new Date(
+							(s as Date).getTime() + Math.max(1, src.end.getTime() - src.start.getTime())
+						)
+					};
+		}, invRec);
+		if (
+			!expandEventCalendarRecurrence({
+				item: src,
+				range: vr,
+				displayTimeZone: tz,
+				expandRecurrence: o.expandRecurrence
+			}).some((x) => canonOrig(x.originalStart) === origId)
+		)
+			invRec();
+		excOrigins.add(exc.occurrenceKey);
+	}
+	const occs: Occ<T>[] = [];
+	const pushIf = (occ: Occ<T>) => {
+		if (hits(occ.start.getTime(), occ.end.getTime(), o.range)) occs.push(occ);
+	};
+	for (const it of admitted.items) {
+		if (it.recurringItemId !== undefined) continue;
+		if (it.recurrence !== undefined) {
+			for (const exp of expandEventCalendarRecurrence({ item: it, ...o })) {
+				const k = createRecurringOccurrenceKey(it.id, exp.originalStart);
+				if (!excOrigins.has(k)) occs.push(mkOcc(it, k, exp.start, exp.end, exp.originalStart, tz));
 			}
 			continue;
 		}
-		const occurrence = createOccurrence(
-			item,
-			item.id,
-			item.start,
-			item.end,
-			item.originalStart ?? item.start,
-			options.displayTimeZone
-		);
-		if (occurrenceIntersects(occurrence.start.getTime(), occurrence.end.getTime(), options.range)) {
-			occurrences.push(occurrence);
-		}
+		pushIf(mkOcc(it, it.id, it.start, it.end, it.originalStart ?? it.start, tz));
 	}
-
-	for (const exception of admitted.exceptions) {
-		const current = createOccurrence(
-			exception.item,
-			exception.occurrenceKey,
-			exception.item.start,
-			exception.item.end,
-			exception.originalStart,
-			options.displayTimeZone
-		);
-		if (!occurrenceIntersects(current.start.getTime(), current.end.getTime(), options.range)) {
-			continue;
-		}
-		occurrences.push(current);
+	for (const exc of admitted.exceptions)
+		pushIf(mkOcc(exc.item, exc.occurrenceKey, exc.item.start, exc.item.end, exc.originalStart, tz));
+	occs.sort((l, r) =>
+		compareScheduleValues(
+			l.start.getTime(),
+			l.end.getTime(),
+			l.item.priority ?? 0,
+			l.key,
+			r.start.getTime(),
+			r.end.getTime(),
+			r.item.priority ?? 0,
+			r.key
+		)
+	);
+	const byKey = new Map<string, Occ<T>>();
+	for (const occ of occs) {
+		if (byKey.has(occ.key))
+			invItem(`Occurrence key collides with another item or occurrence: ${occ.key}.`);
+		byKey.set(occ.key, occ);
 	}
-
-	occurrences.sort(compareEventCalendarOccurrences);
-	assertOccurrenceKeysUnique(occurrences);
-	const segmentsByDay = createSegmentsByDay(occurrences, options.displayTimeZone, options.range);
-	const occurrencesByKey = new Map(occurrences.map((occurrence) => [occurrence.key, occurrence]));
 	return {
-		occurrences,
-		segmentsByDay,
-		occurrencesByKey,
-		getOccurrence: (key) => occurrencesByKey.get(key) ?? null,
-		getOccurrences: (range) => {
-			if (!range) return occurrences;
-			assertValidRange(range, 'occurrence query range');
-			return occurrences.filter((occurrence) =>
-				occurrenceIntersects(occurrence.start.getTime(), occurrence.end.getTime(), range)
-			);
-		},
-		getOccurrencesForDay: (day) => {
-			assertDateOnly(day, 'day');
-			const bucket = segmentsByDay.get(day);
-			if (!bucket) return [];
-			return [
-				...new Map(
-					bucket.all.map((segment) => [segment.occurrence.key, segment.occurrence] as const)
-				).values()
-			];
-		}
+		occurrences: occs,
+		segmentsByDay: buildSegs(occs, tz, o.range),
+		getOccurrence: (k) => byKey.get(k) ?? null
 	};
 }
 
-export function createRecurringOccurrenceKey(
-	seriesId: string,
-	originalStart: Date | EventCalendarDateOnly
-): string {
-	return encodeKey('recurring', [seriesId, canonicalEventCalendarRecurrenceOrigin(originalStart)]);
-}
+export const createRecurringOccurrenceKey = (seriesId: string, orig: SchedVal) =>
+	encKey('recurring', [seriesId, canonOrig(orig)]);
 
 export function decodeRecurringOccurrenceKey(
 	key: string
-): { seriesId: string; originalStart: Date | EventCalendarDateOnly } | null {
-	const parts = decodeKey(key);
-	if (!parts || parts.namespace !== 'recurring' || parts.values.length !== 2) return null;
-	const [seriesId, encodedOrigin] = parts.values;
-	if (encodedOrigin.startsWith('instant:')) {
-		const timestamp = Number(encodedOrigin.slice('instant:'.length));
-		if (!Number.isFinite(timestamp)) return null;
-		const originalStart = new Date(timestamp);
-		return Number.isFinite(originalStart.getTime()) ? { seriesId, originalStart } : null;
-	}
-	if (!encodedOrigin.startsWith('day:')) return null;
-	const originalStart = encodedOrigin.slice('day:'.length);
-	try {
-		assertDateOnly(originalStart, 'occurrence key origin');
-		return { seriesId, originalStart };
-	} catch (error) {
-		if (error instanceof EventCalendarError) return null;
-		throw error;
-	}
-}
-
-export function createEventCalendarSegmentKey(
-	occurrenceKey: string,
-	day: EventCalendarDateOnly,
-	segmentIndex: number
-): string {
-	return encodeKey('segment', [occurrenceKey, day, String(segmentIndex)]);
-}
-
-export function compareEventCalendarOccurrences<TItemFields extends object>(
-	left: EventCalendarOccurrence<TItemFields>,
-	right: EventCalendarOccurrence<TItemFields>
-): number {
-	return compareEventCalendarScheduleValues(
-		left.start.getTime(),
-		left.end.getTime(),
-		left.item.priority ?? 0,
-		left.key,
-		right.start.getTime(),
-		right.end.getTime(),
-		right.item.priority ?? 0,
-		right.key
-	);
-}
-
-function validateIndexOptions<TItemFields extends object>(
-	options: CreateEventCalendarItemIndexOptions<TItemFields>
-): void {
-	if (!options || typeof options !== 'object') {
-		throw new EventCalendarError('invalid-item', 'Item index options are required.');
-	}
-	if (!Array.isArray(options.items)) {
-		throw new EventCalendarError('invalid-item', 'items must be an array.');
-	}
-	assertValidRange(options.range, 'item index range');
-	assertValidTimeZone(options.displayTimeZone);
-}
-
-function validateItemDisplayFields<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>
-): void {
-	if (item.display !== undefined && item.display !== 'auto' && item.display !== 'background') {
-		invalidItem(item, `Item ${item.id} has an invalid display value.`);
-	}
-	if (item.description !== undefined && typeof item.description !== 'string') {
-		invalidItem(item, `Item ${item.id} description must be a string when provided.`);
-	}
-	if (item.priority !== undefined && !Number.isFinite(item.priority)) {
-		invalidItem(item, `Item ${item.id} priority must be finite.`);
-	}
-	if (item.resourceId !== undefined && item.resourceIds !== undefined) {
-		invalidItem(item, `Item ${item.id} cannot define both resourceId and resourceIds.`);
-	}
-	if (item.resourceId !== undefined && item.resourceId.length === 0) {
-		invalidItem(item, `Item ${item.id} has an empty resourceId.`);
-	}
-	if (item.resourceIds !== undefined) {
-		if (!Array.isArray(item.resourceIds) || item.resourceIds.length === 0) {
-			invalidItem(item, `Item ${item.id} resourceIds must be a non-empty array.`);
-		}
-		if (
-			new Set(item.resourceIds).size !== item.resourceIds.length ||
-			item.resourceIds.some(
-				(resourceId) => typeof resourceId !== 'string' || resourceId.length === 0
-			)
-		)
-			invalidItem(item, `Item ${item.id} resourceIds must contain unique non-empty strings.`);
-	}
-}
-
-function validateItemPlacement<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>
-): void {
-	if (item.allDay !== undefined && typeof item.allDay !== 'boolean') {
-		invalidItem(item, `Item ${item.id} has an invalid allDay value.`);
-	}
-	if (item.allDay === true) {
-		try {
-			assertRenderableDateOnly(item.start, 'item.start');
-			assertDateOnly(item.end, 'item.end');
-		} catch (error) {
-			if (!(error instanceof EventCalendarError)) throw error;
-			invalidItem(item, `All-day item ${item.id} has an invalid range.`);
-		}
-		if (item.end <= item.start) {
-			invalidItem(item, `All-day item ${item.id} must have a positive half-open range.`);
-		}
-		return;
-	}
-	try {
-		assertValidInstant(item.start, 'item.start');
-		assertValidInstant(item.end, 'item.end');
-	} catch (error) {
-		if (!(error instanceof EventCalendarError)) throw error;
-		invalidItem(item, `Timed item ${item.id} has an invalid range.`);
-	}
-	if (item.end.getTime() < item.start.getTime()) {
-		invalidItem(item, `Timed item ${item.id} ends before it starts.`);
-	}
-}
-
-function invalidItem(item: { id: string }, message: string): never {
-	throw new EventCalendarError('invalid-item', message, { id: item.id });
-}
-
-function admitExceptionIdentities<TItemFields extends object>(
-	items: readonly EventCalendarItem<TItemFields>[],
-	itemsById: ReadonlyMap<string, EventCalendarItem<TItemFields>>,
-	hasCustomExpander: boolean
-): EventCalendarAdmittedException<TItemFields>[] {
-	const exceptionOrigins = new Set<string>();
-	const exceptions: EventCalendarAdmittedException<TItemFields>[] = [];
-	for (const item of items) {
-		const itemId = item.id;
-		const hasExceptionField =
-			item.recurringItemId !== undefined || item.originalStart !== undefined;
-		if (hasExceptionField) {
-			exceptions.push(admitExceptionIdentity(item, itemsById, exceptionOrigins));
-			continue;
-		}
-		if (item.recurrence !== undefined) {
-			if (hasCustomExpander && typeof item.recurrence === 'string') {
-				if (item.recurrence.trim().length === 0)
-					invalidRecurrence(`Item ${item.id} has an empty recurrence rule.`, { id: item.id });
-				continue;
-			}
-			validateEventCalendarRecurrence(item);
-			continue;
-		}
-		if (item.recurrenceTimeZone !== undefined)
-			invalidRecurrence(`Item ${itemId} cannot define recurrenceTimeZone without recurrence.`, {
-				id: itemId
-			});
-	}
-	return exceptions;
-}
-
-function admitExceptionIdentity<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	itemsById: ReadonlyMap<string, EventCalendarItem<TItemFields>>,
-	exceptionOrigins: Set<string>
-): EventCalendarAdmittedException<TItemFields> {
-	const itemId = item.id;
-	if (
-		typeof item.recurringItemId !== 'string' ||
-		item.recurringItemId.length === 0 ||
-		item.originalStart === undefined
-	) {
-		invalidRecurrence(`Exception item ${itemId} requires recurringItemId and originalStart.`, {
-			id: itemId
-		});
-	}
-	if (item.recurrence !== undefined || item.recurrenceTimeZone !== undefined) {
-		invalidRecurrence(`Exception item ${itemId} cannot define recurrence fields.`, {
-			id: itemId
-		});
-	}
-	const source = itemsById.get(item.recurringItemId);
-	if (
-		!source ||
-		source === item ||
-		source.id === item.id ||
-		source.recurringItemId !== undefined ||
-		source.recurrence === undefined
-	) {
-		invalidRecurrence(
-			`Exception item ${item.id} must reference a distinct recurring source in the same collection.`,
-			{ id: item.id, recurringItemId: item.recurringItemId }
-		);
-	}
-	if (source.allDay === true) {
-		if (typeof item.originalStart !== 'string') throwOriginRepresentationError(item.id, source.id);
-		try {
-			assertRenderableDateOnly(item.originalStart, 'originalStart');
-		} catch (error) {
-			if (!(error instanceof EventCalendarError)) throw error;
-			throwOriginRepresentationError(item.id, source.id);
-		}
-	} else if (
-		!(item.originalStart instanceof Date) ||
-		!Number.isFinite(item.originalStart.getTime())
-	) {
-		throwOriginRepresentationError(item.id, source.id);
-	}
-	const originalStart = item.originalStart as Date | EventCalendarDateOnly;
-	const occurrenceKey = createRecurringOccurrenceKey(source.id, originalStart);
-	if (exceptionOrigins.has(occurrenceKey)) {
-		invalidRecurrence(`Multiple exceptions target the same origin in series ${source.id}.`, {
-			recurringItemId: source.id,
-			originalStart: canonicalEventCalendarRecurrenceOrigin(originalStart)
-		});
-	}
-	exceptionOrigins.add(occurrenceKey);
-	return {
-		item,
-		source,
-		originalStart,
-		occurrenceKey
+): { seriesId: string; originalStart: SchedVal } | null {
+	let pos = 0;
+	const read = () => {
+		const sep = key.indexOf(':', pos);
+		if (sep < 0) return null;
+		const len = Number(key.slice(pos, sep));
+		if (!Number.isInteger(len) || len < 0 || sep + 1 + len > key.length) return null;
+		pos = sep + 1 + len;
+		return key.slice(sep + 1, pos);
 	};
+	if (read() !== 'recurring') return null;
+	const [seriesId, enc] = [read(), read()];
+	if (seriesId === null || enc === null || pos !== key.length) return null;
+	if (enc.startsWith('instant:')) {
+		const d = new Date(Number(enc.slice(8)));
+		return Number.isFinite(d.getTime()) ? { seriesId, originalStart: d } : null;
+	}
+	if (!enc.startsWith('day:')) return null;
+	const day = enc.slice(4);
+	try {
+		D.assertDateOnly(day);
+		return { seriesId, originalStart: day };
+	} catch (e) {
+		if (e instanceof EventCalendarError) return null;
+		throw e;
+	}
 }
 
-function throwOriginRepresentationError(itemId: string, sourceId: string): never {
-	return invalidRecurrence(
-		`Exception item ${itemId} has an origin representation that does not match its source.`,
-		{ id: itemId, recurringItemId: sourceId }
+function valFields<T extends object>(it: Item<T>) {
+	if (
+		(it.display !== undefined && it.display !== 'auto' && it.display !== 'background') ||
+		(it.description !== undefined && typeof it.description !== 'string') ||
+		(it.priority !== undefined && !Number.isFinite(it.priority)) ||
+		(it.resourceId !== undefined && (it.resourceIds !== undefined || !it.resourceId)) ||
+		(it.allDay !== undefined && typeof it.allDay !== 'boolean') ||
+		(it.resourceIds !== undefined &&
+			(!Array.isArray(it.resourceIds) ||
+				!it.resourceIds.length ||
+				new Set(it.resourceIds).size !== it.resourceIds.length ||
+				it.resourceIds.some((id) => typeof id !== 'string' || !id)))
+	)
+		invItem();
+	wrapErr(() => {
+		if (it.allDay) {
+			D.assertRenderableDateOnly(it.start);
+			D.assertDateOnly(it.end);
+		} else {
+			D.assertValidInstant(it.start);
+			D.assertValidInstant(it.end);
+		}
+	}, invItem);
+	if (it.allDay ? it.end <= it.start : it.end.getTime() < it.start.getTime()) invItem();
+}
+
+function admitExc<T extends object>(
+	it: Item<T>,
+	byId: ReadonlyMap<string, Item<T>>,
+	origins: Set<string>
+) {
+	if (
+		typeof it.recurringItemId !== 'string' ||
+		!it.recurringItemId ||
+		it.originalStart === undefined ||
+		it.recurrence !== undefined ||
+		it.recurrenceTimeZone !== undefined
+	)
+		invRec();
+	const src = byId.get(it.recurringItemId);
+	if (!src || src === it || src.recurringItemId !== undefined || src.recurrence === undefined)
+		invRec();
+	wrapErr(
+		() =>
+			src.allDay
+				? D.assertRenderableDateOnly(it.originalStart)
+				: D.assertValidInstant(it.originalStart as Date),
+		invRec
 	);
+	const orig = it.originalStart as SchedVal;
+	const key = createRecurringOccurrenceKey(src.id, orig);
+	if (origins.has(key)) invRec();
+	origins.add(key);
+	return { item: it, source: src, originalStart: orig, occurrenceKey: key };
 }
 
-function invalidRecurrence(message: string, details?: Readonly<Record<string, unknown>>): never {
-	throw new EventCalendarError('invalid-recurrence', message, details);
-}
-
-function validateExceptionOrigins<TItemFields extends object>(
-	admitted: EventCalendarAdmittedItems<TItemFields>,
-	options: {
-		range: EventCalendarRange;
-		displayTimeZone: string;
-		expandRecurrence?: EventCalendarRecurrenceExpander<TItemFields>;
-	}
-): ReadonlySet<string> {
-	const origins = new Set<string>();
-	for (const exception of admitted.exceptions) {
-		const source = exception.source;
-		const originIdentity = canonicalEventCalendarRecurrenceOrigin(exception.originalStart);
-		let verificationRange: EventCalendarRange;
-		try {
-			verificationRange = reconstructSourceOccurrence(
-				source,
-				exception.originalStart,
-				options.displayTimeZone
-			);
-		} catch (error) {
-			if (!(error instanceof EventCalendarError)) throw error;
-			invalidRecurrence(
-				`Exception item ${exception.item.id} has an origin outside its source recurrence domain.`,
-				{
-					id: exception.item.id,
-					recurringItemId: source.id,
-					causeCode: error.code,
-					cause: error.message
-				}
-			);
-		}
-		const expanded = expandEventCalendarRecurrence({
-			item: source,
-			range: verificationRange,
-			displayTimeZone: options.displayTimeZone,
-			expandRecurrence: options.expandRecurrence
-		});
-		if (
-			!expanded.some(
-				(occurrence) =>
-					canonicalEventCalendarRecurrenceOrigin(occurrence.originalStart) === originIdentity
-			)
-		) {
-			invalidRecurrence(
-				`Exception item ${exception.item.id} targets an origin absent from series ${source.id}.`,
-				{
-					id: exception.item.id,
-					recurringItemId: source.id,
-					originalStart: canonicalEventCalendarRecurrenceOrigin(exception.originalStart)
-				}
-			);
-		}
-		origins.add(exception.occurrenceKey);
-	}
-	return origins;
-}
-
-function assertOccurrenceKeysUnique<TItemFields extends object>(
-	occurrences: readonly EventCalendarOccurrence<TItemFields>[]
-): void {
-	const keys = new Set<string>();
-	for (const occurrence of occurrences) {
-		if (keys.has(occurrence.key)) {
-			throw new EventCalendarError(
-				'invalid-item',
-				`Occurrence key collides with another item or occurrence: ${occurrence.key}.`,
-				{ key: occurrence.key }
-			);
-		}
-		keys.add(occurrence.key);
-	}
-}
-
-/** Reconstructs the suppressed original span of an occurrence from its source definition. */
-function reconstructSourceOccurrence<TItemFields extends object>(
-	source: EventCalendarItem<TItemFields>,
-	originalStart: Date | EventCalendarDateOnly,
-	displayTimeZone: string
-): EventCalendarRange {
-	if (source.allDay === true) {
-		const duration = civilDayDifference(source.start, source.end);
-		const start = originalStart as EventCalendarDateOnly;
-		const end = addCivilDays(start, duration);
-		return {
-			start: startOfZonedDay(start, displayTimeZone),
-			end: startOfZonedDay(end, displayTimeZone)
-		};
-	}
-	const start = new Date((originalStart as Date).getTime());
-	const end = new Date(start.getTime() + source.end.getTime() - source.start.getTime());
-	return {
-		start,
-		end: end.getTime() === start.getTime() ? new Date(start.getTime() + 1) : end
-	};
-}
-
-function createOccurrence<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
+const mkOcc = <T extends object>(
+	item: Item<T>,
 	key: string,
-	start: Date | EventCalendarDateOnly,
-	end: Date | EventCalendarDateOnly,
-	originalStart: Date | EventCalendarDateOnly,
-	displayTimeZone: string
-): EventCalendarOccurrence<TItemFields> {
+	start: SchedVal,
+	end: SchedVal,
+	orig: SchedVal,
+	tz: string
+): Occ<T> => {
 	const allDay = typeof start === 'string';
 	return {
 		key,
 		item,
-		start: allDay
-			? startOfZonedDay(start as EventCalendarDateOnly, displayTimeZone)
-			: new Date((start as Date).getTime()),
-		end: allDay
-			? startOfZonedDay(end as EventCalendarDateOnly, displayTimeZone)
-			: new Date((end as Date).getTime()),
+		start: allDay ? D.startOfZonedDay(start, tz) : new Date(start.getTime()),
+		end: allDay ? D.startOfZonedDay(end as DateOnly, tz) : new Date((end as Date).getTime()),
 		allDay,
 		isRecurring: item.recurrence !== undefined || item.recurringItemId !== undefined,
-		originalStart: cloneOrigin(originalStart)
+		originalStart: cloneVal(orig)
 	};
-}
+};
 
-function createSegmentsByDay<TItemFields extends object>(
-	occurrences: readonly EventCalendarOccurrence<TItemFields>[],
-	displayTimeZone: string,
-	range: EventCalendarRange
-): ReadonlyMap<EventCalendarDateOnly, EventCalendarDayBucket<TItemFields>> {
-	type MutableBucket = {
-		all: EventCalendarSegment<TItemFields>[];
-		foreground: EventCalendarSegment<TItemFields>[];
-		background: EventCalendarSegment<TItemFields>[];
-		allDay: EventCalendarSegment<TItemFields>[];
-		timed: EventCalendarSegment<TItemFields>[];
-	};
-	const buckets = new Map<EventCalendarDateOnly, MutableBucket>();
-	for (const occurrence of occurrences) {
-		const occurrenceStart = occurrence.start.getTime();
-		const occurrenceEnd = occurrence.end.getTime();
-		const projectedStart = Math.max(occurrenceStart, range.start.getTime());
-		const projectedEnd = Math.min(occurrenceEnd, range.end.getTime());
-		const startDay = getZonedDay(new Date(projectedStart), displayTimeZone);
-		const finalDay =
-			projectedStart === projectedEnd
-				? getZonedDay(new Date(projectedStart), displayTimeZone)
-				: getZonedDay(new Date(projectedEnd - 1), displayTimeZone);
-		let segmentIndex = 0;
-		for (let day = startDay; day <= finalDay; day = addCivilDays(day, 1)) {
-			const dayStart = startOfZonedDay(day, displayTimeZone).getTime();
-			const dayEnd = startOfZonedDay(addCivilDays(day, 1), displayTimeZone).getTime();
-			const start = Math.max(occurrenceStart, dayStart);
-			const end = Math.min(occurrenceEnd, dayEnd);
-			const segment: EventCalendarSegment<TItemFields> = {
-				key: createEventCalendarSegmentKey(occurrence.key, day, segmentIndex),
-				occurrence,
+function buildSegs<T extends object>(occs: readonly Occ<T>[], tz: string, range: Range) {
+	const buckets = new Map<
+		DateOnly,
+		{ all: Seg<T>[]; foreground: Seg<T>[]; background: Seg<T>[]; allDay: Seg<T>[]; timed: Seg<T>[] }
+	>();
+	const [rS, rE] = [range.start.getTime(), range.end.getTime()];
+	for (const occ of occs) {
+		const [oS, oE] = [occ.start.getTime(), occ.end.getTime()];
+		const [pS, pE] = [Math.max(oS, rS), Math.min(oE, rE)];
+		const sDay = D.getZonedDay(new Date(pS), tz);
+		const eDay = pS === pE ? sDay : D.getZonedDay(new Date(pE - 1), tz);
+		let i = 0;
+		for (let day = sDay; day <= eDay; day = D.addCivilDays(day, 1)) {
+			const [ds, de] = [
+				D.startOfZonedDay(day, tz).getTime(),
+				D.startOfZonedDay(D.addCivilDays(day, 1), tz).getTime()
+			];
+			const seg: Seg<T> = {
+				key: encKey('segment', [occ.key, day, String(i++)]),
+				occurrence: occ,
 				day,
-				start: new Date(start),
-				end: new Date(end),
-				isStart: occurrenceStart >= dayStart,
-				isEnd: occurrenceEnd <= dayEnd,
-				continuesBefore: occurrenceStart < dayStart,
-				continuesAfter: occurrenceEnd > dayEnd
+				start: new Date(Math.max(oS, ds)),
+				end: new Date(Math.min(oE, de)),
+				isStart: oS >= ds,
+				isEnd: oE <= de,
+				continuesBefore: oS < ds,
+				continuesAfter: oE > de
 			};
-			segmentIndex += 1;
-			let bucket = buckets.get(day);
-			if (!bucket) {
-				bucket = { all: [], foreground: [], background: [], allDay: [], timed: [] };
-				buckets.set(day, bucket);
-			}
-			bucket.all.push(segment);
-			if (occurrence.item.display === 'background') bucket.background.push(segment);
-			else bucket.foreground.push(segment);
-			if (occurrence.allDay) bucket.allDay.push(segment);
-			else bucket.timed.push(segment);
+			let b = buckets.get(day);
+			if (!b)
+				buckets.set(day, (b = { all: [], foreground: [], background: [], allDay: [], timed: [] }));
+			b.all.push(seg);
+			(occ.item.display === 'background' ? b.background : b.foreground).push(seg);
+			(occ.allDay ? b.allDay : b.timed).push(seg);
 		}
 	}
 	return buckets;
-}
-
-function occurrenceIntersects(start: number, end: number, range: EventCalendarRange): boolean {
-	if (start === end) return start >= range.start.getTime() && start < range.end.getTime();
-	return start < range.end.getTime() && range.start.getTime() < end;
-}
-
-export function compareEventCalendarScheduleValues(
-	leftStart: number,
-	leftEnd: number,
-	leftPriority: number,
-	leftKey: string,
-	rightStart: number,
-	rightEnd: number,
-	rightPriority: number,
-	rightKey: string
-): number {
-	return compareScheduleValues(
-		leftStart,
-		leftEnd,
-		leftPriority,
-		leftKey,
-		rightStart,
-		rightEnd,
-		rightPriority,
-		rightKey
-	);
-}
-
-function encodeKey(namespace: string, parts: readonly string[]): string {
-	return `${namespace.length}:${namespace}${parts.map((part) => `${part.length}:${part}`).join('')}`;
-}
-
-function decodeKey(key: string): { namespace: string; values: string[] } | null {
-	let cursor = 0;
-	const readPart = (): string | null => {
-		const separator = key.indexOf(':', cursor);
-		if (separator < 0) return null;
-		const length = Number(key.slice(cursor, separator));
-		if (!Number.isInteger(length) || length < 0) return null;
-		const start = separator + 1;
-		const end = start + length;
-		if (end > key.length) return null;
-		cursor = end;
-		return key.slice(start, end);
-	};
-	const namespace = readPart();
-	if (namespace === null) return null;
-	const values: string[] = [];
-	while (cursor < key.length) {
-		const value = readPart();
-		if (value === null) return null;
-		values.push(value);
-	}
-	return { namespace, values };
-}
-
-function cloneOrigin<T extends Date | EventCalendarDateOnly>(origin: T): T {
-	return (origin instanceof Date ? new Date(origin) : origin) as T;
 }

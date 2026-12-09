@@ -17,8 +17,8 @@
 				<p class="mt-sm text-neutral/70 text-sm">Create a passkey on a device you trust.</p>
 			</div>
 		</div>
-		<Card
-			><ol class="gap-lg grid">
+		<Card>
+			<ol class="gap-lg grid">
 				<li class="gap-md flex">
 					<Chip>1</Chip>
 					<div>
@@ -37,18 +37,20 @@
 						</p>
 					</div>
 				</li>
-			</ol></Card
-		>
+			</ol>
+		</Card>
 		<Stack orientation="horizontal" wrap="wrap" gap="md">
 			<Button
 				onclick={() =>
 					(message = 'Passkey setup is not available in this demo. No passkey was created.')}
-				>Set up a passkey</Button
-			><Button
+			>
+				Set up a passkey
+			</Button><Button
 				variant="ghost"
 				onclick={() => (message = 'You can set up a passkey later from account security.')}
-				>Maybe later</Button
 			>
+				Maybe later
+			</Button>
 		</Stack>
 		{#if message}<Alert
 				color="info"

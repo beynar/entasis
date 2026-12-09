@@ -75,8 +75,10 @@
 			? 'size-14 text-2xl'
 			: 'size-11 text-xl'} {ring
 			? `rounded-full ring-1 ${ringSurface}`
-			: `rounded-md ${tileSurface}`}">{@render icons[channel.id]()}</span
+			: `rounded-md ${tileSurface}`}"
 	>
+		{@render icons[channel.id]()}
+	</span>
 {/snippet}
 
 {#snippet status(channel: Channel)}
@@ -95,19 +97,19 @@
 
 {#snippet metaLine(channel: Channel)}
 	{#if meta === 'followers'}
-		<span class="text-sm"
-			><span class="font-semibold tabular-nums">{channel.count}</span>
-			<span class="text-neutral/70">{channel.countLabel}</span></span
-		>
+		<span class="text-sm">
+			<span class="font-semibold tabular-nums">{channel.count}</span>
+			<span class="text-neutral/70">{channel.countLabel}</span>
+		</span>
 	{:else if meta === 'status'}
 		{@render status(channel)}
 	{/if}
 {/snippet}
 
 {#snippet go(channel: Channel)}
-	<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}"
-		>{channel.action}<span aria-hidden="true">{@render arrowUpRightIcon()}</span></span
-	>
+	<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}">
+		{channel.action}<span aria-hidden="true">{@render arrowUpRightIcon()}</span>
+	</span>
 {/snippet}
 
 {#snippet tileBody(channel: Channel)}
@@ -144,9 +146,9 @@
 		<div class="gap-sm flex flex-col {center ? 'items-center' : ''}">
 			<h3 class="{wide ? 'text-xl' : itemTitle} font-semibold tracking-tight">
 				{channel.name}
-				<span class="text-neutral/70 font-sans text-sm font-normal tracking-normal"
-					>· {channel.handle}</span
-				>
+				<span class="text-neutral/70 font-sans text-sm font-normal tracking-normal">
+					· {channel.handle}
+				</span>
 			</h3>
 			<p class="text-neutral/70 {wide ? 'text-base' : 'text-sm'} text-pretty">
 				{channel.description}
@@ -162,8 +164,10 @@
 			fullWidth={framedAction}
 			class="mt-auto {framedAction && cards === 'soft' ? 'bg-surface' : ''}"
 			suffix={arrowRightIcon}
-			{...kit.quiet()}>{channel.action}</Button
+			{...kit.quiet()}
 		>
+			{channel.action}
+		</Button>
 	</div>
 {/snippet}
 
@@ -226,8 +230,9 @@
 								density={density === 'compact' ? 'normal' : 'comfortable'}
 								class="h-full"
 								theme={{ content: { base: 'flex flex-1 flex-col' } }}
-								>{@render largeBody(channel)}</Card
 							>
+								{@render largeBody(channel)}
+							</Card>
 						{/if}
 					</li>
 				{/each}
@@ -239,9 +244,9 @@
 						{#if bare}
 							<a {href} class="group block h-full">{@render tileBody(channel)}</a>
 						{:else}
-							<Card {href} variant={cards} {density} class="h-full"
-								>{@render tileBody(channel)}</Card
-							>
+							<Card {href} variant={cards} {density} class="h-full">
+								{@render tileBody(channel)}
+							</Card>
 						{/if}
 					</li>
 				{/each}

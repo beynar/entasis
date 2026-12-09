@@ -27,7 +27,9 @@
 	{@attach hold.attachment}
 	onclick={(event) => {
 		if (!hold.shouldSkipClick(event)) increment();
-	}}>Increment</button
+	}}
 >
+	Increment
+</button>
 <output data-testid="value">{value}</output>
 <button type="button" onclick={() => hold.stop()}>Stop</button>

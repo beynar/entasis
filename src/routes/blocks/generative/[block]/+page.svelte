@@ -27,8 +27,10 @@
 			prefix={arrowLeftIcon}
 			variant="link"
 			size="small"
-			class="w-fit">Generative blocks</Button
+			class="w-fit"
 		>
+			Generative blocks
+		</Button>
 		<div class="gap-md flex flex-wrap items-center">
 			<h1 class="text-neutral text-3xl font-semibold tracking-tight md:text-4xl">{type.title}</h1>
 			<Chip variant="outline" size="small">{data.category.title}</Chip>
@@ -40,8 +42,10 @@
 					<Chip
 						href={resolve('/blocks/generative/[block]', { block: sibling.id })}
 						variant={sibling.id === type.id ? 'solid' : 'outline'}
-						size="small">{sibling.title}</Chip
+						size="small"
 					>
+						{sibling.title}
+					</Chip>
 				{/each}
 			</nav>
 			<p class="text-neutral/60 text-xs tabular-nums">

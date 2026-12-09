@@ -67,13 +67,13 @@
 
 {#snippet meta(role: Role)}
 	<span class="text-neutral/70 gap-x-md gap-y-xs flex flex-wrap items-center text-sm">
-		<span class="gap-xs inline-flex items-center"
-			><span class="flex" aria-hidden="true">{@render mapPinIcon()}</span>{role.location}</span
-		>
+		<span class="gap-xs inline-flex items-center">
+			<span class="flex" aria-hidden="true">{@render mapPinIcon()}</span>{role.location}
+		</span>
 		{#if full}
-			<span class="gap-xs inline-flex items-center"
-				><span class="flex" aria-hidden="true">{@render clockIcon()}</span>{role.type}</span
-			>
+			<span class="gap-xs inline-flex items-center">
+				<span class="flex" aria-hidden="true">{@render clockIcon()}</span>{role.type}
+			</span>
 		{/if}
 	</span>
 {/snippet}
@@ -87,8 +87,9 @@
 	<a
 		href={resolve('/blocks/generative')}
 		class="{className} after:absolute after:inset-0 after:content-[''] hover:underline"
-		>{role.title}</a
 	>
+		{role.title}
+	</a>
 {/snippet}
 
 {#snippet row(role: Role, showTeam: boolean)}
@@ -114,8 +115,10 @@
 			</div>
 			<span
 				class="text-neutral/70 group-hover:text-primary-readable hidden text-base transition-[color,translate] group-hover:translate-x-1 motion-reduce:transition-none @min-[36rem]/section:flex"
-				aria-hidden="true">{@render arrowRightIcon()}</span
+				aria-hidden="true"
 			>
+				{@render arrowRightIcon()}
+			</span>
 		</div>
 	</li>
 {/snippet}
@@ -156,8 +159,10 @@
 					{@render teamChip(role)}
 					<span
 						class="text-neutral/70 group-hover:text-primary-readable flex text-lg transition-[color,translate] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-						aria-hidden="true">{@render arrowUpRightIcon()}</span
+						aria-hidden="true"
 					>
+						{@render arrowUpRightIcon()}
+					</span>
 				</div>
 				<div class="gap-xs flex flex-col">
 					{@render title(role, 'text-base font-semibold text-balance')}
@@ -197,9 +202,9 @@
 			{/if}
 			<div class="flex flex-col items-start {innerGap}">
 				<div class="gap-sm flex flex-wrap items-center">
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-						>Featured role</span
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+						Featured role
+					</span>
 					{@render teamChip(role)}
 				</div>
 				<div class="gap-sm flex flex-col">
@@ -228,8 +233,10 @@
 				</dl>
 				<span
 					class="text-primary-readable gap-xs inline-flex items-center text-sm font-medium"
-					aria-hidden="true">Read the role {@render arrowRightIcon()}</span
+					aria-hidden="true"
 				>
+					Read the role {@render arrowRightIcon()}
+				</span>
 			</div>
 		</div>
 	</Card>
@@ -238,9 +245,9 @@
 {#snippet groupLabel(name: string, count: number)}
 	<div class="gap-xs flex flex-col">
 		<h3 class="text-base font-semibold">{name}</h3>
-		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums"
-			>{pad(count)} open</span
-		>
+		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums">
+			{pad(count)} open
+		</span>
 	</div>
 {/snippet}
 
@@ -302,9 +309,9 @@
 			{@render featuredCard(lead)}
 			{#if rest.length}
 				<div class="gap-md flex flex-col">
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-						>More open roles</span
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+						More open roles
+					</span>
 					{@render ruled(rest, true)}
 				</div>
 			{/if}
@@ -320,8 +327,10 @@
 			<div class="gap-md flex flex-wrap items-center justify-between">
 				<span
 					class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums"
-					aria-live="polite">{pad(shown.length)} open {shown.length === 1 ? 'role' : 'roles'}</span
+					aria-live="polite"
 				>
+					{pad(shown.length)} open {shown.length === 1 ? 'role' : 'roles'}
+				</span>
 				{#if filter !== 'none'}
 					<div class="max-w-full min-w-0">{@render filterControl()}</div>
 				{/if}
@@ -341,8 +350,10 @@
 					size={kit.size}
 					class={kit.flush(kit.size)}
 					{...kit.quiet()}
-					suffix={arrowRightIcon}>See all roles</Button
+					suffix={arrowRightIcon}
 				>
+					See all roles
+				</Button>
 			</div>
 		{/if}
 	</div>
@@ -372,8 +383,10 @@
 			size={kit.size}
 			class={kit.flush(kit.size)}
 			{...kit.quiet()}
-			prefix={envelopeSimpleIcon}>Write to us</Button
+			prefix={envelopeSimpleIcon}
 		>
+			Write to us
+		</Button>
 	</div>
 {/snippet}
 

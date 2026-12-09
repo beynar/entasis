@@ -50,8 +50,8 @@
 			/>
 		</div>
 		<aside>
-			<Card title="Your order" description="Two good things, together"
-				><div class="gap-xl flex flex-col">
+			<Card title="Your order" description="Two good things, together">
+				<div class="gap-xl flex flex-col">
 					{@render productArt('vase', 'Clay')}
 					<div class="flex justify-between">
 						<h3 class="font-semibold">Everyday vessel</h3>
@@ -69,8 +69,8 @@
 						</div>
 					</dl>
 					<Chip class="w-fit" variant="soft" color="info">In transit</Chip>
-				</div></Card
-			>
+				</div>
+			</Card>
 		</aside>
 	</div>
 </section>

@@ -36,7 +36,8 @@
 		class="mx-auto w-full max-w-md"
 		title="Create your account"
 		description="Your next great project starts here."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Form
 				{inputs}
 				bind:value={values}
@@ -52,6 +53,6 @@
 					description={message}
 				/>{/if}
 			<p class="text-neutral/70 text-center text-xs">Local preview · No payment details required</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

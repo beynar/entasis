@@ -27,8 +27,8 @@
 		<Heading size="h2" weight="bold">Shop by collection.</Heading>
 	</header>
 	<div class="gap-xl grid sm:grid-cols-3">
-		{#each categories as category (category.title)}<Card href="/components" variant="ghost"
-				><div class="gap-xl flex flex-col">
+		{#each categories as category (category.title)}<Card href="/components" variant="ghost">
+				<div class="gap-xl flex flex-col">
 					{@render productArt(category.shape, category.color)}
 					<div class="gap-lg flex justify-between">
 						<div>
@@ -37,8 +37,8 @@
 						</div>
 						<span class="text-xl" aria-hidden="true">↗</span>
 					</div>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
 </section>
 

@@ -54,7 +54,8 @@
 			layout={1}
 			navigationButton={{ color: 'neutral' }}
 			pagination={{ variant: 'dots', color: 'primary' }}
-			>{#snippet children({ item: product })}<div class="gap-xl flex flex-col">
+		>
+			{#snippet children({ item: product })}<div class="gap-xl flex flex-col">
 					{@render productArt(product.shape, product.color)}
 					<div class="gap-lg flex items-center justify-between">
 						<div>
@@ -63,8 +64,8 @@
 						</div>
 						<span>{money(product.price)}</span>
 					</div>
-				</div>{/snippet}</Carousel
-		>
+				</div>{/snippet}
+		</Carousel>
 	</div>
 </section>
 

@@ -59,7 +59,8 @@
 		size="large"
 		mobileSheet
 		trigger={{ content: `Shopping bag (${count})`, variant: 'outline' }}
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			<div class="gap-md flex justify-between">
 				<Heading size="h4">Your bag</Heading><Chip size="small" variant="soft">{count} items</Chip>
 			</div>
@@ -77,8 +78,10 @@
 						size="small"
 						variant="ghost"
 						label={`Remove ${product.name}`}
-						onclick={() => (cart = cart.filter((entry) => entry.id !== product.id))}>×</Button
+						onclick={() => (cart = cart.filter((entry) => entry.id !== product.id))}
 					>
+						×
+					</Button>
 				</div>{:else}<Empty
 					title="All clear"
 					description="Your sample bag is empty."
@@ -92,23 +95,24 @@
 				<p class="text-neutral/65 text-center text-xs">
 					{shipping ? 'Delivery ' + money(shipping) : 'Complimentary delivery'}
 				</p>{/if}
-		</div></Popover
-	><Dialog
+		</div>
+	</Popover><Dialog
 		bind:open={review}
 		title="Your bag, ready to review"
 		description="This is a local checkout preview. No order has been placed."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			{#each cart as product (product.id)}<div class="gap-lg flex justify-between text-sm">
-					<span>{product.name} × {product.quantity}</span><span
-						>{money(product.price * product.quantity)}</span
-					>
+					<span>{product.name} × {product.quantity}</span><span>
+						{money(product.price * product.quantity)}
+					</span>
 				</div>{/each}
 			<div class="border-neutral/15 pt-lg flex justify-between border-t font-semibold">
 				<span>Estimated total</span><span>{money(subtotal + shipping)}</span>
 			</div>
 			<Button variant="outline" onclick={() => (review = false)}>Continue editing bag</Button>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

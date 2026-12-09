@@ -262,8 +262,10 @@
 					onclick={() => {
 						windowOpen = true;
 						windowMinimized = false;
-					}}>Open floating window</Button
+					}}
 				>
+					Open floating window
+				</Button>
 			</div>
 		</section>
 

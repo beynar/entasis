@@ -122,15 +122,15 @@
 									<div
 										class="bg-surface-floating border-neutral-muted raised-sm gap-xs py-micro ps-xs pe-micro flex items-center rounded-md border text-xs whitespace-nowrap"
 									>
-										<span class="text-neutral/50" aria-hidden="true"
-											>{@render dotsSixVerticalIcon()}</span
-										>
+										<span class="text-neutral/50" aria-hidden="true">
+											{@render dotsSixVerticalIcon()}
+										</span>
 										<span class="text-neutral font-medium">{type?.title ?? slot.type}</span>
 										<span class="text-neutral/65 tabular-nums">{variantLabel(slot)}</span>
 										{#if flagged.has(index)}
-											<span class="text-warning-readable" title="Breaks a page rule"
-												>{@render warningCircleIcon()}</span
-											>
+											<span class="text-warning-readable" title="Breaks a page rule">
+												{@render warningCircleIcon()}
+											</span>
 										{/if}
 										<span class="actions gap-micro flex items-center">
 											<Button

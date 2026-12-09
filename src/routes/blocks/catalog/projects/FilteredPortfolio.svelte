@@ -45,7 +45,8 @@
 		{#each projects.filter((project) => filter === 'All work' || project.category === filter) as project (project.title)}<a
 				href="/docs"
 				class="gap-lg flex flex-col"
-				><img
+			>
+				<img
 					src={`https://images.unsplash.com/photo-${project.photo}?auto=format&fit=crop&w=800&q=80`}
 					alt={project.title}
 					loading="lazy"
@@ -55,7 +56,7 @@
 					<h3 class="text-lg font-semibold">{project.title}</h3>
 					<span aria-hidden="true">↗</span>
 				</div>
-				<Chip variant="soft" color="neutral" class="w-fit" size="small">{project.category}</Chip></a
-			>{/each}
+				<Chip variant="soft" color="neutral" class="w-fit" size="small">{project.category}</Chip>
+			</a>{/each}
 	</div>
 </section>

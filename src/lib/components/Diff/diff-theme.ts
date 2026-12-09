@@ -1,4 +1,4 @@
-import type { FileDiffOptions, HunkSeparators, ThemeRegistration } from '@pierre/diffs';
+import type { FileDiffOptions, HunkSeparators } from '@pierre/diffs';
 import { registerCustomTheme } from '@pierre/diffs';
 import { CODE_SYNTAX_THEME_NAME, getCodeSyntaxTheme } from './diff.syntax-theme.js';
 
@@ -36,9 +36,7 @@ let registered = false;
  */
 export function registerDiffSyntaxTheme(): void {
 	if (registered) return;
-	registerCustomTheme(CODE_SYNTAX_THEME_NAME, () =>
-		Promise.resolve(getCodeSyntaxTheme() as ThemeRegistration)
-	);
+	registerCustomTheme(CODE_SYNTAX_THEME_NAME, () => Promise.resolve(getCodeSyntaxTheme()));
 	registered = true;
 }
 

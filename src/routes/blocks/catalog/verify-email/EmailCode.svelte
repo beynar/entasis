@@ -13,7 +13,8 @@
 		class="mx-auto w-full max-w-md"
 		title="Check your inbox"
 		description="Enter the verification code for alex@example.com."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Form
 				inputs={{
 					code: {
@@ -33,13 +34,14 @@
 			<Button
 				variant="ghost"
 				onclick={() => (message = 'Resend preview requested. No email was sent.')}
-				>Resend code</Button
-			>{#if message}<Alert
+			>
+				Resend code
+			</Button>{#if message}<Alert
 					color="info"
 					variant="soft"
 					title="Demo result"
 					description={message}
 				/>{/if}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

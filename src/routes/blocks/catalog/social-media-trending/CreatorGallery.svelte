@@ -43,8 +43,10 @@
 		<aside class="gap-xl md:top-xl flex flex-col md:sticky md:self-start">
 			<Avatar size="large" name="Maya Chen" /><Heading size="h3">Maya’s fieldnotes</Heading><Chip
 				class="w-fit"
-				variant="soft">Featured creator</Chip
+				variant="soft"
 			>
+				Featured creator
+			</Chip>
 			<p class="text-neutral/65">
 				A photographer collecting quiet moments, changing light, and reasons to take the long way
 				home.
@@ -53,14 +55,14 @@
 			<Button href="/docs" variant="outline">Explore the stories ↗</Button>
 		</aside>
 		<div class="gap-lg grid sm:grid-cols-2">
-			{#each photos.slice(0, 4) as photo (photo.title)}<ImageZoom
-					><img
+			{#each photos.slice(0, 4) as photo (photo.title)}<ImageZoom>
+					<img
 						src={photo.src}
 						alt={photo.title}
 						loading="lazy"
 						class="aspect-square w-full rounded-lg object-cover"
-					/></ImageZoom
-				>{/each}
+					/>
+				</ImageZoom>{/each}
 		</div>
 	</div>
 </section>

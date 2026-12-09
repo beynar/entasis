@@ -18,8 +18,10 @@
 		size="h1"
 		weight="bold"
 		align="center"
-		class="max-w-3xl">A little more clarity.<br />A lot more possibility.</Heading
+		class="max-w-3xl"
 	>
+		A little more clarity.<br />A lot more possibility.
+	</Heading>
 	<p class="text-neutral/70 max-w-xl text-center text-lg">
 		Bring your projects, people, and progress into one thoughtful workspace.
 	</p>
@@ -27,12 +29,14 @@
 		<Button href="/components" size="large">Start building</Button><Button
 			href="/docs"
 			size="large"
-			variant="outline">See how it works</Button
+			variant="outline"
 		>
+			See how it works
+		</Button>
 	</div>
-	<Card class="w-full max-w-5xl" variant="outline"
-		><Stack gap="xl"
-			><div class="gap-lg flex flex-wrap items-center justify-between">
+	<Card class="w-full max-w-5xl" variant="outline">
+		<Stack gap="xl">
+			<div class="gap-lg flex flex-wrap items-center justify-between">
 				<strong>Northstar workspace</strong><AvatarGroup
 					size="small"
 					items={[{ name: 'Maya Chen' }, { name: 'Theo Park' }, { name: 'Nora Ellis' }]}
@@ -55,19 +59,20 @@
 					{#each ['Website refresh', 'Customer portal', 'Design system'] as project, index (project)}<Card
 							variant="soft"
 							title={project}
-							><Stack gap="xl"
-								><Chip class="self-start" size="small" color={index === 1 ? 'success' : 'primary'}
-									>{index === 1 ? 'In review' : 'In progress'}</Chip
-								><Meter value={[60, 90, 45][index]} color="primary" /></Stack
-							></Card
-						>{/each}
+						>
+							<Stack gap="xl">
+								<Chip class="self-start" size="small" color={index === 1 ? 'success' : 'primary'}>
+									{index === 1 ? 'In review' : 'In progress'}
+								</Chip><Meter value={[60, 90, 45][index]} color="primary" />
+							</Stack>
+						</Card>{/each}
 				</div>{:else}<div class="gap-lg grid sm:grid-cols-3">
 					{#each ['Maya Chen', 'Theo Park', 'Nora Ellis'] as name (name)}<div
 							class="gap-md bg-surface-recessed p-lg flex items-center rounded-lg"
 						>
 							<Avatar {name} /><strong class="text-sm">{name}</strong>
 						</div>{/each}
-				</div>{/if}</Stack
-		></Card
-	>
+				</div>{/if}
+		</Stack>
+	</Card>
 </section>

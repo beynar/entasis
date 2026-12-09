@@ -49,8 +49,10 @@
 	{#if params.icon}
 		<span
 			class="grid shrink-0 place-items-center rounded-md *:size-3/5 {size} {tile}"
-			aria-hidden="true">{@render offerIcons[offer.icon]()}</span
+			aria-hidden="true"
 		>
+			{@render offerIcons[offer.icon]()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -60,9 +62,9 @@
 			{#each offer.checks as check (check)}
 				<!-- The tick centres on the first line, so a wrapped item keeps it beside its start. -->
 				<li class="gap-sm flex items-start text-sm">
-					<span class="flex h-lh shrink-0 items-center {tick}" aria-hidden="true"
-						>{@render checkIcon()}</span
-					><span class="self-baseline">{check}</span>
+					<span class="flex h-lh shrink-0 items-center {tick}" aria-hidden="true">
+						{@render checkIcon()}
+					</span><span class="self-baseline">{check}</span>
 				</li>
 			{/each}
 		</ul>
@@ -86,15 +88,15 @@
 		</span>
 	{:else}
 		<div class="gap-sm flex flex-col {centered ? 'items-center' : ''}">
-			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-				>{industries ? 'Built in' : 'You leave with'}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+				{industries ? 'Built in' : 'You leave with'}
+			</span>
 			<ol class="gap-xs flex flex-col {centered ? 'w-fit text-start' : ''}">
 				{#each offer.deliverables as item, index (item)}
 					<li class="gap-sm flex items-baseline text-sm">
-						<span class="text-neutral/70 font-mono text-xs tabular-nums" aria-hidden="true"
-							>{String(index + 1).padStart(2, '0')}</span
-						>{item}
+						<span class="text-neutral/70 font-mono text-xs tabular-nums" aria-hidden="true">
+							{String(index + 1).padStart(2, '0')}
+						</span>{item}
 					</li>
 				{/each}
 			</ol>
@@ -128,8 +130,9 @@
 		<!-- Centred: the link closes the heading group on the same axis. -->
 		<div class="gap-lg flex flex-col items-center">
 			{@render header()}
-			<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>{copy.link}</Button
-			>
+			<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>
+				{copy.link}
+			</Button>
 		</div>
 	{:else}
 		<!-- On a phone the link closes the heading group at the group's own gap. -->
@@ -140,9 +143,9 @@
 				style:--gen-span={4}
 				style:--gen-start={9}
 			>
-				<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}
-					>{copy.link}</Button
-				>
+				<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>
+					{copy.link}
+				</Button>
 			</div>
 		</div>
 	{/if}
@@ -184,8 +187,9 @@
 						<div class="gen-col gap-lg flex items-center" style:--gen-span={5}>
 							<span
 								class="text-neutral/70 w-8 shrink-0 self-baseline font-mono text-xs tabular-nums"
-								>{String(index + 1).padStart(2, '0')}</span
 							>
+								{String(index + 1).padStart(2, '0')}
+							</span>
 							{@render icon(offer)}
 							<h3
 								class="flex items-center self-baseline text-xl font-semibold tracking-tight text-balance {params.icon
@@ -239,14 +243,17 @@
 										<span
 											class="flex items-center self-baseline text-base font-semibold tracking-tight {params.icon
 												? 'min-h-8'
-												: ''}">{offer.title}</span
+												: ''}"
 										>
+											{offer.title}
+										</span>
 									</span>
 								</th>
 								<td
 									class="{rowPad} pe-lg text-neutral/70 max-w-md text-sm text-pretty @max-[48rem]/section:hidden"
-									>{offer.body}</td
 								>
+									{offer.body}
+								</td>
 								<td class="{rowPad} text-sm">
 									{#if detail === 'price'}
 										<span class="flex flex-col">
@@ -263,9 +270,9 @@
 										<ul class="gap-xs flex flex-col">
 											{#each (detail === 'checks' ? offer.checks : offer.deliverables).slice(0, 2) as line (line)}
 												<li class="gap-sm flex items-start">
-													<span class="flex h-lh shrink-0 items-center {tick}" aria-hidden="true"
-														>{@render checkIcon()}</span
-													><span class="self-baseline">{line}</span>
+													<span class="flex h-lh shrink-0 items-center {tick}" aria-hidden="true">
+														{@render checkIcon()}
+													</span><span class="self-baseline">{line}</span>
 												</li>
 											{/each}
 										</ul>
@@ -286,8 +293,10 @@
 						size={kit.step(0)}
 						class={kit.flush(kit.step(0))}
 						{...kit.quiet()}
-						suffix={arrowRightIcon}>{copy.link}</Button
+						suffix={arrowRightIcon}
 					>
+						{copy.link}
+					</Button>
 				</div>
 				<div class="gen-col" style:--gen-span={7} style:--gen-start={6}>
 					<Accordion

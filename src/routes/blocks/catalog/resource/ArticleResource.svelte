@@ -36,9 +36,9 @@
 					<p class="text-neutral/65">7 min read · June 2026</p>
 				</div>
 			</div>
-			<Button variant="outline" onclick={copyLink}
-				>{copied ? 'Link copied' : 'Copy article link'}</Button
-			>
+			<Button variant="outline" onclick={copyLink}>
+				{copied ? 'Link copied' : 'Copy article link'}
+			</Button>
 		</div>
 		<img
 			src="https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&amp;fit=crop&amp;w=1100&amp;q=80"

@@ -30,9 +30,9 @@
 			{#each guarantees.slice(0, 3) as guarantee (guarantee.title)}<div
 					class="gap-lg flex flex-col items-center text-center"
 				>
-					{@render guarantee.icon({ size: 32 })}<Heading size="h5" weight="bold"
-						>{guarantee.title}</Heading
-					>
+					{@render guarantee.icon({ size: 32 })}<Heading size="h5" weight="bold">
+						{guarantee.title}
+					</Heading>
 					<p class="max-w-xs text-sm">{guarantee.detail}</p>
 				</div>{/each}
 		</div>

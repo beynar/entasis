@@ -42,18 +42,19 @@
 		<Heading size="h2" weight="bold">A practical creative toolkit.</Heading>
 	</header>
 	<div class="gap-xl grid sm:grid-cols-2">
-		{#each tools as tool (tool.name)}<Card
-				><div class="gap-xl flex items-start">
+		{#each tools as tool (tool.name)}<Card>
+				<div class="gap-xl flex items-start">
 					<span
 						class="bg-surface-recessed grid size-14 shrink-0 place-items-center rounded-lg text-xl font-semibold"
-						>{tool.mark}</span
 					>
+						{tool.mark}
+					</span>
 					<div class="gap-lg flex flex-col">
 						<h3 class="text-xl font-semibold">{tool.name}</h3>
 						<p class="text-neutral/65">{tool.usage}</p>
 						<Chip size="small" variant="soft" class="w-fit">{tool.kind}</Chip>
 					</div>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
 </section>

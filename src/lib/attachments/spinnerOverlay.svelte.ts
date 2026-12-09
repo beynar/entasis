@@ -18,187 +18,135 @@ export type SpinnerOverlayOptions = {
 	variant?: SpinnerVariant;
 };
 
-type MountedSpinnerIndicator = {
+type MountedIndicator = {
 	component: Record<string, unknown>;
 	className: string;
 	variant: SpinnerVariant;
 };
 
-const mountedSpinnerIndicators = new WeakMap<HTMLElement, MountedSpinnerIndicator>();
-// Hosts the overlay made `relative` to anchor itself, given back to their own position after.
+const indicators = new WeakMap<HTMLElement, MountedIndicator>();
 const anchoredHosts = new WeakSet<HTMLElement>();
+const surfaceRequests = new WeakSet<HTMLElement>();
+const hiddenBgs = new WeakMap<HTMLElement, [string, string]>();
+const followers = new WeakMap<HTMLElement, { observer: MutationObserver; sync: () => void }>();
 
-// The overlay sits inside the host's border, where the host clips its content with its inner
-// radius (outer radius minus border width). Inheriting the outer radius made the overlay's corners
-// rounder than that clip and let the host's background show at each corner.
+const CORNERS = [
+	['TopLeft', 'Top', 'Left'],
+	['TopRight', 'Top', 'Right'],
+	['BottomRight', 'Bottom', 'Right'],
+	['BottomLeft', 'Bottom', 'Left']
+] as const;
+
 const matchInnerRadius = (node: HTMLElement, overlay: HTMLElement) => {
-	const style = getComputedStyle(node);
-	const corner = (radius: string, a: string, b: string) =>
-		`max(0px, calc(${radius} - ${Math.max(parseFloat(a) || 0, parseFloat(b) || 0)}px))`;
-	overlay.style.borderTopLeftRadius = corner(
-		style.borderTopLeftRadius,
-		style.borderTopWidth,
-		style.borderLeftWidth
-	);
-	overlay.style.borderTopRightRadius = corner(
-		style.borderTopRightRadius,
-		style.borderTopWidth,
-		style.borderRightWidth
-	);
-	overlay.style.borderBottomRightRadius = corner(
-		style.borderBottomRightRadius,
-		style.borderBottomWidth,
-		style.borderRightWidth
-	);
-	overlay.style.borderBottomLeftRadius = corner(
-		style.borderBottomLeftRadius,
-		style.borderBottomWidth,
-		style.borderLeftWidth
-	);
+	const s = getComputedStyle(node);
+	for (const [c, v, h] of CORNERS) {
+		const bw = Math.max(
+			parseFloat(s[`border${v}Width`]) || 0,
+			parseFloat(s[`border${h}Width`]) || 0
+		);
+		overlay.style[`border${c}Radius`] = `max(0px, calc(${s[`border${c}Radius`]} - ${bw}px))`;
+	}
 };
 
-// Alpha of a computed colour: `rgba(r, g, b, a)`, `oklab(l a b / a)`, or 1 when it has none.
 const alphaOf = (color: string) => {
 	if (color === 'transparent') return 0;
-	const match = /(?:\/|,(?=[^,]*\)$))\s*([\d.]+)(%?)\s*\)$/.exec(color);
-	if (!match || !/^rgba|\//.test(color)) return 1;
-	return parseFloat(match[1]) / (match[2] ? 100 : 1);
+	const m = /(?:\/|,(?=[^,]*\)$))\s*([\d.]+)(%?)\s*\)$/.exec(color);
+	return !m || !/^rgba|\//.test(color) ? 1 : parseFloat(m[1]) / (m[2] ? 100 : 1);
 };
 
-// `top` painted over `bottom`, as one colour.
 const over = (top: string, bottom: string) => {
-	const alpha = alphaOf(top);
-	return alpha >= 1
-		? top
-		: `color-mix(in srgb, rgb(from ${top} r g b / 1) ${alpha * 100}%, ${bottom})`;
+	const a = alphaOf(top);
+	return a >= 1 ? top : `color-mix(in srgb, rgb(from ${top} r g b / 1) ${a * 100}%, ${bottom})`;
 };
 
-// A host that paints its own background (a solid Button) ends it on the same rounded edge as the
-// overlay, and the anti-aliased edge let a dark line show around each corner. Once the overlay is
-// fully in, it paints that background itself (under its tint, so the colour is unchanged and now
-// opaque) and the host's own is made transparent. Its transitions are off meanwhile, so the swap is
-// instant both ways and its own colour can be read again when a class changes it.
-const surfaceRequests = new WeakSet<HTMLElement>();
-const hiddenProperties = ['transition-property', 'background-color'];
-const hiddenBackgrounds = new WeakMap<HTMLElement, string[]>();
+const restoreInline = (el: HTMLElement, prop: string, val: string) =>
+	val ? el.style.setProperty(prop, val) : el.style.removeProperty(prop);
 
-const restoreInline = (node: HTMLElement, property: string, value: string) => {
-	if (value) node.style.setProperty(property, value);
-	else node.style.removeProperty(property);
-};
-
-const releaseHostBackground = (node: HTMLElement) => {
-	const previous = hiddenBackgrounds.get(node);
-	if (!previous) return;
-	hiddenBackgrounds.delete(node);
-	restoreInline(node, 'background-color', previous[1]);
-	// Flush the colour while transitions are still off, so it does not fade back in.
+const releaseHostBg = (node: HTMLElement) => {
+	const prev = hiddenBgs.get(node);
+	if (!prev) return;
+	hiddenBgs.delete(node);
+	restoreInline(node, 'background-color', prev[1]);
 	void getComputedStyle(node).backgroundColor;
-	restoreInline(node, 'transition-property', previous[0]);
+	restoreInline(node, 'transition-property', prev[0]);
 };
 
 const paintHostSurface = (node: HTMLElement, overlay: HTMLElement) => {
-	const previous = hiddenBackgrounds.get(node);
-	if (previous) restoreInline(node, 'background-color', previous[1]);
+	const prev = hiddenBgs.get(node);
+	if (prev) restoreInline(node, 'background-color', prev[1]);
 	const host = getComputedStyle(node);
 	const color = host.backgroundColor;
 	overlay.style.removeProperty('background-color');
-	if (alphaOf(color) === 0 || host.backgroundImage !== 'none') {
-		releaseHostBackground(node);
-		return;
-	}
-	// One colour, not stacked layers: WebKit anti-aliases each layer's rounded edge on its own, and
-	// the host colour bled through the tint at the corners.
+	if (alphaOf(color) === 0 || host.backgroundImage !== 'none') return releaseHostBg(node);
 	overlay.style.backgroundColor = over(
 		getComputedStyle(overlay).backgroundColor,
 		over(color, 'var(--color-surface)')
 	);
-	if (!previous) {
-		hiddenBackgrounds.set(
-			node,
-			hiddenProperties.map((property) => node.style.getPropertyValue(property))
-		);
+	if (!prev) {
+		hiddenBgs.set(node, [
+			node.style.getPropertyValue('transition-property'),
+			node.style.getPropertyValue('background-color')
+		]);
 		node.style.setProperty('transition-property', 'none');
 	}
 	node.style.setProperty('background-color', 'transparent');
 };
 
-const coverHostSurface = (node: HTMLElement, overlay: HTMLElement) => {
-	surfaceRequests.add(node);
-	paintHostSurface(node, overlay);
-};
-
-const uncoverHostSurface = (node: HTMLElement, overlay?: HTMLElement | null) => {
-	surfaceRequests.delete(node);
-	overlay?.style.removeProperty('background-color');
-	releaseHostBackground(node);
-};
-
-// A host can change its radius or colour while it loads (a class or style swap, then its colour
-// transition), so the overlay follows it.
-const hostFollowers = new WeakMap<HTMLElement, { observer: MutationObserver; sync: () => void }>();
+const getOverlay = (node: HTMLElement) =>
+	node.querySelector<HTMLElement>(':scope > [data-spinner-overlay]');
 
 const followHost = (node: HTMLElement) => {
-	if (hostFollowers.has(node)) return;
+	if (followers.has(node)) return;
 	const sync = () => {
-		const overlay = node.querySelector<HTMLElement>(':scope > [data-spinner-overlay]');
+		const overlay = getOverlay(node);
 		if (!overlay) return;
 		matchInnerRadius(node, overlay);
 		if (surfaceRequests.has(node)) paintHostSurface(node, overlay);
-		// Drop the style mutations this sync wrote itself.
 		observer.takeRecords();
 	};
 	const observer = new MutationObserver(sync);
 	observer.observe(node, { attributes: true, attributeFilter: ['class', 'style'] });
 	node.addEventListener('transitionend', sync);
-	hostFollowers.set(node, { observer, sync });
+	followers.set(node, { observer, sync });
 };
 
 const stopFollowingHost = (node: HTMLElement) => {
-	const follower = hostFollowers.get(node);
-	if (!follower) return;
-	follower.observer.disconnect();
-	node.removeEventListener('transitionend', follower.sync);
-	hostFollowers.delete(node);
+	const f = followers.get(node);
+	if (!f) return;
+	f.observer.disconnect();
+	node.removeEventListener('transitionend', f.sync);
+	followers.delete(node);
 };
 
 export const spinnerOverlay = (opts: SpinnerOverlayOptions) => {
 	const themeState = useTheme();
 	const classes = $derived(useSpinnerOverlayTheme());
 	const spinnerClasses = $derived(useSpinnerTheme());
-	let parentAnimation: Animation | undefined = undefined;
-	let textAnimation: Animation | undefined = undefined;
-
-	const getSpinnerOverlay = (node: HTMLElement) => {
-		return node.querySelector<HTMLElement>(':scope > [data-spinner-overlay]');
-	};
-
-	const getTextElement = (overlay: HTMLElement) => {
-		return overlay.querySelector<HTMLElement>(':scope > [data-spinner-text]');
-	};
+	let parentAnim: Animation | undefined;
+	let textAnim: Animation | undefined;
 
 	const removeSpinner = (overlay: HTMLElement) => {
-		const mountedSpinner = mountedSpinnerIndicators.get(overlay);
-		if (mountedSpinner) {
-			void unmount(mountedSpinner.component);
-			mountedSpinnerIndicators.delete(overlay);
+		const m = indicators.get(overlay);
+		if (m) {
+			void unmount(m.component);
+			indicators.delete(overlay);
 		}
 		overlay.querySelector(':scope > [data-slot="spinner-indicator"]')?.remove();
 	};
 
 	const destroy = (node: HTMLElement) => {
-		if (!opts.loading) {
-			const overlay = getSpinnerOverlay(node);
-			if (overlay) {
-				removeSpinner(overlay);
-				overlay.remove();
-			}
-			uncoverHostSurface(node);
-			releaseParent(node);
-			stopFollowingHost(node);
-			textAnimation?.cancel();
-			parentAnimation?.cancel();
+		if (opts.loading) return;
+		const overlay = getOverlay(node);
+		if (overlay) {
+			removeSpinner(overlay);
+			overlay.remove();
 		}
+		surfaceRequests.delete(node);
+		releaseHostBg(node);
+		if (anchoredHosts.delete(node)) node.style.removeProperty('position');
+		stopFollowingHost(node);
+		textAnim?.cancel();
+		parentAnim?.cancel();
 	};
 
 	const setSpinner = (overlay: HTMLElement) => {
@@ -207,130 +155,97 @@ export const spinnerOverlay = (opts: SpinnerOverlayOptions) => {
 			spinnerClasses.indicator({ size: opts.size, variant }),
 			classes.spinner({ size: opts.size, color: opts.color })
 		);
-		const mountedSpinner = mountedSpinnerIndicators.get(overlay);
-		if (mountedSpinner?.variant === variant && mountedSpinner.className === className) return;
-
+		const m = indicators.get(overlay);
+		if (m?.variant === variant && m.className === className) return;
 		removeSpinner(overlay);
-		const component = mount(SpinnerIndicator, {
-			target: overlay,
-			props: { variant, class: className }
+		indicators.set(overlay, {
+			component: mount(SpinnerIndicator, { target: overlay, props: { variant, class: className } }),
+			className,
+			variant
 		});
-		mountedSpinnerIndicators.set(overlay, { component, className, variant });
-	};
-
-	const setOverlay = (node: HTMLElement) => {
-		let mounted = false;
-		let overlay = getSpinnerOverlay(node);
-		if (!overlay) {
-			overlay = document.createElement('div');
-			overlay.setAttribute('data-spinner-overlay', '');
-			node.appendChild(overlay);
-		} else {
-			mounted = true;
-		}
-		overlay.dataset.color = opts.color ?? 'neutral';
-		overlay.className = classes.overlay({ class: opts.class });
-		matchInnerRadius(node, overlay);
-
-		return [overlay, mounted] as const;
 	};
 
 	const setText = (overlay: HTMLElement) => {
-		let textElement = getTextElement(overlay);
-		if (!opts.text) {
-			textElement?.remove();
-			return;
-		}
-		if (textElement) {
-			textElement.className = classes.text({ size: opts.size, color: opts.color });
-			if (textElement.textContent === opts.text) return;
-			textAnimation?.cancel();
-			textElement.animate(
+		let el = overlay.querySelector<HTMLElement>(':scope > [data-spinner-text]');
+		if (!opts.text) return el?.remove();
+		const cls = classes.text({ size: opts.size, color: opts.color });
+		if (el) {
+			el.className = cls;
+			if (el.textContent === opts.text) return;
+			textAnim?.cancel();
+			el.animate(
 				[
 					{ opacity: 1, transform: 'translateY(0px)' },
 					{ opacity: 0, transform: 'translateY(-10px)' }
 				],
-				{
-					duration: 200,
-					direction: 'alternate'
-				}
+				{ duration: 200, direction: 'alternate' }
 			).onfinish = () => {
-				textElement!.textContent = opts.text || '';
-				textAnimation = textElement?.animate(
+				el!.textContent = opts.text || '';
+				textAnim = el!.animate(
 					[
 						{ opacity: 0, transform: 'translateY(10px)' },
 						{ opacity: 1, transform: 'translateY(0)' }
 					],
-					{
-						duration: 200,
-						direction: 'alternate'
-					}
+					{ duration: 200, direction: 'alternate' }
 				);
-				textAnimation!.onfinish = () => {
-					textAnimation = undefined;
-				};
+				textAnim.onfinish = () => (textAnim = undefined);
 			};
 		} else {
-			textElement = document.createElement('p');
-			textElement.setAttribute('data-spinner-text', 'true');
-			textElement.textContent = opts.text || '';
-			textElement.className = classes.text({ size: opts.size, color: opts.color });
-			overlay.appendChild(textElement);
+			el = document.createElement('p');
+			el.setAttribute('data-spinner-text', 'true');
+			el.textContent = opts.text || '';
+			el.className = cls;
+			overlay.appendChild(el);
 		}
 	};
 
-	// The overlay is absolute, so its host must be positioned. Only a static host is made
-	// relative: one placed by its own classes (absolute, fixed, sticky) already anchors the overlay,
-	// and overriding it would pull it out of its place while it loads.
-	const ensureParentIsPositioned = (node: HTMLElement) => {
-		if (anchoredHosts.has(node) || getComputedStyle(node).position !== 'static') return;
-		node.style.setProperty('position', 'relative');
-		anchoredHosts.add(node);
-	};
-
-	const releaseParent = (node: HTMLElement) => {
-		if (!anchoredHosts.delete(node)) return;
-		node.style.removeProperty('position');
-	};
 	const setup = (node: HTMLElement) => {
 		if (opts.loading) {
-			ensureParentIsPositioned(node);
-			const [overlay, mounted] = setOverlay(node);
+			if (!anchoredHosts.has(node) && getComputedStyle(node).position === 'static') {
+				node.style.setProperty('position', 'relative');
+				anchoredHosts.add(node);
+			}
+			let overlay = getOverlay(node);
+			const mounted = !!overlay;
+			if (!overlay) {
+				overlay = document.createElement('div');
+				overlay.setAttribute('data-spinner-overlay', '');
+				node.appendChild(overlay);
+			}
+			overlay.dataset.color = opts.color ?? 'neutral';
+			overlay.className = classes.overlay({ class: opts.class });
+			matchInnerRadius(node, overlay);
 			followHost(node);
 			setText(overlay);
 			setSpinner(overlay);
 
-			const cover = () => coverHostSurface(node, overlay);
-			if (!parentAnimation && !mounted) {
-				parentAnimation = overlay.animate([{ opacity: 0 }, { opacity: 1 }], {
+			const cover = () => {
+				surfaceRequests.add(node);
+				paintHostSurface(node, overlay);
+			};
+			if (!parentAnim && !mounted) {
+				parentAnim = overlay.animate([{ opacity: 0 }, { opacity: 1 }], {
 					duration: 200,
 					direction: 'alternate'
 				});
-				parentAnimation.onfinish = cover;
-			} else if (parentAnimation) {
-				parentAnimation.reverse();
-				parentAnimation.onfinish = cover;
+				parentAnim.onfinish = cover;
+			} else if (parentAnim) {
+				parentAnim.reverse();
+				parentAnim.onfinish = cover;
 			} else {
 				cover();
 			}
 		} else {
-			// The host's own background comes back before the overlay fades out over it.
-			uncoverHostSurface(node, getSpinnerOverlay(node));
-			if (parentAnimation) {
-				parentAnimation.reverse();
-				parentAnimation.onfinish = () => {
-					destroy(node);
-				};
-			} else {
-				const overlay = getSpinnerOverlay(node);
-				if (overlay) {
-					parentAnimation = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
-						duration: 200
-					});
-					parentAnimation.onfinish = () => {
-						destroy(node);
-					};
-				}
+			const overlay = getOverlay(node);
+			surfaceRequests.delete(node);
+			overlay?.style.removeProperty('background-color');
+			releaseHostBg(node);
+			if (parentAnim) {
+				parentAnim.reverse();
+				parentAnim.onfinish = () => destroy(node);
+			} else if (overlay) {
+				parentAnim = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+				parentAnim.onfinish = () => destroy(node);
 			}
 		}
 	};
@@ -344,9 +259,7 @@ export const spinnerOverlay = (opts: SpinnerOverlayOptions) => {
 		void themeState?.spinnerVariant;
 		return untrack(() => {
 			setup(node);
-			return () => {
-				destroy(node);
-			};
+			return () => destroy(node);
 		});
 	};
 };

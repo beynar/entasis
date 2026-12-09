@@ -50,9 +50,9 @@
 {#snippet intro()}
 	<div class="{headline === 'h3' ? 'gap-lg' : 'gap-xl'} flex flex-col items-start">
 		<span class="{label} text-neutral/70">{rowsIntro.kicker}</span>
-		<Heading as="h2" class="gen-heading" size={headline} weight="bold" balanced
-			>{rowsIntro.title}</Heading
-		>
+		<Heading as="h2" class="gen-heading" size={headline} weight="bold" balanced>
+			{rowsIntro.title}
+		</Heading>
 		<p class="text-neutral/70 max-w-2xl text-base text-balance">{rowsIntro.body}</p>
 	</div>
 {/snippet}
@@ -60,24 +60,28 @@
 {#snippet folio(index: number)}
 	<span
 		class="bg-surface/90 text-neutral px-xs py-micro absolute end-3 top-3 rounded-sm font-mono text-xs tabular-nums"
-		aria-hidden="true">{number(index)} / {total}</span
+		aria-hidden="true"
 	>
+		{number(index)} / {total}
+	</span>
 {/snippet}
 
 {#snippet text(row: (typeof essayRows)[number], index: number)}
 	<div class="gap-md flex max-w-md flex-col items-start">
 		<span class="{label} text-neutral/70">No. {number(index)} · {row.year} — {row.kicker}</span>
-		<Heading as="h3" class="gen-display" size={rowTitle} weight="bold" balanced>{row.title}</Heading
-		>
+		<Heading as="h3" class="gen-display" size={rowTitle} weight="bold" balanced>
+			{row.title}
+		</Heading>
 		<span class="border-neutral-muted mt-xs w-12 border-t" aria-hidden="true"></span>
 		<p class="text-neutral/70 text-base text-pretty">{row.body}</p>
 		<a
 			{href}
 			class="gap-xs hover:text-primary-readable mt-xs inline-flex items-center text-sm font-medium transition-colors"
-			>{rowLink}<span class="sr-only">: {row.title}</span><span aria-hidden="true"
-				>{@render arrowRightIcon()}</span
-			></a
 		>
+			{rowLink}<span class="sr-only">: {row.title}</span><span aria-hidden="true">
+				{@render arrowRightIcon()}
+			</span>
+		</a>
 	</div>
 {/snippet}
 

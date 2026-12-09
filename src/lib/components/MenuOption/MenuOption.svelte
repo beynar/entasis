@@ -44,27 +44,38 @@
 		role ?? (elementType === 'button' ? 'button' : elementType === 'a' ? 'link' : 'menuitem')
 	);
 
-	// Attributes assembled conditionally so the menu family (which sets data-highlighted
-	// imperatively via useNavigation) is never clobbered by a reactive `undefined` binding — the
-	// key is simply absent unless a `highlighted` prop is passed (listbox/combobox family).
-	const dynamicAttrs = $derived({
-		...attrs,
-		...(closeOnClick === false ? { 'data-menu-keep-open': 'true' } : {}),
-		...(highlighted !== undefined ? { 'data-highlighted': highlighted ? 'true' : undefined } : {}),
-		...(selected !== undefined
-			? {
-					// Checkable roles announce `aria-checked`; listbox options announce `aria-selected`.
-					...(['menuitemcheckbox', 'menuitemradio', 'checkbox', 'radio', 'switch'].includes(
-						resolvedRole
-					)
-						? { 'aria-checked': selected }
-						: { 'aria-selected': selected }),
-					'data-selected': selected || undefined
-				}
-			: {}),
-		...(disabled ? { 'aria-disabled': true, 'data-disabled': '', onclick: handleClick } : {}),
-		...(disabled && elementType === 'button' ? { disabled: true } : {}),
-		...(disabled && elementType === 'a' ? { tabindex: -1, href: undefined } : {})
+	const dynamicAttrs = $derived.by(() => {
+		const hasDynamic =
+			closeOnClick === false || highlighted !== undefined || selected !== undefined || disabled;
+		if (!hasDynamic) return attrs;
+		const out: Record<string, unknown> = attrs ? { ...attrs } : {};
+		if (closeOnClick === false) out['data-menu-keep-open'] = 'true';
+		if (highlighted !== undefined) out['data-highlighted'] = highlighted ? 'true' : undefined;
+		if (selected !== undefined) {
+			if (
+				resolvedRole === 'menuitemcheckbox' ||
+				resolvedRole === 'menuitemradio' ||
+				resolvedRole === 'checkbox' ||
+				resolvedRole === 'radio' ||
+				resolvedRole === 'switch'
+			) {
+				out['aria-checked'] = selected;
+			} else {
+				out['aria-selected'] = selected;
+			}
+			out['data-selected'] = selected || undefined;
+		}
+		if (disabled) {
+			out['aria-disabled'] = true;
+			out['data-disabled'] = '';
+			out.onclick = handleClick;
+			if (elementType === 'button') out.disabled = true;
+			else if (elementType === 'a') {
+				out.tabindex = -1;
+				out.href = undefined;
+			}
+		}
+		return out;
 	});
 
 	function handleClick(event: MouseEvent) {
@@ -104,20 +115,31 @@
 	{...dynamicAttrs}
 	{...attachments}
 >
-	<Slot
-		render={prefix}
-		class={classes.prefix({ size, align: title && description ? 'start' : 'center' })}
-	/>
+	{#if prefix}
+		<Slot
+			render={prefix}
+			class={classes.prefix({ size, align: title && description ? 'start' : 'center' })}
+		/>
+	{/if}
 
 	{#if children}
-		<Slot render={children} />
+		{#if typeof children === 'string'}{children}{:else}{@render children()}{/if}
 	{:else if title || description}
 		<div class={classes.content({ density })}>
-			<Slot renderIf={!!title} render={title} class="{classes.title({ size })} leading-none" />
-
-			<Slot renderIf={!!description} render={description} class={classes.description({ size })} />
+			{#if title}
+				<div class="{classes.title({ size })} leading-none">
+					{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
+				</div>
+			{/if}
+			{#if description}
+				<div class={classes.description({ size })}>
+					{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}
+				</div>
+			{/if}
 		</div>
 	{/if}
 
-	<Slot render={suffix} class={classes.suffix({ size })} />
+	{#if suffix}
+		<Slot render={suffix} class={classes.suffix({ size })} />
+	{/if}
 </svelte:element>

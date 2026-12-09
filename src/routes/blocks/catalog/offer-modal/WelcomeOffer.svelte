@@ -15,13 +15,17 @@
 		</p>
 		<Heading size="h2" weight="bold">Your first good thing awaits.</Heading>
 	</header>
-	<Button class="self-start" variant="outline" onclick={() => (open = true)}
-		>Open welcome offer</Button
-	><Dialog bind:open title="A little welcome gift" description="Discover 15% off your first order."
-		><div class="gap-xl flex flex-col">
-			<Chip class="w-fit" variant="soft">For your first order</Chip><Heading size="h2"
-				>Good things.<br />15% less.</Heading
-			>
+	<Button class="self-start" variant="outline" onclick={() => (open = true)}>
+		Open welcome offer
+	</Button><Dialog
+		bind:open
+		title="A little welcome gift"
+		description="Discover 15% off your first order."
+	>
+		<div class="gap-xl flex flex-col">
+			<Chip class="w-fit" variant="soft">For your first order</Chip><Heading size="h2">
+				Good things.<br />15% less.
+			</Heading>
 			<p class="text-neutral/65">
 				Enter an email to preview the welcome offer. This example does not subscribe you to a
 				mailing list.
@@ -40,9 +44,9 @@
 					}}
 					onSubmit={() => (revealed = true)}
 					actions={[{ children: 'Reveal my code', onAction: (form) => form.submit() }]}
-				/>{/if}<Button variant="ghost" color="neutral" size="small" onclick={() => (open = false)}
-				>Maybe later</Button
-			>
-		</div></Dialog
-	>
+				/>{/if}<Button variant="ghost" color="neutral" size="small" onclick={() => (open = false)}>
+				Maybe later
+			</Button>
+		</div>
+	</Dialog>
 </section>

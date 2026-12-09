@@ -71,7 +71,8 @@
 			]
 		}
 	]}
-	>{#snippet children(sidebar)}<Stack as="main" gap="lg" class="p-md sm:p-xl min-w-0">
+>
+	{#snippet children(sidebar)}<Stack as="main" gap="lg" class="p-md sm:p-xl min-w-0">
 			<div class="gap-md flex items-center">
 				<Button
 					label="Toggle file explorer"
@@ -80,8 +81,8 @@
 					onclick={sidebar.toggle}
 				/><Chip color="neutral">{file}</Chip>
 			</div>
-			<Card title={file} description="Selected project file"
-				><Stack gap="lg">
+			<Card title={file} description="Selected project file">
+				<Stack gap="lg">
 					<p class="text-neutral/65 text-sm">
 						{descriptions[file] ?? 'A reusable interface component used by the website.'}
 					</p>
@@ -90,12 +91,12 @@
 								orientation="horizontal"
 								gap="lg"
 							>
-								<span class="text-neutral/65">{index + 1}</span><span class="whitespace-pre-wrap"
-									>{line}</span
-								>
+								<span class="text-neutral/65">{index + 1}</span><span class="whitespace-pre-wrap">
+									{line}
+								</span>
 							</Stack>{/each}
 					</div>
-				</Stack></Card
-			>
-		</Stack>{/snippet}</Sidebar
->
+				</Stack>
+			</Card>
+		</Stack>{/snippet}
+</Sidebar>

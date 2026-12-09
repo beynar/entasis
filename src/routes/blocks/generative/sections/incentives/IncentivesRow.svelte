@@ -71,9 +71,9 @@
 				? 'flex-col items-center text-center'
 				: 'flex-col items-start'}"
 	>
-		<span class="grid shrink-0 place-items-center leading-none {glyph}" aria-hidden="true"
-			>{@render item.icon()}</span
-		>
+		<span class="grid shrink-0 place-items-center leading-none {glyph}" aria-hidden="true">
+			{@render item.icon()}
+		</span>
 		<div class="gap-xs flex min-w-0 flex-col">
 			<p class="text-base leading-snug font-semibold text-balance {titlePad}">{item.title}</p>
 			{#if withBody}
@@ -91,8 +91,10 @@
 			variant={cards}
 			{density}
 			class="text-neutral h-full"
-			theme={{ content: { base: 'flex flex-1 flex-col' } }}>{@render perk(item)}</Card
+			theme={{ content: { base: 'flex flex-1 flex-col' } }}
 		>
+			{@render perk(item)}
+		</Card>
 	{/if}
 {/snippet}
 
@@ -106,8 +108,10 @@
 							<span class="gap-md flex items-center whitespace-nowrap">
 								<span
 									class="grid shrink-0 place-items-center leading-none {glyph}"
-									aria-hidden="true">{@render item.icon()}</span
+									aria-hidden="true"
 								>
+									{@render item.icon()}
+								</span>
 								<span class="text-base font-semibold">{item.title}</span>
 							</span>
 						{:else}
@@ -115,8 +119,10 @@
 								<span class="gap-md flex items-center whitespace-nowrap">
 									<span
 										class="grid shrink-0 place-items-center leading-none {glyph}"
-										aria-hidden="true">{@render item.icon()}</span
+										aria-hidden="true"
 									>
+										{@render item.icon()}
+									</span>
 									<span class="text-base font-semibold">{item.title}</span>
 								</span>
 							</Card>

@@ -65,9 +65,9 @@
 			<div
 				class="from-primary to-secondary flex h-full w-full items-center justify-center bg-gradient-to-br"
 			>
-				<span class="text-primary-contrast text-2xl font-bold"
-					>{controls.value.ratio.replace('x', ':')} Aspect Ratio</span
-				>
+				<span class="text-primary-contrast text-2xl font-bold">
+					{controls.value.ratio.replace('x', ':')} Aspect Ratio
+				</span>
 			</div>
 		</AspectRatio>
 	</ComponentCard>

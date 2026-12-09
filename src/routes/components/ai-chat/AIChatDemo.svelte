@@ -341,18 +341,18 @@
 			<!-- Dev only (not on the published site): append each kind of row. -->
 			<div class="mt-3 flex flex-wrap items-center gap-1.5">
 				<span class="text-neutral/70 me-1 text-xs">Append</span>
-				<Button size="small" variant="soft" onclick={() => appendDemo('user-short')}
-					>User short</Button
-				>
-				<Button size="small" variant="soft" onclick={() => appendDemo('user-long')}
-					>User long</Button
-				>
-				<Button size="small" variant="soft" onclick={() => appendDemo('answer-short')}
-					>Answer short</Button
-				>
-				<Button size="small" variant="soft" onclick={() => appendDemo('answer-long')}
-					>Answer long</Button
-				>
+				<Button size="small" variant="soft" onclick={() => appendDemo('user-short')}>
+					User short
+				</Button>
+				<Button size="small" variant="soft" onclick={() => appendDemo('user-long')}>
+					User long
+				</Button>
+				<Button size="small" variant="soft" onclick={() => appendDemo('answer-short')}>
+					Answer short
+				</Button>
+				<Button size="small" variant="soft" onclick={() => appendDemo('answer-long')}>
+					Answer long
+				</Button>
 				<Button size="small" variant="soft" onclick={() => appendDemo('thinking')}>Thinking</Button>
 				<Button size="small" variant="soft" onclick={() => appendDemo('tool')}>Tool call</Button>
 			</div>

@@ -13,13 +13,13 @@
 	{/snippet}
 	<div class="gap-xl mx-auto flex w-full max-w-3xl flex-col">
 		<header class="gap-xl flex flex-col items-center text-center">
-			<Chip color="success" variant="soft">Sample order / Confirmed</Chip><Heading size="h2"
-				>Good things are on their way.</Heading
-			>
+			<Chip color="success" variant="soft">Sample order / Confirmed</Chip><Heading size="h2">
+				Good things are on their way.
+			</Heading>
 			<p class="text-neutral/70">Order FLD-1048 · June 12, 2026</p>
 		</header>
-		<Card
-			><div class="gap-xl flex flex-col">
+		<Card>
+			<div class="gap-xl flex flex-col">
 				<div class="gap-xl grid grid-cols-[6rem_1fr_auto] items-center">
 					<div>{@render productArt('lamp', 'Sand')}</div>
 					<div>
@@ -56,8 +56,10 @@
 						</p>
 					</div>
 				</div>
-			</div></Card
-		><Button href="/components" variant="outline" class="self-center">Continue exploring ↗</Button>
+			</div>
+		</Card><Button href="/components" variant="outline" class="self-center">
+			Continue exploring ↗
+		</Button>
 	</div>
 </section>
 

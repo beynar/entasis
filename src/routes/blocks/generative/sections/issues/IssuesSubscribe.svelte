@@ -94,9 +94,9 @@
 		<div class="gap-md flex flex-col {center ? 'items-center' : 'items-start'}">
 			<SegmentedControl label="Edition" items={plans} bind:value={plan} size={kit.step(-1)} />
 			<p class="gap-sm flex items-baseline" aria-live="polite">
-				<span class="gen-display text-4xl leading-none font-semibold tabular-nums"
-					>{chosen.price}</span
-				>
+				<span class="gen-display text-4xl leading-none font-semibold tabular-nums">
+					{chosen.price}
+				</span>
 				<span class="text-sm {quiet}">{chosen.per} · {chosen.detail}</span>
 			</p>
 		</div>
@@ -133,9 +133,9 @@
 		</form>
 	{:else}
 		<div class="gap-sm flex flex-wrap {center ? 'justify-center' : ''}">
-			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}
-				>{subscribeCopy.action}{price === 'toggle' ? ` · ${chosen.price}` : ''}</Button
-			>
+			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}>
+				{subscribeCopy.action}{price === 'toggle' ? ` · ${chosen.price}` : ''}
+			</Button>
 			<Button {href} size={kit.step(1)} {...kit.quiet()}>{subscribeCopy.secondary}</Button>
 		</div>
 	{/if}
@@ -156,8 +156,9 @@
 				weight="bold"
 				balanced
 				align={center ? 'center' : 'left'}
-				>{trio ? subscribeCopy.trioTitle : subscribeCopy.title}</Heading
 			>
+				{trio ? subscribeCopy.trioTitle : subscribeCopy.title}
+			</Heading>
 			<p class="max-w-2xl text-base text-balance {quiet}">
 				{trio ? subscribeCopy.trioBody : subscribeCopy.body}
 			</p>
@@ -176,20 +177,21 @@
 					<div class="w-12 shrink-0 @min-[48rem]/section:w-14">
 						<Cover cover={coverOf(issue)} style="block" fill={fills[index % 3]} art={index} />
 					</div>
-					<span class="gen-display min-w-12 shrink-0 text-3xl leading-none tabular-nums"
-						>{issue.number}</span
-					>
+					<span class="gen-display min-w-12 shrink-0 text-3xl leading-none tabular-nums">
+						{issue.number}
+					</span>
 					<div class="gap-xs flex min-w-0 flex-1 flex-col">
 						<a
 							{href}
 							class="text-base font-medium text-balance decoration-1 underline-offset-4 outline-none hover:underline focus-visible:underline @min-[48rem]/section:text-lg"
-							>{issue.coverLine}</a
 						>
+							{issue.coverLine}
+						</a>
 						<span class="text-sm text-pretty {quiet}">{issue.subline}</span>
 					</div>
-					<span class="gen-mobile-hidden font-mono text-xs tracking-wider uppercase {quiet}"
-						>{issue.season}</span
-					>
+					<span class="gen-mobile-hidden font-mono text-xs tracking-wider uppercase {quiet}">
+						{issue.season}
+					</span>
 				</li>
 			{/each}
 		</ol>

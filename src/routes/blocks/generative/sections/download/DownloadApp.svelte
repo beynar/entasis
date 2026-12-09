@@ -80,14 +80,18 @@
 					href={resolve('/blocks/generative')}
 					size={kit.step(1)}
 					{...kit.action()}
-					prefix={appleLogoIconFill}>App Store</Button
+					prefix={appleLogoIconFill}
 				>
+					App Store
+				</Button>
 				<Button
 					href={resolve('/blocks/generative')}
 					size={kit.step(1)}
 					{...kit.quiet()}
-					prefix={googlePlayLogoIconFill}>Google Play</Button
+					prefix={googlePlayLogoIconFill}
 				>
+					Google Play
+				</Button>
 			</div>
 		{/if}
 	{:else if badges}
@@ -119,8 +123,10 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				{...kit.action()}
-				suffix={arrowRightIcon}>Read the CLI docs</Button
+				suffix={arrowRightIcon}
 			>
+				Read the CLI docs
+			</Button>
 		</div>
 	{/if}
 {/snippet}
@@ -139,13 +145,15 @@
 					class="text-primary-muted-readable grid size-8 shrink-0 place-items-center rounded-full font-mono text-sm font-semibold {raised} {row
 						? ''
 						: 'mt-[calc((1lh_-_var(--spacing)_*_8)_/_2)]'}"
-					aria-hidden="true">{index + 1}</span
+					aria-hidden="true"
 				>
+					{index + 1}
+				</span>
 				<div class="flex flex-col">
 					<span class="text-sm font-semibold">{step.title}</span>
-					<span class="text-neutral/70 text-sm text-pretty {subject === 'cli' ? 'font-mono' : ''}"
-						>{step.body}</span
-					>
+					<span class="text-neutral/70 text-sm text-pretty {subject === 'cli' ? 'font-mono' : ''}">
+						{step.body}
+					</span>
 				</div>
 			</li>
 		{/each}
@@ -173,18 +181,19 @@
 		<div class="p-lg gap-xs flex flex-col overflow-x-auto" aria-hidden="true">
 			{#each terminalSession as line, index (index)}
 				{#if line.kind === 'command'}
-					<span class={index > 0 ? 'pt-sm' : ''}
-						><span class="text-primary-readable">~/northwind ❯</span> {line.text}</span
-					>
+					<span class={index > 0 ? 'pt-sm' : ''}>
+						<span class="text-primary-readable">~/northwind ❯</span>
+						{line.text}
+					</span>
 				{:else if line.kind === 'ok'}
 					<span class="text-success-readable">✓ <span class="text-neutral">{line.text}</span></span>
 				{:else}
 					<span class="text-neutral/70 whitespace-pre">{line.text}</span>
 				{/if}
 			{/each}
-			<span
-				><span class="text-primary-readable">~/northwind ❯</span> <span class="cursor"></span></span
-			>
+			<span>
+				<span class="text-primary-readable">~/northwind ❯</span> <span class="cursor"></span>
+			</span>
 		</div>
 	</div>
 {/snippet}

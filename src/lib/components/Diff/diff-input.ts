@@ -64,7 +64,7 @@ export function createDiffRenderItems(
 }
 
 function createPatchRenderItems(patch: string): DiffRenderItem[] {
-	const parsedPatches = parsePatchFiles(patch, undefined, true);
+	const parsedPatches = parsePatchFiles(patch, { throwOnError: true });
 	const fileDiffs = parsedPatches.flatMap((parsedPatch) => parsedPatch.files);
 
 	if (fileDiffs.length === 0) {

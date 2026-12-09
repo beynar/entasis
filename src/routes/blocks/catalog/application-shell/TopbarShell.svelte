@@ -40,8 +40,10 @@
 		<nav class="gap-xs flex flex-wrap" aria-label="Workspace views">
 			{#each ['Projects', 'Activity', 'Team'] as tab (tab)}<Button
 					variant={active === tab ? 'soft' : 'ghost'}
-					onclick={() => (active = tab)}>{tab}</Button
-				>{/each}
+					onclick={() => (active = tab)}
+				>
+					{tab}
+				</Button>{/each}
 		</nav>
 		<Avatar name="Alex Morgan" />
 	</header>
@@ -64,13 +66,14 @@
 						.includes((query ?? '').toLowerCase())) as project (project)}<Card
 						title={project.name}
 						description={project.description}
-						><Stack gap="md">
+					>
+						<Stack gap="md">
 							<div class="bg-primary-muted h-24 rounded-lg"></div>
 							<div class="flex justify-between text-sm">
 								<span>{project.tasks} tasks</span><Chip size="small">{project.status}</Chip>
 							</div>
-						</Stack></Card
-					>{:else}<p class="text-neutral/70">No projects match your search.</p>{/each}
+						</Stack>
+					</Card>{:else}<p class="text-neutral/70">No projects match your search.</p>{/each}
 			</Grid>{:else if active === 'Activity'}<Timeline
 				items={[
 					{
@@ -95,8 +98,10 @@
 			/>{:else}<Grid columns={{ minWidth: 220, max: 3 }} gap="lg">
 				{#each ['Maya Chen', 'Sam Rivera', 'Alex Morgan'] as name (name)}<Card
 						title={name}
-						description="Product team"><Avatar {name} size="large" /></Card
-					>{/each}
+						description="Product team"
+					>
+						<Avatar {name} size="large" />
+					</Card>{/each}
 			</Grid>{/if}
 	</Stack>
 </section>

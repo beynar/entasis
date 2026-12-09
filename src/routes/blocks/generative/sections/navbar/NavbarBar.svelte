@@ -109,8 +109,10 @@
 		aria-hidden="true"
 		class="bg-primary-muted text-primary-muted-readable grid shrink-0 place-items-center rounded-md {small
 			? 'size-7 text-sm'
-			: 'size-9'}">{@render entry.icon()}</span
+			: 'size-9'}"
 	>
+		{@render entry.icon()}
+	</span>
 {/snippet}
 
 {#snippet panelBody(value: string, entries: MenuEntry[], api: NavigationMenuPanelApi)}
@@ -148,8 +150,9 @@
 					{href}
 					onclick={() => api.close()}
 					class="gap-xs text-neutral hover:text-primary-readable inline-flex shrink-0 items-center font-medium"
-					>See everything<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 				>
+					See everything<span aria-hidden="true">{@render arrowRightIcon()}</span>
+				</a>
 			</div>
 		{:else if panel === 'featured'}
 			<!-- Two labelled columns of plain links beside a featured release card. -->
@@ -186,13 +189,14 @@
 					</span>
 					<span class="gap-xs p-md flex flex-col">
 						<span class="text-sm font-semibold">Meridian 3.0 is here</span>
-						<span class="text-neutral/70 text-xs text-pretty"
-							>Plans that span every team, with a decision log built in.</span
-						>
+						<span class="text-neutral/70 text-xs text-pretty">
+							Plans that span every team, with a decision log built in.
+						</span>
 						<span
 							class="gap-xs text-primary-readable pt-xs inline-flex items-center text-xs font-medium"
-							>See what's new<span aria-hidden="true">{@render arrowRightIcon()}</span></span
 						>
+							See what's new<span aria-hidden="true">{@render arrowRightIcon()}</span>
+						</span>
 					</span>
 				</a>
 			</div>
@@ -259,8 +263,9 @@
 	{#if menu === 'links'}
 		<nav aria-label="Primary navigation" class="gap-xl flex items-center">
 			{#each links as link (link)}
-				<a {href} class="text-sm font-medium underline-offset-4 hover:underline {linkInk}">{link}</a
-				>
+				<a {href} class="text-sm font-medium underline-offset-4 hover:underline {linkInk}">
+					{link}
+				</a>
 			{/each}
 		</nav>
 	{:else}
@@ -305,8 +310,9 @@
 						size={control}
 						prefix={magnifyingGlassIcon}
 						onclick={expandSearch}
-						><span class="gap-lg flex items-center">Search {@render shortcut()}</span></Button
 					>
+						<span class="gap-lg flex items-center">Search {@render shortcut()}</span>
+					</Button>
 				{/if}
 			</span>
 		{/if}
@@ -322,9 +328,9 @@
 			/>
 			<a {href} class="focus-visible:outline-primary rounded-full">
 				<span class="sr-only">Your account, Maya Chen</span>
-				<span aria-hidden="true"
-					><Avatar name="Maya Chen" src={photoOf('portrait', 0)} size={kit.step(-1)} /></span
-				>
+				<span aria-hidden="true">
+					<Avatar name="Maya Chen" src={photoOf('portrait', 0)} size={kit.step(-1)} />
+				</span>
 			</a>
 		{:else}
 			{#if params.actions === 2}
@@ -333,8 +339,10 @@
 					variant="ghost"
 					color="neutral"
 					size={control}
-					class="hidden @min-[56rem]/section:inline-flex">Sign in</Button
+					class="hidden @min-[56rem]/section:inline-flex"
 				>
+					Sign in
+				</Button>
 			{/if}
 			<Button {href} size={control} {...kit.action(onBrand)}>Start free</Button>
 		{/if}
@@ -357,9 +365,9 @@
 {#snippet mark()}
 	<div class="gap-md flex shrink-0 items-center">
 		<Wordmark {onBrand} />
-		{#if params.badge}<span class="hidden @min-[56rem]/section:inline-flex"
-				><Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent}>New · 3.0</Chip></span
-			>{/if}
+		{#if params.badge}<span class="hidden @min-[56rem]/section:inline-flex">
+				<Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent}>New · 3.0</Chip>
+			</span>{/if}
 	</div>
 {/snippet}
 
@@ -463,8 +471,10 @@
 					class="py-sm shrink-0 border-b-2 text-sm whitespace-nowrap transition-colors {index ===
 					current
 						? 'border-neutral text-neutral font-medium'
-						: 'text-neutral/70 hover:text-neutral border-transparent'}">{tab}</a
+						: 'text-neutral/70 hover:text-neutral border-transparent'}"
 				>
+					{tab}
+				</a>
 			{/each}
 		</nav>
 	{/if}

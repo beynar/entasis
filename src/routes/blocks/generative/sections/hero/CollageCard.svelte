@@ -141,21 +141,21 @@
 				<span class="text-xs font-medium">Q3 milestones</span>
 				{#each [{ label: 'Research', date: 'Jul 12', done: true }, { label: 'Beta', date: 'Aug 30', done: true }, { label: 'Launch', date: 'Oct 14', done: false }] as step (step.label)}
 					<div class="gap-sm flex items-center text-xs">
-						<span class={step.done ? 'text-success-readable' : 'text-neutral/40'}
-							>{@render (step.done ? checkCircleIcon : circleIcon)()}</span
-						>
-						<span class="flex-1 {step.done ? 'text-neutral/70 line-through' : 'font-medium'}"
-							>{step.label}</span
-						>
+						<span class={step.done ? 'text-success-readable' : 'text-neutral/40'}>
+							{@render (step.done ? checkCircleIcon : circleIcon)()}
+						</span>
+						<span class="flex-1 {step.done ? 'text-neutral/70 line-through' : 'font-medium'}">
+							{step.label}
+						</span>
 						<span class="text-neutral/70 tabular-nums">{step.date}</span>
 					</div>
 				{/each}
 			</div>
 		{:else}
 			<div class="gap-sm flex flex-col">
-				<span class="gap-xs flex items-center text-xs font-medium"
-					><span class="text-primary-readable">{@render bellIcon()}</span>Today’s digest</span
-				>
+				<span class="gap-xs flex items-center text-xs font-medium">
+					<span class="text-primary-readable">{@render bellIcon()}</span>Today’s digest
+				</span>
 				<div class="gap-sm flex flex-col">
 					{#each ['Theo moved Beta to Aug 30', 'Nora approved the pricing copy', '2 tasks shipped'] as line (line)}
 						<p class="text-neutral/70 border-neutral-muted ps-sm border-s text-xs">{line}</p>

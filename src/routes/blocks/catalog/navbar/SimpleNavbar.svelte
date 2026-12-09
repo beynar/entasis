@@ -14,8 +14,10 @@
 				<Button href="/components" variant="link" color="neutral">Components</Button><Button
 					href="/blocks"
 					variant="link"
-					color="neutral">Blocks</Button
-				><Button href="/docs" variant="link" color="neutral">Documentation</Button>
+					color="neutral"
+				>
+					Blocks
+				</Button><Button href="/docs" variant="link" color="neutral">Documentation</Button>
 			</nav>
 			<div class="gap-sm flex items-center">
 				<Button href="/docs" size="small">Get started</Button><Button
@@ -34,13 +36,15 @@
 			>
 				<Button href="/components" variant="ghost">Components</Button><Button
 					href="/blocks"
-					variant="ghost">Blocks</Button
-				><Button href="/docs" variant="ghost">Documentation</Button>
+					variant="ghost"
+				>
+					Blocks
+				</Button><Button href="/docs" variant="ghost">Documentation</Button>
 			</nav>{/if}
 	</header>
 	<div class="gap-lg p-xl flex flex-col items-center text-center">
-		<Chip variant="outline">Room for your product</Chip><Heading as="h2" size="h3"
-			>Every good journey starts with a clear direction.</Heading
-		>
+		<Chip variant="outline">Room for your product</Chip><Heading as="h2" size="h3">
+			Every good journey starts with a clear direction.
+		</Heading>
 	</div>
 </section>

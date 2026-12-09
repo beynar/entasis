@@ -60,35 +60,38 @@
 		</p>
 		<Heading size="h2" weight="bold">A collection for every corner.</Heading>
 	</header>
-	<Tabs items={collections}
-		>{#snippet children({ item: collection })}<div class="gap-xl pt-xl grid md:grid-cols-[1fr_2fr]">
+	<Tabs items={collections}>
+		{#snippet children({ item: collection })}<div class="gap-xl pt-xl grid md:grid-cols-[1fr_2fr]">
 				<div class="gap-xl p-xl bg-primary-muted flex flex-col justify-center rounded-lg">
-					<Chip variant="soft" class="w-fit">{collection.label}</Chip><Heading size="h3"
-						>{collection.title}</Heading
-					>
+					<Chip variant="soft" class="w-fit">{collection.label}</Chip><Heading size="h3">
+						{collection.title}
+					</Heading>
 					<p class="text-neutral/65">{collection.description}</p>
-					<Button href="/components" variant="outline" class="self-start"
-						>Explore collection ↗</Button
-					>
+					<Button href="/components" variant="outline" class="self-start">
+						Explore collection ↗
+					</Button>
 				</div>
 				<Carousel
 					items={products.filter((product) => collection.types.includes(product.type))}
 					layout={{ xs: 1, md: 2, lg: 2, xl: 2 }}
 					navigationButton={{ color: 'neutral' }}
-					>{#snippet children({ item: product })}<div class="gap-lg flex flex-col">
+				>
+					{#snippet children({ item: product })}<div class="gap-lg flex flex-col">
 							{@render productArt(product.shape, product.color)}
 							<h4 class="font-semibold">{product.name}</h4>
 							<div class="gap-md flex justify-between">
 								<span>{money(product.price)}</span><Button
 									variant="link"
 									size="small"
-									onclick={() => (added = product.name)}>Add to bag</Button
+									onclick={() => (added = product.name)}
 								>
+									Add to bag
+								</Button>
 							</div>
-						</div>{/snippet}</Carousel
-				>
-			</div>{/snippet}</Tabs
-	>
+						</div>{/snippet}
+				</Carousel>
+			</div>{/snippet}
+	</Tabs>
 	<p class="text-success text-sm" aria-live="polite">
 		{added ? `${added} added to the sample bag.` : ''}
 	</p>

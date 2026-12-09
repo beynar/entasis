@@ -21,11 +21,12 @@
 		class="mx-auto w-full max-w-2xl"
 		title="Make a little progress"
 		description="A clear list for a focused day."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<div class="flex justify-between text-sm">
-				<span class="text-neutral/70"
-					>{tasks.filter((task) => task.done).length} of {tasks.length} complete</span
-				><Chip color="primary">Today</Chip>
+				<span class="text-neutral/70">
+					{tasks.filter((task) => task.done).length} of {tasks.length} complete
+				</span><Chip color="primary">Today</Chip>
 			</div>
 			<Meter
 				value={tasks.length ? (tasks.filter((task) => task.done).length / tasks.length) * 100 : 0}
@@ -43,8 +44,9 @@
 						size="small"
 						label={`Remove ${task.title}`}
 						onclick={() => (tasks = tasks.filter((candidate) => candidate.id !== task.id))}
-						>Remove</Button
 					>
+						Remove
+					</Button>
 				</div>{:else}<p class="py-lg text-neutral/70 text-sm">
 					A little breathing room. Add your next task below.
 				</p>{/each}<Form
@@ -65,8 +67,10 @@
 			/><Button
 				variant="ghost"
 				disabled={!tasks.some((task) => task.done)}
-				onclick={() => (tasks = tasks.filter((task) => !task.done))}>Clear completed tasks</Button
+				onclick={() => (tasks = tasks.filter((task) => !task.done))}
 			>
-		</Stack></Card
-	>
+				Clear completed tasks
+			</Button>
+		</Stack>
+	</Card>
 </Stack>

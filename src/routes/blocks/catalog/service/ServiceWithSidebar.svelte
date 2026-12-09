@@ -13,8 +13,10 @@
 		<Chip class="self-start" variant="outline">Interface design</Chip><Heading
 			as="h2"
 			size="h1"
-			weight="bold">Make the useful feel effortless.</Heading
+			weight="bold"
 		>
+			Make the useful feel effortless.
+		</Heading>
 		<p class="text-neutral/70 text-lg">
 			A good interface carries the context, makes the choice clear, and gets out of the way at the
 			right moment.
@@ -48,9 +50,9 @@
 		/>
 	</div>
 	<aside class="gap-lg flex flex-col">
-		<Card variant="soft" color="primary" title="The engagement"
-			><Stack gap="lg"
-				><dl class="gap-md grid text-sm">
+		<Card variant="soft" color="primary" title="The engagement">
+			<Stack gap="lg">
+				<dl class="gap-md grid text-sm">
 					<dt class="text-neutral/70">Typical focus</dt>
 					<dd>One core product workflow</dd>
 					<dt class="text-neutral/70">Working rhythm</dt>
@@ -58,14 +60,16 @@
 					<dt class="text-neutral/70">Outputs</dt>
 					<dd>Designs, prototype, and system notes</dd>
 				</dl>
-				<Button href="/blocks" variant="outline">See interface examples</Button></Stack
-			></Card
-		><Card variant="outline" title="Related expertise"
-			><Stack gap="lg"
-				><Button href="/docs" variant="link" suffix={arrowRightIcon}>Product foundations</Button
-				><Button href="/components" variant="link" suffix={arrowRightIcon}>Component systems</Button
-				></Stack
-			></Card
-		>
+				<Button href="/blocks" variant="outline">See interface examples</Button>
+			</Stack>
+		</Card><Card variant="outline" title="Related expertise">
+			<Stack gap="lg">
+				<Button href="/docs" variant="link" suffix={arrowRightIcon}>
+					Product foundations
+				</Button><Button href="/components" variant="link" suffix={arrowRightIcon}>
+					Component systems
+				</Button>
+			</Stack>
+		</Card>
 	</aside>
 </section>

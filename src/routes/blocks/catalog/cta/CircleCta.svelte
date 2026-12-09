@@ -13,8 +13,10 @@
 		as="h2"
 		size="h1"
 		weight="bold"
-		class="max-w-2xl">Make something worth coming back to.</Heading
+		class="max-w-2xl"
 	>
+		Make something worth coming back to.
+	</Heading>
 	<p class="text-neutral/70 max-w-lg">
 		Thoughtful components for the moments that turn a useful product into a great experience.
 	</p>

@@ -66,24 +66,28 @@
 		/>
 	</div>
 	<div class="gap-xl grid sm:grid-cols-2 lg:grid-cols-4">
-		{#each sortedProducts as product (product.id)}<Card variant="ghost"
-				><div class="gap-lg flex flex-col">
+		{#each sortedProducts as product (product.id)}<Card variant="ghost">
+				<div class="gap-lg flex flex-col">
 					{@render productArt(product.shape, product.color)}<Chip
 						size="small"
 						color="neutral"
 						variant="soft"
-						class="w-fit">{product.type}</Chip
+						class="w-fit"
 					>
+						{product.type}
+					</Chip>
 					<h3 class="font-semibold">{product.name}</h3>
 					<div class="gap-md flex items-center justify-between">
 						<span>{money(product.price)}</span><Button
 							size="small"
 							variant="outline"
-							onclick={() => (added = product.name)}>Add +</Button
+							onclick={() => (added = product.name)}
 						>
+							Add +
+						</Button>
 					</div>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
 	<p class="text-success text-sm" aria-live="polite">
 		{added ? `${added} added to the sample bag.` : ''}

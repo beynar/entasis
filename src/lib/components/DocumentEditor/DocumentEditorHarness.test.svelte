@@ -39,8 +39,9 @@
 			type="button"
 			data-testid="replace"
 			onclick={() => (value = { children: [{ type: 'paragraph', runs: [{ text: 'Replaced' }] }] })}
-			>Replace</button
 		>
+			Replace
+		</button>
 		<button type="button" data-testid="lock" onclick={() => (locked = true)}>Lock</button>
 	</div>
 </Theme>

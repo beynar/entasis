@@ -1,70 +1,8 @@
 export { default as EventCalendar } from './EventCalendar.svelte';
-export { externalEvent } from './eventCalendar.externalEvent.js';
+export { externalEvent } from './eventCalendar.interactions.svelte.js';
 export { EventCalendarError, type EventCalendarErrorCode } from './eventCalendar.error.js';
-export type {
-	EventCalendarAgendaDetailsPayload,
-	EventCalendarAllDayConversionOptions,
-	EventCalendarAllDayPayload,
-	EventCalendarAvailabilityOptions,
-	EventCalendarCallbackProps,
-	EventCalendarDayHeaderPayload,
-	EventCalendarDragPreviewPayload,
-	EventCalendarEmptyPayload,
-	EventCalendarHeaderPayload,
-	EventCalendarInteractionOptions,
-	EventCalendarItemClickPayload,
-	EventCalendarItemPayload,
-	EventCalendarItemTooltipPayload,
-	EventCalendarItemsChangePayload,
-	EventCalendarLoadingPayload,
-	EventCalendarMonthCellPayload,
-	EventCalendarMonthOptions,
-	EventCalendarMoreClickPayload,
-	EventCalendarNowIndicatorPayload,
-	EventCalendarOverflowContentPayload,
-	EventCalendarOverflowPayload,
-	EventCalendarProps,
-	EventCalendarRecurrenceOptions,
-	EventCalendarResourceHeaderPayload,
-	EventCalendarSnapshot,
-	EventCalendarSlotClickPayload,
-	EventCalendarSlotSelectPayload,
-	EventCalendarSnippetProps,
-	EventCalendarTimeGutterPayload,
-	EventCalendarTimeGridOptions,
-	EventCalendarViewPayload
-} from './eventCalendar.props.js';
-export type {
-	EventCalendarApi,
-	EventCalendarBusinessHours,
-	EventCalendarChange,
-	EventCalendarColor,
-	EventCalendarCreateActivation,
-	EventCalendarDateOnly,
-	EventCalendarExpandedOccurrence,
-	EventCalendarInteractionBlockedInfo,
-	EventCalendarInteractions,
-	EventCalendarItem,
-	EventCalendarMutationSource,
-	EventCalendarOccurrence,
-	EventCalendarOffDaysConfig,
-	EventCalendarOverlapPredicate,
-	EventCalendarProposedUpdate,
-	EventCalendarRange,
-	EventCalendarRangeChangeInfo,
-	EventCalendarRecurrenceExpander,
-	EventCalendarRecurrenceRule,
-	EventCalendarResource,
-	EventCalendarScrollMode,
-	EventCalendarSegment,
-	EventCalendarSelection,
-	EventCalendarSlot,
-	EventCalendarSlotSelectInfo,
-	EventCalendarUpdateAdjustment,
-	EventCalendarUpdateResult,
-	EventCalendarView,
-	EventCalendarWeekday
-} from './eventCalendar.types.js';
+export type * from './eventCalendar.props.js';
+export type * from './eventCalendar.types.js';
 export {
 	eventCalendarTheme,
 	setEventCalendarTheme,

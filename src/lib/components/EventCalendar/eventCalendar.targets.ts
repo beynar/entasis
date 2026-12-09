@@ -1,77 +1,49 @@
-import type {
-	EventCalendarDropTarget,
-	EventCalendarTargetResource
-} from './eventCalendar.interactions.svelte.js';
-import type { EventCalendarDateOnly, EventCalendarView } from './eventCalendar.types.js';
+import type { EventCalendarDateOnly as D, EventCalendarView as V } from './eventCalendar.types.js';
 
-export type EventCalendarDateTarget = Extract<EventCalendarDropTarget, { kind: 'date' }>;
-export type EventCalendarAllDayDropTarget = Extract<EventCalendarDropTarget, { kind: 'all-day' }>;
-export type EventCalendarTimedDropTarget = Extract<EventCalendarDropTarget, { kind: 'instant' }>;
+type Res = Readonly<{ id?: string }>;
+export type DropTarget =
+	| { key: string; resource?: Res; kind: 'date'; date: D }
+	| { key: string; resource?: Res; kind: 'all-day'; day: D }
+	| { key: string; resource?: Res; kind: 'instant'; start: Date; end: Date };
+export type ResolvedTarget = (
+	{ kind: 'date'; date: D } | { kind: 'all-day'; day: D } | { kind: 'instant'; instant: Date }
+) & { resource?: Res };
 
-type ResolvedKind =
-	| { kind: 'date'; date: EventCalendarDateOnly }
-	| { kind: 'all-day'; day: EventCalendarDateOnly }
-	| { kind: 'instant'; instant: Date };
+const res = (v: V, id?: string) =>
+	v === 'resource' ? { resource: id === undefined ? {} : { id } } : {};
 
-export type EventCalendarResolvedTarget = ResolvedKind & {
-	resource?: EventCalendarTargetResource;
-};
-
-function resourceContext(view: EventCalendarView, resourceId?: string) {
-	return view === 'resource'
-		? { resource: { ...(resourceId === undefined ? {} : { id: resourceId }) } }
-		: {};
-}
-
-/** Single construction site for drop-target identities; keys stay stable across renderers. */
-export function eventCalendarMonthDayTarget(day: EventCalendarDateOnly): EventCalendarDateTarget {
-	return {
-		key: `month:${day}`,
-		kind: 'date',
-		date: day
-	};
-}
-
-export function eventCalendarTimedColumnTarget(
-	view: EventCalendarView,
-	geometry: {
-		key: string;
-		windowStart: Date;
-		windowEnd: Date;
-		resourceId?: string;
-	}
-): EventCalendarTimedDropTarget {
-	return {
-		key: `${view}:timed-column:${geometry.key}`,
-		kind: 'instant',
-		start: new Date(geometry.windowStart),
-		end: new Date(geometry.windowEnd),
-		...resourceContext(view, geometry.resourceId)
-	};
-}
-
-export function eventCalendarTimedSlotTarget(
-	view: EventCalendarView,
-	slot: { key: string; start: Date; end: Date },
-	resourceId?: string
-): EventCalendarTimedDropTarget {
-	return {
-		key: `${view}:timed:${slot.key}`,
-		kind: 'instant',
-		start: new Date(slot.start),
-		end: new Date(slot.end),
-		...resourceContext(view, resourceId)
-	};
-}
-
-export function eventCalendarAllDayCellTarget(
-	view: EventCalendarView,
-	geometry: { key: string; day: EventCalendarDateOnly; resourceId?: string }
-): EventCalendarAllDayDropTarget {
-	return {
-		key: `${view}:all-day:${geometry.key}`,
-		kind: 'all-day',
-		day: geometry.day,
-		...resourceContext(view, geometry.resourceId)
-	};
-}
+export const monthDayTarget = (date: D): Extract<DropTarget, { kind: 'date' }> => ({
+	key: `month:${date}`,
+	kind: 'date',
+	date
+});
+export const timedColTarget = (
+	v: V,
+	g: { key: string; windowStart: Date; windowEnd: Date; resourceId?: string }
+): Extract<DropTarget, { kind: 'instant' }> => ({
+	key: `${v}:timed-column:${g.key}`,
+	kind: 'instant',
+	start: new Date(g.windowStart),
+	end: new Date(g.windowEnd),
+	...res(v, g.resourceId)
+});
+export const timedSlotTarget = (
+	v: V,
+	s: { key: string; start: Date; end: Date },
+	resId?: string
+): Extract<DropTarget, { kind: 'instant' }> => ({
+	key: `${v}:timed:${s.key}`,
+	kind: 'instant',
+	start: new Date(s.start),
+	end: new Date(s.end),
+	...res(v, resId)
+});
+export const allDayTarget = (
+	v: V,
+	g: { key: string; day: D; resourceId?: string }
+): Extract<DropTarget, { kind: 'all-day' }> => ({
+	key: `${v}:all-day:${g.key}`,
+	kind: 'all-day',
+	day: g.day,
+	...res(v, g.resourceId)
+});

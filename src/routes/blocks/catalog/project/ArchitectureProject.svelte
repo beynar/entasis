@@ -52,13 +52,14 @@
 		layout={1}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item: photo })}<img
+	>
+		{#snippet children({ item: photo })}<img
 				src={photo.src}
 				alt={photo.title}
 				loading="lazy"
 				class="aspect-[16/7] w-full rounded-lg object-cover"
-			/>{/snippet}</Carousel
-	>
+			/>{/snippet}
+	</Carousel>
 	<div class="gap-xl grid md:grid-cols-[1fr_2fr]">
 		<dl class="gap-xl grid grid-cols-2 text-sm">
 			<div>

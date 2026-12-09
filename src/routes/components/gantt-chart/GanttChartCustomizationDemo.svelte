@@ -87,8 +87,9 @@
 {/snippet}
 
 {#snippet customActions(payload: ActionsPayload)}
-	<Button size="small" variant="outline" onclick={() => payload.api.fitProject()}>Frame plan</Button
-	>
+	<Button size="small" variant="outline" onclick={() => payload.api.fitProject()}>
+		Frame plan
+	</Button>
 {/snippet}
 
 {#snippet customTreeCell(payload: TreeCellPayload)}

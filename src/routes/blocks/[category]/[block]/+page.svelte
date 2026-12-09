@@ -17,8 +17,10 @@
 			href={`/blocks/${data.category.slug}`}
 			prefix={arrowLeftIcon}
 			variant="link"
-			size="small">{data.category.title} blocks</Button
+			size="small"
 		>
+			{data.category.title} blocks
+		</Button>
 		<h1 class="text-neutral text-3xl font-semibold tracking-tight">{data.block.title}</h1>
 	</header>
 	{#key `${data.category.slug}/${data.block.id}`}<BlockPreview

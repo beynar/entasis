@@ -67,9 +67,9 @@
 {/snippet}
 
 {#snippet when(release: Release)}
-	<time datetime={release.date} class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
-		>{release.dateLabel}</time
-	>
+	<time datetime={release.date} class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+		{release.dateLabel}
+	</time>
 {/snippet}
 
 {#snippet picture(release: Release)}
@@ -113,10 +113,10 @@
 	{#if params.author}
 		<div class="gap-sm flex items-center">
 			<Avatar name={release.author} size={kit.step(-1)} theme={fill} />
-			<span class="text-sm"
-				><span class="font-medium">{release.author}</span>
-				<span class="text-neutral/70">· {release.role}</span></span
-			>
+			<span class="text-sm">
+				<span class="font-medium">{release.author}</span>
+				<span class="text-neutral/70">· {release.role}</span>
+			</span>
 		</div>
 	{/if}
 {/snippet}
@@ -180,9 +180,9 @@
 		{#if capture && layout !== 'aside'}
 			{@render form(false)}
 		{:else if !capture}
-			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}
-				>{changelogHeader.more}</Button
-			>
+			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}>
+				{changelogHeader.more}
+			</Button>
 		{/if}
 	</div>
 {/snippet}
@@ -270,9 +270,9 @@
 					aria-label="Releases on this page"
 				>
 					<nav class="gap-md flex flex-col" aria-label="On this page">
-						<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
-							>On this page</span
-						>
+						<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+							On this page
+						</span>
 						<ul
 							class="flex flex-col border-s {ruled ? 'border-neutral-muted' : 'border-neutral/30'}"
 						>

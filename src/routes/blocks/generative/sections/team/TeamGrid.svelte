@@ -136,8 +136,9 @@
 				href={resolve('/blocks/generative')}
 				aria-label="{person.name} on {social.network}"
 				class="text-neutral/70 hover:text-neutral flex transition-colors motion-reduce:transition-none"
-				>{@render social.icon()}</a
 			>
+				{@render social.icon()}
+			</a>
 		{/each}
 	</div>
 {/snippet}
@@ -216,8 +217,10 @@
 				class="grid size-10 place-items-center rounded-md text-lg {hiringCard.variant === 'soft'
 					? 'bg-surface text-primary-readable'
 					: 'bg-primary-muted text-primary-muted-readable'}"
-				aria-hidden="true">{@render userPlusIcon()}</span
+				aria-hidden="true"
 			>
+				{@render userPlusIcon()}
+			</span>
 			<div class="gap-xs flex flex-col">
 				<h3 class="text-base font-semibold">{hiring.title}</h3>
 				{#if !narrow}
@@ -229,8 +232,10 @@
 					href={resolve('/blocks/generative')}
 					size={kit.step(-1)}
 					{...hiringAction}
-					suffix={arrowRightIcon}>{hiring.action}</Button
+					suffix={arrowRightIcon}
 				>
+					{hiring.action}
+				</Button>
 			</div>
 		</div>
 	</Card>
@@ -248,8 +253,10 @@
 			class="grid shrink-0 place-items-center rounded-full {discSize[avatar]} {discText[
 				avatar
 			]} {hiringDisc}"
-			aria-hidden="true">{@render userPlusIcon()}</span
+			aria-hidden="true"
 		>
+			{@render userPlusIcon()}
+		</span>
 		<div class="gap-xs flex min-w-0 flex-col {center ? 'items-center' : 'items-start'}">
 			<h3 class="text-base font-semibold">{hiring.title}</h3>
 			{#if details === 'bio'}
@@ -260,8 +267,11 @@
 				class="gap-xs inline-flex items-center text-sm font-medium hover:underline {details ===
 				'bio'
 					? 'pt-xs'
-					: ''} {hiringLink}">{hiring.action} {@render arrowRightIcon()}</a
+					: ''} {hiringLink}"
 			>
+				{hiring.action}
+				{@render arrowRightIcon()}
+			</a>
 		</div>
 	</div>
 {/snippet}

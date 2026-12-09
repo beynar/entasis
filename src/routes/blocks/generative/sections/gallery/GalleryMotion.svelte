@@ -93,15 +93,19 @@
 			{...kit.quiet()}
 			squared
 			label="Previous photo"
-			onclick={() => go(active - 1)}>{@render arrowLeftIcon()}</Button
+			onclick={() => go(active - 1)}
 		>
+			{@render arrowLeftIcon()}
+		</Button>
 		<Button
 			size={kit.step(0)}
 			{...kit.quiet()}
 			squared
 			label="Next photo"
-			onclick={() => go(active + 1)}>{@render arrowRightIcon()}</Button
+			onclick={() => go(active + 1)}
 		>
+			{@render arrowRightIcon()}
+		</Button>
 	</span>
 {/snippet}
 
@@ -129,9 +133,9 @@
 			</div>
 		{:else if navigation === 'progress'}
 			<div class="gap-md flex min-w-0 flex-1 items-center">
-				<span class="font-mono text-sm tabular-nums" aria-live="polite"
-					>{pad(active + 1)}<span class="text-neutral/70">{` / ${pad(photos.length)}`}</span></span
-				>
+				<span class="font-mono text-sm tabular-nums" aria-live="polite">
+					{pad(active + 1)}<span class="text-neutral/70">{` / ${pad(photos.length)}`}</span>
+				</span>
 				<span
 					class="bg-neutral/15 relative h-0.5 max-w-64 min-w-0 flex-1 overflow-hidden rounded-full"
 				>
@@ -143,9 +147,9 @@
 			</div>
 			{@render arrows()}
 		{:else}
-			<span class="font-mono text-sm tabular-nums {centered ? 'sr-only' : ''}" aria-live="polite"
-				>{pad(active + 1)}<span class="text-neutral/70">{` / ${pad(photos.length)}`}</span></span
-			>
+			<span class="font-mono text-sm tabular-nums {centered ? 'sr-only' : ''}" aria-live="polite">
+				{pad(active + 1)}<span class="text-neutral/70">{` / ${pad(photos.length)}`}</span>
+			</span>
 			{@render arrows()}
 		{/if}
 	</div>
@@ -335,15 +339,17 @@
 								<span class="truncate text-sm font-medium">{photo.title}</span>
 								<span class="text-neutral/70 truncate text-xs">{photo.place}</span>
 							</span>
-							<span class="text-neutral/70 shrink-0" aria-hidden="true"
-								>{@render arrowsOutIcon()}</span
-							>
+							<span class="text-neutral/70 shrink-0" aria-hidden="true">
+								{@render arrowsOutIcon()}
+							</span>
 						</span>
 					{:else if !current}
 						<span
 							class="bg-surface text-neutral px-sm py-xs top-sm absolute start-[var(--space-sm)] rounded-sm font-mono text-xs tabular-nums"
-							aria-hidden="true">{pad(index + 1)}</span
+							aria-hidden="true"
 						>
+							{pad(index + 1)}
+						</span>
 					{/if}
 				</button>
 			{/each}

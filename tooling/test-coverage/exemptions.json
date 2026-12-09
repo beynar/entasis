@@ -140,11 +140,9 @@
 			"browser": "todo"
 		},
 		"event-calendar": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"gantt-chart": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"kbd": {

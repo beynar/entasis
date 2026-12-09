@@ -116,15 +116,19 @@
 				<span
 					class="text-[0.625rem] font-semibold tracking-widest uppercase {style === 'type'
 						? 'text-primary-contrast'
-						: 'text-neutral/70'} {style === 'photo' ? 'mt-auto' : ''}">{report.coverKicker}</span
+						: 'text-neutral/70'} {style === 'photo' ? 'mt-auto' : ''}"
 				>
+					{report.coverKicker}
+				</span>
 				{#if style === 'type'}
 					<span
 						aria-hidden="true"
 						class="font-bold tracking-tighter tabular-nums {large
 							? 'mt-lg text-6xl @min-[48rem]/section:text-7xl'
-							: 'mt-md text-4xl'}">{index === 0 ? report.coverYear : item.facts[1].slice(-4)}</span
+							: 'mt-md text-4xl'}"
 					>
+						{index === 0 ? report.coverYear : item.facts[1].slice(-4)}
+					</span>
 				{/if}
 				<!-- The printed title is display type: in an editorial kit it takes the display face. -->
 				<span
@@ -179,10 +183,10 @@
 		<div class="gap-xs flex min-w-0 flex-1 flex-col self-stretch">
 			<h3 class="text-base font-semibold tracking-tight text-balance">{item.title}</h3>
 			<p class="text-neutral/70 text-sm text-pretty">{item.summary}</p>
-			<span class="text-neutral/70 gap-xs pt-xs mt-auto inline-flex items-center text-xs"
-				><span class="flex" aria-hidden="true">{@render downloadSimpleIcon()}</span>{item.badge} · {item
-					.facts[0]}</span
-			>
+			<span class="text-neutral/70 gap-xs pt-xs mt-auto inline-flex items-center text-xs">
+				<span class="flex" aria-hidden="true">{@render downloadSimpleIcon()}</span>{item.badge} · {item
+					.facts[0]}
+			</span>
 		</div>
 	</div>
 {/snippet}
@@ -196,9 +200,9 @@
 		{/if}
 	{:else}
 		<div class="gap-md flex flex-wrap items-center">
-			<Button {href} size={kit.step(1)} prefix={downloadSimpleIcon} {...kit.action()}
-				>{report.action}</Button
-			>
+			<Button {href} size={kit.step(1)} prefix={downloadSimpleIcon} {...kit.action()}>
+				{report.action}
+			</Button>
 			<Button {href} size={kit.step(1)} {...kit.quiet()}>Read the summary</Button>
 		</div>
 		<p class="text-neutral/70 text-xs">{report.file} · {report.updated}</p>
@@ -235,9 +239,9 @@
 	<ul class="gap-md flex flex-col">
 		{#each report.inside as line (line)}
 			<li class="gap-md flex items-start text-base">
-				<span class="text-primary-readable mt-0.5 flex text-lg" aria-hidden="true"
-					>{@render checkCircleIcon()}</span
-				>
+				<span class="text-primary-readable mt-0.5 flex text-lg" aria-hidden="true">
+					{@render checkCircleIcon()}
+				</span>
 				<span class="text-pretty">{line}</span>
 			</li>
 		{/each}

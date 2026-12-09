@@ -8,17 +8,19 @@
 </script>
 
 <section class="gap-lg p-lg md:p-xl grid md:grid-cols-2">
-	<Card color="primary" variant="soft" class="md:row-span-2"
-		><div class="gap-xl flex min-h-72 flex-col justify-between">
+	<Card color="primary" variant="soft" class="md:row-span-2">
+		<div class="gap-xl flex min-h-72 flex-col justify-between">
 			<Chip class="self-start" variant="outline">Your unfair advantage</Chip><Heading
 				as="h2"
 				size="h1"
-				weight="bold">Make the hard things feel simple.</Heading
-			><Button href="/components" class="self-start">Meet the toolkit</Button>
-		</div></Card
-	>
-	<Card variant="outline"
-		><div class="gap-lg flex">
+				weight="bold"
+			>
+				Make the hard things feel simple.
+			</Heading><Button href="/components" class="self-start">Meet the toolkit</Button>
+		</div>
+	</Card>
+	<Card variant="outline">
+		<div class="gap-lg flex">
 			<span class="text-primary-readable">{@render lightningIcon({ size: 32 })}</span>
 			<div>
 				<Heading as="h3" size="h4">Fast from the first click</Heading>
@@ -26,10 +28,10 @@
 					Thoughtful defaults let you spend your time on the details that make your product yours.
 				</p>
 			</div>
-		</div></Card
-	>
-	<Card variant="outline"
-		><div class="gap-lg flex">
+		</div>
+	</Card>
+	<Card variant="outline">
+		<div class="gap-lg flex">
 			<span class="text-primary-readable">{@render puzzlePieceIcon({ size: 32 })}</span>
 			<div>
 				<Heading as="h3" size="h4">Made to fit together</Heading>
@@ -37,10 +39,10 @@
 					One language for state, one system for color, and familiar patterns all the way through.
 				</p>
 			</div>
-		</div></Card
-	>
-	<Card class="md:col-span-2" variant="soft"
-		><div class="gap-xl flex flex-wrap items-center justify-between">
+		</div>
+	</Card>
+	<Card class="md:col-span-2" variant="soft">
+		<div class="gap-xl flex flex-wrap items-center justify-between">
 			<div>
 				<Heading as="h3" size="h4">Your brand, all the way down</Heading>
 				<p class="mt-md text-neutral/70">
@@ -54,6 +56,6 @@
 					class="bg-warning size-12 rounded-full"
 				></span>
 			</div>
-		</div></Card
-	>
+		</div>
+	</Card>
 </section>

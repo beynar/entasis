@@ -15,7 +15,8 @@
 		class="mx-auto w-full max-w-md"
 		title="Your seat is ready"
 		description="Maya invited you to the Northstar design workspace."
-		><Stack gap="lg" class="text-center">
+	>
+		<Stack gap="lg" class="text-center">
 			<Avatar name="Maya Chen" size="large" class="mx-auto" />
 			<div class="bg-surface-recessed p-lg rounded-lg">
 				<h3 class="font-semibold">Northstar Studio</h3>
@@ -30,13 +31,14 @@
 					variant="ghost"
 					color="neutral"
 					onclick={() => (message = 'Invitation declined in this preview.')}
-					>Decline invitation</Button
-				>{/if}{#if message}<Alert
+				>
+					Decline invitation
+				</Button>{/if}{#if message}<Alert
 					color="info"
 					variant="soft"
 					title="Demo result"
 					description={message}
 				/>{/if}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

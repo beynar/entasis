@@ -118,9 +118,9 @@
 </script>
 
 {#snippet place(person: DirectoryPerson, size = 'text-xs')}
-	<span class="text-neutral/70 gap-xs inline-flex items-center {size}"
-		><span class="flex" aria-hidden="true">{@render mapPinIcon()}</span>{person.location}</span
-	>
+	<span class="text-neutral/70 gap-xs inline-flex items-center {size}">
+		<span class="flex" aria-hidden="true">{@render mapPinIcon()}</span>{person.location}
+	</span>
 {/snippet}
 
 {#snippet portrait(person: DirectoryPerson)}
@@ -155,9 +155,10 @@
 {#snippet groupLabel(name: string, count: number)}
 	<div class="gap-xs flex flex-col">
 		<h3 class="text-base font-semibold">{name}</h3>
-		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums"
-			>{pad(count)} {count === 1 ? 'person' : 'people'}</span
-		>
+		<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums">
+			{pad(count)}
+			{count === 1 ? 'person' : 'people'}
+		</span>
 	</div>
 {/snippet}
 
@@ -177,21 +178,23 @@
 				<div
 					class="@min-[48rem]/section:gap-md contents @min-[48rem]/section:col-span-5 @min-[48rem]/section:flex @min-[48rem]/section:min-w-0 @min-[48rem]/section:items-center"
 				>
-					<span class="row-span-3 flex shrink-0 self-start @min-[48rem]/section:self-auto"
-						>{@render portrait(person)}</span
-					>
+					<span class="row-span-3 flex shrink-0 self-start @min-[48rem]/section:self-auto">
+						{@render portrait(person)}
+					</span>
 					<span class="truncate text-sm font-semibold">{person.name}</span>
 				</div>
 				<span
 					class="text-neutral/70 text-sm {params.location
 						? '@min-[48rem]/section:col-span-4'
-						: '@min-[48rem]/section:col-span-7'}">{person.role}</span
+						: '@min-[48rem]/section:col-span-7'}"
 				>
+					{person.role}
+				</span>
 				{#if params.location}
 					<!-- The city takes the role's size: they share the row. -->
-					<span class="@min-[48rem]/section:col-span-3 @min-[48rem]/section:text-end"
-						>{@render place(person, 'text-sm')}</span
-					>
+					<span class="@min-[48rem]/section:col-span-3 @min-[48rem]/section:text-end">
+						{@render place(person, 'text-sm')}
+					</span>
 				{/if}
 			</li>
 		{/each}
@@ -270,8 +273,9 @@
 	<a
 		href={resolve('/blocks/generative')}
 		class="gap-xs inline-flex items-center text-sm font-medium hover:underline {linkInk}"
-		>Meet all {company.length} of us {@render arrowRightIcon()}</a
 	>
+		Meet all {company.length} of us {@render arrowRightIcon()}
+	</a>
 {/snippet}
 
 {#snippet panel()}
@@ -363,12 +367,12 @@
 			class="text-neutral col-span-2 justify-center @min-[36rem]/section:col-span-1"
 		>
 			<div class="gap-xs flex flex-col items-center text-center">
-				<span class="text-2xl font-semibold tracking-tight tabular-nums"
-					>+{company.length - faces.length - 1}</span
-				>
-				<span class="gap-xs inline-flex items-center text-xs font-medium"
-					>Meet everyone {@render arrowRightIcon()}</span
-				>
+				<span class="text-2xl font-semibold tracking-tight tabular-nums">
+					+{company.length - faces.length - 1}
+				</span>
+				<span class="gap-xs inline-flex items-center text-xs font-medium">
+					Meet everyone {@render arrowRightIcon()}
+				</span>
 			</div>
 		</Card>
 	</div>
@@ -441,11 +445,13 @@
 							href={resolve('/blocks/generative')}
 							size={kit.step(1)}
 							{...kit.action()}
-							suffix={arrowRightIcon}>See open roles</Button
+							suffix={arrowRightIcon}
 						>
-						<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...kit.quiet()}
-							>Read our story</Button
-						>
+							See open roles
+						</Button>
+						<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...kit.quiet()}>
+							Read our story
+						</Button>
 					</div>
 				</SectionHeader>
 			</div>

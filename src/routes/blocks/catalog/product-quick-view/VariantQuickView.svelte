@@ -24,19 +24,24 @@
 		<Heading size="h2" weight="bold">Meet the everyday vessel.</Heading>
 	</header>
 	<div class="mx-auto w-full max-w-sm">
-		<Card
-			><div class="gap-xl flex flex-col">
+		<Card>
+			<div class="gap-xl flex flex-col">
 				{@render productArt('vase', 'Clay')}
 				<div class="flex justify-between">
 					<h3 class="font-semibold">Everyday vessel</h3>
 					<span>$38</span>
 				</div>
 				<Button variant="outline" fullWidth onclick={() => (open = true)}>Quick view</Button>
-			</div></Card
-		>
+			</div>
+		</Card>
 	</div>
-	<Dialog bind:open title="Everyday vessel" description="Hand-finished stoneware · $38" size="large"
-		><div class="gap-xl grid sm:grid-cols-2">
+	<Dialog
+		bind:open
+		title="Everyday vessel"
+		description="Hand-finished stoneware · $38"
+		size="large"
+	>
+		<div class="gap-xl grid sm:grid-cols-2">
 			{@render productArt('vase', color)}
 			<div class="gap-xl flex flex-col">
 				<Chip class="w-fit" variant="soft">Small batch</Chip>
@@ -54,8 +59,8 @@
 						{added} vessel added.
 					</p>{/if}<Button href="/components" variant="link">View collection ↗</Button>
 			</div>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

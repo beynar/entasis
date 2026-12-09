@@ -13,28 +13,28 @@
 		</p>
 	</div>
 	<div class="gap-lg grid md:grid-cols-2">
-		<Card color="primary" variant="soft" title="What drives us"
-			><div class="gap-xl flex flex-col">
-				<span class="text-6xl font-light">01</span><Heading as="h3" size="h3"
-					>Clarity is a competitive advantage.</Heading
-				>
+		<Card color="primary" variant="soft" title="What drives us">
+			<div class="gap-xl flex flex-col">
+				<span class="text-6xl font-light">01</span><Heading as="h3" size="h3">
+					Clarity is a competitive advantage.
+				</Heading>
 				<p>
 					Every feature starts with a real conversation. We remove what distracts and keep what
 					helps a team move forward.
 				</p>
-			</div></Card
-		>
-		<Card variant="outline" title="How we work"
-			><div class="gap-xl flex flex-col">
-				<span class="text-6xl font-light">02</span><Heading as="h3" size="h3"
-					>Care is in the details.</Heading
-				>
+			</div>
+		</Card>
+		<Card variant="outline" title="How we work">
+			<div class="gap-xl flex flex-col">
+				<span class="text-6xl font-light">02</span><Heading as="h3" size="h3">
+					Care is in the details.
+				</Heading>
 				<p>
 					Fast is useful. Thoughtful is lasting. We take the time to get the interactions right,
 					from the first click to the final handoff.
 				</p>
-			</div></Card
-		>
+			</div>
+		</Card>
 	</div>
 	<Button href="/docs" variant="outline" class="self-start">Meet the principles</Button>
 </section>

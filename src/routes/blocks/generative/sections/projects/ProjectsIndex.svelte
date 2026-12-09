@@ -74,8 +74,10 @@
 					size={kit.step(0)}
 					class={kit.flush(kit.step(0))}
 					{...kit.quiet()}
-					suffix={arrowRightIcon}>{indexHeader.link}</Button
+					suffix={arrowRightIcon}
 				>
+					{indexHeader.link}
+				</Button>
 			</div>
 		{/if}
 	</SectionHeader>
@@ -120,15 +122,18 @@
 			{#if layout === 'numbered'}
 				<span
 					class="text-primary-readable w-6 shrink-0 font-mono text-sm font-semibold tabular-nums @min-[48rem]/section:w-10"
-					aria-hidden="true">{pad(index)}</span
+					aria-hidden="true"
 				>
+					{pad(index)}
+				</span>
 			{/if}
 			{#if preview === 'thumb'}{@render thumb(project)}{/if}
 			<span class="gap-xs flex min-w-0 flex-col">
 				<span
 					class="{titleSize} font-semibold tracking-tight text-balance transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-					>{project.title}</span
 				>
+					{project.title}
+				</span>
 				{#if layout === 'editorial'}
 					<span class="text-neutral/70 text-sm">{project.result}</span>
 				{/if}
@@ -137,8 +142,10 @@
 		{@render cells(project)}
 		<span
 			class="text-neutral/70 group-hover:text-primary-readable flex justify-self-end transition-transform *:size-5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-			aria-hidden="true">{@render arrowUpRightIcon()}</span
+			aria-hidden="true"
 		>
+			{@render arrowUpRightIcon()}
+		</span>
 	</a>
 {/snippet}
 
@@ -162,26 +169,26 @@
 			{#snippet title({ item: project })}
 				<span class="gap-lg flex w-full items-baseline justify-between">
 					<span class="gap-lg flex min-w-0 items-baseline">
-						<span class="text-primary-readable font-mono text-sm tabular-nums" aria-hidden="true"
-							>{pad(project.index)}</span
-						>
+						<span class="text-primary-readable font-mono text-sm tabular-nums" aria-hidden="true">
+							{pad(project.index)}
+						</span>
 						<span class="text-lg font-semibold tracking-tight">{project.title}</span>
 					</span>
 					<!-- The data columns keep the theme face: the heading's display serif is for the title. -->
 					<span class="gap-lg flex shrink-0 items-baseline font-sans tracking-normal">
 						{#if showClient}
-							<span class="text-neutral/70 text-sm font-normal @max-[48rem]/section:hidden"
-								>{project.client}</span
-							>
+							<span class="text-neutral/70 text-sm font-normal @max-[48rem]/section:hidden">
+								{project.client}
+							</span>
 						{/if}
 						{#if showCategory}
-							<span class="text-neutral/70 text-sm font-normal @max-[48rem]/section:hidden"
-								>{project.category}</span
-							>
+							<span class="text-neutral/70 text-sm font-normal @max-[48rem]/section:hidden">
+								{project.category}
+							</span>
 						{/if}
-						<span class="text-neutral/70 font-mono text-sm font-normal tabular-nums"
-							>{project.year}</span
-						>
+						<span class="text-neutral/70 font-mono text-sm font-normal tabular-nums">
+							{project.year}
+						</span>
 					</span>
 				</span>
 			{/snippet}
@@ -207,8 +214,10 @@
 							size={kit.step(-1)}
 							class={kit.flush(kit.step(-1))}
 							{...kit.quiet()}
-							suffix={arrowRightIcon}>Read the story</Button
+							suffix={arrowRightIcon}
 						>
+							Read the story
+						</Button>
 					</div>
 				</div>
 			{/snippet}
@@ -285,9 +294,9 @@
 					style:--gen-span={4}
 					style:--gen-start={9}
 				>
-					<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}
-						>{indexHeader.link}</Button
-					>
+					<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>
+						{indexHeader.link}
+					</Button>
 				</div>
 			</div>
 			{@render indexList()}

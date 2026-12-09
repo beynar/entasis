@@ -14,15 +14,16 @@
 	>
 		{@render usersThreeIcon({ size: 38 })}
 	</div>
-	<Chip variant="outline">Better together</Chip><Heading as="h2" size="h1" weight="bold"
-		>A place for people who love making things.</Heading
-	>
+	<Chip variant="outline">Better together</Chip><Heading as="h2" size="h1" weight="bold">
+		A place for people who love making things.
+	</Heading>
 	<p class="text-neutral/70 max-w-xl text-lg">
 		Bring a question, share a small win, or find a new way to solve an old problem.
 	</p>
 	<div class="gap-md flex flex-wrap justify-center">
-		<Button href="/components" variant="outline" prefix={puzzlePieceIcon}>Explore components</Button
-		><Button href="/docs" variant="outline" prefix={bookOpenIcon}>Read the guides</Button>
+		<Button href="/components" variant="outline" prefix={puzzlePieceIcon}>
+			Explore components
+		</Button><Button href="/docs" variant="outline" prefix={bookOpenIcon}>Read the guides</Button>
 	</div>
 	<AvatarGroup
 		items={[

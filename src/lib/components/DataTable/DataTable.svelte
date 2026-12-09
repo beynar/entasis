@@ -18,7 +18,13 @@
 	import DataTableToolbar from './DataTableToolbar.svelte';
 	import { dataTableGridNavigation, isDocumentJump } from './dataTableGridNavigation.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
-	import { createDataTableState, DataTableModel } from './dataTable.model.svelte.js';
+	import {
+		DATA_TABLE_ACTIONS_COLUMN,
+		DATA_TABLE_DRAG_COLUMN,
+		DATA_TABLE_SELECTION_COLUMN,
+		createDataTableState,
+		DataTableModel
+	} from './dataTable.model.svelte.js';
 	import { dataTableRowFlip } from './dataTableRowFlip.js';
 	import type { DataTableRowInstance } from './dataTable.table.js';
 	import { useDndList } from '$lib/utils/useDndList.svelte.js';
@@ -38,7 +44,7 @@
 		getRowId,
 		height,
 		state: tableState = $bindable(),
-		// eslint-disable-next-line no-useless-assignment -- The parent observes this bindable output.
+
 		api = $bindable(),
 		initialState,
 		onStateChange,
@@ -301,6 +307,7 @@
 			...model.table.getEndVisibleLeafColumns()
 		];
 	});
+	const columnIndexMap = $derived(new Map(allColumns.map((column, index) => [column.id, index])));
 	const leftColumns = $derived.by(() => {
 		void modelRevision;
 		return model.table.getStartVisibleLeafColumns();
@@ -437,6 +444,38 @@
 			...rightColumns.map((column) => column.id)
 		]);
 		return allColumns.filter((column) => visibleIds.has(column.id));
+	});
+	const firstDataColumnId = $derived(
+		allColumns.find(
+			(column) =>
+				column.id !== DATA_TABLE_DRAG_COLUMN &&
+				column.id !== DATA_TABLE_SELECTION_COLUMN &&
+				column.id !== DATA_TABLE_ACTIONS_COLUMN
+		)?.id
+	);
+	const pinnedCellLayouts = $derived.by(() => {
+		void [
+			modelRevision,
+			model.state.columnPinning,
+			model.state.columnSizing,
+			model.state.columnVisibility
+		];
+		const leftCols = model.startPinnedColumns;
+		const rightCols = model.endPinnedColumns;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- derived lookup table rebuilt whole
+		const map = new Map<
+			string,
+			{ side: 'left' | 'right' | false; boundary: 'left' | 'right' | 'none'; offset: number }
+		>();
+		for (let i = 0; i < renderedColumns.length; i++) {
+			const column = renderedColumns[i];
+			const side = model.getColumnPinning(column);
+			let boundary: 'left' | 'right' | 'none' = 'none';
+			if (side === 'left' && leftCols.at(-1)?.id === column.id) boundary = 'left';
+			if (side === 'right' && rightCols[0]?.id === column.id) boundary = 'right';
+			map.set(column.id, { side, boundary, offset: model.getColumnPinnedOffset(column) });
+		}
+		return map;
 	});
 
 	const measureRow: Attachment<HTMLElement> = (element) => {
@@ -615,7 +654,7 @@
 		commitEditing: () => model.settleEditing()
 	};
 	// Published in the browser only: a server write would make Svelte replay the parent's markup.
-	// eslint-disable-next-line no-useless-assignment -- Assignment publishes the table api to bind:api.
+
 	if (BROWSER) api = tableApi;
 
 	useWebMCPExposure<DataTableToolSource>(() => import('./dataTable.webmcp.js'), {
@@ -788,6 +827,10 @@
 									ariaRowIndex={rowAriaIndexes[virtualRow.index] ?? virtualRow.index + 2}
 									columns={renderedColumns}
 									{allColumns}
+									{columnIndexMap}
+									{firstDataColumnId}
+									{pinnedCellLayouts}
+									{t}
 									{gridTemplate}
 									{model}
 									{classes}
@@ -795,9 +838,10 @@
 									{interactionMode}
 									{getRowAttrs}
 									{getCellAttrs}
-									revision={modelRevision}
-									measureAttachment={measureRow}
-									detailMeasureAttachment={measureDetailRow(virtualRow.index)}
+									measureAttachment={virtualize ? measureRow : undefined}
+									detailMeasureAttachment={virtualize
+										? measureDetailRow(virtualRow.index)
+										: undefined}
 									dragAttachment={sortableRows ? rowsDnd.item(row) : undefined}
 									reorder={sortableRows
 										? {

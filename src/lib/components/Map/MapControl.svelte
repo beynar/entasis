@@ -255,25 +255,25 @@
 				onclick={buttonArg.onclick}
 			>
 				{#if action === 'zoom-in'}
-					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true"
-						>{@render plusIcon()}</span
-					>
+					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true">
+						{@render plusIcon()}
+					</span>
 				{:else if action === 'zoom-out'}
-					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true"
-						>{@render minusIcon()}</span
-					>
+					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true">
+						{@render minusIcon()}
+					</span>
 				{:else if action === 'fit-markers'}
-					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true"
-						>{@render arrowsInIcon()}</span
-					>
+					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true">
+						{@render arrowsInIcon()}
+					</span>
 				{:else if action === 'geolocate'}
-					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true"
-						>{@render gpsFixIcon()}</span
-					>
+					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true">
+						{@render gpsFixIcon()}
+					</span>
 				{:else}
-					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true"
-						>{@render arrowsCounterClockwiseIcon()}</span
-					>
+					<span class="inline-flex items-center justify-center [&_svg]:size-4" aria-hidden="true">
+						{@render arrowsCounterClockwiseIcon()}
+					</span>
 				{/if}
 			</button>
 		{/if}

@@ -99,24 +99,48 @@ export const fieldAriaAttributes = (
 	target: FieldAriaTarget
 ): FieldAriaAttributes => {
 	const role = target.role;
-	const attrs = (target.attrs ?? {}) as Record<string, unknown>;
-	const read = (name: string) => (typeof attrs[name] === 'string' ? (attrs[name] as string) : null);
-	// The app's own ids come first, then the description, the helper and the errors.
-	const fieldIds = new Set([field.descriptionId, field.helperId, field.errorId]);
-	const describedBy = [
-		...splitIds(read('aria-describedby')),
-		...splitIds(target.describedBy)
-	].filter((id) => !fieldIds.has(id));
-	describedBy.push(...field.describedBy);
+	const attrs = target.attrs as Record<string, unknown> | null | undefined;
+	const attrDescribedBy =
+		attrs && typeof attrs['aria-describedby'] === 'string'
+			? (attrs['aria-describedby'] as string)
+			: null;
+	const attrLabelledBy =
+		attrs && typeof attrs['aria-labelledby'] === 'string'
+			? (attrs['aria-labelledby'] as string)
+			: null;
+	const attrLabel =
+		attrs && typeof attrs['aria-label'] === 'string' ? (attrs['aria-label'] as string) : null;
+
+	// Fast path: no external describedby ids (the common case) avoids Set/array allocations.
+	let ariaDescribedBy: string | undefined;
+	if (!attrDescribedBy && !target.describedBy) {
+		const own = field.describedBy;
+		ariaDescribedBy = own.length === 0 ? undefined : own.length === 1 ? own[0] : joinIds(own);
+	} else {
+		const fieldIds = new Set([field.descriptionId, field.helperId, field.errorId]);
+		const describedBy = [...splitIds(attrDescribedBy), ...splitIds(target.describedBy)].filter(
+			(id) => !fieldIds.has(id)
+		);
+		describedBy.push(...field.describedBy);
+		ariaDescribedBy = joinIds(describedBy);
+	}
+
 	// An aria-label on the control names it instead of the field label.
-	const labelledBy = [...splitIds(read('aria-labelledby')), ...splitIds(target.labelledBy)];
-	const named = Boolean((target.label ?? read('aria-label'))?.trim());
-	if (layout.labelledBy && !named) labelledBy.push(field.labelId);
+	const named = Boolean((target.label ?? attrLabel)?.trim());
+	let ariaLabelledBy: string | undefined;
+	if (!attrLabelledBy && !target.labelledBy) {
+		ariaLabelledBy = layout.labelledBy && !named ? field.labelId : undefined;
+	} else {
+		const labelledBy = [...splitIds(attrLabelledBy), ...splitIds(target.labelledBy)];
+		if (layout.labelledBy && !named) labelledBy.push(field.labelId);
+		ariaLabelledBy = joinIds(labelledBy);
+	}
+
 	const nativeReadOnly = target.native === 'text';
 	return {
 		'aria-invalid': field.hasError ? 'true' : undefined,
-		'aria-describedby': joinIds(describedBy),
-		'aria-labelledby': joinIds(labelledBy),
+		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': ariaLabelledBy,
 		// Native controls carry `required` themselves; a role-based control announces it.
 		'aria-required':
 			field.required && !target.native && role && ARIA_REQUIRED_ROLES.has(role)

@@ -43,11 +43,9 @@
 		/>
 	</div>
 	<div class="bg-surface-recessed p-lg rounded-lg">
-		<strong
-			>{active === 'Delivery'
-				? 'Keep the handoff simple.'
-				: 'Make room for the right voices.'}</strong
-		>
+		<strong>
+			{active === 'Delivery' ? 'Keep the handoff simple.' : 'Make room for the right voices.'}
+		</strong>
 		<p class="mt-sm text-neutral/70 text-sm">
 			{active === 'Delivery'
 				? 'Choose the smallest delivery process that gives everyone enough context to do their best work.'

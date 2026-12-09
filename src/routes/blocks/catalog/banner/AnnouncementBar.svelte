@@ -22,7 +22,7 @@
 				prefix={xIcon}
 				onclick={() => (visible = false)}
 			/>
-		</div>{:else}<Button variant="outline" onclick={() => (visible = true)}
-			>Show announcement</Button
-		>{/if}
+		</div>{:else}<Button variant="outline" onclick={() => (visible = true)}>
+			Show announcement
+		</Button>{/if}
 </div>

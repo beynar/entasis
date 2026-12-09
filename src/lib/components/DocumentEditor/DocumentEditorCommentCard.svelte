@@ -113,8 +113,10 @@
 						size="small"
 						tool={false}
 						onclick={onCancel}
-						{@attach dom({ 'data-edytor-comment-cancel': '' })}>{t.documentEditorCancel}</Button
+						{@attach dom({ 'data-edytor-comment-cancel': '' })}
 					>
+						{t.documentEditorCancel}
+					</Button>
 				{/if}
 				<Button
 					variant="solid"
@@ -124,8 +126,9 @@
 					disabled={!body.trim()}
 					onclick={post}
 					{@attach dom({ 'data-edytor-comment-post': '', 'data-testid': 'comment-post' })}
-					>{t.documentEditorComment}</Button
 				>
+					{t.documentEditorComment}
+				</Button>
 			</div>
 		{/if}
 	</div>
@@ -230,8 +233,10 @@
 							data-edytor-comment-time
 							datetime={Number.isFinite(comment.createdAt)
 								? new Date(comment.createdAt).toISOString()
-								: undefined}>{commentTime(t, comment.createdAt)}</time
+								: undefined}
 						>
+							{commentTime(t, comment.createdAt)}
+						</time>
 					</div>
 					<p class={classes.commentBody()} data-edytor-comment-body>{comment.body}</p>
 				</li>

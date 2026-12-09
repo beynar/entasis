@@ -50,11 +50,12 @@
 			<div class="gap-lg grid sm:grid-cols-3">
 				{#each [{ value: '+34%', label: 'Conversion' }, { value: '−28%', label: 'Cart abandonment' }, { value: '4.9/5', label: 'Customer satisfaction' }] as metric (metric.label)}<Card
 						variant="soft"
-						><Stack gap="md"
-							><p class="text-3xl font-semibold">{metric.value}</p>
-							<p class="text-neutral/70 text-sm">{metric.label}</p></Stack
-						></Card
-					>{/each}
+					>
+						<Stack gap="md">
+							<p class="text-3xl font-semibold">{metric.value}</p>
+							<p class="text-neutral/70 text-sm">{metric.label}</p>
+						</Stack>
+					</Card>{/each}
 			</div>
 			<blockquote class="border-primary pl-xl border-l-2 text-xl">
 				“The site finally feels like walking into our store.”

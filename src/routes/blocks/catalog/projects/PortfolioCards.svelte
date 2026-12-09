@@ -41,8 +41,8 @@
 		<Heading size="h2" weight="bold">Good things, made together.</Heading>
 	</header>
 	<div class="gap-xl grid md:grid-cols-2">
-		{#each projects as project (project.title)}<a href="/docs" class="group gap-lg flex flex-col"
-				><div class="overflow-hidden rounded-lg">
+		{#each projects as project (project.title)}<a href="/docs" class="group gap-lg flex flex-col">
+				<div class="overflow-hidden rounded-lg">
 					<img
 						src={`https://images.unsplash.com/photo-${project.photo}?auto=format&fit=crop&w=900&q=80`}
 						alt={project.title}
@@ -56,7 +56,7 @@
 						<p class="mt-sm text-neutral/65 text-sm">{project.category}</p>
 					</div>
 					<Chip variant="outline" color="neutral" size="small">{project.year} ↗</Chip>
-				</div></a
-			>{/each}
+				</div>
+			</a>{/each}
 	</div>
 </section>

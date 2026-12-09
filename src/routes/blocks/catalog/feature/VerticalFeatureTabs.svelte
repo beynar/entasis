@@ -25,16 +25,17 @@
 		<div class="gap-xl flex flex-col">
 			<Tabbar items={tabs} bind:value={active} orientation="vertical" />
 			<p class="text-neutral/70">{descriptions[activeIndex]}</p>
-			<Button href="/blocks" variant="link" class="self-start" suffix={arrowRightIcon}
-				>Explore the patterns</Button
-			>
+			<Button href="/blocks" variant="link" class="self-start" suffix={arrowRightIcon}>
+				Explore the patterns
+			</Button>
 		</div>
 		<Card
 			class="min-h-80 md:col-span-2"
 			variant="outline"
 			title={['Project plan', 'Sprint overview', 'The project team'][activeIndex]}
-			><Stack gap="lg"
-				>{#if active === 'Plan the work'}<div class="gap-md grid sm:grid-cols-3">
+		>
+			<Stack gap="lg">
+				{#if active === 'Plan the work'}<div class="gap-md grid sm:grid-cols-3">
 						{#each ['Explore', 'Make', 'Refine'] as column, index (column)}<div
 								class="gap-md bg-surface-recessed p-lg flex flex-col rounded-lg"
 							>
@@ -66,8 +67,8 @@
 								</div>
 								<Chip size="small" variant="soft">Member</Chip>
 							</div>{/each}
-					</div>{/if}</Stack
-			></Card
-		>
+					</div>{/if}
+			</Stack>
+		</Card>
 	</div>
 </section>

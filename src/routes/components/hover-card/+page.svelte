@@ -260,9 +260,9 @@
 				Read the
 				<HoverCard wrap arrow offset={10}>
 					{#snippet trigger()}
-						<span class="text-primary cursor-pointer underline"
-							>full release notes for this version</span
-						>
+						<span class="text-primary cursor-pointer underline">
+							full release notes for this version
+						</span>
 					{/snippet}
 					<p class="text-neutral/70 text-sm">Anchored to the line you pointed at.</p>
 				</HoverCard>

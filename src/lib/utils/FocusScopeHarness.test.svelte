@@ -53,8 +53,10 @@
 						description: 'Gone for good.',
 						confirm: 'Remove',
 						cancel: 'Keep'
-					})}>Delete</button
+					})}
 			>
+				Delete
+			</button>
 		</Dialog>
 	{:else if scenario === 'disabled-opener'}
 		<!-- The opener disables itself on press, as a "Delete" button does while it works. -->
@@ -65,8 +67,10 @@
 			onclick={() => {
 				open = true;
 				openerDisabled = true;
-			}}>Open and disable</button
+			}}
 		>
+			Open and disable
+		</button>
 		<Dialog bind:open responsive={false} transition={motion} title="Disabled opener">
 			<input aria-label="Inside field" />
 		</Dialog>

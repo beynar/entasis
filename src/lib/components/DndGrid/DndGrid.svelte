@@ -109,7 +109,7 @@
 
 	let {
 		value = $bindable(),
-		// eslint-disable-next-line no-useless-assignment -- Written below, for `bind:api`.
+
 		api = $bindable(),
 		ref = $bindable(null),
 		...props
@@ -500,7 +500,6 @@
 		return true;
 	};
 
-	// eslint-disable-next-line no-useless-assignment -- Read by the parent through `bind:api`.
 	api = {
 		get layout() {
 			return current;

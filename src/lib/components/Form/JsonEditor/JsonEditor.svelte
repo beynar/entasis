@@ -43,7 +43,7 @@
 		errors = $bindable([]),
 		focused = $bindable(false),
 		mode = $bindable(),
-		// eslint-disable-next-line no-useless-assignment -- Written below, for `bind:api`.
+
 		api = $bindable(),
 		schema,
 		required = false,
@@ -258,7 +258,6 @@
 	};
 
 	if (BROWSER) {
-		// eslint-disable-next-line no-useless-assignment -- Read by the parent through `bind:api`.
 		api = {
 			get issues() {
 				return editor.issues;

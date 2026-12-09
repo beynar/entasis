@@ -203,9 +203,9 @@
 					})}{:else}{question.title}{/if}{#if required}<span
 						data-slot="ai-ask-user-question-required"
 						class={classes.requiredMarker()}
-						><span aria-hidden="true">*</span><span class="sr-only">{t.aiAskRequiredMarker}</span
-						></span
-					>{/if}
+					>
+						<span aria-hidden="true">*</span><span class="sr-only">{t.aiAskRequiredMarker}</span>
+					</span>{/if}
 			</div>
 			{#if question.description}
 				<div class={classes.questionDescription()}>{question.description}</div>

@@ -10,8 +10,8 @@
 </script>
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
-	<Card class="mx-auto w-full max-w-xl"
-		><div class="gap-lg grid justify-items-center text-center">
+	<Card class="mx-auto w-full max-w-xl">
+		<div class="gap-lg grid justify-items-center text-center">
 			<Avatar name="Alex Morgan" size="large" />
 			<div>
 				<h2 class="text-2xl font-semibold">Alex Morgan</h2>
@@ -36,17 +36,17 @@
 				</div>
 			</div>
 			<Stack orientation="horizontal" wrap="wrap" gap="md">
-				<Button onclick={() => (following = !following)}
-					>{following ? 'Following' : 'Follow'}</Button
-				><Button variant="outline" onclick={() => (contact = !contact)}
-					>{contact ? 'Hide contact' : 'Contact'}</Button
-				>
+				<Button onclick={() => (following = !following)}>
+					{following ? 'Following' : 'Follow'}
+				</Button><Button variant="outline" onclick={() => (contact = !contact)}>
+					{contact ? 'Hide contact' : 'Contact'}
+				</Button>
 			</Stack>
 			{#if contact}<Alert
 					color="info"
 					title="Contact Alex"
 					description="alex@example.com · Sample contact information"
 				/>{/if}
-		</div></Card
-	>
+		</div>
+	</Card>
 </Stack>

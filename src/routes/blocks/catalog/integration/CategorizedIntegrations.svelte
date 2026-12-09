@@ -66,7 +66,8 @@
 	<div class="gap-md grid sm:grid-cols-2">
 		{#each integrations.filter((integration) => active === 'All tools' || integration.group === active) as integration (integration.title)}<Card
 				variant="outline"
-				><div class="gap-lg flex items-center">
+			>
+				<div class="gap-lg flex items-center">
 					<div class="bg-primary-muted p-md text-primary-readable rounded-lg">
 						{@render integration.icon({ size: 28 })}
 					</div>
@@ -75,10 +76,10 @@
 						<p class="mt-sm text-neutral/70 text-sm">{integration.description}</p>
 					</div>
 					<Chip size="small" variant="soft">{integration.label}</Chip>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
-	<Button href="/components" variant="link" class="self-start" suffix={arrowRightIcon}
-		>Explore the underlying components</Button
-	>
+	<Button href="/components" variant="link" class="self-start" suffix={arrowRightIcon}>
+		Explore the underlying components
+	</Button>
 </section>

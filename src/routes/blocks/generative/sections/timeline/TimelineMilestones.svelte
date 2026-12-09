@@ -108,8 +108,10 @@
 		<span
 			class="text-neutral/70 font-mono text-xs tracking-widest uppercase {across
 				? '@min-[48rem]/section:sr-only'
-				: ''}">{item.when}</span
+				: ''}"
 		>
+			{item.when}
+		</span>
 		{#if latest}{@render latestChip()}{/if}
 	</span>
 {/snippet}
@@ -126,8 +128,10 @@
 			<span
 				class="{bigSize} leading-tight font-semibold text-balance tabular-nums {subject === 'career'
 					? 'tracking-tight'
-					: 'gen-display tracking-tighter lining-nums'} {latest ? accentInk : ''}">{big(item)}</span
+					: 'gen-display tracking-tighter lining-nums'} {latest ? accentInk : ''}"
 			>
+				{big(item)}
+			</span>
 			<span class="text-neutral/70 text-sm">{small(item)}</span>
 			{#if chip}<span class="self-center">{@render latestChip()}</span>{/if}
 		</div>
@@ -163,11 +167,9 @@
 			{#if subject === 'product'}
 				<Chip size="small" variant="outline" color="neutral">{item.value} · {item.unit}</Chip>
 			{:else}
-				<span class="text-sm font-medium {accentInk}"
-					>{subject === 'career'
-						? `${item.value} · ${item.unit}`
-						: `${item.value} ${item.unit}`}</span
-				>
+				<span class="text-sm font-medium {accentInk}">
+					{subject === 'career' ? `${item.value} · ${item.unit}` : `${item.value} ${item.unit}`}
+				</span>
 			{/if}
 			<p class="text-neutral/70 max-w-md text-sm text-pretty">{item.caption}</p>
 		</div>
@@ -226,9 +228,9 @@
 						? 'grid-cols-[6.5rem_auto_minmax(0,1fr)]'
 						: 'grid-cols-[4.5rem_auto_minmax(0,1fr)]'}"
 				>
-					<span class="text-neutral/70 pt-px font-mono text-xs tracking-widest uppercase"
-						>{item.when}</span
-					>
+					<span class="text-neutral/70 pt-px font-mono text-xs tracking-widest uppercase">
+						{item.when}
+					</span>
 					<div class="flex flex-col items-center">
 						{@render dot(latest)}
 						{#if index < items.length - 1}
@@ -289,12 +291,13 @@
 							class="gen-display text-5xl leading-none font-semibold tracking-tighter lining-nums tabular-nums {latest
 								? accentInk
 								: 'text-neutral/70'}"
-							>{subject === 'career'
+						>
+							{subject === 'career'
 								? item.when.split(' ')[0]
 								: subject === 'product'
 									? item.value
-									: item.when}</span
-						>
+									: item.when}
+						</span>
 						{#if withPhoto}
 							<div class="w-full max-w-md">{@render photo(item, 'aspect-video')}</div>
 						{/if}

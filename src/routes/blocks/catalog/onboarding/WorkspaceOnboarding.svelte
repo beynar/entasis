@@ -18,9 +18,9 @@
 				Your progress stays here while you complete the steps.
 			</div>
 		</aside>
-		<Card class="md:col-span-2"
-			><Stack gap="lg"
-				><MultiStepForm
+		<Card class="md:col-span-2">
+			<Stack gap="lg">
+				<MultiStepForm
 					items={[
 						{
 							title: 'About you',
@@ -72,8 +72,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</div>
 </Stack>

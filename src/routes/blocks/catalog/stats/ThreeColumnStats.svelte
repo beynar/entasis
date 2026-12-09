@@ -12,8 +12,10 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Small steps make a visible difference.</Heading
+			class="mt-xl"
 		>
+			Small steps make a visible difference.
+		</Heading>
 		<p class="mt-lg text-neutral/70">An example snapshot of a team finding its rhythm.</p>
 	</div>
 	<div class="gap-lg border-neutral-muted py-xl grid border-y md:grid-cols-3">
@@ -37,7 +39,7 @@
 			size="large"
 		/>
 	</div>
-	<Button href="/blocks" variant="link" class="self-start" suffix={arrowRightIcon}
-		>See the work behind the numbers</Button
-	>
+	<Button href="/blocks" variant="link" class="self-start" suffix={arrowRightIcon}>
+		See the work behind the numbers
+	</Button>
 </section>

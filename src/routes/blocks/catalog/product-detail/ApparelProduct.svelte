@@ -29,9 +29,9 @@
 			</div>
 		</div>
 		<div class="gap-xl flex flex-col">
-			<Chip class="w-fit" variant="soft">Core collection</Chip><Heading size="h2"
-				>The everyday tee</Heading
-			>
+			<Chip class="w-fit" variant="soft">Core collection</Chip><Heading size="h2">
+				The everyday tee
+			</Heading>
 			<p class="text-2xl">$48</p>
 			<p class="text-neutral/65">
 				A substantial cotton tee with a soft hand and a neckline that holds its shape. An everyday
@@ -44,8 +44,10 @@
 							size="small"
 							variant={color === finish ? 'soft' : 'outline'}
 							onclick={() => (color = finish)}
-							pressed={color === finish}>{finish}</Button
-						>{/each}
+							pressed={color === finish}
+						>
+							{finish}
+						</Button>{/each}
 				</div>
 			</div>
 			<Select
@@ -54,8 +56,9 @@
 				items={['XS', 'S', 'M', 'L', 'XL'].map((value) => ({ value, label: value }))}
 			/>
 			<p class="text-neutral/65 text-xs">True to size. Choose one size up for a looser fit.</p>
-			<Button fullWidth onclick={() => (added = `${color} / ${size}`)}>Add to bag</Button
-			>{#if added}<p role="status" class="text-success text-sm">
+			<Button fullWidth onclick={() => (added = `${color} / ${size}`)}>
+				Add to bag
+			</Button>{#if added}<p role="status" class="text-success text-sm">
 					{added} added to the sample bag.
 				</p>{/if}<Accordion
 				items={[

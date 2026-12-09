@@ -22,6 +22,7 @@
 	import Chip from '$lib/components/Chip/Chip.svelte';
 	import CalendarMonthYearPicker from './CalendarMonthYearPicker.svelte';
 	import { useI18n, useI18nLocale } from '$lib/i18n/context.svelte.js';
+	import { formatDateCached, getDateTimeFormat } from '$lib/utils/intl.js';
 
 	let {
 		type,
@@ -220,14 +221,14 @@
 		hoveredWeekKey = weekKeyOf(new Date(year, month - 1, day, 12));
 	}
 
-	const yearFormat = (date: Date) => date.toLocaleDateString(locale, { year: 'numeric' });
+	const yearFormat = (date: Date) => formatDateCached(date, locale, { year: 'numeric' }, 'y');
 	const periodPageLabel = $derived.by(() => {
 		if (granularity !== 'year') return yearFormat(calendar.date);
 		// The decade itself; the year shown on each side is a neighbour.
 		const first = new Date(calendar.yearPageStart + 1, 0, 1, 12);
 		const last = new Date(calendar.yearPageStart + 10, 0, 1, 12);
 		try {
-			return new Intl.DateTimeFormat(locale, { year: 'numeric' }).formatRange(first, last);
+			return getDateTimeFormat(locale, { year: 'numeric' }, 'y').formatRange(first, last);
 		} catch {
 			return `${yearFormat(first)} – ${yearFormat(last)}`;
 		}
@@ -461,7 +462,7 @@
 		role="grid"
 		aria-readonly={readOnly || undefined}
 		class={classes.grid({ weekNumbers: isWeekGranularity })}
-		aria-label={month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
+		aria-label={formatDateCached(month, locale, { month: 'long', year: 'numeric' }, 'my')}
 		{@attach trackWeekHover}
 	>
 		<div role="row" class="contents">
@@ -474,14 +475,20 @@
 				{@const weekDay = (calendar.resolvedWeekStartsOn + dayIndex) % 7}
 				<span
 					role="columnheader"
-					aria-label={new Date(2024, 0, 7 + weekDay).toLocaleDateString(locale, {
-						weekday: 'long'
-					})}
+					aria-label={formatDateCached(
+						new Date(2024, 0, 7 + weekDay),
+						locale,
+						{ weekday: 'long' },
+						'wd-l'
+					)}
 					class={classes.weekday()}
 				>
-					{new Date(2024, 0, 7 + weekDay).toLocaleDateString(locale, {
-						weekday: weekdayLength
-					})}
+					{formatDateCached(
+						new Date(2024, 0, 7 + weekDay),
+						locale,
+						{ weekday: weekdayLength },
+						`wd-${weekdayLength}`
+					)}
 				</span>
 			{/each}
 		</div>
@@ -500,12 +507,12 @@
 				{/if}
 				{#each row.cells as cell, columnIndex (getCalendarDateKey(cell.date))}
 					{#if cell.visible}
-						{@const dayLabel = cell.date.toLocaleDateString(locale, {
-							weekday: 'long',
-							day: 'numeric',
-							month: 'long',
-							year: 'numeric'
-						})}
+						{@const dayLabel = formatDateCached(
+							cell.date,
+							locale,
+							{ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+							'full'
+						)}
 						{@const inBand = isWeekGranularity && (cell.selected || cell.isInRange)}
 						<button
 							type="button"
@@ -574,7 +581,7 @@
 						{...period.attributes}
 						aria-label={granularity === 'year'
 							? yearFormat(period.date)
-							: period.date.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
+							: formatDateCached(period.date, locale, { month: 'long', year: 'numeric' }, 'my')}
 						class={classes.period({
 							selected: period.selected,
 							disabled: period.disabled,
@@ -587,7 +594,7 @@
 					>
 						{granularity === 'year'
 							? yearFormat(period.date)
-							: period.date.toLocaleDateString(locale, { month: 'short' })}
+							: formatDateCached(period.date, locale, { month: 'short' }, 'ms')}
 					</button>
 				{/each}
 			</div>

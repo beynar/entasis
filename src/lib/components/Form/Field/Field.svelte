@@ -86,6 +86,7 @@
 </script>
 
 <script lang="ts" generics="Type extends FieldType">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
 	import Slot from '$lib/components/Slot/Slot.svelte';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -94,7 +95,11 @@
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { provideFieldGroup } from './field.state.svelte.js';
 	import { useFieldMotion, useFieldTheme } from './field.theme.js';
-	import { fieldNativeForm, setFieldFormAttribute } from './fieldNativeForm.svelte.js';
+	import {
+		fieldNativeForm,
+		mirrorFieldForm,
+		setFieldFormAttribute
+	} from './fieldNativeForm.svelte.js';
 
 	let {
 		class: className = '',
@@ -185,61 +190,72 @@
 
 	// The fallback for a control that does not render `field.ariaAttrs` (a custom control that
 	// spreads `controlAttrs`, a group): the attributes are written on its element once mounted.
-	$effect(() => {
-		if (field.rendersAria) return;
-		const control = field.node ?? field.rootNode;
-		if (!control) return;
+	if (BROWSER) {
+		$effect(() => {
+			if (field.rendersAria) return;
+			const control = field.node ?? field.rootNode;
+			if (!control) return;
 
-		const initialDescribedBy = control.getAttribute('aria-describedby');
-		const initialLabelledBy = control.getAttribute('aria-labelledby');
-		const undo: (() => void)[] = [];
+			const initialDescribedBy = control.getAttribute('aria-describedby');
+			const initialLabelledBy = control.getAttribute('aria-labelledby');
+			const undo: (() => void)[] = [];
 
-		if (field.hasError) undo.push(claimAttribute(control, 'aria-invalid', 'true'));
+			if (field.hasError) undo.push(claimAttribute(control, 'aria-invalid', 'true'));
 
-		// The app's own ids come first, then the description, the helper and the errors.
-		const fieldDescriptionIds = new Set([field.descriptionId, field.helperId, field.errorId]);
-		const describedByIds = [
-			...splitIds(initialDescribedBy).filter((id) => !fieldDescriptionIds.has(id)),
-			...field.describedBy
-		];
-		if (describedByIds.length === 0) control.removeAttribute('aria-describedby');
-		else control.setAttribute('aria-describedby', describedByIds.join(' '));
+			// The app's own ids come first, then the description, the helper and the errors.
+			const fieldDescriptionIds = new Set([field.descriptionId, field.helperId, field.errorId]);
+			const describedByIds = [
+				...splitIds(initialDescribedBy).filter((id) => !fieldDescriptionIds.has(id)),
+				...field.describedBy
+			];
+			if (describedByIds.length === 0) control.removeAttribute('aria-describedby');
+			else control.setAttribute('aria-describedby', describedByIds.join(' '));
 
-		// A control that declared its own labelledby (Switch's inline label) keeps it, and the label
-		// id is listed once even then; only the id this effect adds is subject to removal. An
-		// aria-label on the control names it instead of the field label.
-		const labelledByIds = splitIds(initialLabelledBy);
-		const namedByControl = Boolean(control.getAttribute('aria-label')?.trim());
-		const linksLabel = label && labelFor === false && as !== 'fieldset' && !namedByControl;
-		if (linksLabel && !labelledByIds.includes(field.labelId)) labelledByIds.push(field.labelId);
-		if (labelledByIds.length === 0) control.removeAttribute('aria-labelledby');
-		else control.setAttribute('aria-labelledby', labelledByIds.join(' '));
+			// A control that declared its own labelledby (Switch's inline label) keeps it, and the label
+			// id is listed once even then; only the id this effect adds is subject to removal. An
+			// aria-label on the control names it instead of the field label.
+			const labelledByIds = splitIds(initialLabelledBy);
+			const namedByControl = Boolean(control.getAttribute('aria-label')?.trim());
+			const linksLabel = label && labelFor === false && as !== 'fieldset' && !namedByControl;
+			if (linksLabel && !labelledByIds.includes(field.labelId)) labelledByIds.push(field.labelId);
+			if (labelledByIds.length === 0) control.removeAttribute('aria-labelledby');
+			else control.setAttribute('aria-labelledby', labelledByIds.join(' '));
 
-		// Native controls carry `required` themselves; a role-based control announces it.
-		const role = roleOf(control);
-		if (field.required && !isNativeFormControl(control) && role && ARIA_REQUIRED_ROLES.has(role)) {
-			undo.push(claimAttribute(control, 'aria-required', 'true'));
-		}
-		if (field.readOnly) {
-			if (acceptsNativeReadOnly(control)) undo.push(claimAttribute(control, 'readonly', ''));
-			else if (role && ARIA_READONLY_ROLES.has(role)) {
-				undo.push(claimAttribute(control, 'aria-readonly', 'true'));
+			// Native controls carry `required` themselves; a role-based control announces it.
+			const role = roleOf(control);
+			if (
+				field.required &&
+				!isNativeFormControl(control) &&
+				role &&
+				ARIA_REQUIRED_ROLES.has(role)
+			) {
+				undo.push(claimAttribute(control, 'aria-required', 'true'));
 			}
-		}
+			if (field.readOnly) {
+				if (acceptsNativeReadOnly(control)) undo.push(claimAttribute(control, 'readonly', ''));
+				else if (role && ARIA_READONLY_ROLES.has(role)) {
+					undo.push(claimAttribute(control, 'aria-readonly', 'true'));
+				}
+			}
 
-		return () => {
-			for (const restore of undo) restore();
-			restoreAttribute(control, 'aria-describedby', initialDescribedBy);
-			restoreAttribute(control, 'aria-labelledby', initialLabelledBy);
-		};
-	});
+			return () => {
+				for (const restore of undo) restore();
+				restoreAttribute(control, 'aria-describedby', initialDescribedBy);
+				restoreAttribute(control, 'aria-labelledby', initialLabelledBy);
+			};
+		});
+	}
 
 	const labelClick: Attachment<HTMLElement> = (labelNode) => focusFromLabel(field)(labelNode);
 
 	// A press on the container around a text control (its padding, an icon, a chip) focuses the
 	// control instead of blurring it; buttons and other controls inside keep their own behaviour.
-	const focusFromContainer: Attachment<HTMLElement> = (container) =>
-		on(container, 'mousedown', (event) => {
+	// Tracks `field.node` reactively so non-text controls skip attaching the listener, while a
+	// dynamic control swap to a text input automatically attaches it.
+	const focusFromContainer: Attachment<HTMLElement> = (container) => {
+		const controlNode = field.node;
+		if (controlNode && !isTextEntry(controlNode)) return;
+		return on(container, 'mousedown', (event) => {
 			if (event.button !== 0 || event.defaultPrevented || field.disabled) return;
 			const control = field.node;
 			const target = event.target;
@@ -250,6 +266,7 @@
 			event.preventDefault();
 			if (control.ownerDocument.activeElement !== control) control.focus();
 		});
+	};
 </script>
 
 <!-- Suffixed id: the bare field.id belongs to the control element, so <label for={field.id}>
@@ -279,6 +296,7 @@
 	id={as === 'fieldset' ? field.id : `${field.id}-field`}
 	{...attachments}
 	{@attach fieldNativeForm(field)}
+	{@attach form ? mirrorFieldForm(form) : undefined}
 >
 	{#if label || actions || header}
 		{#if as === 'fieldset'}
@@ -307,6 +325,40 @@
 					<Slot class={classes.actions({ density })} render={actions} />
 				{/if}
 			</Slot>
+		{:else if !header && !actions && typeof label === 'string'}
+			{@const headerClass = classes.header({
+				density,
+				required: field.required,
+				hasError: field.hasError,
+				labelPosition: resolvedLabelPosition
+			})}
+			{@const labelClass = classes.label({
+				size,
+				hasError: field.hasError,
+				required: field.required,
+				disabled: field.disabled
+			})}
+			{#if headerClass}
+				<div class={headerClass}>
+					{#if labelClass}
+						{#if labelFor === false}
+							<span id={field.labelId} class={labelClass} {@attach labelClick}>{label}</span>
+						{:else}
+							<label id={field.labelId} for={labelFor} class={labelClass}>{label}</label>
+						{/if}
+					{:else}
+						{label}
+					{/if}
+				</div>
+			{:else if labelClass}
+				{#if labelFor === false}
+					<span id={field.labelId} class={labelClass} {@attach labelClick}>{label}</span>
+				{:else}
+					<label id={field.labelId} for={labelFor} class={labelClass}>{label}</label>
+				{/if}
+			{:else}
+				{label}
+			{/if}
 		{:else}
 			<Slot
 				render={header}

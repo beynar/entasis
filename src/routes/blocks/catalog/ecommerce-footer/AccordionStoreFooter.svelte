@@ -29,21 +29,25 @@
 					<Chip size="small" variant="soft" color="neutral">Visa</Chip><Chip
 						size="small"
 						variant="soft"
-						color="neutral">Mastercard</Chip
-					><Chip size="small" variant="soft" color="neutral">Apple Pay</Chip>
+						color="neutral"
+					>
+						Mastercard
+					</Chip><Chip size="small" variant="soft" color="neutral">Apple Pay</Chip>
 				</div>
 			</div>
-			<Accordion items={groups}
-				>{#snippet content({ item: group })}<nav
+			<Accordion items={groups}>
+				{#snippet content({ item: group })}<nav
 						aria-label={group.title}
 						class="gap-lg grid grid-cols-2"
 					>
 						{#each group.links as link (link)}<a
 								href="/docs"
-								class="text-neutral/65 hover:text-primary-readable text-sm">{link} ↗</a
-							>{/each}
-					</nav>{/snippet}</Accordion
-			>
+								class="text-neutral/65 hover:text-primary-readable text-sm"
+							>
+								{link} ↗
+							</a>{/each}
+					</nav>{/snippet}
+			</Accordion>
 		</div>
 		<p class="border-neutral/15 pt-xl text-neutral/65 border-t text-xs">
 			© 2026 Field Objects. Made with care.

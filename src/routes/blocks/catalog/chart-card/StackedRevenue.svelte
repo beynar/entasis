@@ -18,17 +18,22 @@
 		class="mx-auto w-full max-w-2xl"
 		title="A healthy mix"
 		description="Monthly recurring revenue by plan."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Stack orientation="horizontal" gap="sm">
 				<Button
 					size="small"
 					variant={quarter === 'Q1' ? 'soft' : 'ghost'}
-					onclick={() => (quarter = 'Q1')}>Q1</Button
-				><Button
+					onclick={() => (quarter = 'Q1')}
+				>
+					Q1
+				</Button><Button
 					size="small"
 					variant={quarter === 'Q2' ? 'soft' : 'ghost'}
-					onclick={() => (quarter = 'Q2')}>Q2</Button
+					onclick={() => (quarter = 'Q2')}
 				>
+					Q2
+				</Button>
 			</Stack>
 			<Chart
 				x={{ scale: { type: 'band', padding: 0.2 } }}
@@ -51,6 +56,6 @@
 			<p class="text-neutral/70 text-sm">
 				Team subscriptions account for the largest share of recurring revenue.
 			</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

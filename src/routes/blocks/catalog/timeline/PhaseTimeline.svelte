@@ -39,12 +39,13 @@
 				</p>
 			</header>
 		</div>
-		<Timeline items={phases} variant="card" color="primary" density="comfortable"
-			>{#snippet item({ item, index })}<div class="gap-lg flex flex-col">
-					<Chip class="w-fit" size="small" variant="soft">Phase 0{index + 1} / {item.date}</Chip
-					><Heading size="h4">{item.title}</Heading>
+		<Timeline items={phases} variant="card" color="primary" density="comfortable">
+			{#snippet item({ item, index })}<div class="gap-lg flex flex-col">
+					<Chip class="w-fit" size="small" variant="soft">
+						Phase 0{index + 1} / {item.date}
+					</Chip><Heading size="h4">{item.title}</Heading>
 					<p class="text-neutral/65">{item.description}</p>
-				</div>{/snippet}</Timeline
-		>
+				</div>{/snippet}
+		</Timeline>
 	</div>
 </section>

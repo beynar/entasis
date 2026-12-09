@@ -250,9 +250,9 @@
 					[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
 				}}
 			/>
-			<Button variant="soft" color="primary" size="small" tool={false} onclick={submitUrl}
-				>{own.submit}</Button
-			>
+			<Button variant="soft" color="primary" size="small" tool={false} onclick={submitUrl}>
+				{own.submit}
+			</Button>
 			{#if canUpload}
 				<label
 					class="state-layer h-control-sm gap-xs border-neutral-muted px-md focus-within:ring-focus/50 inline-flex cursor-pointer items-center rounded-md border text-xs font-medium focus-within:ring-2"
@@ -273,9 +273,9 @@
 				</label>
 			{/if}
 			{#if failed}
-				<small class={classes.error({ class: 'basis-full' })} {...mark('error', failed)}
-					>{failed === 'upload' ? t.documentEditorUploadFailed : own.invalid}</small
-				>
+				<small class={classes.error({ class: 'basis-full' })} {...mark('error', failed)}>
+					{failed === 'upload' ? t.documentEditorUploadFailed : own.invalid}
+				</small>
 			{/if}
 		</div>
 	{/if}

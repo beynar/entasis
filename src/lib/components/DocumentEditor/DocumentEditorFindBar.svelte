@@ -166,8 +166,10 @@
 						class={classes.count()}
 						data-edytor-find-count
 						data-testid="find-count"
-						aria-live="polite">{ctrlState.query ? count : ''}</span
+						aria-live="polite"
 					>
+						{ctrlState.query ? count : ''}
+					</span>
 					{#each searching as control (control.name)}
 						<Button
 							variant="ghost"
@@ -207,8 +209,10 @@
 							tool={false}
 							disabled={none}
 							onclick={() => controller.replace(replacement)}
-							{@attach dom({ 'data-edytor-find-replace': '' })}>{t.documentEditorReplace}</Button
+							{@attach dom({ 'data-edytor-find-replace': '' })}
 						>
+							{t.documentEditorReplace}
+						</Button>
 						<Button
 							variant="ghost"
 							size="small"
@@ -216,8 +220,9 @@
 							disabled={none}
 							onclick={() => controller.replaceAll(replacement)}
 							{@attach dom({ 'data-edytor-find-replace-all': '' })}
-							>{t.documentEditorReplaceAll}</Button
 						>
+							{t.documentEditorReplaceAll}
+						</Button>
 					</div>
 				{/if}
 			</div>

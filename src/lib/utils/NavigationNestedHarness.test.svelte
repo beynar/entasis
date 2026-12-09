@@ -13,9 +13,9 @@
 	<button type="button" {@attach outer.itemReference}>Outer A</button>
 	<div>
 		<div role="toolbar" aria-label="Inner" {@attach inner.containerReference}>
-			<button type="button" onclick={() => onActivate?.('Inner A')} {@attach inner.itemReference}
-				>Inner A</button
-			>
+			<button type="button" onclick={() => onActivate?.('Inner A')} {@attach inner.itemReference}>
+				Inner A
+			</button>
 			<button type="button" {@attach inner.itemReference}>Inner B</button>
 		</div>
 	</div>

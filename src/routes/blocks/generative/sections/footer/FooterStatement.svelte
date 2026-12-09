@@ -162,10 +162,10 @@
 	{:else if meta === 'clock'}
 		<p class="gap-sm inline-flex items-center text-xs tabular-nums {quiet}">
 			<span aria-hidden="true">{@render clockIcon()}</span>
-			<span
-				>{studio.city}
-				<time datetime={now?.toISOString()}>{now ? timeFormat.format(now) : '--:--'}</time></span
-			>
+			<span>
+				{studio.city}
+				<time datetime={now?.toISOString()}>{now ? timeFormat.format(now) : '--:--'}</time>
+			</span>
 		</p>
 	{:else if meta === 'address'}
 		<address class="gap-sm inline-flex items-center text-xs not-italic {quiet}">
@@ -196,9 +196,9 @@
 				</div>
 			{/if}
 			{#if trail === 'top' || trail === 'both'}
-				<Button size={kit.step(-1)} {...quietAction} prefix={arrowUpIcon} onclick={backToTop}
-					>Back to top</Button
-				>
+				<Button size={kit.step(-1)} {...quietAction} prefix={arrowUpIcon} onclick={backToTop}>
+					Back to top
+				</Button>
 			{/if}
 		</div>
 	{/if}

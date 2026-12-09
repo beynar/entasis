@@ -68,9 +68,9 @@
 				</article>{/each}
 		</div>
 		<div class="gap-xl p-xl bg-surface-recessed flex flex-col justify-center rounded-lg">
-			<Chip variant="soft" class="w-fit">Save 10% with all three</Chip><Heading size="h3"
-				>Your everyday set</Heading
-			>
+			<Chip variant="soft" class="w-fit">Save 10% with all three</Chip><Heading size="h3">
+				Your everyday set
+			</Heading>
 			<p class="text-neutral/70">{selected.length} of 3 pieces selected</p>
 			<p class="text-3xl font-semibold">{money(total * (selected.length === 3 ? 0.9 : 1))}</p>
 			{#if selected.length === 3}<p class="text-success-readable text-sm">
@@ -78,8 +78,10 @@
 				</p>{/if}<Button
 				fullWidth
 				disabled={!selected.length}
-				onclick={() => (added = selected.length)}>Add selected to bag</Button
+				onclick={() => (added = selected.length)}
 			>
+				Add selected to bag
+			</Button>
 			<p aria-live="polite" class="text-neutral/65 text-xs">
 				{added ? `${added} pieces added to sample bag.` : 'Choose the pieces you would like.'}
 			</p>

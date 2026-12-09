@@ -92,5 +92,7 @@
 		event.preventDefault();
 		event.stopPropagation();
 		void copy();
-	}}>{copied ? t.documentEditorCopied : t.documentEditorCopy}</button
+	}}
 >
+	{copied ? t.documentEditorCopied : t.documentEditorCopy}
+</button>

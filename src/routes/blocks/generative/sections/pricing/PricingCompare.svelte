@@ -85,14 +85,18 @@
 				? 'bg-primary text-primary-contrast'
 				: 'bg-primary-muted text-primary-muted-readable'}"
 			role="img"
-			aria-label="Included">{@render checkIcon()}</span
+			aria-label="Included"
 		>
+			{@render checkIcon()}
+		</span>
 	{:else}
 		<span
 			class="text-neutral/35 grid size-6 place-items-center text-sm"
 			role="img"
-			aria-label="Not included">{@render minusIcon()}</span
+			aria-label="Not included"
 		>
+			{@render minusIcon()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -148,8 +152,10 @@
 									<Chip
 										size="small"
 										variant="solid"
-										color={kit.accent === 'neutral' ? 'neutral' : 'primary'}>Popular</Chip
+										color={kit.accent === 'neutral' ? 'neutral' : 'primary'}
 									>
+										Popular
+									</Chip>
 								{/if}
 							</div>
 							<div class="flex flex-col">
@@ -160,8 +166,10 @@
 								href={resolve('/blocks/generative')}
 								size={kit.step(-1)}
 								fullWidth
-								{...featured ? kit.action() : kit.quiet()}>{plan.cta}</Button
+								{...featured ? kit.action() : kit.quiet()}
 							>
+								{plan.cta}
+							</Button>
 						</div>
 					</th>
 				{/each}
@@ -174,9 +182,9 @@
 						scope="colgroup"
 						class="pt-xl pb-sm border-neutral-muted border-b text-start font-normal"
 					>
-						<span class="text-neutral/70 font-mono text-xs font-medium tracking-widest uppercase"
-							>{group.title}</span
-						>
+						<span class="text-neutral/70 font-mono text-xs font-medium tracking-widest uppercase">
+							{group.title}
+						</span>
 					</th>
 					{#each plans as plan, index (plan.name)}
 						<td class="border-neutral-muted border-b {fold(index)} {colWash(index)}"></td>

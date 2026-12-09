@@ -212,13 +212,13 @@
 				<ul class="gap-sm flex flex-col">
 					{#each copy.features as feature (feature.title)}
 						<li class="gap-md bg-surface-recessed px-md py-sm flex items-center rounded-md">
-							<span class="text-success-readable" aria-hidden="true"
-								>{@render checkCircleIcon()}</span
-							>
+							<span class="text-success-readable" aria-hidden="true">
+								{@render checkCircleIcon()}
+							</span>
 							<span class="min-w-0 flex-1 text-sm text-pretty">{feature.title}</span>
-							<Chip size="small" variant="soft" color={feature.tag === 'New' ? 'primary' : 'info'}
-								>{feature.tag}</Chip
-							>
+							<Chip size="small" variant="soft" color={feature.tag === 'New' ? 'primary' : 'info'}>
+								{feature.tag}
+							</Chip>
 						</li>
 					{/each}
 				</ul>
@@ -244,8 +244,10 @@
 				<li class="gap-md flex items-start">
 					<span
 						class="bg-surface text-neutral grid size-8 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold"
-						aria-hidden="true">0{index + 1}</span
+						aria-hidden="true"
 					>
+						0{index + 1}
+					</span>
 					<span class="pt-xs text-base font-medium text-pretty">{perk}</span>
 				</li>
 			{/each}

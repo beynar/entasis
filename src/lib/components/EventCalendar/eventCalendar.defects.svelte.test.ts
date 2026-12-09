@@ -1,9 +1,13 @@
 // Defect witnesses for bounded corrections made during the redesign. Each test reproduces a
 // confirmed baseline defect (see EVENT_CALENDAR_REDESIGN_EVIDENCE.md, D01–D04) and asserts the
 // corrected contract — not the historical buggy behaviour.
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { en } from '$lib/i18n/en.js';
+import { createAttachmentKey } from 'svelte/attachments';
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import EventCalendarTestHarness from './EventCalendarTestHarness.test.svelte';
 import type { EventCalendarRecurrenceOptions } from './eventCalendar.props.js';
 import {
 	EMPTY_EVENT_CALENDAR_SELECTION,
@@ -36,6 +40,7 @@ type SetupOptions = {
 
 const teardowns: Array<() => void> = [];
 afterEach(() => {
+	cleanup();
 	while (teardowns.length > 0) teardowns.pop()?.();
 });
 
@@ -265,5 +270,138 @@ describe('D02 — occurrence-scope edits of an existing exception keep its custo
 			new Date('2026-07-16T13:00:00.000Z').getTime()
 		);
 		expect((committed as { customTag?: string } | undefined)?.customTag).toBe('keep-me');
+	});
+});
+
+describe('D03 — attachment symbols, null prop validation, popups, menus, tooltips, and regions', () => {
+	test('forwards {@attach} symbols onto the root element and rejects null validated props', () => {
+		const attached = vi.fn();
+		const attachKey = createAttachmentKey();
+		const { container } = render(EventCalendarTestHarness, {
+			[attachKey]: (node: HTMLElement) => {
+				attached(node.dataset.eventCalendarPart);
+			}
+		} as Record<PropertyKey, unknown>);
+		expect(attached).toHaveBeenCalledWith('root');
+		expect(container.querySelector('[data-event-calendar-part="root"]')).not.toBeNull();
+
+		cleanup();
+		expect(() =>
+			render(EventCalendarTestHarness, {
+				resources: null as unknown as EventCalendarResource[]
+			})
+		).toThrow();
+	});
+
+	test('overflow popover closes without ghosting on navigation and never steals focus on outside click', async () => {
+		const items: EventCalendarItem[] = [1, 2, 3].map((n) => ({
+			id: `ov-${n}`,
+			title: `Overflow ${n}`,
+			allDay: true,
+			start: '2026-07-15',
+			end: '2026-07-16'
+		}));
+		const { container, component } = render(EventCalendarTestHarness, {
+			items,
+			month: { maxItemsPerCell: 1 }
+		});
+		const trigger = container.querySelector<HTMLButtonElement>(
+			'[data-event-calendar-part="overflow"]'
+		)!;
+		expect(trigger.getAttribute('aria-controls')).toBeTruthy();
+
+		await fireEvent.click(trigger);
+		const dialogId = trigger.getAttribute('aria-controls')!;
+		const dialog = document.getElementById(dialogId);
+		expect(dialog).not.toBeNull();
+		expect(dialog?.getAttribute('role')).toBe('dialog');
+		expect(dialog?.getAttribute('aria-label')).toBeTruthy();
+
+		// Navigating away resets overflow state; returning does not resurrect a ghost popover.
+		component.getApi()?.next();
+		flushSync();
+		expect(document.getElementById(dialogId)).toBeNull();
+		component.getApi()?.previous();
+		flushSync();
+		expect(document.querySelector('[data-event-calendar-overflow-content]')).toBeNull();
+
+		// Re-open and click an external button: outside click must NOT steal focus back to trigger.
+		const nextTrigger = container.querySelector<HTMLButtonElement>(
+			'[data-event-calendar-part="overflow"]'
+		)!;
+		await fireEvent.click(nextTrigger);
+		expect(document.querySelector('[data-event-calendar-overflow-content]')).not.toBeNull();
+		const outsideBtn = document.createElement('button');
+		outsideBtn.textContent = 'Outside';
+		document.body.appendChild(outsideBtn);
+		try {
+			outsideBtn.focus();
+			await fireEvent.pointerDown(outsideBtn);
+			flushSync();
+			expect(document.querySelector('[data-event-calendar-overflow-content]')).toBeNull();
+			expect(document.activeElement).toBe(outsideBtn);
+		} finally {
+			outsideBtn.remove();
+		}
+	});
+
+	test('mobile view menu follows APG Menu Button keyboard rules without a dialog wrapper', async () => {
+		const { container } = render(EventCalendarTestHarness);
+		const navGroup = container.querySelector('[data-event-calendar-part="navigation"]');
+		expect(navGroup).toHaveAttribute('role', 'group');
+
+		const switcher = container.querySelector('[role="radiogroup"]')!;
+		expect(switcher).toHaveAttribute('aria-orientation', 'horizontal');
+		expect(switcher).toHaveAttribute('data-color');
+
+		const activeRadio = switcher.querySelector<HTMLButtonElement>('[data-selected="true"]')!;
+		expect(activeRadio).toHaveAttribute('aria-checked', 'true');
+		// Modified arrow keys must be ignored.
+		await fireEvent.keyDown(activeRadio, { key: 'ArrowRight', ctrlKey: true });
+		expect(activeRadio).toHaveAttribute('aria-checked', 'true');
+
+		const menuTrigger = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+		const menuId = menuTrigger.getAttribute('aria-controls')!;
+		expect(menuId).toBeTruthy();
+
+		// ArrowUp opens and focuses the last menuitemradio.
+		await fireEvent.keyDown(menuTrigger, { key: 'ArrowUp' });
+		flushSync();
+		const menu = document.getElementById(menuId)!;
+		expect(menu).not.toBeNull();
+		expect(menu.getAttribute('role')).toBe('menu');
+		expect(menu.closest('[role="dialog"]')).toBeNull();
+		const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+		expect(document.activeElement).toBe(items.at(-1));
+		expect(items.at(-1)).toHaveAttribute('tabindex', '0');
+		expect(items[0]).toHaveAttribute('tabindex', '-1');
+
+		// Escape closes and restores focus to trigger.
+		await fireEvent.keyDown(menu, { key: 'Escape' });
+		flushSync();
+		expect(document.getElementById(menuId)).toBeNull();
+		expect(document.activeElement).toBe(menuTrigger);
+	});
+
+	test('scrollable regions in agenda and time-grid are keyboard-focusable', () => {
+		const agenda = render(EventCalendarTestHarness, {
+			view: 'agenda',
+			items: [
+				{
+					id: 'ag-1',
+					title: 'Agenda item',
+					allDay: true,
+					start: '2026-07-15',
+					end: '2026-07-16'
+				}
+			]
+		});
+		const agendaRegion = agenda.container.querySelector('[role="region"][tabindex="0"]');
+		expect(agendaRegion).not.toBeNull();
+		cleanup();
+
+		const week = render(EventCalendarTestHarness, { view: 'week' });
+		const weekRegion = week.container.querySelector('[role="region"][tabindex="0"]');
+		expect(weekRegion).not.toBeNull();
 	});
 });

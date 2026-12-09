@@ -10,8 +10,10 @@
 			<Chip class="w-fit" variant="soft">Selected project / 01</Chip><Heading
 				size="h2"
 				weight="normal"
-				class="font-serif">A quieter place.</Heading
+				class="font-serif"
 			>
+				A quieter place.
+			</Heading>
 			<p class="text-neutral/65 max-w-lg text-lg">
 				A home shaped by the landscape, the changing light, and the people who live there.
 			</p>

@@ -15,8 +15,9 @@
 		dir="rtl"
 		style="position: fixed; top: 100px; left: 100px; width: 160px; height: 40px; overflow: hidden; z-index: 1; --probe: inherited"
 	>
-		<span bind:this={anchor} data-testid="anchor" style="display: inline-block; width: 40px">A</span
-		>
+		<span bind:this={anchor} data-testid="anchor" style="display: inline-block; width: 40px">
+			A
+		</span>
 		{#if anchor}
 			<Popover
 				{topLayer}

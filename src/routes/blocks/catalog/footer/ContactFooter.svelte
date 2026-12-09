@@ -12,18 +12,25 @@
 			<Chip variant="outline">The next thing starts here</Chip><Heading
 				as="h2"
 				size="h1"
-				weight="bold">Have an idea?<br />Give it a good beginning.</Heading
-			><Button href="/blocks" size="large" suffix={arrowUpRightIcon}
-				>Find your starting point</Button
+				weight="bold"
 			>
+				Have an idea?<br />Give it a good beginning.
+			</Heading><Button href="/blocks" size="large" suffix={arrowUpRightIcon}>
+				Find your starting point
+			</Button>
 		</div>
 		<nav aria-label="Explore the toolkit" class="gap-lg grid grid-cols-2 text-sm">
 			<a href="/docs" class="hover:underline">Documentation</a><a
 				href="/components"
-				class="hover:underline">Components</a
-			><a href="/blocks" class="hover:underline">Blocks</a><a href="/colors" class="hover:underline"
-				>Colors</a
+				class="hover:underline"
 			>
+				Components
+			</a><a href="/blocks" class="hover:underline">Blocks</a><a
+				href="/colors"
+				class="hover:underline"
+			>
+				Colors
+			</a>
 		</nav>
 	</div>
 	<Separator />

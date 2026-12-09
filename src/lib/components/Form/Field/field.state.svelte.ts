@@ -1,4 +1,5 @@
-import { createBindableStateClass } from '$lib/utils/state.svelte.js';
+import { BROWSER } from 'esm-env';
+import { attachOptions, defineOptionAccessors } from '$lib/utils/state.svelte.js';
 import type { FieldType, FieldValue, InputType } from './field.js';
 import * as v from 'valibot';
 import { schemas } from './schemas.js';
@@ -13,6 +14,7 @@ import { getFirstTabbable } from '$lib/utils/focus.js';
 import { isEmptyValue, valuesEqual } from '$lib/utils/values.js';
 import { isAddressEmpty, type Address } from '../../Address/address.js';
 import { useI18nResolver } from '$lib/i18n/context.svelte.js';
+import type { Messages } from '$lib/i18n/en.js';
 import {
 	fieldAriaAttributes,
 	type FieldAriaAttributes,
@@ -69,7 +71,10 @@ type FieldStateBindableOptions<T extends FieldType> = {
 	focused: boolean;
 };
 
-export type FieldState<T extends FieldType> = ReturnType<typeof createFieldState<T>>;
+type FieldOptions<T extends FieldType> = FieldStateBindableOptions<T> & FieldStateStaticOptions<T>;
+
+export type FieldState<T extends FieldType> = FieldStateImpl<T>;
+
 export type FieldControlAttributes = {
 	id: string;
 	name: string;
@@ -112,9 +117,15 @@ export const provideFieldGroup = (own: {
 
 // A checkbox or switch answers a required question only when it is on.
 const BOOLEAN_TYPES = new Set<string>(['checkbox', 'switch']);
+const EMPTY_LAYOUT: FieldLayout = Object.freeze({
+	labelledBy: false,
+	description: false,
+	helper: false
+});
+const EMPTY_ERRORS: readonly string[] = Object.freeze([]);
 
-const normalizeErrors = (validation: FieldValidationResult, invalid: string): string[] => {
-	if (!validation) return [];
+const normalizeErrors = (validation: FieldValidationResult, invalid: string): readonly string[] => {
+	if (!validation) return EMPTY_ERRORS;
 	if (validation === true) return [invalid];
 	return Array.isArray(validation) ? validation : [validation];
 };
@@ -143,248 +154,182 @@ const PRESSABLE =
 const sameStrings = (a: unknown, b: readonly string[]) =>
 	Array.isArray(a) && a.length === b.length && a.every((entry, index) => entry === b[index]);
 
-export const createFieldState = <T extends FieldType>(
-	options: FieldStateBindableOptions<T> & FieldStateStaticOptions<T>
-) => {
-	let mounted = false;
-	let localValue = $state(options.value);
-	let localErrors = $state(options.errors);
-	let localFocused = $state(options.focused);
-	const group = getContext<FieldGroupState | undefined>(FIELD_GROUP_CONTEXT);
-	const resolveMessages = useI18nResolver();
-	// Focus that moves into a popup the field opened (a Select listbox, a date picker) stays inside
-	// the field even though the popup is portaled elsewhere in the document.
-	const layers = (getContext('entasisTheme') as { layers?: LayerStack } | undefined)?.layers;
+const FIELD_INTERNAL = Symbol('entasis:field-internal');
 
-	// Interaction state the controller keeps private: plain closure state, since the class type is
-	// exported and cannot carry `#private` members.
-	let focusWithin = false;
-	let stopWatchingFocus: (() => void) | null = null;
-	// The errors the last catalog-driven validation produced, and the locale they were written in.
-	let validation: { errors: string[]; locale: string } | null = null;
-	let initialValue = $state<FieldValue<T> | null | undefined>(undefined);
-	let hasBaseline = $state(false);
-	// Errors an app set from outside (a server response); they clear on the next accepted change.
-	let externalErrors = $state<string[]>([]);
-	// True while an async validator is in flight; the field reads as neither valid nor invalid.
-	let validating = $state(false);
-	// Validation timing a Field component hands down from its props (controls forward them).
-	let fieldMode = $state<ValidationMode | undefined>(undefined);
-	let fieldDebounce = $state<number | undefined>(undefined);
-	// Each validation run takes a token; a result carrying an older token is dropped.
-	let asyncToken = 0;
-	let pending: Promise<void> | null = null;
-	let changeTimer: ReturnType<typeof setTimeout> | undefined;
-	let blurTimer: ReturnType<typeof setTimeout> | undefined;
-	let destroyed = false;
-	// The value a reset wrote: the change it causes is a restore, not an edit to validate.
-	let restored: { value: unknown } | null = null;
-	// What the Field component renders around the control. Field declares it while it renders, so
-	// the ids the control references are known on the server too, not only once it mounted.
-	let readLayout = $state.raw<(() => FieldLayout) | null>(null);
-	const layout = (): FieldLayout =>
-		readLayout?.() ?? { labelledBy: false, description: false, helper: false };
-	// A control that renders `ariaAttrs` keeps them current itself; Field then leaves its element
-	// alone instead of writing the same attributes from an effect.
-	let rendersAria = false;
+class FieldInternal<T extends FieldType> {
+	options: FieldOptions<T>;
+	group: FieldGroupState | undefined;
+	resolveMessages: () => Messages;
+	layers: LayerStack | undefined;
+	hasValueGetter: boolean;
+	hasErrorsGetter: boolean;
+	hasFocusedGetter: boolean;
+	// Lazily populated cache of `this`-bound public methods so destructuring (`const { reset } = field`)
+	// and callback passing (`onclick={field.reset}`) stay `this`-safe with zero per-instance cost on mount.
+	bound: Record<string, unknown> | null = null;
+	nameOverride: string | undefined = undefined;
+	fallbackName: string;
+	mounted = false;
+	focusWithin = false;
+	stopWatchingFocus: (() => void) | null = null;
+	validation: { errors: string[]; locale: string } | null = null;
+	asyncToken = 0;
+	pending: Promise<void> | null = null;
+	changeTimer: ReturnType<typeof setTimeout> | undefined;
+	blurTimer: ReturnType<typeof setTimeout> | undefined;
+	destroyed = false;
+	restored: { value: unknown } | null = null;
+	rendersAria = false;
 
-	class FieldState extends createBindableStateClass<
-		FieldStateBindableOptions<T> & FieldStateStaticOptions<T>
-	>() {
-		declare name: string;
-		declare size: Sizes;
-		declare density: Density;
-		declare disabled: boolean;
-		declare readOnly: boolean;
-		declare messages: FieldMessages;
-		declare form?: FormState;
-		node = $state<HTMLElement | null>(null);
-		rootNode = $state<HTMLElement | null>(null);
-		labelId = `${options.id}-label`;
-		errorId = `${options.id}-errors`;
-		/** Id Field gives the rendered description, referenced from the control's `aria-describedby`. */
-		descriptionId = `${options.id}-description`;
-		/** Id Field gives the rendered helper text, referenced from the control's `aria-describedby`. */
-		helperId = `${options.id}-helper`;
-		/** Messages from validation (and from `errors`), without those an app set from outside. */
-		validationMessages = $derived.by(() => normalizeErrors(this.errors, this.messages.invalid));
-		/** Every message shown: validation errors first, then the ones set from outside. */
-		errorMessages = $derived.by(() => [...this.validationMessages, ...externalErrors]);
-		hasError = $derived(this.errorMessages.length > 0);
-		/** Validation failed. Unlike `hasError`, errors set from outside do not count. */
-		hasValidationError = $derived(this.validationMessages.length > 0);
-		/** True once focus has left the field after entering it (popups the field opened included). */
-		touched = $state(false);
-		/** The value differs from the initial one; empty values (`null`, `''`, `[]`) count as equal. */
-		dirty = $derived(hasBaseline && !valuesEqual(this.value, initialValue));
-		/** The field holds a value: text, a selection, a file; for a checkbox or switch, on. */
-		filled = $derived(!isEmpty(this.value));
-		/** Description, helper and error ids for the control's `aria-describedby`, errors last. */
-		describedBy = $derived(
-			[
-				layout().description ? this.descriptionId : undefined,
-				layout().helper ? this.helperId : undefined,
-				this.hasError ? this.errorId : undefined
-			].filter((id): id is string => id !== undefined)
-		);
-		control: Attachment<HTMLElement> = (node) => {
-			this.node = node;
-			return () => {
-				if (this.node === node) this.node = null;
-			};
+	localValue = $state<FieldValue<T> | null | undefined>(undefined);
+	localErrors = $state<string[] | boolean>([]);
+	localFocused = $state(false);
+	initialValue = $state<FieldValue<T> | null | undefined>(undefined);
+	hasBaseline = $state(false);
+	externalErrors = $state<string[]>([]);
+	validating = $state(false);
+	fieldMode = $state<ValidationMode | undefined>(undefined);
+	fieldDebounce = $state<number | undefined>(undefined);
+	readLayout = $state.raw<(() => FieldLayout) | null>(null);
+
+	constructor(
+		options: FieldOptions<T>,
+		group: FieldGroupState | undefined,
+		resolveMessages: () => Messages,
+		layers: LayerStack | undefined
+	) {
+		this.options = options;
+		this.group = group;
+		this.resolveMessages = resolveMessages;
+		this.layers = layers;
+		this.localValue = options.value;
+		this.localErrors = options.errors;
+		this.localFocused = options.focused;
+		this.hasValueGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'value')?.get);
+		this.hasErrorsGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'errors')?.get);
+		this.hasFocusedGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'focused')?.get);
+		this.fallbackName = `${options.type}-input-${options.id}`;
+	}
+}
+
+const internalOf = <T extends FieldType>(field: FieldStateImpl<T>): FieldInternal<T> =>
+	(field as unknown as Record<symbol, FieldInternal<T>>)[FIELD_INTERNAL];
+
+const FIELD_FORWARDED_KEYS = [
+	'id',
+	'type',
+	'required',
+	'visible',
+	'minLength',
+	'maxLength',
+	'onValidate',
+	'validationMode',
+	'validationDebounce',
+	'onValueChange'
+] as const;
+
+type ForwardedFieldOptions<T extends FieldType> = Pick<
+	FieldStateStaticOptions<T>,
+	(typeof FIELD_FORWARDED_KEYS)[number]
+>;
+
+const FieldOptionsBase = class {} as unknown as new <
+	T extends FieldType
+>() => ForwardedFieldOptions<T>;
+defineOptionAccessors<ForwardedFieldOptions<FieldType>>(
+	FieldOptionsBase.prototype,
+	FIELD_FORWARDED_KEYS
+);
+
+class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
+	form?: FormState;
+	node = $state<HTMLElement | null>(null);
+	rootNode = $state<HTMLElement | null>(null);
+	labelId: string;
+	errorId: string;
+	/** Id Field gives the rendered description, referenced from the control's `aria-describedby`. */
+	descriptionId: string;
+	/** Id Field gives the rendered helper text, referenced from the control's `aria-describedby`. */
+	helperId: string;
+	/** True once focus has left the field after entering it (popups the field opened included). */
+	touched = $state(false);
+
+	/** Messages from validation (and from `errors`), without those an app set from outside. */
+	validationMessages = $derived.by(() => normalizeErrors(this.errors, this.messages.invalid));
+	/** Every message shown: validation errors first, then the ones set from outside. */
+	errorMessages = $derived.by(() => {
+		const ext = internalOf(this).externalErrors;
+		return ext.length === 0 ? this.validationMessages : [...this.validationMessages, ...ext];
+	});
+	hasError = $derived(this.errorMessages.length > 0);
+	/** Validation failed. Unlike `hasError`, errors set from outside do not count. */
+	hasValidationError = $derived(this.validationMessages.length > 0);
+	/** The value differs from the initial one; empty values (`null`, `''`, `[]`) count as equal. */
+	dirty = $derived.by(() => {
+		const int = internalOf(this);
+		return int.hasBaseline && !valuesEqual(this.value, int.initialValue);
+	});
+	/** The field holds a value: text, a selection, a file; for a checkbox or switch, on. */
+	filled = $derived(!isFieldEmpty(this, this.value));
+	/** Description, helper and error ids for the control's `aria-describedby`, errors last. */
+	describedBy = $derived.by(() => {
+		const layout = internalOf(this).readLayout?.() ?? EMPTY_LAYOUT;
+		const ids: string[] = [];
+		if (layout.description) ids.push(this.descriptionId);
+		if (layout.helper) ids.push(this.helperId);
+		if (this.hasError) ids.push(this.errorId);
+		return ids;
+	});
+
+	control: Attachment<HTMLElement> = (node) => {
+		this.node = node;
+		return () => {
+			if (this.node === node) this.node = null;
 		};
+	};
 
-		/** @internal Field declares, while it renders, which parts it shows around the control. */
-		declareLayout = (read: () => FieldLayout) => {
-			readLayout = read;
-		};
+	constructor(
+		options: FieldOptions<T>,
+		group: FieldGroupState | undefined,
+		resolveMessages: () => Messages,
+		layers: LayerStack | undefined
+	) {
+		super();
+		attachOptions(this, options);
+		const int = new FieldInternal(options, group, resolveMessages, layers);
+		(this as unknown as Record<symbol, FieldInternal<T>>)[FIELD_INTERNAL] = int;
+		const id = options.id;
+		this.labelId = `${id}-label`;
+		this.errorId = `${id}-errors`;
+		this.descriptionId = `${id}-description`;
+		this.helperId = `${id}-helper`;
 
-		/**
-		 * The attributes Field wires onto the control element, computed during render so the
-		 * server markup carries them: `aria-invalid`, `aria-describedby` (the target's own ids
-		 * first), `aria-labelledby` for a label that is not a `<label for>`, and the required and
-		 * read-only state the element's role announces. A control spreads them on its focusable
-		 * element after its own attributes; Field then stops writing them from an effect.
-		 */
-		ariaAttrs = (target: FieldAriaTarget = {}): FieldAriaAttributes => {
-			rendersAria = true;
-			return fieldAriaAttributes(this, layout(), target);
-		};
-
-		/** @internal True once the control renders `ariaAttrs` itself. */
-		get rendersAria(): boolean {
-			return rendersAria;
-		}
-
-		get controlAttrs(): FieldControlAttributes {
-			return {
-				id: this.id,
-				name: this.name,
-				disabled: this.disabled,
-				required: this.required,
-				readonly: this.readOnly || undefined,
-				'aria-invalid': this.hasError ? 'true' : undefined,
-				'aria-describedby': this.describedBy.length > 0 ? this.describedBy.join(' ') : undefined
-			};
-		}
-
-		/** True while an async `onValidate` is pending; the field is neither valid nor invalid then. */
-		get validating(): boolean {
-			return validating;
-		}
-
-		/** Errors an app set from outside; they clear on the field's next accepted change. */
-		get externalErrors(): string[] {
-			return externalErrors;
-		}
-
-		/** When this field validates by itself: its own mode, else its Field's, else the Form's. */
-		get activeValidationMode(): ValidationMode {
-			return options.validationMode ?? fieldMode ?? this.form?.validationMode ?? 'submit';
-		}
-
-		/** Milliseconds a change waits before the validation it triggers. */
-		get activeValidationDebounce(): number {
-			return options.validationDebounce ?? fieldDebounce ?? this.form?.validationDebounce ?? 0;
-		}
-
-		/** @internal Field forwards the validation timing its props declare. */
-		configureValidation = (timing: { mode?: ValidationMode; debounce?: number }) => {
-			fieldMode = timing.mode;
-			fieldDebounce = timing.debounce;
-		};
-
-		/** The value the field started with, the baseline for `dirty`; reset re-captures it. */
-		get initialValue(): FieldValue<T> | null | undefined {
-			return initialValue;
-		}
-
-		constructor(options: FieldStateBindableOptions<T> & FieldStateStaticOptions<T>) {
-			super(options);
-			const hasValueGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'value')?.get);
-			const hasErrorsGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'errors')?.get);
-			const hasFocusedGetter = Boolean(Object.getOwnPropertyDescriptor(options, 'focused')?.get);
-			Object.defineProperty(this, 'value', {
-				get: () => {
-					const value = hasValueGetter ? options.value : localValue;
-					return value === undefined ? localValue : value;
-				},
-				set: (value: FieldValue<T> | null | undefined) => this.setValue(value),
-				enumerable: true,
-				configurable: true
-			});
-			Object.defineProperties(this, {
-				errors: {
-					get: () => (hasErrorsGetter ? options.errors : localErrors),
-					set: (errors: string[] | boolean) => {
-						options.errors = errors;
-						localErrors = options.errors;
-					}
-				},
-				focused: {
-					get: () => (hasFocusedGetter ? options.focused : localFocused),
-					set: (focused: boolean) => {
-						// While focus is inside the root, a control's own blur handler is stale: focus
-						// moved to another part of the field. The root tracking clears `focused`.
-						if (!focused && focusWithin) return;
-						options.focused = focused;
-						localFocused = options.focused;
-					}
-				},
-				// Effective state: the field's own, or that of any group around it (Form, FormGroup,
-				// a fieldset Field).
-				disabled: {
-					get: () => Boolean(options.disabled || group?.disabled),
-					set: (disabled: boolean | undefined) => {
-						options.disabled = disabled;
-					},
-					enumerable: true,
-					configurable: true
-				},
-				readOnly: {
-					get: () => Boolean(options.readOnly || group?.readOnly),
-					set: (readOnly: boolean | undefined) => {
-						options.readOnly = readOnly;
-					},
-					enumerable: true,
-					configurable: true
-				},
-				messages: {
-					get: () => resolveFieldMessages(resolveMessages(), this.type, options.messages),
-					enumerable: true,
-					configurable: true
-				},
-				size: { get: () => options.size ?? 'normal' },
-				density: { get: () => options.density ?? 'normal' }
-			});
-			if (!this.name) {
-				this.name = `${this.type}-input-${this.id}`;
-			}
+		if (BROWSER) {
 			$effect.pre(() => {
 				const value = options.value;
 				untrack(() => {
-					if (value === undefined) options.value = localValue;
-					else localValue = value;
+					if (value === undefined) options.value = int.localValue;
+					else int.localValue = value;
 				});
 			});
 			$effect(() => {
 				const newValue = this.value;
 				untrack(() => {
-					if (!mounted) {
+					if (!int.mounted) {
 						// The first settled value (after a Form or parent applied its own) is the
 						// baseline `dirty` compares against.
-						mounted = true;
-						initialValue = newValue;
-						hasBaseline = true;
+						int.mounted = true;
+						int.initialValue = newValue;
+						int.hasBaseline = true;
 					} else {
-						const wasRestored = restored !== null && Object.is(restored.value, newValue);
-						restored = null;
+						const wasRestored = int.restored !== null && Object.is(int.restored.value, newValue);
+						int.restored = null;
 						if (!wasRestored) {
 							this.clearExternalErrors();
-							validateAfterChange(newValue);
+							validateAfterChange(this, int, newValue);
 						}
 						if (this.form) {
-							this.form.updateFieldValue(field);
+							this.form.updateFieldValue(this);
 						}
 					}
 				});
@@ -392,11 +337,11 @@ export const createFieldState = <T extends FieldType>(
 			// A shown validation message follows the active locale: errors the catalog wrote are
 			// written again when the locale changes.
 			$effect(() => {
-				const locale = resolveMessages().locale;
+				const locale = int.resolveMessages().locale;
 				untrack(() => {
-					if (!validation || validation.locale === locale) return;
-					if (!this.hasError || !sameStrings(this.errors, validation.errors)) {
-						validation = null;
+					if (!int.validation || int.validation.locale === locale) return;
+					if (!this.hasError || !sameStrings(this.errors, int.validation.errors)) {
+						int.validation = null;
 						return;
 					}
 					this.validate(this.value);
@@ -408,387 +353,601 @@ export const createFieldState = <T extends FieldType>(
 				const root = this.rootNode;
 				if (!root) return;
 				const onFocusIn = () => {
-					if (!focusWithin) enterFocus(root);
+					if (!int.focusWithin) enterFocus(this, int, root);
 				};
 				root.addEventListener('focusin', onFocusIn);
 				return () => {
 					root.removeEventListener('focusin', onFocusIn);
-					queueMicrotask(releaseStaleFocus);
+					queueMicrotask(() => releaseStaleFocus(this, int));
 				};
 			});
 			// A focused control that becomes disabled or leaves the document gets no blur in
 			// Chromium, so `focused` would stay true.
 			$effect(() => {
 				if (!this.disabled) return;
-				untrack(() => leaveFocus(false));
+				untrack(() => leaveFocus(this, int, false));
 			});
 			$effect(() => {
 				const node = this.node;
 				return () => {
-					if (node) queueMicrotask(releaseStaleFocus);
+					if (node) queueMicrotask(() => releaseStaleFocus(this, int));
 				};
 			});
 			onDestroy(() => {
-				destroyed = true;
-				stopWatchingFocus?.();
-				cancelValidation();
-				clearTimeout(blurTimer);
+				int.destroyed = true;
+				int.stopWatchingFocus?.();
+				cancelValidation(int);
+				clearTimeout(int.blurTimer);
 			});
 		}
+	}
 
-		/** Updates the control value and publishes one callback for an accepted change. */
-		setValue = (nextValue: FieldValue<T> | null | undefined) => {
-			if (this.disabled || this.readOnly || Object.is(this.value, nextValue)) return;
-			const previousValue = this.value;
-			this.syncValue(nextValue);
-			const acceptedValue = this.value;
-			if (Object.is(previousValue, acceptedValue)) return;
-			this.clearExternalErrors();
-			this.form?.updateFieldValue(this, true);
-			this.onValueChange?.(acceptedValue ?? null);
+	get name(): string {
+		const int = internalOf(this);
+		return int.nameOverride !== undefined ? int.nameOverride : int.options.name || int.fallbackName;
+	}
+	set name(value: string) {
+		const int = internalOf(this);
+		int.nameOverride = value;
+		int.fallbackName = value;
+		const desc = Object.getOwnPropertyDescriptor(int.options, 'name');
+		if (!desc || desc.set || desc.writable) int.options.name = value;
+	}
+
+	get value(): FieldValue<T> | null | undefined {
+		const int = internalOf(this);
+		const value = int.hasValueGetter ? int.options.value : int.localValue;
+		return value === undefined ? int.localValue : value;
+	}
+	set value(value: FieldValue<T> | null | undefined) {
+		this.setValue(value);
+	}
+
+	get errors(): string[] | boolean {
+		const int = internalOf(this);
+		return int.hasErrorsGetter ? int.options.errors : int.localErrors;
+	}
+	set errors(errors: string[] | boolean) {
+		const int = internalOf(this);
+		int.options.errors = errors;
+		int.localErrors = int.options.errors;
+	}
+
+	get focused(): boolean {
+		const int = internalOf(this);
+		return int.hasFocusedGetter ? int.options.focused : int.localFocused;
+	}
+	set focused(focused: boolean) {
+		const int = internalOf(this);
+		// While focus is inside the root, a control's own blur handler is stale: focus
+		// moved to another part of the field. The root tracking clears `focused`.
+		if (!focused && int.focusWithin) return;
+		int.options.focused = focused;
+		int.localFocused = int.options.focused;
+	}
+
+	// Effective state: the field's own, or that of any group around it (Form, FormGroup,
+	// a fieldset Field).
+	get disabled(): boolean {
+		const int = internalOf(this);
+		return Boolean(int.options.disabled || int.group?.disabled);
+	}
+	set disabled(disabled: boolean | undefined) {
+		internalOf(this).options.disabled = disabled;
+	}
+
+	get readOnly(): boolean {
+		const int = internalOf(this);
+		return Boolean(int.options.readOnly || int.group?.readOnly);
+	}
+	set readOnly(readOnly: boolean | undefined) {
+		internalOf(this).options.readOnly = readOnly;
+	}
+
+	get messages(): FieldMessages {
+		const int = internalOf(this);
+		return resolveFieldMessages(int.resolveMessages(), this.type, int.options.messages);
+	}
+
+	get size(): Sizes {
+		return internalOf(this).options.size ?? 'normal';
+	}
+
+	get density(): Density {
+		return internalOf(this).options.density ?? 'normal';
+	}
+
+	/** @internal Field declares, while it renders, which parts it shows around the control. */
+	declareLayout(read: () => FieldLayout) {
+		internalOf(this).readLayout = read;
+	}
+
+	/**
+	 * The attributes Field wires onto the control element, computed during render so the
+	 * server markup carries them: `aria-invalid`, `aria-describedby` (the target's own ids
+	 * first), `aria-labelledby` for a label that is not a `<label for>`, and the required and
+	 * read-only state the element's role announces. A control spreads them on its focusable
+	 * element after its own attributes; Field then stops writing them from an effect.
+	 */
+	get ariaAttrs(): (target?: FieldAriaTarget) => FieldAriaAttributes {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.ariaAttrs ??= (target: FieldAriaTarget = {}) => {
+			int.rendersAria = true;
+			return fieldAriaAttributes(this, int.readLayout?.() ?? EMPTY_LAYOUT, target);
+		}) as (target?: FieldAriaTarget) => FieldAriaAttributes;
+	}
+
+	/** @internal True once the control renders `ariaAttrs` itself. */
+	get rendersAria(): boolean {
+		return internalOf(this).rendersAria;
+	}
+
+	get controlAttrs(): FieldControlAttributes {
+		return {
+			id: this.id,
+			name: this.name,
+			disabled: this.disabled,
+			required: this.required,
+			readonly: this.readOnly || undefined,
+			'aria-invalid': this.hasError ? 'true' : undefined,
+			'aria-describedby': this.describedBy.length > 0 ? this.describedBy.join(' ') : undefined
 		};
+	}
 
-		/** @internal Applies parent/Form state without echoing a control change callback. */
-		syncValue = (nextValue: FieldValue<T> | null | undefined) => {
-			options.value = nextValue;
-			localValue = options.value;
-		};
+	/** True while an async `onValidate` is pending; the field is neither valid nor invalid then. */
+	get validating(): boolean {
+		return internalOf(this).validating;
+	}
 
-		/**
-		 * Restores a value, the initial one by default, as the new untouched baseline: no value
-		 * callback, no errors, not dirty, not touched.
-		 */
-		reset = (nextValue: FieldValue<T> | null | undefined = initialValue) => {
-			cancelValidation();
-			clearTimeout(blurTimer);
+	/** Errors an app set from outside; they clear on the field's next accepted change. */
+	get externalErrors(): string[] {
+		return internalOf(this).externalErrors;
+	}
+
+	/** When this field validates by itself: its own mode, else its Field's, else the Form's. */
+	get activeValidationMode(): ValidationMode {
+		const int = internalOf(this);
+		return int.options.validationMode ?? int.fieldMode ?? this.form?.validationMode ?? 'submit';
+	}
+
+	/** Milliseconds a change waits before the validation it triggers. */
+	get activeValidationDebounce(): number {
+		const int = internalOf(this);
+		return (
+			int.options.validationDebounce ?? int.fieldDebounce ?? this.form?.validationDebounce ?? 0
+		);
+	}
+
+	/** @internal Field forwards the validation timing its props declare. */
+	configureValidation(timing: { mode?: ValidationMode; debounce?: number }) {
+		const int = internalOf(this);
+		int.fieldMode = timing.mode;
+		int.fieldDebounce = timing.debounce;
+	}
+
+	/** The value the field started with, the baseline for `dirty`; reset re-captures it. */
+	get initialValue(): FieldValue<T> | null | undefined {
+		return internalOf(this).initialValue;
+	}
+
+	/** Updates the control value and publishes one callback for an accepted change. */
+	setValue = (nextValue: FieldValue<T> | null | undefined) => {
+		if (this.disabled || this.readOnly || Object.is(this.value, nextValue)) return;
+		const previousValue = this.value;
+		this.syncValue(nextValue);
+		const acceptedValue = this.value;
+		if (Object.is(previousValue, acceptedValue)) return;
+		this.clearExternalErrors();
+		this.form?.updateFieldValue(this, true);
+		this.onValueChange?.(acceptedValue ?? null);
+	};
+
+	/** @internal Applies parent/Form state without echoing a control change callback. */
+	syncValue(nextValue: FieldValue<T> | null | undefined) {
+		const int = internalOf(this);
+		int.options.value = nextValue;
+		int.localValue = int.options.value;
+	}
+
+	/**
+	 * Restores a value, the initial one by default, as the new untouched baseline: no value
+	 * callback, no errors, not dirty, not touched.
+	 */
+	get reset(): (nextValue?: FieldValue<T> | null | undefined) => void {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.reset ??= (nextValue: FieldValue<T> | null | undefined = int.initialValue) => {
+			cancelValidation(int);
+			clearTimeout(int.blurTimer);
 			this.syncValue(nextValue);
-			restored = { value: this.value };
-			initialValue = this.value;
-			hasBaseline = true;
+			int.restored = { value: this.value };
+			int.initialValue = this.value;
+			int.hasBaseline = true;
 			this.errors = [];
 			this.clearExternalErrors();
 			this.touched = false;
-		};
+		}) as (nextValue?: FieldValue<T> | null | undefined) => void;
+	}
 
-		/**
-		 * Shows errors an app set from outside, a server response say, next to the validation
-		 * ones. They stay through validation and clear on the next accepted change of the value.
-		 */
-		setExternalErrors = (messages: string | string[] | null | undefined) => {
-			externalErrors = toMessages(messages);
-		};
+	/**
+	 * Shows errors an app set from outside, a server response say, next to the validation
+	 * ones. They stay through validation and clear on the next accepted change of the value.
+	 */
+	get setExternalErrors(): (messages: string | string[] | null | undefined) => void {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.setExternalErrors ??= (messages: string | string[] | null | undefined) => {
+			int.externalErrors = toMessages(messages);
+		}) as (messages: string | string[] | null | undefined) => void;
+	}
 
-		/** Removes the errors an app set from outside. */
-		clearExternalErrors = () => {
-			if (externalErrors.length === 0) return;
-			externalErrors = [];
+	/** Removes the errors an app set from outside. */
+	get clearExternalErrors(): () => void {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.clearExternalErrors ??= () => {
+			if (int.externalErrors.length === 0) return;
+			int.externalErrors = [];
 			this.form?.forgetExternalErrors(this.name);
-		};
+		}) as () => void;
+	}
 
-		/** Resolves once no async validator is in flight. */
-		settle = async (): Promise<void> => {
-			while (pending) await pending;
-		};
+	/** Resolves once no async validator is in flight. */
+	get settle(): () => Promise<void> {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.settle ??= async () => {
+			while (int.pending) await int.pending;
+		}) as () => Promise<void>;
+	}
 
-		/** Validates, and waits for async validators. Resolves to `[hasError, parsedValue]`. */
-		validateAsync = async (value = this.value) => {
+	/** Validates, and waits for async validators. Resolves to `[hasError, parsedValue]`. */
+	get validateAsync(): (
+		value?: FieldValue<T> | null | undefined
+	) => Promise<readonly [boolean, unknown]> {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.validateAsync ??= async (value = this.value) => {
 			const result = this.validate(value);
 			await this.settle();
 			return [this.hasValidationError, result[1]] as const;
-		};
+		}) as (value?: FieldValue<T> | null | undefined) => Promise<readonly [boolean, unknown]>;
+	}
 
-		/**
-		 * Moves focus to the control without activating it, as clicking a label does: a Switch is
-		 * not toggled, a Select does not open. Returns whether something took focus.
-		 */
-		focusControl = (): boolean => {
+	/**
+	 * Moves focus to the control without activating it, as clicking a label does: a Switch is
+	 * not toggled, a Select does not open. Returns whether something took focus.
+	 */
+	get focusControl(): () => boolean {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.focusControl ??= () => {
 			if (this.disabled) return false;
 			const target = this.node ?? (this.rootNode ? getFirstTabbable(this.rootNode) : null);
 			if (!target) return false;
 			target.focus();
 			return target.ownerDocument.activeElement === target;
-		};
-
-		/** The registered definition behind an app-defined input type, if this field has one. */
-		get definition() {
-			return getFormInputDefinition(this.type);
-		}
-
-		checkSchema(value?: FieldValue<T> | null) {
-			const definition = this.definition;
-			// An explicit minimum replaces the built-in password minimum.
-			const type = this.type === 'password' && this.minLength !== undefined ? 'text' : this.type;
-			const schema = definition
-				? getRegisteredInputSchema(definition, Boolean(this.required))
-				: schemas[this.required ? 'required' : 'optional'][type as InputType];
-			return v.safeParse(schema, value);
-		}
-
-		get isValid() {
-			const value = this.value;
-			if (this.required && isEmpty(value)) return false;
-			return this.checkSchema(value).success && lengthMessage(value) === null;
-		}
-
-		/** Validates a value, writes the errors, and remembers the locale they were written in. */
-		validate = (value = this.value) => {
-			const result = this.runValidation(value);
-			validation =
-				result[0] && Array.isArray(this.errors) && this.errors.length > 0
-					? { errors: [...this.errors], locale: resolveMessages().locale }
-					: null;
-			return result;
-		};
-
-		/** @internal The validation `validate` wraps. */
-		runValidation = (value: FieldValue<T> | null | undefined) => {
-			// Disabled fields are barred from validation, as in a native form; errors an app set
-			// on them stay visible.
-			if (this.disabled) return [false, value] as const;
-			cancelValidation();
-			const messages = this.messages;
-			this.errors = [];
-
-			// An empty required field gets one message, whatever its type check would add.
-			if (this.required && isEmpty(value)) {
-				this.errors = [messages.required];
-				return [true, value] as const;
-			}
-
-			const parseResult = this.checkSchema(value);
-			if (!parseResult.success && parseResult.issues.length > 0) {
-				const locale = resolveMessages().locale;
-				this.errors = unique(
-					parseResult.issues.map((issue) => describeFieldIssue(issue, messages, locale))
-				);
-				return [true, parseResult.output] as const;
-			}
-
-			const lengthError = lengthMessage(value);
-			if (lengthError !== null) {
-				this.errors = [lengthError];
-				return [true, parseResult.output] as const;
-			}
-
-			// We should only call onValidate if the value is not null or undefined and not an empty string when the field is not required
-			const definition = this.definition;
-			const shouldCallOnValidate = definition
-				? !definition.isEmpty(value)
-				: this.required || (value !== null && value !== undefined && value !== '');
-			if (shouldCallOnValidate) {
-				// A registered type's own rule runs first; the entry's onValidate adds to it.
-				const results = [
-					definition?.validate?.(value),
-					this.onValidate?.(value as FieldValue<T>)
-				] as const;
-				if (results.some(isThenable)) {
-					// Neutral until the promises settle: no error shows, and submit waits.
-					startAsyncValidation(results);
-					return [false, parseResult.output] as const;
-				}
-				const errors = (results as readonly FieldValidationResult[]).flatMap((result) =>
-					normalizeErrors(result, messages.invalid)
-				);
-				if (errors.length > 0) this.errors = errors;
-			}
-
-			return [this.hasValidationError, parseResult.output] as const;
-		};
+		}) as () => boolean;
 	}
 
-	const field = new FieldState(options);
+	/** The registered definition behind an app-defined input type, if this field has one. */
+	get definition() {
+		return getFormInputDefinition(this.type);
+	}
+
+	checkSchema(value?: FieldValue<T> | null) {
+		const definition = this.definition;
+		// An explicit minimum replaces the built-in password minimum.
+		const type = this.type === 'password' && this.minLength !== undefined ? 'text' : this.type;
+		const schema = definition
+			? getRegisteredInputSchema(definition, Boolean(this.required))
+			: schemas[this.required ? 'required' : 'optional'][type as InputType];
+		return v.safeParse(schema, value);
+	}
+
+	get isValid() {
+		const value = this.value;
+		if (this.required && isFieldEmpty(this, value)) return false;
+		return this.checkSchema(value).success && lengthMessage(this, value) === null;
+	}
+
+	/** Validates a value, writes the errors, and remembers the locale they were written in. */
+	get validate(): (value?: FieldValue<T> | null | undefined) => readonly [boolean, unknown] {
+		const int = internalOf(this);
+		const cache = (int.bound ??= {});
+		return (cache.validate ??= (value = this.value) => {
+			const result = this.runValidation(value);
+			int.validation =
+				result[0] && Array.isArray(this.errors) && this.errors.length > 0
+					? { errors: [...this.errors], locale: int.resolveMessages().locale }
+					: null;
+			return result;
+		}) as (value?: FieldValue<T> | null | undefined) => readonly [boolean, unknown];
+	}
+
+	/** @internal The validation `validate` wraps. */
+	runValidation(value: FieldValue<T> | null | undefined) {
+		const int = internalOf(this);
+		// Disabled fields are barred from validation, as in a native form; errors an app set
+		// on them stay visible.
+		if (this.disabled) return [false, value] as const;
+		cancelValidation(int);
+		const messages = this.messages;
+		this.errors = [];
+
+		// An empty required field gets one message, whatever its type check would add.
+		if (this.required && isFieldEmpty(this, value)) {
+			this.errors = [messages.required];
+			return [true, value] as const;
+		}
+
+		const parseResult = this.checkSchema(value);
+		if (!parseResult.success && parseResult.issues.length > 0) {
+			const locale = int.resolveMessages().locale;
+			this.errors = unique(
+				parseResult.issues.map((issue) => describeFieldIssue(issue, messages, locale))
+			);
+			return [true, parseResult.output] as const;
+		}
+
+		const lengthError = lengthMessage(this, value);
+		if (lengthError !== null) {
+			this.errors = [lengthError];
+			return [true, parseResult.output] as const;
+		}
+
+		// We should only call onValidate if the value is not null or undefined and not an empty string when the field is not required
+		const definition = this.definition;
+		const shouldCallOnValidate = definition
+			? !definition.isEmpty(value)
+			: this.required || (value !== null && value !== undefined && value !== '');
+		if (shouldCallOnValidate) {
+			// A registered type's own rule runs first; the entry's onValidate adds to it.
+			const results = [
+				definition?.validate?.(value),
+				this.onValidate?.(value as FieldValue<T>)
+			] as const;
+			if (results.some(isThenable)) {
+				// Neutral until the promises settle: no error shows, and submit waits.
+				startAsyncValidation(this, int, results);
+				return [false, parseResult.output] as const;
+			}
+			const errors = (results as readonly FieldValidationResult[]).flatMap((result) =>
+				normalizeErrors(result, messages.invalid)
+			);
+			if (errors.length > 0) this.errors = errors;
+		}
+
+		return [this.hasValidationError, parseResult.output] as const;
+	}
+}
+
+// Drops any pending async result and debounced change validation.
+function cancelValidation<T extends FieldType>(int: FieldInternal<T>): void {
+	int.asyncToken += 1;
+	int.validating = false;
+	int.pending = null;
+	clearTimeout(int.changeTimer);
+	int.changeTimer = undefined;
+}
+
+function startAsyncValidation<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	results: readonly unknown[]
+): void {
+	const token = int.asyncToken;
+	int.validating = true;
+	// A rejected validator marks the field invalid with the generic message, so a failed
+	// network call never lets a submit through.
+	const settled = Promise.all(
+		results.map((result) =>
+			isThenable(result)
+				? Promise.resolve(result).then(
+						(resolved) => resolved as FieldValidationResult,
+						() => true as const
+					)
+				: result
+		)
+	).then((resolved) => {
+		if (token !== int.asyncToken || int.destroyed) return;
+		const invalid = field.messages.invalid;
+		const errors = resolved.flatMap((result) =>
+			normalizeErrors(result as FieldValidationResult, invalid)
+		);
+		int.validating = false;
+		int.pending = null;
+		if (errors.length > 0) field.errors = errors;
+	});
+	int.pending = settled;
+}
+
+// Runs the validation an edit asks for: always while errors show, and in 'change' mode or
+// after a submit attempt for every edit. A debounce delays it; blur and submit never wait.
+function validateAfterChange<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	value: FieldValue<T> | null | undefined
+): void {
+	const form = field.form;
+	const wanted =
+		field.hasValidationError ||
+		field.activeValidationMode === 'change' ||
+		(form !== undefined && form.submitCount > 0);
+	if (!wanted || field.disabled) {
+		// The value moved on and nothing validates it: a pending result belongs to the old value.
+		if (int.validating) cancelValidation(int);
+		return;
+	}
+	clearTimeout(int.changeTimer);
+	int.changeTimer = undefined;
+	const delay = field.activeValidationDebounce;
+	if (delay > 0) {
+		int.changeTimer = setTimeout(() => {
+			int.changeTimer = undefined;
+			if (!int.destroyed) field.validate(field.value);
+		}, delay);
+	} else {
+		field.validate(value);
+	}
+}
+
+function isFieldEmpty<T extends FieldType>(field: FieldStateImpl<T>, value: unknown): boolean {
+	const definition = field.definition;
+	if (definition) return definition.isEmpty(value);
+	if (BOOLEAN_TYPES.has(field.type)) return value !== true;
+	// A rating of zero stars is no rating.
+	if (field.type === 'rating') return !value;
+	// An address with none of its parts filled is no address.
+	if (field.type === 'address') return isAddressEmpty(value as Address | null);
+	return isEmptyValue(value);
+}
+
+function lengthMessage<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	value: unknown
+): string | null {
+	if (typeof value !== 'string' || value.length === 0) return null;
+	if (field.minLength !== undefined && value.length < field.minLength) {
+		return field.messages.tooShort(field.minLength);
+	}
+	if (field.maxLength !== undefined && value.length > field.maxLength) {
+		return field.messages.tooLong(field.maxLength);
+	}
+	return null;
+}
+
+/** Inside the field root, or inside a popup layer the field opened. */
+function isWithin<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	target: EventTarget | null
+): target is Node {
+	const root = field.rootNode;
+	if (!root || !(target instanceof Node)) return false;
+	if (root.contains(target)) return true;
+	if (!int.layers) return false;
+	for (const layer of int.layers.open) {
+		if (![...layer.nodes].some((node) => containsNode(node, target))) continue;
+		for (let current: LayerHandle | null = layer; current; current = current.parent) {
+			if ([...current.nodes].some((node) => root.contains(node))) return true;
+		}
+	}
+	return false;
+}
+
+// A press inside a popup the field opened, or on a pressable part of the field, keeps focus
+// parked; a press on its text or padding takes focus away.
+function pressKeepsFocus<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	target: EventTarget | null
+): boolean {
+	const root = field.rootNode;
+	if (!root || !isWithin(field, int, target)) return false;
+	if (!root.contains(target)) return true;
+	const element = target instanceof Element ? target : target.parentElement;
+	const pressable = element?.closest(PRESSABLE);
+	return (
+		pressable !== null && pressable !== undefined && pressable !== root && root.contains(pressable)
+	);
+}
+
+function enterFocus<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	root: HTMLElement
+): void {
+	int.focusWithin = true;
+	if (!field.focused && !field.disabled) field.focused = true;
+	// Leaving is judged at the document: focus can leave from a portaled popup, which the root
+	// never hears about.
+	const document = root.ownerDocument;
+	// A press on a part of the field that takes no focus (a button in WebKit, a popup's
+	// padding) parks focus on the body without leaving the field; the next press or focus
+	// elsewhere decides.
+	let pressInside = false;
+	let parked = false;
+	const onPointerDown = (event: PointerEvent) => {
+		pressInside = pressKeepsFocus(field, int, event.target);
+		if (parked && !pressInside) leaveFocus(field, int, true);
+	};
+	const onPointerUp = () => {
+		setTimeout(() => (pressInside = false));
+	};
+	const onFocusIn = (event: FocusEvent) => {
+		if (!isWithin(field, int, event.target)) leaveFocus(field, int, true);
+		else parked = false;
+	};
+	const onFocusOut = (event: FocusEvent) => {
+		if (!isWithin(field, int, event.target) || isWithin(field, int, event.relatedTarget)) return;
+		if (event.relatedTarget === null && pressInside) parked = true;
+		else leaveFocus(field, int, true);
+	};
+	int.stopWatchingFocus?.();
+	document.addEventListener('pointerdown', onPointerDown, true);
+	document.addEventListener('pointerup', onPointerUp, true);
+	document.addEventListener('pointercancel', onPointerUp, true);
+	// Through `on`: a focused control being removed sends these while the block removing it
+	// runs, where Svelte refuses a state write from a plain listener.
+	const stopFocusIn = on(document, 'focusin', onFocusIn, { capture: true });
+	const stopFocusOut = on(document, 'focusout', onFocusOut, { capture: true });
+	int.stopWatchingFocus = () => {
+		document.removeEventListener('pointerdown', onPointerDown, true);
+		document.removeEventListener('pointerup', onPointerUp, true);
+		document.removeEventListener('pointercancel', onPointerUp, true);
+		stopFocusIn();
+		stopFocusOut();
+		int.stopWatchingFocus = null;
+	};
+}
+
+function leaveFocus<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>,
+	touch: boolean
+): void {
+	int.focusWithin = false;
+	int.stopWatchingFocus?.();
+	if (field.focused) field.focused = false;
+	if (!touch) return;
+	field.touched = true;
+	if (field.activeValidationMode !== 'blur') return;
+	// A control may settle its value as it blurs (trimming): validate what it settled on.
+	clearTimeout(int.blurTimer);
+	int.blurTimer = setTimeout(() => {
+		if (!int.destroyed && !int.focusWithin && !field.disabled) field.validate(field.value);
+	});
+}
+
+// Runs a microtask after the control or the root left: focus that went with them is gone.
+function releaseStaleFocus<T extends FieldType>(
+	field: FieldStateImpl<T>,
+	int: FieldInternal<T>
+): void {
+	if (!int.focusWithin && !field.focused) return;
+	const root = field.rootNode;
+	const active = root?.ownerDocument.activeElement ?? null;
+	const stillFocused =
+		root?.isConnected === true &&
+		active !== null &&
+		isWithin(field, int, active) &&
+		!(active as HTMLElement).matches?.(':disabled');
+	if (!stillFocused) leaveFocus(field, int, false);
+}
+
+export const createFieldState = <T extends FieldType>(options: FieldOptions<T>): FieldState<T> => {
+	const group = getContext<FieldGroupState | undefined>(FIELD_GROUP_CONTEXT);
+	const resolveMessages = useI18nResolver();
+	// Focus that moves into a popup the field opened (a Select listbox, a date picker) stays inside
+	// the field even though the popup is portaled elsewhere in the document.
+	const layers = (getContext('entasisTheme') as { layers?: LayerStack } | undefined)?.layers;
+	const field = new FieldStateImpl<T>(options, group, resolveMessages, layers);
 	const formContext = getContext<FormState>('form');
 	if (formContext) {
 		field.form = formContext;
 		onDestroy(formContext.registerField(field));
 	}
-
-	// Drops any pending async result and debounced change validation.
-	function cancelValidation(): void {
-		asyncToken += 1;
-		validating = false;
-		pending = null;
-		clearTimeout(changeTimer);
-		changeTimer = undefined;
-	}
-
-	function startAsyncValidation(results: readonly unknown[]): void {
-		const token = asyncToken;
-		validating = true;
-		// A rejected validator marks the field invalid with the generic message, so a failed
-		// network call never lets a submit through.
-		const settled = Promise.all(
-			results.map((result) =>
-				isThenable(result)
-					? Promise.resolve(result).then(
-							(resolved) => resolved as FieldValidationResult,
-							() => true as const
-						)
-					: result
-			)
-		).then((resolved) => {
-			if (token !== asyncToken || destroyed) return;
-			const invalid = field.messages.invalid;
-			const errors = resolved.flatMap((result) =>
-				normalizeErrors(result as FieldValidationResult, invalid)
-			);
-			validating = false;
-			pending = null;
-			if (errors.length > 0) field.errors = errors;
-		});
-		pending = settled;
-	}
-
-	// Runs the validation an edit asks for: always while errors show, and in 'change' mode or
-	// after a submit attempt for every edit. A debounce delays it; blur and submit never wait.
-	function validateAfterChange(value: FieldValue<T> | null | undefined): void {
-		const form = field.form;
-		const wanted =
-			field.hasValidationError ||
-			field.activeValidationMode === 'change' ||
-			(form !== undefined && form.submitCount > 0);
-		if (!wanted || field.disabled) {
-			// The value moved on and nothing validates it: a pending result belongs to the old value.
-			if (validating) cancelValidation();
-			return;
-		}
-		clearTimeout(changeTimer);
-		changeTimer = undefined;
-		const delay = field.activeValidationDebounce;
-		if (delay > 0) {
-			changeTimer = setTimeout(() => {
-				changeTimer = undefined;
-				if (!destroyed) field.validate(field.value);
-			}, delay);
-		} else {
-			field.validate(value);
-		}
-	}
-
-	function isEmpty(value: unknown): boolean {
-		const definition = field.definition;
-		if (definition) return definition.isEmpty(value);
-		if (BOOLEAN_TYPES.has(field.type)) return value !== true;
-		// A rating of zero stars is no rating.
-		if (field.type === 'rating') return !value;
-		// An address with none of its parts filled is no address.
-		if (field.type === 'address') return isAddressEmpty(value as Address | null);
-		return isEmptyValue(value);
-	}
-
-	function lengthMessage(value: unknown): string | null {
-		if (typeof value !== 'string' || value.length === 0) return null;
-		if (field.minLength !== undefined && value.length < field.minLength) {
-			return field.messages.tooShort(field.minLength);
-		}
-		if (field.maxLength !== undefined && value.length > field.maxLength) {
-			return field.messages.tooLong(field.maxLength);
-		}
-		return null;
-	}
-
-	/** Inside the field root, or inside a popup layer the field opened. */
-	function isWithin(target: EventTarget | null): target is Node {
-		const root = field.rootNode;
-		if (!root || !(target instanceof Node)) return false;
-		if (root.contains(target)) return true;
-		if (!layers) return false;
-		for (const layer of layers.open) {
-			if (![...layer.nodes].some((node) => containsNode(node, target))) continue;
-			for (let current: LayerHandle | null = layer; current; current = current.parent) {
-				if ([...current.nodes].some((node) => root.contains(node))) return true;
-			}
-		}
-		return false;
-	}
-
-	// A press inside a popup the field opened, or on a pressable part of the field, keeps focus
-	// parked; a press on its text or padding takes focus away.
-	function pressKeepsFocus(target: EventTarget | null): boolean {
-		const root = field.rootNode;
-		if (!root || !isWithin(target)) return false;
-		if (!root.contains(target)) return true;
-		const element = target instanceof Element ? target : target.parentElement;
-		const pressable = element?.closest(PRESSABLE);
-		return (
-			pressable !== null &&
-			pressable !== undefined &&
-			pressable !== root &&
-			root.contains(pressable)
-		);
-	}
-
-	function enterFocus(root: HTMLElement): void {
-		focusWithin = true;
-		if (!field.focused && !field.disabled) field.focused = true;
-		// Leaving is judged at the document: focus can leave from a portaled popup, which the root
-		// never hears about.
-		const document = root.ownerDocument;
-		// A press on a part of the field that takes no focus (a button in WebKit, a popup's
-		// padding) parks focus on the body without leaving the field; the next press or focus
-		// elsewhere decides.
-		let pressInside = false;
-		let parked = false;
-		const onPointerDown = (event: PointerEvent) => {
-			pressInside = pressKeepsFocus(event.target);
-			if (parked && !pressInside) leaveFocus(true);
-		};
-		const onPointerUp = () => {
-			setTimeout(() => (pressInside = false));
-		};
-		const onFocusIn = (event: FocusEvent) => {
-			if (!isWithin(event.target)) leaveFocus(true);
-			else parked = false;
-		};
-		const onFocusOut = (event: FocusEvent) => {
-			if (!isWithin(event.target) || isWithin(event.relatedTarget)) return;
-			if (event.relatedTarget === null && pressInside) parked = true;
-			else leaveFocus(true);
-		};
-		stopWatchingFocus?.();
-		document.addEventListener('pointerdown', onPointerDown, true);
-		document.addEventListener('pointerup', onPointerUp, true);
-		document.addEventListener('pointercancel', onPointerUp, true);
-		// Through `on`: a focused control being removed sends these while the block removing it
-		// runs, where Svelte refuses a state write from a plain listener.
-		const stopFocusIn = on(document, 'focusin', onFocusIn, { capture: true });
-		const stopFocusOut = on(document, 'focusout', onFocusOut, { capture: true });
-		stopWatchingFocus = () => {
-			document.removeEventListener('pointerdown', onPointerDown, true);
-			document.removeEventListener('pointerup', onPointerUp, true);
-			document.removeEventListener('pointercancel', onPointerUp, true);
-			stopFocusIn();
-			stopFocusOut();
-			stopWatchingFocus = null;
-		};
-	}
-
-	function leaveFocus(touch: boolean): void {
-		focusWithin = false;
-		stopWatchingFocus?.();
-		if (field.focused) field.focused = false;
-		if (!touch) return;
-		field.touched = true;
-		if (field.activeValidationMode !== 'blur') return;
-		// A control may settle its value as it blurs (trimming): validate what it settled on.
-		clearTimeout(blurTimer);
-		blurTimer = setTimeout(() => {
-			if (!destroyed && !focusWithin && !field.disabled) field.validate(field.value);
-		});
-	}
-
-	// Runs a microtask after the control or the root left: focus that went with them is gone.
-	function releaseStaleFocus(): void {
-		if (!focusWithin && !field.focused) return;
-		const root = field.rootNode;
-		const active = root?.ownerDocument.activeElement ?? null;
-		const stillFocused =
-			root?.isConnected === true &&
-			active !== null &&
-			isWithin(active) &&
-			!(active as HTMLElement).matches?.(':disabled');
-		if (!stillFocused) leaveFocus(false);
-	}
-
 	return field;
 };

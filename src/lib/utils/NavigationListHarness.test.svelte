@@ -71,8 +71,10 @@
 				data-disabled={item.disabled === 'data' || undefined}
 				data-typeahead={item.textValue}
 				onclick={() => onActivate?.(item.id)}
-				{@attach navigation.itemReference}>{item.label}</button
+				{@attach navigation.itemReference}
 			>
+				{item.label}
+			</button>
 		{/if}
 	{/each}
 </div>

@@ -135,14 +135,19 @@
 
 {#snippet marker(index: number, size: 'list' | 'card')}
 	{#if item === 'tile'}
-		<span class="grid size-10 shrink-0 place-items-center rounded-md {tileClass}" aria-hidden="true"
-			>{@render icons[index]()}</span
+		<span
+			class="grid size-10 shrink-0 place-items-center rounded-md {tileClass}"
+			aria-hidden="true"
 		>
+			{@render icons[index]()}
+		</span>
 	{:else if item === 'ring'}
 		<span
 			class="grid size-11 shrink-0 place-items-center rounded-full border border-current/25 bg-current/5 text-lg {ink}"
-			aria-hidden="true"><span class="contents">{@render icons[index]()}</span></span
+			aria-hidden="true"
 		>
+			<span class="contents">{@render icons[index]()}</span>
+		</span>
 	{:else if item === 'plain'}
 		<span class="shrink-0 text-2xl {ink}" aria-hidden="true">{@render icons[index]()}</span>
 	{:else if item === 'number'}
@@ -151,12 +156,14 @@
 			'card'
 				? 'text-3xl'
 				: 'min-w-8 self-baseline text-sm'}"
-			aria-hidden="true">{numberLabel(index)}</span
+			aria-hidden="true"
 		>
+			{numberLabel(index)}
+		</span>
 	{:else if item === 'image' && size === 'list'}
-		<span class="w-20 shrink-0 overflow-hidden rounded-md"
-			>{@render photo(index, 'aspect-4/3')}</span
-		>
+		<span class="w-20 shrink-0 overflow-hidden rounded-md">
+			{@render photo(index, 'aspect-4/3')}
+		</span>
 	{/if}
 {/snippet}
 
@@ -164,9 +171,10 @@
 	<a
 		href={resolve('/blocks/generative')}
 		class="gap-xs inline-flex items-center text-sm font-medium hover:underline {ink}"
-		>Learn more<span class="sr-only"> about {feature.title.toLowerCase()}</span>
-		<span aria-hidden="true" class="rtl:-scale-x-100">{@render arrowRightIcon()}</span></a
 	>
+		Learn more<span class="sr-only"> about {feature.title.toLowerCase()}</span>
+		<span aria-hidden="true" class="rtl:-scale-x-100">{@render arrowRightIcon()}</span>
+	</a>
 {/snippet}
 
 {#snippet copy(feature: Feature, large = false)}
@@ -206,9 +214,9 @@
 				>
 					<div class="min-w-0 flex-1">{@render copy(feature)}</div>
 					{#if !center}
-						<span class="text-neutral/70 shrink-0 text-lg" aria-hidden="true"
-							>{@render arrowUpRightIcon()}</span
-						>
+						<span class="text-neutral/70 shrink-0 text-lg" aria-hidden="true">
+							{@render arrowUpRightIcon()}
+						</span>
 					{/if}
 				</div>
 			{/if}
@@ -276,11 +284,14 @@
 			<a
 				href={resolve('/blocks/generative')}
 				class="text-neutral/70 hover:text-neutral grid size-8 shrink-0 place-items-center rounded-md text-lg"
-				><span class="sr-only">Learn more about {feature.title.toLowerCase()}</span><span
-					aria-hidden="true"
-					class="rtl:-scale-x-100">{@render arrowUpRightIcon()}</span
-				></a
 			>
+				<span class="sr-only">Learn more about {feature.title.toLowerCase()}</span><span
+					aria-hidden="true"
+					class="rtl:-scale-x-100"
+				>
+					{@render arrowUpRightIcon()}
+				</span>
+			</a>
 		{:else}
 			<div
 				class="gap-sm flex min-w-0 flex-1 flex-col items-start {item === 'number'

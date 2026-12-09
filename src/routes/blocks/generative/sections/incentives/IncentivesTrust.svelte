@@ -90,9 +90,9 @@
 
 {#snippet summary(inCard: boolean)}
 	<div class="gap-md flex items-center {center && layout !== 'split' ? 'justify-center' : ''}">
-		<span class="text-4xl leading-none font-semibold tracking-tight tabular-nums"
-			>{aggregate.score}</span
-		>
+		<span class="text-4xl leading-none font-semibold tracking-tight tabular-nums">
+			{aggregate.score}
+		</span>
 		<span class="gap-xs flex flex-col">
 			<Rating value={aggregate.score} size={kit.step(0)} color="warning" />
 			<span class="text-sm {quiet(inCard)}">{aggregate.reviews} across four sites</span>
@@ -104,9 +104,9 @@
 {#snippet compact(item: Item)}
 	{#if item.kind === 'rating'}
 		<span class="gap-sm flex items-center whitespace-nowrap">
-			<span class="grid size-7 place-items-center rounded-sm {glyph(false)}" aria-hidden="true"
-				>{@render item.rating.icon()}</span
-			>
+			<span class="grid size-7 place-items-center rounded-sm {glyph(false)}" aria-hidden="true">
+				{@render item.rating.icon()}
+			</span>
 			<span class="text-sm font-semibold">{item.rating.platform}</span>
 			<span class="text-sm tabular-nums {quiet(false)}">{item.rating.score} / 5</span>
 		</span>
@@ -133,34 +133,36 @@
 	>
 		{#if item.kind === 'rating'}
 			<span class="gap-sm flex items-center">
-				<span class="grid size-8 place-items-center rounded-md {glyph(inCard)}" aria-hidden="true"
-					>{@render item.rating.icon()}</span
-				>
+				<span class="grid size-8 place-items-center rounded-md {glyph(inCard)}" aria-hidden="true">
+					{@render item.rating.icon()}
+				</span>
 				<span class="text-base font-semibold">{item.rating.platform}</span>
 			</span>
 			<Rating value={item.rating.score} size={kit.step(-1)} color="warning" />
-			<span class="text-sm {quiet(inCard)}"
-				><span class="font-semibold tabular-nums {onBrand && !inCard ? '' : 'text-neutral'}"
-					>{item.rating.score}</span
-				>
-				· {item.rating.reviews}</span
-			>
+			<span class="text-sm {quiet(inCard)}">
+				<span class="font-semibold tabular-nums {onBrand && !inCard ? '' : 'text-neutral'}">
+					{item.rating.score}
+				</span>
+				· {item.rating.reviews}
+			</span>
 		{:else if item.kind === 'press'}
 			{@render masthead(item.mark, 'text-lg')}
 			<p class="text-base leading-snug text-pretty">“{item.quote}”</p>
 		{:else}
 			<span
 				class="grid size-10 place-items-center rounded-md text-xl {glyph(inCard)}"
-				aria-hidden="true">{@render item.framework.icon()}</span
+				aria-hidden="true"
 			>
+				{@render item.framework.icon()}
+			</span>
 			<span class="gap-xs flex flex-col">
 				<span class="text-base font-semibold">{item.framework.name}</span>
 				<!-- The mark runs inline with the status, so a status that wraps keeps it on its first
 				     line, centred or flush start. -->
 				<span class="text-sm text-pretty {quiet(inCard)}">
-					<span class="me-xs inline-block align-[-0.125em] leading-none" aria-hidden="true"
-						>{@render checkCircleIcon()}</span
-					>{statusLabels[item.framework.status]} · {item.framework.detail}
+					<span class="me-xs inline-block align-[-0.125em] leading-none" aria-hidden="true">
+						{@render checkCircleIcon()}
+					</span>{statusLabels[item.framework.status]} · {item.framework.detail}
 				</span>
 			</span>
 		{/if}
@@ -182,8 +184,10 @@
 						variant={cards}
 						{density}
 						class="text-neutral h-full"
-						theme={{ content: { base: 'flex flex-1 flex-col' } }}>{@render panel(item, true)}</Card
+						theme={{ content: { base: 'flex flex-1 flex-col' } }}
 					>
+						{@render panel(item, true)}
+					</Card>
 				{/if}
 			</li>
 		{/each}
@@ -244,11 +248,13 @@
 						href={resolve('/blocks/generative')}
 						size={kit.step(0)}
 						suffix={arrowRightIcon}
-						{...kit.action(onBrand)}>{trustCopy.primary}</Button
+						{...kit.action(onBrand)}
 					>
-					<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}
-						>{trustCopy.secondary}</Button
-					>
+						{trustCopy.primary}
+					</Button>
+					<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...secondary}>
+						{trustCopy.secondary}
+					</Button>
 				</div>
 			</div>
 			<div class="gen-col" style:--gen-span={6} style:--gen-start={7}>

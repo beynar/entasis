@@ -25,9 +25,9 @@
 				</div>
 			</Stack>
 		</aside>
-		<Card class="md:col-span-2" title="New support request"
-			><Stack gap="lg"
-				><Form
+		<Card class="md:col-span-2" title="New support request">
+			<Stack gap="lg">
+				<Form
 					inputs={{
 						type: {
 							type: 'select',
@@ -60,8 +60,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</div>
 </Stack>

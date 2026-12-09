@@ -61,8 +61,10 @@
 						<span
 							class="bg-primary-muted text-primary-muted-readable grid shrink-0 place-items-center rounded-full *:size-1/2 {large
 								? 'size-12'
-								: 'size-10'}">{@render offerIcons[offer.icon]()}</span
+								: 'size-10'}"
 						>
+							{@render offerIcons[offer.icon]()}
+						</span>
 						{#if large}
 							<span class="flex flex-col">
 								<span class="text-neutral/70 font-mono text-xs">{pad(index)}</span>
@@ -84,8 +86,9 @@
 			{#if !large}
 				<span
 					class="top-md text-neutral absolute start-(--space-md) font-mono text-xs tracking-widest"
-					>{pad(index)}</span
 				>
+					{pad(index)}
+				</span>
 			{/if}
 		</span>
 	{/if}
@@ -119,9 +122,9 @@
 				<ol class="border-neutral-muted border-t">
 					{#each offers as offer, index (offer.title)}
 						<li class="gap-lg py-md border-neutral-muted flex items-baseline border-b">
-							<span class="text-primary-readable w-6 shrink-0 font-mono text-xs tabular-nums"
-								>{pad(index)}</span
-							>
+							<span class="text-primary-readable w-6 shrink-0 font-mono text-xs tabular-nums">
+								{pad(index)}
+							</span>
 							<span class="gap-xs flex flex-col">
 								<h3 class="text-base font-semibold tracking-tight">{offer.title}</h3>
 								<span class="text-neutral/70 text-sm text-pretty">{offer.body}</span>
@@ -156,8 +159,9 @@
 										class="grid size-10 place-items-center rounded-full *:size-1/2 {index === 0
 											? 'bg-primary-contrast text-primary'
 											: 'bg-primary-muted text-primary-muted-readable'}"
-										>{@render offerIcons[offer.icon]()}</span
 									>
+										{@render offerIcons[offer.icon]()}
+									</span>
 									<span class="font-mono text-xs">{pad(index)}</span>
 								</span>
 								<span class="text-sm font-semibold">{offer.title}</span>
@@ -177,9 +181,9 @@
 					style:--gen-span={5}
 					style:--gen-start={8}
 				>
-					<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}
-						>{copy.link}</Button
-					>
+					<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>
+						{copy.link}
+					</Button>
 				</div>
 			</div>
 			<ul class="gen-items" data-cols={cols}>
@@ -197,8 +201,10 @@
 										<h3 class="text-base font-semibold tracking-tight">{offer.title}</h3>
 										<span
 											class="text-neutral/70 group-hover:text-primary-readable flex shrink-0"
-											aria-hidden="true">{@render arrowUpRightIcon()}</span
+											aria-hidden="true"
 										>
+											{@render arrowUpRightIcon()}
+										</span>
 									</span>
 									<span class="text-neutral/70 text-sm text-pretty">{offer.body}</span>
 								</span>
@@ -223,8 +229,9 @@
 										class="gap-xs mt-auto flex items-center text-sm font-medium {cards === 'soft'
 											? 'text-neutral'
 											: 'text-primary-readable'}"
-										>Learn more <span aria-hidden="true">{@render arrowRightIcon()}</span></span
 									>
+										Learn more <span aria-hidden="true">{@render arrowRightIcon()}</span>
+									</span>
 								</span>
 							</Card>
 						{/if}
@@ -268,12 +275,14 @@
 								<span
 									class="w-6 shrink-0 font-mono text-xs tabular-nums {on
 										? 'text-primary-readable'
-										: 'text-neutral/70'}">{pad(index)}</span
+										: 'text-neutral/70'}"
 								>
+									{pad(index)}
+								</span>
 								<span class="gap-xs flex min-w-0 flex-col">
-									<span class="text-lg font-semibold tracking-tight {on ? '' : 'text-neutral/70'}"
-										>{offer.title}</span
-									>
+									<span class="text-lg font-semibold tracking-tight {on ? '' : 'text-neutral/70'}">
+										{offer.title}
+									</span>
 									{#if on}
 										<span class="text-neutral/70 text-sm text-pretty">{offer.body}</span>
 									{/if}
@@ -344,8 +353,10 @@
 						{:else}
 							<span
 								class="bg-surface text-neutral px-sm py-xs top-sm pointer-events-none absolute start-(--space-sm) rounded-sm text-xs font-medium"
-								aria-hidden="true">{offer.title}</span
+								aria-hidden="true"
 							>
+								{offer.title}
+							</span>
 						{/if}
 					</div>
 				{/each}

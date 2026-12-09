@@ -53,8 +53,10 @@
 						fullWidth
 						variant={finish === color ? 'soft' : 'outline'}
 						onclick={() => (finish = color)}
-						pressed={finish === color}>{color}</Button
-					>{/each}
+						pressed={finish === color}
+					>
+						{color}
+					</Button>{/each}
 			</div>
 			<Button fullWidth onclick={() => (added = finish)}>Add to bag →</Button>
 			<p class="text-neutral/65 text-xs" aria-live="polite">

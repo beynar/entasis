@@ -43,8 +43,8 @@
 		/>
 	</header>
 	<Grid columns={{ minWidth: 220, max: 3 }} gap="lg">
-		{#each members.filter((member) => filter === 'All' || member.role === filter) as member (member)}<Card
-				><div class="gap-md grid justify-items-center text-center">
+		{#each members.filter((member) => filter === 'All' || member.role === filter) as member (member)}<Card>
+				<div class="gap-md grid justify-items-center text-center">
 					<Avatar name={member.name} size="large" />
 					<h3 class="font-semibold">{member.name}</h3>
 					<p class="text-neutral/70 text-sm">{member.email}</p>
@@ -52,10 +52,12 @@
 						fullWidth
 						variant="outline"
 						size="small"
-						onclick={() => (selected = member)}>Manage permissions</Button
+						onclick={() => (selected = member)}
 					>
-				</div></Card
-			>{:else}<p class="text-neutral/70 text-sm">No members have this role.</p>{/each}
+						Manage permissions
+					</Button>
+				</div>
+			</Card>{:else}<p class="text-neutral/70 text-sm">No members have this role.</p>{/each}
 	</Grid>
 	<Dialog
 		open={selected !== null}
@@ -64,7 +66,8 @@
 		}}
 		title={selected?.name ?? 'Member'}
 		description="Changes apply to this demo only."
-		>{#if selected}<Stack gap="lg">
+	>
+		{#if selected}<Stack gap="lg">
 				<Select
 					label="Workspace role"
 					bind:value={selected.role}
@@ -77,6 +80,6 @@
 					label="Can export project data"
 					bind:value={selected.export}
 				/>
-			</Stack>{/if}</Dialog
-	>
+			</Stack>{/if}
+	</Dialog>
 </Stack>

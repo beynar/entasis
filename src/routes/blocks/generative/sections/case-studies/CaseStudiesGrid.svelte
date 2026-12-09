@@ -75,8 +75,9 @@
 				: cols === 4 && layout !== 'rows'
 					? 'text-4xl @min-[36rem]/section:text-3xl @min-[56rem]/section:text-2xl'
 					: 'text-4xl'} leading-none font-semibold tracking-tighter tabular-nums"
-			>{story.metric}</span
 		>
+			{story.metric}
+		</span>
 		<span class="text-neutral/70 text-sm">{story.measure}</span>
 	</div>
 {/snippet}
@@ -206,16 +207,18 @@
 				class="{metricSize} leading-none font-semibold tracking-tighter text-balance tabular-nums {tone ===
 				'tint'
 					? 'text-primary-muted-readable'
-					: 'text-primary-readable'}">{item.metric}</span
+					: 'text-primary-readable'}"
 			>
+				{item.metric}
+			</span>
 			<span class="text-base font-medium">{item.measure}</span>
 		</div>
 		<p class="text-neutral/70 text-sm text-pretty">{item.title}.</p>
 		<div class="pt-md gap-md mt-auto flex items-center justify-between border-t {rule}">
-			<span class="text-sm"
-				><span class="font-semibold tabular-nums">{item.metric2}</span>
-				<span class="text-neutral/70">{item.measure2}</span></span
-			>
+			<span class="text-sm">
+				<span class="font-semibold tabular-nums">{item.metric2}</span>
+				<span class="text-neutral/70">{item.measure2}</span>
+			</span>
 			<span class={linkInk} aria-hidden="true">{@render arrowRightIcon()}</span>
 		</div>
 	</article>

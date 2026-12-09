@@ -35,7 +35,7 @@
 	<p class="text-neutral/65 text-center text-xs">
 		This example prepares a local draft and sends no email.
 	</p>
-	{#if email}<Card variant="soft" color="primary"
-			><p role="status">Subscription draft for <strong>{email}</strong>.</p></Card
-		>{/if}
+	{#if email}<Card variant="soft" color="primary">
+			<p role="status">Subscription draft for <strong>{email}</strong>.</p>
+		</Card>{/if}
 </section>

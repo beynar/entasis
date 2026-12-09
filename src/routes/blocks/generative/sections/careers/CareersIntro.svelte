@@ -108,9 +108,9 @@
 </script>
 
 {#snippet microLabel(text: string)}
-	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums"
-		>{text}</span
-	>
+	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase tabular-nums">
+		{text}
+	</span>
 {/snippet}
 
 {#snippet value(item: CultureItem, index: number, inline: boolean)}
@@ -133,8 +133,10 @@
 	>
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-md text-lg {tileClass}"
-			aria-hidden="true">{@render perkIcons[index % perkIcons.length]()}</span
+			aria-hidden="true"
 		>
+			{@render perkIcons[index % perkIcons.length]()}
+		</span>
 		<div class="gap-xs flex flex-col">
 			<h3 class="text-base font-semibold text-balance">{item.title}</h3>
 			<p class="text-neutral/70 text-sm {bodyWrap}">{item.body}</p>
@@ -183,9 +185,9 @@
 			class="w-full rounded-lg object-cover {ratio}"
 		/>
 		<figcaption class="gap-sm flex items-baseline text-sm">
-			<span class="text-neutral/70 font-mono text-xs tabular-nums" aria-hidden="true"
-				>{pad(workplacePhotos.indexOf(item))}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tabular-nums" aria-hidden="true">
+				{pad(workplacePhotos.indexOf(item))}
+			</span>
 			<span class="text-pretty">{item.caption}</span>
 		</figcaption>
 	</figure>
@@ -220,16 +222,20 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				{...kit.action()}
-				suffix={arrowRightIcon}>See open roles</Button
+				suffix={arrowRightIcon}
 			>
+				See open roles
+			</Button>
 		</div>
 	{:else if cta === 'link'}
 		<a
 			href={resolve('/blocks/generative')}
 			class="gap-xs inline-flex items-center text-sm font-medium hover:underline {tone === 'tint'
 				? 'text-primary-muted-readable'
-				: 'text-primary-readable'}">Read how we work {@render arrowRightIcon()}</a
+				: 'text-primary-readable'}"
 		>
+			Read how we work {@render arrowRightIcon()}
+		</a>
 	{/if}
 {/snippet}
 

@@ -118,16 +118,17 @@
 					size={kit.stack(-1)}
 					items={[{ name: 'Maya Chen' }, { name: 'Theo Park' }, { name: 'Ravi Shah' }]}
 				/>
-				<Chip size="small" variant="soft" color="success" prefix={trendUpIcon}
-					>{mixedTiles.stat.trend}</Chip
-				>
+				<Chip size="small" variant="soft" color="success" prefix={trendUpIcon}>
+					{mixedTiles.stat.trend}
+				</Chip>
 			</div>
 			<!-- A giant numeral; while tiles run one or two across it steps down, so it never
 			     outsizes the section heading on a phone. -->
 			<span
 				class="text-5xl leading-none font-semibold tracking-tighter tabular-nums @min-[56rem]/bento:text-6xl"
-				>{mixedTiles.stat.value}</span
 			>
+				{mixedTiles.stat.value}
+			</span>
 		</div>
 	{:else}
 		<ShowcaseVignette tile={placement.tile} frame={panel} wide={placement.wide} />

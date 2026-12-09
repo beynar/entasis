@@ -24,13 +24,13 @@
 				</p>
 				<Heading size="h2" weight="bold">A better light for your everyday.</Heading>
 			</header>
-			<Button class="self-start" variant="outline" onclick={() => (open = true)}
-				>Explore Arc lamp →</Button
-			>
+			<Button class="self-start" variant="outline" onclick={() => (open = true)}>
+				Explore Arc lamp →
+			</Button>
 		</div>
 	</div>
-	<Dialog type="drawerRight" bind:open title="Arc desk lamp" description="Field objects / Lighting"
-		><div class="gap-xl flex flex-col">
+	<Dialog type="drawerRight" bind:open title="Arc desk lamp" description="Field objects / Lighting">
+		<div class="gap-xl flex flex-col">
 			{@render productArt('lamp', 'Sand')}
 			<div class="gap-lg flex items-center justify-between">
 				<p class="text-2xl">$148</p>
@@ -51,8 +51,8 @@
 			<p class="text-success text-sm" aria-live="polite">
 				{added ? `${added} in the sample bag` : 'In stock'}
 			</p>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

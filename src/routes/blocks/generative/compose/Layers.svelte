@@ -49,8 +49,10 @@
 			<span
 				data-dnd-handle
 				class="text-neutral/45 cursor-grab active:cursor-grabbing"
-				aria-hidden="true">{@render dotsSixVerticalIcon()}</span
+				aria-hidden="true"
 			>
+				{@render dotsSixVerticalIcon()}
+			</span>
 			<button
 				type="button"
 				class="gap-xs flex min-w-0 flex-1 items-baseline text-start"
@@ -71,14 +73,14 @@
 			>
 				<span class="text-neutral/65 w-4 shrink-0 text-xs tabular-nums">{index + 1}</span>
 				<span class="text-neutral truncate text-sm">{type?.title ?? slot.type}</span>
-				<span class="text-neutral/65 truncate text-xs"
-					>{type ? findCategory(type.category)?.title : ''}</span
-				>
+				<span class="text-neutral/65 truncate text-xs">
+					{type ? findCategory(type.category)?.title : ''}
+				</span>
 			</button>
 			{#if flagged.has(index)}
-				<span class="text-warning-readable" title="Breaks a page rule"
-					>{@render warningCircleIcon()}</span
-				>
+				<span class="text-warning-readable" title="Breaks a page rule">
+					{@render warningCircleIcon()}
+				</span>
 			{/if}
 			<Button
 				size="small"

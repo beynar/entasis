@@ -21,8 +21,8 @@
 </script>
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
-	<Card title="A team moving forward" description="Weekly contributions toward our shared goals."
-		><Stack gap="lg">
+	<Card title="A team moving forward" description="Weekly contributions toward our shared goals.">
+		<Stack gap="lg">
 			<div class="gap-md flex flex-wrap items-center justify-between">
 				<Chip color="primary">Top contributors</Chip><Select
 					label="Period"
@@ -55,6 +55,6 @@
 						max={period === 'week' ? 100 : 400}
 					/>
 				</Stack>{/each}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

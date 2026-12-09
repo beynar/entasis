@@ -35,11 +35,12 @@
 	</header>
 	<Chip size="small" variant="soft" class="w-fit">Local collection example</Chip><Tabs
 		items={examples}
-		>{#snippet children({ item: example })}<Code
+	>
+		{#snippet children({ item: example })}<Code
 				code={example.code}
 				language={example.language}
 				title={example.filename}
 				showLineNumbers
-			/>{/snippet}</Tabs
-	>
+			/>{/snippet}
+	</Tabs>
 </section>

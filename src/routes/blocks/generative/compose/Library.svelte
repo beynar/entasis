@@ -83,9 +83,9 @@
 						<span class="text-neutral/40" aria-hidden="true">{@render dotsSixVerticalIcon()}</span>
 						<span class="gap-micro flex min-w-0 flex-1 flex-col">
 							<span class="text-neutral truncate text-sm">{type.title}</span>
-							<span class="text-neutral/65 text-xs tabular-nums"
-								>{directedSpace(type, direction).indices.length.toLocaleString('en-US')} variants</span
-							>
+							<span class="text-neutral/65 text-xs tabular-nums">
+								{directedSpace(type, direction).indices.length.toLocaleString('en-US')} variants
+							</span>
 						</span>
 						<Button
 							size="small"

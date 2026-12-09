@@ -86,7 +86,7 @@ export default defineConfig(async ({ mode }) => ({
 	],
 
 	optimizeDeps: {
-		include: ['edytor/core', 'edytor/collab', 'edytor/export']
+		include: ['edytor/core', 'edytor/collab', 'edytor/export', '@date-fns/tz']
 	},
 
 	test: {

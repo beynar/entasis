@@ -89,8 +89,10 @@
 		{#if withLogo}
 			<span
 				class="grid size-7 shrink-0 place-items-center rounded-sm text-base {tileFill}"
-				aria-hidden="true">{@render award.issuer.icon()}</span
+				aria-hidden="true"
 			>
+				{@render award.issuer.icon()}
+			</span>
 		{/if}
 		<span class="text-sm {award.issuer.type}">{award.issuer.name}</span>
 	</span>
@@ -112,26 +114,29 @@
 	<a
 		href={resolve('/blocks/generative')}
 		class="decoration-1 underline-offset-4 outline-none group-hover:underline focus-visible:underline {size}"
-		onfocus={follow(award)}>{award.title}</a
+		onfocus={follow(award)}
 	>
+		{award.title}
+	</a>
 {/snippet}
 
 {#snippet table(rows: Award[])}
 	<table class="w-full border-collapse text-start">
 		<thead>
 			<tr class="border-b {rule}">
-				<th scope="col" class="pb-md pe-lg text-start font-normal {inset ? 'ps-sm' : ''} {micro}"
-					>Award</th
-				>
+				<th scope="col" class="pb-md pe-lg text-start font-normal {inset ? 'ps-sm' : ''} {micro}">
+					Award
+				</th>
 				<th scope="col" class="pb-md font-normal {issuerCell} {micro}">Issuer</th>
 				{#if withProject}
-					<th scope="col" class="gen-mobile-hidden pb-md font-normal {lastCell(true)} {micro}"
-						>Project</th
-					>
+					<th scope="col" class="gen-mobile-hidden pb-md font-normal {lastCell(true)} {micro}">
+						Project
+					</th>
 				{/if}
 				{#if !grouped}
-					<th scope="col" class="pb-md text-end font-normal {inset ? 'pe-sm' : ''} {micro}">Year</th
-					>
+					<th scope="col" class="pb-md text-end font-normal {inset ? 'pe-sm' : ''} {micro}">
+						Year
+					</th>
 				{/if}
 			</tr>
 		</thead>
@@ -152,16 +157,18 @@
 						{@render issuer(award, issuerEnd)}
 					</td>
 					{#if withProject}
-						<td class="gen-mobile-hidden py-lg align-middle text-sm {lastCell(true)} {quiet}"
-							>{award.project}</td
-						>
+						<td class="gen-mobile-hidden py-lg align-middle text-sm {lastCell(true)} {quiet}">
+							{award.project}
+						</td>
 					{/if}
 					{#if !grouped}
 						<td
 							class="py-lg text-end align-middle text-sm tabular-nums {inset
 								? 'pe-sm'
-								: ''} {quiet}">{award.year}</td
+								: ''} {quiet}"
 						>
+							{award.year}
+						</td>
 					{/if}
 				</tr>
 			{/each}
@@ -185,9 +192,9 @@
 					<!-- The numeral and the issuer sit in a line box cut like the title's, so they share
 					     its first baseline and its middle whatever face the kit sets titles in. -->
 					<span class={display}>
-						<span class="font-mono text-sm font-normal tracking-normal tabular-nums {quiet}"
-							>{String(index + 1).padStart(2, '0')}</span
-						>
+						<span class="font-mono text-sm font-normal tracking-normal tabular-nums {quiet}">
+							{String(index + 1).padStart(2, '0')}
+						</span>
 					</span>
 					<div class="gap-xs flex min-w-0 flex-col">
 						<span class="{display} text-balance">
@@ -200,8 +207,9 @@
 					>
 						<span
 							class="flex items-center @min-[48rem]/section:h-lh @min-[48rem]/section:text-3xl @min-[48rem]/section:leading-tight"
-							>{@render issuer(award)}</span
 						>
+							{@render issuer(award)}
+						</span>
 						{#if !grouped}<span class={micro}>{award.year}</span>{/if}
 					</div>
 				{:else}
@@ -215,9 +223,9 @@
 							class="gap-x-xs gap-y-xs flex flex-col items-start @min-[30rem]/section:flex-row @min-[30rem]/section:flex-wrap @min-[30rem]/section:items-center"
 						>
 							{@render issuer(award)}
-							{#if withProject}<span class="text-sm {quiet}"
-									><span class="hidden @min-[30rem]/section:inline">· </span>{award.project}</span
-								>{/if}
+							{#if withProject}<span class="text-sm {quiet}">
+									<span class="hidden @min-[30rem]/section:inline">· </span>{award.project}
+								</span>{/if}
 						</span>
 					</div>
 					<span class="gap-md flex items-center text-sm tabular-nums {quiet}">
@@ -225,8 +233,9 @@
 						<span
 							aria-hidden="true"
 							class="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-							>{@render arrowUpRightIcon()}</span
 						>
+							{@render arrowUpRightIcon()}
+						</span>
 					</span>
 				{/if}
 				{@render hoverPreview(award)}
@@ -276,9 +285,9 @@
 		/>
 		<figcaption class="gap-xs flex flex-col">
 			<span class={micro}>{activeAward.issuer.name} · {activeAward.year}</span>
-			<span class="gen-display text-lg leading-snug font-semibold text-balance"
-				>{activeAward.title}</span
-			>
+			<span class="gen-display text-lg leading-snug font-semibold text-balance">
+				{activeAward.title}
+			</span>
 			<span class="text-sm text-pretty {quiet}">{activeAward.note}</span>
 		</figcaption>
 	</figure>

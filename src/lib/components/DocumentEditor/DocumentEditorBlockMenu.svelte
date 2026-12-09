@@ -336,22 +336,24 @@
 					class={classes.swatch()}
 					style:color={isTextColorItem(item) ? swatchOf(item) : undefined}
 					style:background={isBgColorItem(item) ? swatchOf(item) : undefined}
-					aria-hidden="true">{isTextColorItem(item) ? 'A' : ''}</span
+					aria-hidden="true"
 				>
+					{isTextColorItem(item) ? 'A' : ''}
+				</span>
 			{:else}
 				<DocumentEditorRowIcon id={item.icon ?? item.id} />
 			{/if}
 			<span class="truncate">{item.label}</span>
 			{#if item.submenu}
-				<span class={classes.rowHint()} aria-hidden="true"
-					>{@render caretRightIcon({ size: '1em' })}</span
-				>
+				<span class={classes.rowHint()} aria-hidden="true">
+					{@render caretRightIcon({ size: '1em' })}
+				</span>
 			{:else if item.checked !== undefined}
 				<span class={classes.toggle({ on: item.checked })} aria-hidden="true"></span>
 			{:else if current}
-				<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true"
-					>{@render checkIcon({ size: '1em' })}</span
-				>
+				<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true">
+					{@render checkIcon({ size: '1em' })}
+				</span>
 			{:else if hint}
 				<span class={classes.rowHint()}>{hint}</span>
 			{/if}

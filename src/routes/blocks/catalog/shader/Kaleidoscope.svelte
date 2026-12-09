@@ -190,15 +190,15 @@ void main() {
 
 <section class="gap-xl p-lg md:p-xl grid md:grid-cols-3">
 	<div class="gap-xl flex flex-col items-start">
-		<Chip variant="outline">Motion study · 02</Chip><Heading as="h2" size="h2" weight="bold"
-			>Patterns, with a point of view.</Heading
-		>
+		<Chip variant="outline">Motion study · 02</Chip><Heading as="h2" size="h2" weight="bold">
+			Patterns, with a point of view.
+		</Heading>
 		<p class="text-neutral/70">
 			An evolving kaleidoscope built from a simple idea: fold the space, then let it move.
 		</p>
-		<Card class="w-full" variant="outline"
-			><Stack gap="lg"
-				><Slider
+		<Card class="w-full" variant="outline">
+			<Stack gap="lg">
+				<Slider
 					label="Rotation speed"
 					value={speed}
 					min={0.1}
@@ -222,10 +222,11 @@ void main() {
 					variant="outline"
 					disabled={reducedMotion || !!failure}
 					onclick={() => (running = !running)}
-					>{running ? 'Freeze the pattern' : 'Let it move'}</Button
-				></Stack
-			></Card
-		>
+				>
+					{running ? 'Freeze the pattern' : 'Let it move'}
+				</Button>
+			</Stack>
+		</Card>
 		<p class="text-neutral/65 text-xs" role="status">
 			{failure ||
 				(reducedMotion

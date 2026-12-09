@@ -9,9 +9,9 @@
 
 <section class="gap-xl p-lg md:p-xl mx-auto flex max-w-6xl flex-col">
 	<Chip class="self-start" variant="outline">Our story</Chip>
-	<Heading as="h2" size="h1" weight="bold" class="max-w-4xl"
-		>Good tools make room for great ideas.</Heading
-	>
+	<Heading as="h2" size="h1" weight="bold" class="max-w-4xl">
+		Good tools make room for great ideas.
+	</Heading>
 	<Separator />
 	<div class="gap-xl grid md:grid-cols-2">
 		<div class="gap-lg flex flex-col">
@@ -36,9 +36,9 @@
 					variant="ghost"
 				/>
 			</div>
-			<Button href="/components" variant="link" class="self-start" suffix={arrowRightIcon}
-				>Explore our toolkit</Button
-			>
+			<Button href="/components" variant="link" class="self-start" suffix={arrowRightIcon}>
+				Explore our toolkit
+			</Button>
 		</div>
 	</div>
 </section>

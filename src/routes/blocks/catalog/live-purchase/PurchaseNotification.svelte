@@ -26,8 +26,8 @@
 		<p class="text-neutral/65 max-w-2xl">Preview a purchase notification using sample activity.</p>
 	</header>
 	{#if visible}<div class="max-w-lg">
-			<Card
-				><div class="gap-lg grid grid-cols-[6rem_1fr_auto] items-center">
+			<Card>
+				<div class="gap-lg grid grid-cols-[6rem_1fr_auto] items-center">
 					<div>{@render productArt(activity[index].shape, activity[index].color)}</div>
 					<div class="gap-sm flex flex-col">
 						<Chip size="small" variant="soft" color="neutral" class="w-fit">Sample purchase</Chip>
@@ -39,10 +39,12 @@
 						size="small"
 						variant="ghost"
 						label="Dismiss sample purchase"
-						onclick={() => (visible = false)}>×</Button
+						onclick={() => (visible = false)}
 					>
-				</div></Card
-			>
+						×
+					</Button>
+				</div>
+			</Card>
 		</div>{/if}
 	<div class="gap-lg flex">
 		<Button
@@ -51,8 +53,10 @@
 			onclick={() => {
 				index = (index + 1) % activity.length;
 				visible = true;
-			}}>Preview next purchase</Button
+			}}
 		>
+			Preview next purchase
+		</Button>
 	</div>
 </section>
 

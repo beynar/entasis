@@ -300,9 +300,9 @@
 				Read the
 				<Popover anchorTo="line" position="bottom-start">
 					{#snippet trigger(popover)}
-						<span class="text-primary cursor-pointer underline" {@attach popover.trigger}
-							>full release notes for this version</span
-						>
+						<span class="text-primary cursor-pointer underline" {@attach popover.trigger}>
+							full release notes for this version
+						</span>
 					{/snippet}
 					{@render panelContent('Anchored to the line you pointed at')}
 				</Popover>
@@ -350,9 +350,9 @@
 				</div>
 			</Popover>
 
-			<Popover trigger={false} open ref={buttonRef} position="bottom"
-				>default opened with external ref</Popover
-			>
+			<Popover trigger={false} open ref={buttonRef} position="bottom">
+				default opened with external ref
+			</Popover>
 
 			<Popover
 				closeOnMouseLeave={true}
@@ -616,8 +616,10 @@ ${'</' + 'script>'}
 								onclick={() => {
 									note = '';
 									popover.close();
-								}}>Discard</Button
+								}}
 							>
+								Discard
+							</Button>
 						</div>
 					{/snippet}
 				</Popover>
@@ -651,8 +653,9 @@ ${'</' + 'script>'}
 				>
 					{#snippet children(popover)}
 						<p class="text-sm" data-testid="open-reason">
-							Opened by {popover.openReason} (<span data-testid="open-status">{popover.status}</span
-							>)
+							Opened by {popover.openReason} (<span data-testid="open-status">
+								{popover.status}
+							</span>)
 						</p>
 					{/snippet}
 				</Popover>
@@ -758,12 +761,12 @@ ${'</' + 'script>'}
 			>
 				{#snippet children(popover)}
 					<div class="grid gap-3 text-sm">
-						<label class="flex items-center gap-2"
-							><input type="radio" name="speed" checked /> Standard</label
-						>
-						<label class="flex items-center gap-2"
-							><input type="radio" name="speed" /> Express</label
-						>
+						<label class="flex items-center gap-2">
+							<input type="radio" name="speed" checked /> Standard
+						</label>
+						<label class="flex items-center gap-2">
+							<input type="radio" name="speed" /> Express
+						</label>
 						<Button size="small" onclick={() => popover.close()}>Save</Button>
 					</div>
 				{/snippet}

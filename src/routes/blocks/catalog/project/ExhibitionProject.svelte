@@ -22,9 +22,9 @@
 			class="aspect-[4/3] w-full rounded-lg object-cover"
 		/>
 		<div class="gap-xl flex flex-col">
-			<Chip variant="soft" class="w-fit">September 12 — October 24</Chip><Heading size="h3"
-				>Objects in conversation.</Heading
-			>
+			<Chip variant="soft" class="w-fit">September 12 — October 24</Chip><Heading size="h3">
+				Objects in conversation.
+			</Heading>
 			<p class="text-neutral/65">
 				A collection of studies in contrast: rough and smooth, solid and transparent, permanent and
 				temporary.

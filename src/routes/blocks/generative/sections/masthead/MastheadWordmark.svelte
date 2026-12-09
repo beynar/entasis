@@ -51,9 +51,9 @@
 					: ''}"
 				{@attach fitWidth(share)}
 			>
-				{#each masthead.words as word, index (word)}{index > 0 ? ' ' : ''}<span class={wordClass}
-						>{word}</span
-					>{/each}
+				{#each masthead.words as word, index (word)}{index > 0 ? ' ' : ''}<span class={wordClass}>
+						{word}
+					</span>{/each}
 			</span>
 		</svelte:element>
 	</div>

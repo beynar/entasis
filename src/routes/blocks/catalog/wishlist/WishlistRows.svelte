@@ -92,13 +92,17 @@
 					onclick={() => {
 						bag += 1;
 						saved = saved.filter((entry) => entry.id !== product.id);
-					}}>Move to bag</Button
-				><Button
+					}}
+				>
+					Move to bag
+				</Button><Button
 					variant="ghost"
 					color="neutral"
 					size="small"
-					onclick={() => (saved = saved.filter((entry) => entry.id !== product.id))}>Remove</Button
+					onclick={() => (saved = saved.filter((entry) => entry.id !== product.id))}
 				>
+					Remove
+				</Button>
 			</div>
 		</article>{:else}<Empty
 			title="Your list is empty"

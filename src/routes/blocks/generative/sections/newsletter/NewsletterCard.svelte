@@ -241,9 +241,9 @@
 	>
 		{#each perkList as perk (perk)}
 			<li class="gap-sm flex items-center">
-				<span class={onBrand && !formPanel ? '' : 'text-primary-readable'} aria-hidden="true"
-					>{@render checkCircleIcon()}</span
-				>
+				<span class={onBrand && !formPanel ? '' : 'text-primary-readable'} aria-hidden="true">
+					{@render checkCircleIcon()}
+				</span>
 				{perk}
 			</li>
 		{/each}
@@ -253,16 +253,18 @@
 {#snippet badge()}
 	<span
 		class="bg-primary-muted text-primary-muted-readable grid size-12 place-items-center rounded-full text-xl"
-		aria-hidden="true">{@render envelopeSimpleIcon()}</span
+		aria-hidden="true"
 	>
+		{@render envelopeSimpleIcon()}
+	</span>
 {/snippet}
 
 <!-- Issue titles from the body step up are the section's item titles: in an editorial kit they take
      the display face, as the headings of other journals do. -->
 {#snippet issueLabel(issue: Issue)}
-	<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase tabular-nums"
-		>No. {issue.number} · {issue.date}</span
-	>
+	<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase tabular-nums">
+		No. {issue.number} · {issue.date}
+	</span>
 {/snippet}
 
 {#snippet masthead(issue: Issue, ratio: 'wide' | 'landscape', thumb = false)}
@@ -277,17 +279,19 @@
 				: 'aspect-video @min-[36rem]/section:aspect-4/3'}"
 	>
 		{#if !thumb}
-			<span class="top-md left-md absolute font-mono text-xs tracking-wide uppercase"
-				>{issue.topic}</span
-			>
+			<span class="top-md left-md absolute font-mono text-xs tracking-wide uppercase">
+				{issue.topic}
+			</span>
 		{/if}
 		<span
 			class="absolute font-semibold tracking-tighter tabular-nums {thumb
 				? 'bottom-xs left-sm text-2xl'
 				: ratio === 'wide'
 					? 'bottom-sm left-md text-7xl'
-					: 'bottom-sm left-md text-5xl'}">{issue.number}</span
+					: 'bottom-sm left-md text-5xl'}"
 		>
+			{issue.number}
+		</span>
 	</div>
 {/snippet}
 
@@ -303,16 +307,19 @@
 						{@render issueLabel(issue)}
 						<span
 							class="gen-display text-base font-semibold text-balance underline-offset-4 group-hover:underline"
-							>{issue.title}</span
 						>
+							{issue.title}
+						</span>
 						<span class="text-neutral/70 text-sm text-pretty">{issue.summary}</span>
 					</span>
 					<span class="text-neutral/70 gap-sm pt-xs flex items-center text-xs whitespace-nowrap">
 						{issue.minutes} min
 						<span
 							class="group-hover:text-neutral transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-							aria-hidden="true">{@render arrowUpRightIcon()}</span
+							aria-hidden="true"
 						>
+							{@render arrowUpRightIcon()}
+						</span>
 					</span>
 				</a>
 			</li>
@@ -338,11 +345,12 @@
 							<!-- At this small step a light display cut reads thin: the title keeps the theme face. -->
 							<span
 								class="text-sm font-semibold text-balance underline-offset-4 group-hover:underline"
-								>{issue.title}</span
 							>
-							<span class="text-xs {field ? '' : 'text-neutral/70'}"
-								>{issue.date} · {issue.minutes} min read</span
-							>
+								{issue.title}
+							</span>
+							<span class="text-xs {field ? '' : 'text-neutral/70'}">
+								{issue.date} · {issue.minutes} min read
+							</span>
 						</span>
 					</a>
 				</li>
@@ -378,8 +386,10 @@
 					href={resolve('/blocks/generative')}
 					class="gen-display font-semibold text-balance underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-[''] {lead
 						? 'text-xl'
-						: 'text-base'}">{issue.title}</a
+						: 'text-base'}"
 				>
+					{issue.title}
+				</a>
 				{#if lead}<p class="text-neutral/70 text-sm text-pretty">{issue.summary}</p>{/if}
 			</div>
 			<div class="gap-sm flex items-center justify-between">
@@ -404,8 +414,9 @@
 				<a
 					href={resolve('/blocks/generative')}
 					class="text-sm font-semibold text-balance underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-['']"
-					>{issue.title}</a
 				>
+					{issue.title}
+				</a>
 				<span class="text-neutral/70 text-xs">{issue.minutes} min read</span>
 			</div>
 		</div>
@@ -420,8 +431,10 @@
 				href={resolve('/blocks/generative')}
 				class="text-sm underline-offset-4 hover:underline {onBrand
 					? 'text-primary-contrast'
-					: 'text-neutral/70 hover:text-neutral'}">Browse the archive</a
+					: 'text-neutral/70 hover:text-neutral'}"
 			>
+				Browse the archive
+			</a>
 		</div>
 		{#if aside === 'issues'}
 			{@render ruledIndex()}
@@ -451,16 +464,18 @@
 		<figure class="gap-md flex h-full flex-col">
 			<span
 				class={onBrand && itemVariant === 'ghost' ? 'text-xl' : 'text-primary-readable text-xl'}
-				aria-hidden="true">{@render quotesIconFill()}</span
+				aria-hidden="true"
 			>
+				{@render quotesIconFill()}
+			</span>
 			<blockquote class="flex-1 text-sm text-pretty">{item.quote}</blockquote>
 			<figcaption class="gap-sm flex items-center">
 				<Avatar name={item.name} size={kit.step(-1)} theme={initials(itemVariant === 'ghost')} />
 				<span class="flex flex-col leading-tight">
 					<span class="text-sm font-medium">{item.name}</span>
-					<span class="text-xs {onBrand && itemVariant === 'ghost' ? '' : 'text-neutral/70'}"
-						>{item.role}</span
-					>
+					<span class="text-xs {onBrand && itemVariant === 'ghost' ? '' : 'text-neutral/70'}">
+						{item.role}
+					</span>
 				</span>
 			</figcaption>
 		</figure>
@@ -470,9 +485,9 @@
 {#snippet bigQuote(field: boolean)}
 	{@const item = readerQuotes[0]}
 	<figure class="gap-lg flex flex-col">
-		<span class="text-2xl {field ? '' : 'text-primary-readable'}" aria-hidden="true"
-			>{@render quotesIconFill()}</span
-		>
+		<span class="text-2xl {field ? '' : 'text-primary-readable'}" aria-hidden="true">
+			{@render quotesIconFill()}
+		</span>
 		<blockquote class="text-lg font-medium text-balance">{item.quote}</blockquote>
 		<figcaption class="gap-sm flex items-center">
 			<Avatar
@@ -495,9 +510,9 @@
 		<AvatarGroup size={kit.stack(0)} items={stackReaders} />
 		<div class="flex flex-col text-start leading-tight">
 			<span class="text-lg font-semibold tabular-nums">{communityCopy.count}</span>
-			<span class="text-xs {onBrand ? 'text-primary-contrast' : 'text-neutral/70'}"
-				>{communityCopy.countLabel}</span
-			>
+			<span class="text-xs {onBrand ? 'text-primary-contrast' : 'text-neutral/70'}">
+				{communityCopy.countLabel}
+			</span>
 		</div>
 	</div>
 {/snippet}
@@ -713,8 +728,10 @@
 							{:else}
 								<span
 									class="bg-surface text-primary-readable grid size-12 place-items-center rounded-full text-xl"
-									aria-hidden="true">{@render envelopeSimpleIcon()}</span
+									aria-hidden="true"
 								>
+									{@render envelopeSimpleIcon()}
+								</span>
 								{@render perks(false)}
 							{/if}
 						</div>

@@ -36,33 +36,35 @@
 		size="large"
 		title="Welcome to the Field circle"
 		description="A membership offer preview."
-		><div class="gap-xl grid sm:grid-cols-2">
+	>
+		<div class="gap-xl grid sm:grid-cols-2">
 			<div class="gap-xl p-xl bg-primary-muted flex flex-col rounded-lg">
-				<Chip class="w-fit" variant="soft">The Field circle</Chip><Heading size="h3"
-					>Good things,<br />a little earlier.</Heading
-				>
+				<Chip class="w-fit" variant="soft">The Field circle</Chip><Heading size="h3">
+					Good things,<br />a little earlier.
+				</Heading>
 				<p>Early access to collections, member-only edits, and complimentary gift wrapping.</p>
 				<p class="text-neutral/70 text-sm">
 					Free to join. This local preview does not create an account.
 				</p>
 			</div>
 			<div class="gap-xl flex flex-col justify-center">
-				<Heading size="h4">What interests you?</Heading
-				>{#each ['New collections', 'Design stories', 'Member offers'] as interest (interest)}<Checkbox
+				<Heading size="h4">
+					What interests you?
+				</Heading>{#each ['New collections', 'Design stories', 'Member offers'] as interest (interest)}<Checkbox
 						label={interest}
 						value={interests.includes(interest)}
 						onValueChange={(value) =>
 							(interests = value
 								? [...interests, interest]
 								: interests.filter((entry) => entry !== interest))}
-					/>{/each}<Button onclick={() => (previewed = true)} disabled={!interests.length}
-					>Preview my preferences</Button
-				>{#if previewed}<p class="text-success text-sm" role="status">
+					/>{/each}<Button onclick={() => (previewed = true)} disabled={!interests.length}>
+					Preview my preferences
+				</Button>{#if previewed}<p class="text-success text-sm" role="status">
 						Your selection: {interests.join(', ')}.
 					</p>{/if}
 			</div>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

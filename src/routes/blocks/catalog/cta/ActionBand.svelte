@@ -14,7 +14,9 @@
 		<Button href="/components" size="large">Start building</Button><Button
 			href="/docs"
 			variant="outline"
-			size="large">Read the guides</Button
+			size="large"
 		>
+			Read the guides
+		</Button>
 	</div>
 </section>

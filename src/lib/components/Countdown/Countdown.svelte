@@ -103,9 +103,9 @@
 	{#if children}
 		<Slot render={children} {payload} />
 	{:else if spoken}
-		<span data-slot="countdown-clock" aria-hidden="true" class={classes.clock()}
-			>{payload.label}</span
-		><span data-slot="countdown-spoken" class={classes.spoken()}>{spoken}</span>
+		<span data-slot="countdown-clock" aria-hidden="true" class={classes.clock()}>
+			{payload.label}
+		</span><span data-slot="countdown-spoken" class={classes.spoken()}>{spoken}</span>
 	{:else}
 		{payload.label}
 	{/if}

@@ -107,15 +107,16 @@
 			size="small"
 			variant={value === 'active' ? kit.chip : 'outline'}
 			color={tone === 'tint' && value !== 'done' ? 'neutral' : statusColor(value)}
-			>{statusLabel[value]}</Chip
 		>
+			{statusLabel[value]}
+		</Chip>
 	{/if}
 {/snippet}
 
 {#snippet label(phase: Phase, index: number)}
-	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-		>Phase {index + 1} · {phase.when}</span
-	>
+	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+		Phase {index + 1} · {phase.when}
+	</span>
 {/snippet}
 
 {#snippet deliverables(phase: Phase)}
@@ -169,8 +170,9 @@
 			{@render photo(phase, 'aspect-4/3')}
 		{:else}
 			<div class="p-lg gap-md flex flex-col rounded-md {well}">
-				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">Deliverables</span
-				>
+				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+					Deliverables
+				</span>
 				{@render deliverables(phase)}
 			</div>
 		{/if}
@@ -298,9 +300,9 @@
 							>
 								{@render marker(index, 'small')}
 								<span class="flex flex-col">
-									<span class="text-sm font-semibold {index === selected ? accentInk : ''}"
-										>{phase.title}</span
-									>
+									<span class="text-sm font-semibold {index === selected ? accentInk : ''}">
+										{phase.title}
+									</span>
 									<span class="text-neutral/70 text-xs">{phase.when}</span>
 								</span>
 							</button>
@@ -333,9 +335,9 @@
 						</Card>
 					{/if}
 					<div class="gap-md flex items-center {center ? 'justify-center' : 'justify-between'}">
-						<span class="text-neutral/70 text-sm tabular-nums"
-							>Phase {selected + 1} of {items.length}</span
-						>
+						<span class="text-neutral/70 text-sm tabular-nums">
+							Phase {selected + 1} of {items.length}
+						</span>
 						<div class="gap-sm flex">
 							<Button
 								size={kit.step(-1)}
@@ -343,8 +345,9 @@
 								disabled={selected === 0}
 								onclick={() => (chosen = selected - 1)}
 							>
-								{#snippet prefix()}<span aria-hidden="true">{@render arrowLeftIcon()}</span
-									>{/snippet}
+								{#snippet prefix()}<span aria-hidden="true">
+										{@render arrowLeftIcon()}
+									</span>{/snippet}
 								Previous
 							</Button>
 							<Button
@@ -354,8 +357,9 @@
 								onclick={() => (chosen = selected + 1)}
 							>
 								Next phase
-								{#snippet suffix()}<span aria-hidden="true">{@render arrowRightIcon()}</span
-									>{/snippet}
+								{#snippet suffix()}<span aria-hidden="true">
+										{@render arrowRightIcon()}
+									</span>{/snippet}
 							</Button>
 						</div>
 					</div>
@@ -384,9 +388,9 @@
 										{@render status(index)}
 									</div>
 									<div class="gap-xs flex flex-col">
-										<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-											>{phase.when}</span
-										>
+										<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+											{phase.when}
+										</span>
 										<h3 class="text-lg font-semibold tracking-tight">{phase.title}</h3>
 									</div>
 									<p class="text-neutral/70 text-sm text-pretty">{phase.body}</p>

@@ -1,342 +1,314 @@
-<script
-	lang="ts"
-	generics="TItemFields extends object = Record<never, never>, TResourceFields extends object = Record<never, never>"
->
+<script lang="ts" generics="T extends object, R extends object">
 	import { repeatIcon } from '$lib/components/Icons/repeat.js';
-	import HoverCard from '$lib/components/HoverCard/HoverCard.svelte';
-	import type { HoverCardPayload } from '$lib/components/HoverCard/index.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
-	import { untrack, type Snippet } from 'svelte';
-	import { isEventCalendarSemanticColor } from './eventCalendar.color.js';
-	import { getCachedDateTimeFormatter } from './eventCalendar.date.js';
-	import type {
-		EventCalendarItemPayload,
-		EventCalendarItemTooltipPayload
-	} from './eventCalendar.props.js';
+	import { composedContains } from '$lib/utils/focus.js';
+	import { onDestroy, untrack } from 'svelte';
+	import EventCalendarPopover from './EventCalendarPopover.svelte';
 	import type { EventCalendarState } from './eventCalendar.state.svelte.js';
+	import { getIndColors, getItemColor } from './eventCalendar.theme.js';
 	import type { EventCalendarSegment, EventCalendarView } from './eventCalendar.types.js';
 
 	let {
-		calendar,
-		segment,
+		calendar: cal,
+		segment: seg,
 		view,
-		isSelected,
-		isDragging = false,
 		allowResize = true,
-		projectionResourceId,
+		projectionResourceId: resId,
 		class: className,
-		compactContent = false,
 		tabindex,
 		registerControl,
 		onControlFocus,
-		onControlKeydown,
-		resizeStart,
-		resizeEnd,
-		onActivate,
-		onDoubleClick
+		onControlKeydown
 	}: {
-		calendar: EventCalendarState<TItemFields, TResourceFields>;
-		segment: EventCalendarSegment<TItemFields>;
+		calendar: EventCalendarState<T, R>;
+		segment: EventCalendarSegment<T>;
 		view: EventCalendarView;
-		isSelected: boolean;
-		isDragging?: boolean;
 		allowResize?: boolean;
 		projectionResourceId?: string;
 		class?: string;
-		compactContent?: boolean;
 		tabindex?: 0 | -1;
 		registerControl?: (node: HTMLElement) => () => void;
 		onControlFocus?: () => void;
-		onControlKeydown?: (event: KeyboardEvent) => void;
-		resizeStart?: Snippet;
-		resizeEnd?: Snippet;
-		onActivate: (event: MouseEvent) => void;
-		onDoubleClick?: (event: MouseEvent) => void;
+		onControlKeydown?: (e: KeyboardEvent) => void;
 	} = $props();
 
-	const locale = $derived(calendar.locale);
-	const timeZone = $derived(calendar.timeZone);
-	const density = $derived(calendar.density);
-	const classes = $derived(calendar.classes);
-	const a11y = $derived(calendar.a11y);
-	const interaction = $derived(calendar.interaction);
-	const disabled = $derived(calendar.disabled);
-	const itemTooltip = $derived(
-		calendar.renderers.itemTooltip === false ? undefined : calendar.renderers.itemTooltip
-	);
-	const occurrence = $derived(segment.occurrence);
-	const semanticColor = $derived(
-		isEventCalendarSemanticColor(occurrence.item.color) ? occurrence.item.color : 'neutral'
-	);
-	const itemColor = $derived(
-		occurrence.item.color && !isEventCalendarSemanticColor(occurrence.item.color)
-			? occurrence.item.color
-			: 'var(--color)'
-	);
-	const hoverCardColor = $derived(
-		occurrence.item.color && !isEventCalendarSemanticColor(occurrence.item.color)
-			? occurrence.item.color
-			: `var(--color-${semanticColor})`
-	);
-	const timeFormatter = $derived(
-		getCachedDateTimeFormatter(locale, timeZone, { hour: 'numeric', minute: '2-digit' })
-	);
-	const dateTimeFormatter = $derived(
-		getCachedDateTimeFormatter(locale, timeZone, {
+	const tooltipId = $props.id();
+	let btnEl = $state<HTMLButtonElement | null>(null);
+	let panelEl = $state<HTMLDivElement | null>(null);
+	let hoverOpen = $state(false);
+	let timer: ReturnType<typeof setTimeout> | null = null;
+
+	const classes = $derived(cal.classes);
+	const a11y = $derived(cal.a11y);
+	const inter = $derived(cal.interaction);
+	const disabled = $derived(cal.disabled);
+	const hasTip = $derived(cal.renderers.itemTooltip !== false);
+	const occ = $derived(seg.occurrence);
+	const isSelected = $derived(cal.selection.kind === 'item' && cal.selection.itemKey === occ.key);
+	const isDragging = $derived(inter.isDragging(occ.key));
+	const col = $derived(getIndColors(occ.item.color));
+	const cv = $derived({ density: cal.density, color: col.color, view });
+	const timeFmt = $derived(cal.fmt({ hour: 'numeric', minute: '2-digit' }));
+	const isTimed = $derived(!occ.allDay && view !== 'month' && view !== 'agenda');
+	const dateRange = $derived.by(() => {
+		const f = cal.fmt({
 			month: 'short',
 			day: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit'
-		})
-	);
-	const dateFormatter = $derived(
-		getCachedDateTimeFormatter(locale, timeZone, { month: 'short', day: 'numeric' })
-	);
-	const timeLabel = $derived(timeFormatter.format(segment.start));
-	const isTimedGridItem = $derived(!occurrence.allDay && view !== 'month' && view !== 'agenda');
-	const timeRangeLabel = $derived(timeFormatter.formatRange(segment.start, segment.end));
-	const dateRangeLabel = $derived.by(() => {
-		const formatter = occurrence.allDay ? dateFormatter : dateTimeFormatter;
-		const inclusiveEnd = occurrence.allDay
-			? new Date(Math.max(occurrence.start.getTime(), occurrence.end.getTime() - 1))
-			: occurrence.end;
-		return occurrence.start.getTime() === inclusiveEnd.getTime()
-			? formatter.format(occurrence.start)
-			: formatter.formatRange(occurrence.start, inclusiveEnd);
+			...(occ.allDay ? {} : { hour: 'numeric', minute: '2-digit' })
+		});
+		const end = occ.allDay
+			? new Date(Math.max(occ.start.getTime(), occ.end.getTime() - 1))
+			: occ.end;
+		return occ.start.getTime() === end.getTime()
+			? f.format(occ.start)
+			: f.formatRange(occ.start, end);
 	});
-	const defaultAccessibleLabel = $derived(
-		`${occurrence.item.title}, ${dateRangeLabel}${occurrence.isRecurring ? ', recurring' : ''}`
+	const accLabel = $derived(
+		`${occ.item.title}, ${dateRange}${occ.isRecurring ? ', recurring' : ''}`
 	);
-	const itemPayload = $derived<EventCalendarItemPayload<TItemFields>>({
-		occurrence,
-		segment,
-		view,
-		isSelected,
-		isDragging,
-		defaultContent,
-		markerContent,
-		titleContent,
-		timeContent
-	});
-	const tooltipPayload = $derived<EventCalendarItemTooltipPayload<TItemFields>>({
-		occurrence,
-		segment,
-		view,
-		defaultAccessibleLabel,
-		defaultContent: defaultTooltip
-	});
-	let isHoverCardOpen = $state(false);
-	const isInteractionActive = $derived(Boolean(interaction?.gesture));
-	const isMoveAllowed = $derived(
-		!(view === 'month' && (occurrence.isRecurring || occurrence.item.recurringItemId !== undefined))
+	const moveOk = $derived(
+		!(view === 'month' && (occ.isRecurring || occ.item.recurringItemId !== undefined))
 	);
-	const canMove = $derived(isMoveAllowed && Boolean(interaction?.canMove(occurrence)) && !disabled);
-	const isResizeAllowed = $derived(allowResize && !(view === 'day' && occurrence.allDay));
-	const canResize = $derived(
-		isResizeAllowed && Boolean(interaction?.canResize(occurrence)) && !disabled
+	const resizeOk = $derived(allowResize && !(view === 'day' && occ.allDay));
+	const canResize = $derived(resizeOk && inter.canResize(occ) && !disabled);
+	const horizResize = $derived(view === 'month' || occ.allDay);
+	const describedBy = $derived(
+		[
+			((moveOk && inter.canAssist(occ, 'move', 'keyboard')) ||
+				(resizeOk && inter.canAssist(occ, 'resize-start', 'keyboard'))) &&
+				`${a11y.liveRegionId}-instructions`,
+			hasTip && hoverOpen && tooltipId
+		]
+			.filter(Boolean)
+			.join(' ') || undefined
 	);
-	const isHorizontalResize = $derived(view === 'month' || occurrence.allDay);
-	const hasKeyboardActions = $derived(
-		Boolean(
-			interaction &&
-			(['move', 'resize-start', 'resize-end'] as const).some(
-				(operation) =>
-					(operation === 'move' ? isMoveAllowed : isResizeAllowed) &&
-					interaction.canBeginAssistedItem(occurrence, operation, 'keyboard')
-			)
-		)
-	);
+
+	const clearTimer = () => {
+		if (timer) clearTimeout(timer);
+		timer = null;
+	};
+	const closeTip = () => {
+		clearTimer();
+		hoverOpen = false;
+	};
+	const setTip = (next: boolean, ms: number) => {
+		clearTimer();
+		if ((next && (!hasTip || disabled || inter.gesture)) || hoverOpen === next) return;
+		timer = setTimeout(() => {
+			timer = null;
+			if (!next || (!disabled && !inter.gesture)) hoverOpen = next;
+		}, ms);
+	};
 
 	$effect(() => {
-		if (isInteractionActive) isHoverCardOpen = false;
+		if (inter.gesture || disabled) closeTip();
 	});
+	onDestroy(clearTimer);
 
-	function getItemDescribedBy(hoverCard?: HoverCardPayload): string | undefined {
-		const ids = [
-			hasKeyboardActions ? `${a11y.liveRegionId}-instructions` : undefined,
-			hoverCard?.isOpen ? hoverCard.id : undefined
-		].filter((id): id is string => Boolean(id));
-		return ids.length > 0 ? ids.join(' ') : undefined;
-	}
-
-	function registerItemControl(node: HTMLElement): () => void {
-		return untrack(() => {
-			const unregisterOccurrence = a11y.registerOccurrenceControl(occurrence.key, node);
-			const unregisterTarget = registerControl?.(node);
+	const regCtrl = (node: HTMLElement) =>
+		untrack(() => {
+			const a = a11y.regOcc(occ.key, node);
+			const b = registerControl?.(node);
 			return () => {
-				unregisterOccurrence();
-				unregisterTarget?.();
+				a();
+				b?.();
 			};
 		});
-	}
 </script>
 
 <div
 	data-event-calendar-part="item"
-	data-occurrence-key={occurrence.key}
-	data-segment-key={segment.key}
+	data-occurrence-key={occ.key}
+	data-segment-key={seg.key}
 	data-display="auto"
 	data-selected={isSelected || undefined}
 	data-dragging={isDragging || undefined}
-	data-recurring={occurrence.isRecurring || undefined}
-	data-event-calendar-compact-content={compactContent || undefined}
-	data-start={segment.isStart || undefined}
-	data-end={segment.isEnd || undefined}
-	data-continues-before={segment.continuesBefore || undefined}
-	data-continues-after={segment.continuesAfter || undefined}
-	data-color={semanticColor}
-	style:--event-calendar-item-color={itemColor}
+	data-recurring={occ.isRecurring || undefined}
+	data-event-calendar-compact-content={isTimed || undefined}
+	data-start={seg.isStart || undefined}
+	data-end={seg.isEnd || undefined}
+	data-continues-before={seg.continuesBefore || undefined}
+	data-continues-after={seg.continuesAfter || undefined}
+	data-color={col.color}
+	style:--event-calendar-item-color={col.itemColor}
 	class={classes.item({
-		density,
-		color: semanticColor,
-		view,
+		...cv,
 		dragging: isDragging,
 		disabled,
 		display: 'auto',
-		isStart: segment.isStart,
-		isEnd: segment.isEnd,
-		continuesBefore: segment.continuesBefore,
-		continuesAfter: segment.continuesAfter,
+		isStart: seg.isStart,
+		isEnd: seg.isEnd,
+		continuesBefore: seg.continuesBefore,
+		continuesAfter: seg.continuesAfter,
 		class: className
 	})}
-	{@attach canMove && interaction
-		? interaction.draggableItem(segment, 'move', view, projectionResourceId)
+	{@attach moveOk && inter.canMove(occ) && !disabled
+		? inter.draggableItem(seg, 'move', resId)
 		: null}
 >
-	{#if canResize && interaction && segment.isStart}
-		{@render resizeHandle('start', resizeStart)}
-	{/if}
-	{#if calendar.renderers.itemTooltip !== false}
-		<HoverCard
-			bind:open={isHoverCardOpen}
-			position="top"
-			offset={8}
-			delay={250}
-			closeDelay={100}
-			openOnFocus
-			size="small"
-			density="compact"
-			transition={{ out: { duration: 0 } }}
-			disabled={disabled || isInteractionActive}
-			trigger={hoverCardTrigger}
-			children={resolvedTooltip}
-			triggerClass="block h-full w-full"
+	{#if canResize && seg.isStart}{@render resizeHandle('start')}{/if}
+	<button
+		bind:this={btnEl}
+		type="button"
+		aria-label={accLabel}
+		aria-describedby={describedBy}
+		aria-pressed={isSelected}
+		{disabled}
+		{tabindex}
+		data-event-calendar-timed-control={isTimed || undefined}
+		class={classes.itemControl({
+			...cv,
+			selected: isSelected,
+			dragging: isDragging,
+			disabled,
+			recurring: occ.isRecurring
+		})}
+		onpointerenter={(e) => {
+			if (e.pointerType !== 'touch') setTip(true, 250);
+		}}
+		onpointerleave={(e) => {
+			if (e.pointerType !== 'touch') setTip(false, 100);
+		}}
+		onclick={(e) => {
+			e.stopPropagation();
+			if (!inter.pickAssistPoint(e.clientX, e.clientY) && !inter.skipClick(occ.key))
+				cal.activateItem(occ, e);
+		}}
+		ondblclick={(e) => {
+			e.stopPropagation();
+			cal.eventHandlers.onItemDoubleClick?.({ occurrence: occ, event: e });
+		}}
+		onfocus={(e) => {
+			a11y.onOccFocus(occ.key, seg.day);
+			onControlFocus?.();
+			if (hasTip && !disabled && !inter.gesture) {
+				try {
+					if (e.currentTarget.matches(':focus-visible')) {
+						clearTimer();
+						hoverOpen = true;
+					}
+				} catch {
+					/* ignore */
+				}
+			}
+		}}
+		onblur={(e) => {
+			const next = e.relatedTarget as Node | null;
+			if (next && panelEl && composedContains(panelEl, next)) return;
+			setTip(false, 100);
+		}}
+		onkeydown={(e) => {
+			if (a11y.onItemKey(e, occ, resizeOk, resId, moveOk)) return;
+			if (e.key === 'Escape' && hoverOpen && !e.defaultPrevented) {
+				e.preventDefault();
+				closeTip();
+				return;
+			}
+			onControlKeydown?.(e);
+		}}
+		{@attach regCtrl}
+	>
+		<Slot
+			render={cal.renderers.item ?? defaultContent}
+			payload={{
+				occurrence: occ,
+				segment: seg,
+				view,
+				isSelected,
+				isDragging,
+				defaultContent,
+				markerContent,
+				titleContent,
+				timeContent
+			}}
 		/>
-	{:else}
-		{@render itemControl()}
+	</button>
+	{#if hasTip && hoverOpen && btnEl}
+		<EventCalendarPopover
+			id={tooltipId}
+			kind="tooltip"
+			role="tooltip"
+			anchor={btnEl}
+			bind:open={hoverOpen}
+			bind:panel={panelEl}
+			placement="top"
+			offset={8}
+			dir={cal.direction}
+			focusOnOpen={false}
+			restoreFocus="none"
+			class="p-sm max-w-72"
+			onpointerenter={(e) => {
+				if (e.pointerType !== 'touch') clearTimer();
+			}}
+			onpointerleave={(e) => {
+				if (e.pointerType !== 'touch') setTip(false, 100);
+			}}
+			onfocusin={clearTimer}
+			onfocusout={(e) => {
+				const next = e.relatedTarget as Node | null;
+				if (
+					next &&
+					((panelEl && composedContains(panelEl, next)) || (btnEl && composedContains(btnEl, next)))
+				)
+					return;
+				setTip(false, 100);
+			}}
+		>
+			<Slot
+				render={(cal.renderers.itemTooltip || undefined) ?? defaultTooltip}
+				payload={{
+					occurrence: occ,
+					segment: seg,
+					view,
+					defaultAccessibleLabel: accLabel,
+					defaultContent: defaultTooltip
+				}}
+			/>
+		</EventCalendarPopover>
 	{/if}
-	{#if canResize && interaction && segment.isEnd}
-		{@render resizeHandle('end', resizeEnd)}
-	{/if}
+	{#if canResize && seg.isEnd}{@render resizeHandle('end')}{/if}
 </div>
 
-{#snippet resizeHandle(edge: 'start' | 'end', customContent?: Snippet)}
+{#snippet resizeHandle(edge: 'start' | 'end')}
 	<div
 		aria-hidden="true"
 		data-event-calendar-part="resize-handle"
 		data-edge={edge}
 		class={classes.resizeHandle({
-			class: isHorizontalResize
+			class: horizResize
 				? `inset-y-0 ${edge}-0 grid w-1.5 cursor-ew-resize place-items-center`
-				: edge === 'start'
-					? 'inset-x-0 top-0 grid h-1.5 -translate-y-1/2 cursor-ns-resize place-items-center'
-					: 'inset-x-0 bottom-0 grid h-1.5 translate-y-1/2 cursor-ns-resize place-items-center'
+				: `inset-x-0 ${edge === 'start' ? 'top-0 -translate-y-1/2' : 'bottom-0 translate-y-1/2'} grid h-1.5 cursor-ns-resize place-items-center`
 		})}
-		{@attach interaction?.draggableItem(
-			segment,
-			edge === 'start' ? 'resize-start' : 'resize-end',
-			view,
-			projectionResourceId
-		)}
+		{@attach inter.draggableItem(seg, edge === 'start' ? 'resize-start' : 'resize-end', resId)}
 	>
-		{#if customContent}
-			<Slot render={customContent} />
-		{:else}
-			<span
-				class={isHorizontalResize
-					? 'pointer-events-none h-3 w-0.5 rounded-full bg-current'
-					: 'pointer-events-none h-0.5 w-3 rounded-full bg-current'}
-			></span>
-		{/if}
+		<span
+			class={`pointer-events-none rounded-full bg-current ${horizResize ? 'h-3 w-0.5' : 'h-0.5 w-3'}`}
+		></span>
 	</div>
-{/snippet}
-
-{#snippet hoverCardTrigger(hoverCard: HoverCardPayload)}
-	{@render itemControl(hoverCard)}
-{/snippet}
-
-{#snippet itemControl(hoverCard?: HoverCardPayload)}
-	<button
-		type="button"
-		aria-label={defaultAccessibleLabel}
-		aria-describedby={getItemDescribedBy(hoverCard)}
-		aria-haspopup={hoverCard ? 'dialog' : undefined}
-		aria-expanded={hoverCard?.isOpen}
-		aria-controls={hoverCard?.id}
-		aria-pressed={isSelected}
-		{disabled}
-		{tabindex}
-		data-event-calendar-timed-control={isTimedGridItem || undefined}
-		class={classes.itemControl({
-			density,
-			color: semanticColor,
-			view,
-			selected: isSelected,
-			dragging: isDragging,
-			disabled,
-			recurring: occurrence.isRecurring
-		})}
-		onclick={(event) => {
-			event.stopPropagation();
-			if (interaction?.activateAssistedPoint(event.clientX, event.clientY)) return;
-			if (interaction?.shouldSuppressClick(occurrence.key)) return;
-			onActivate(event);
-		}}
-		ondblclick={(event) => {
-			event.stopPropagation();
-			onDoubleClick?.(event);
-		}}
-		onfocus={() => {
-			a11y.handleOccurrenceFocus(occurrence.key, segment.day);
-			onControlFocus?.();
-		}}
-		onkeydown={(event) => {
-			if (
-				a11y.handleItemKeydown(
-					event,
-					occurrence,
-					isResizeAllowed,
-					projectionResourceId,
-					isMoveAllowed
-				)
-			)
-				return;
-			onControlKeydown?.(event);
-		}}
-		{@attach registerItemControl}
-	>
-		<Slot render={calendar.renderers.item ?? defaultContent} payload={itemPayload} />
-	</button>
 {/snippet}
 
 {#snippet defaultContent()}
 	<span
 		class={classes.itemContent({
-			density,
-			color: semanticColor,
-			view,
-			class: isTimedGridItem ? 'flex-col items-start justify-start gap-0.5' : undefined
+			...cv,
+			class: isTimed ? 'gap-xs flex-col items-start justify-start' : undefined
 		})}
 	>
-		{@render markerContent()}
-		{@render titleContent()}
-		{@render timeContent()}
+		{@render markerContent()}{@render titleContent()}{@render timeContent()}
 	</span>
 {/snippet}
-
 {#snippet markerContent()}
-	{#if occurrence.isRecurring}
-		{@render recurrenceIcon(isTimedGridItem ? 'absolute end-1 top-1' : 'shrink-0')}
+	{#if occ.isRecurring}
+		<span
+			aria-hidden="true"
+			data-event-calendar-part="recurrence-icon"
+			class={[
+				'size-3 text-[var(--event-calendar-item-color)]',
+				isTimed ? 'absolute end-1 top-1' : 'shrink-0'
+			]}
+		>
+			<Slot render={repeatIcon} payload={{ size: '100%' }} />
+		</span>
 	{:else if view === 'month'}
 		<span
 			aria-hidden="true"
@@ -344,76 +316,44 @@
 		></span>
 	{/if}
 {/snippet}
-
-{#snippet titleContent()}
-	<span
-		class={classes.itemTitle({
-			density,
-			color: semanticColor,
-			view,
-			class: isTimedGridItem && occurrence.isRecurring ? 'pe-4' : undefined
-		})}
+{#snippet titleContent()}<span
+		class={classes.itemTitle({ ...cv, class: isTimed && occ.isRecurring ? 'pe-4' : undefined })}
 	>
-		{occurrence.item.title}
-	</span>
-{/snippet}
-
+		{occ.item.title}
+	</span>{/snippet}
 {#snippet timeContent()}
-	{#if isTimedGridItem}
-		<span
+	{#if isTimed}<span
 			data-event-calendar-timed-time
-			class={classes.itemTime({
-				density,
-				color: semanticColor,
-				view,
-				class: 'ms-0'
-			})}>{timeRangeLabel}</span
+			class={classes.itemTime({ ...cv, class: 'ms-0' })}
 		>
-	{:else if view === 'month' && !occurrence.allDay && segment.isStart}
-		<span class={classes.itemTime({ density, color: semanticColor, view })}>{timeLabel}</span>
-	{/if}
+			{timeFmt.formatRange(seg.start, seg.end)}
+		</span>{:else if view === 'month' && !occ.allDay && seg.isStart}<span
+			class={classes.itemTime(cv)}
+		>
+			{timeFmt.format(seg.start)}
+		</span>{/if}
 {/snippet}
-
-{#snippet recurrenceIcon(className: string)}
-	<span
-		aria-hidden="true"
-		data-event-calendar-part="recurrence-icon"
-		class={['size-3 text-[var(--event-calendar-item-color)]', className]}
-	>
-		<Slot render={repeatIcon} payload={{ size: '100%' }} />
-	</span>
-{/snippet}
-
 {#snippet defaultTooltip()}
-	<div class="grid gap-1 text-start">
-		<strong class="text-xs leading-4" style:color={hoverCardColor}>{occurrence.item.title}</strong>
-		{#if occurrence.item.description}
-			<p class="text-neutral/75 text-xs leading-4 whitespace-pre-wrap">
-				{occurrence.item.description}
-			</p>
-		{/if}
-		<p class="text-neutral/55 text-[0.6875rem] leading-3 tabular-nums">{dateRangeLabel}</p>
+	<div class="gap-xs grid text-start">
+		<strong class="text-xs leading-4" style:color={getItemColor(occ)}>{occ.item.title}</strong>
+		{#if occ.item.description}<p class="text-neutral/75 text-xs leading-4 whitespace-pre-wrap">
+				{occ.item.description}
+			</p>{/if}
+		<p class="text-neutral/55 text-[0.6875rem] leading-3 tabular-nums">{dateRange}</p>
 	</div>
-{/snippet}
-
-{#snippet resolvedTooltip()}
-	<Slot render={itemTooltip ?? tooltipPayload.defaultContent} payload={tooltipPayload} />
 {/snippet}
 
 <style>
 	[data-event-calendar-compact-content] {
 		container: event-calendar-timed-item / size;
 	}
-
 	[data-event-calendar-timed-control] {
 		padding: 0.375rem 0.5rem;
 	}
-
 	@container event-calendar-timed-item (max-height: 43px) {
 		[data-event-calendar-timed-control] {
 			padding: 0 0.375rem;
 		}
-
 		[data-event-calendar-timed-time] {
 			display: none;
 		}

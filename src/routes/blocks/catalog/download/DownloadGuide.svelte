@@ -13,14 +13,14 @@
 </script>
 
 <section class="gap-xl p-xl mx-auto flex max-w-3xl flex-col items-center text-center">
-	<Chip variant="outline">Start with clarity</Chip><Heading as="h2" size="h2" weight="bold"
-		>A better brief makes a better beginning.</Heading
-	>
+	<Chip variant="outline">Start with clarity</Chip><Heading as="h2" size="h2" weight="bold">
+		A better brief makes a better beginning.
+	</Heading>
 	<p class="text-neutral/70 max-w-xl">
 		A compact set of questions to help your team agree on the problem, the people, and the outcome.
 	</p>
-	<Card class="w-full max-w-md" variant="outline"
-		><div class="gap-xl flex flex-col items-center">
+	<Card class="w-full max-w-md" variant="outline">
+		<div class="gap-xl flex flex-col items-center">
 			<div
 				class="bg-primary-muted text-primary-muted-readable flex size-20 items-center justify-center rounded-2xl"
 			>
@@ -30,10 +30,15 @@
 				<Heading as="h3" size="h4">The project starting brief</Heading>
 				<p class="mt-sm text-neutral/70 text-sm">Plain text · 6 questions · Version 1.0</p>
 			</div>
-			<Button href={downloadHref} download="project-brief.txt" fullWidth prefix={downloadSimpleIcon}
-				>Download the brief</Button
+			<Button
+				href={downloadHref}
+				download="project-brief.txt"
+				fullWidth
+				prefix={downloadSimpleIcon}
 			>
-		</div></Card
-	>
+				Download the brief
+			</Button>
+		</div>
+	</Card>
 	<p class="text-neutral/70 text-sm">No account. Just a useful place to start.</p>
 </section>

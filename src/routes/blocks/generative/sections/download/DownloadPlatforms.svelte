@@ -58,17 +58,19 @@
 		class="grid shrink-0 place-items-center rounded-lg *:size-3/5 {size === 'large'
 			? 'size-16'
 			: 'size-12'} {tile}"
-		aria-hidden="true">{@render platform.icon()}</span
+		aria-hidden="true"
 	>
+		{@render platform.icon()}
+	</span>
 {/snippet}
 
 {#snippet detailLine(platform: Platform)}
 	{#if detail === 'requirements'}
 		<span class="text-neutral/70 text-sm text-balance">{platform.requirement}</span>
 	{:else if detail === 'versions'}
-		<span class="text-neutral/70 font-mono text-xs"
-			>v{release.version} · {platform.size} · {release.date}</span
-		>
+		<span class="text-neutral/70 font-mono text-xs">
+			v{release.version} · {platform.size} · {release.date}
+		</span>
 	{/if}
 {/snippet}
 
@@ -85,13 +87,17 @@
 				size={kit.size}
 				fullWidth
 				prefix={downloadSimpleIcon}
-				{...index === 0 ? kit.action() : kit.quiet()}>{platform.cta}</Button
+				{...index === 0 ? kit.action() : kit.quiet()}
 			>
+				{platform.cta}
+			</Button>
 			<span class="text-neutral/70 text-xs">
 				Also: {#each platform.alternates as alternate, altIndex (alternate)}<a
 						class="text-neutral underline-offset-4 hover:underline"
-						href={resolve('/blocks/generative')}>{alternate}</a
-					>{altIndex < platform.alternates.length - 1 ? ' · ' : ''}{/each}
+						href={resolve('/blocks/generative')}
+					>
+						{alternate}
+					</a>{altIndex < platform.alternates.length - 1 ? ' · ' : ''}{/each}
 			</span>
 		</div>
 	</div>
@@ -132,9 +138,9 @@
 				{:else if detail === 'versions'}
 					<th scope="col" class="pb-sm px-md gen-mobile-hidden text-start font-normal">Released</th>
 				{/if}
-				<th scope="col" class="pb-sm ps-md text-end font-normal"
-					><span class="sr-only">Download</span></th
-				>
+				<th scope="col" class="pb-sm ps-md text-end font-normal">
+					<span class="sr-only">Download</span>
+				</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -147,35 +153,39 @@
 						<span class="gap-md flex items-center">
 							<span
 								class="grid size-9 shrink-0 place-items-center rounded-md *:size-3/5 {tile}"
-								aria-hidden="true">{@render platform.icon()}</span
+								aria-hidden="true"
 							>
+								{@render platform.icon()}
+							</span>
 							<span class="flex min-w-0 flex-col">
 								<span class="font-semibold">{platform.name}</span>
-								<span class="text-neutral/70 gen-mobile-hidden font-mono text-xs"
-									>{platform.file}</span
-								>
-								<span class="text-neutral/70 gen-desktop-hidden font-mono text-xs"
-									>v{release.version} · {platform.size}</span
-								>
+								<span class="text-neutral/70 gen-mobile-hidden font-mono text-xs">
+									{platform.file}
+								</span>
+								<span class="text-neutral/70 gen-desktop-hidden font-mono text-xs">
+									v{release.version} · {platform.size}
+								</span>
 							</span>
 						</span>
 					</th>
 					<td
 						class="border-neutral-muted px-md gen-mobile-hidden border-t font-mono tabular-nums {cellPad}"
-						>{release.version}</td
 					>
-					<td class="border-neutral-muted px-md gen-mobile-hidden border-t tabular-nums {cellPad}"
-						>{platform.size}</td
-					>
+						{release.version}
+					</td>
+					<td class="border-neutral-muted px-md gen-mobile-hidden border-t tabular-nums {cellPad}">
+						{platform.size}
+					</td>
 					{#if detail === 'requirements'}
 						<td
 							class="border-neutral-muted px-md gen-mobile-hidden text-neutral/70 border-t text-sm text-pretty {cellPad}"
-							>{platform.requirement}</td
 						>
+							{platform.requirement}
+						</td>
 					{:else if detail === 'versions'}
-						<td class="border-neutral-muted px-md gen-mobile-hidden border-t {cellPad}"
-							>{release.date}</td
-						>
+						<td class="border-neutral-muted px-md gen-mobile-hidden border-t {cellPad}">
+							{release.date}
+						</td>
 					{/if}
 					<td class="border-neutral-muted ps-md border-t text-end {cellPad}">
 						<Button
@@ -185,9 +195,9 @@
 							{...index === 0 ? kit.action() : kit.quiet()}
 						>
 							<span class="@max-[36rem]/section:sr-only">Download</span><span class="sr-only">
-								for {platform.name}</span
-							></Button
-						>
+								for {platform.name}
+							</span>
+						</Button>
 					</td>
 				</tr>
 			{/each}
@@ -203,8 +213,10 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				prefix={downloadSimpleIcon}
-				{...kit.action()}>{lead.cta}</Button
+				{...kit.action()}
 			>
+				{lead.cta}
+			</Button>
 			<!-- The file name keeps a line of its own, so a phone never splits it from its separator. -->
 			<span
 				class="text-neutral/70 flex flex-col font-mono text-xs {center
@@ -222,9 +234,9 @@
 		</div>
 		{#if detail === 'versions'}
 			<div class="gap-sm flex w-full max-w-md flex-col text-start">
-				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-					>Previous versions</span
-				>
+				<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+					Previous versions
+				</span>
 				<ul class="flex flex-col">
 					{#each previousVersions as version (version.version)}
 						<li
@@ -235,8 +247,9 @@
 							<a
 								class="font-medium underline-offset-4 hover:underline"
 								href={resolve('/blocks/generative')}
-								>Notes<span class="sr-only"> for {version.version}</span></a
 							>
+								Notes<span class="sr-only"> for {version.version}</span>
+							</a>
 						</li>
 					{/each}
 				</ul>
@@ -250,8 +263,10 @@
 						href={resolve('/blocks/generative')}
 						size={kit.size}
 						prefix={platform.icon}
-						{...kit.quiet()}>{platform.name}</Button
+						{...kit.quiet()}
 					>
+						{platform.name}
+					</Button>
 				{/each}
 			</div>
 		</div>

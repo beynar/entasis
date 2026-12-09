@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	const DIALOG_I18N = { close: 'Close' } as const;
+</script>
+
 <script lang="ts">
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import type { DialogProps, DialogSnapPoint } from './dialog.props.js';
@@ -10,7 +14,7 @@
 	import { portal } from '$lib/attachments/portal.js';
 	import { drawerInsetValue } from '../Theme/theme.designTokens.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 	import { holdWebMCPSurface, provideWebMCPSurface } from '$lib/utils/webmcp/webmcp.registry.js';
 
 	let {
@@ -67,7 +71,7 @@
 		() => undefined
 	);
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(DIALOG_I18N));
 	const id = $props.id();
 	const dialog = new DialogState({
 		get id() {

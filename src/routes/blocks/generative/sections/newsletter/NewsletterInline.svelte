@@ -64,9 +64,9 @@
 	>
 		{#each perkList as perk (perk)}
 			<li class="gap-sm flex items-center">
-				<span class={brand ? '' : 'text-primary-readable'} aria-hidden="true"
-					>{@render checkCircleIcon()}</span
-				>
+				<span class={brand ? '' : 'text-primary-readable'} aria-hidden="true">
+					{@render checkCircleIcon()}
+				</span>
 				{perk}
 			</li>
 		{/each}
@@ -148,8 +148,10 @@
 						class="grid size-12 shrink-0 place-items-center rounded-full text-xl {headerOnBrand
 							? 'bg-primary-contrast text-primary'
 							: 'bg-primary-muted text-primary-muted-readable'}"
-						aria-hidden="true">{@render envelopeSimpleIcon()}</span
+						aria-hidden="true"
 					>
+						{@render envelopeSimpleIcon()}
+					</span>
 					<SectionHeader
 						headline={params.headline as Headline}
 						title={inlineCopy.bandTitle}

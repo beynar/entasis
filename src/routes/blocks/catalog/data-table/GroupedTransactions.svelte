@@ -47,7 +47,8 @@
 	{#each [...new Set(visible.map((entry) => entry.date))] as date (date)}<Card
 			title={date}
 			description={`${visible.filter((entry) => entry.date === date).length} transactions`}
-			><Table
+		>
+			<Table
 				header={{ name: 'Transaction', type: 'Type', amount: 'Amount' }}
 				items={visible
 					.filter((entry) => entry.date === date)
@@ -72,6 +73,6 @@
 							.reduce((sum, entry) => sum + entry.amount, 0)
 							.toLocaleString()
 				}}
-			/></Card
-		>{/each}
+			/>
+		</Card>{/each}
 </Stack>

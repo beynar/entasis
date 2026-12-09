@@ -11,8 +11,10 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">See the progress behind the plans.</Heading
+			class="mt-xl"
 		>
+			See the progress behind the plans.
+		</Heading>
 	</div>
 	<div class="gap-xl grid items-center md:grid-cols-2">
 		<div class="relative mx-auto flex size-72 items-center justify-center">

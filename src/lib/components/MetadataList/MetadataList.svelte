@@ -137,8 +137,10 @@
 			href={resolveHref(item, type)}
 			class={classes.link()}
 			target={type === 'url' ? '_blank' : undefined}
-			rel={type === 'url' ? 'noopener noreferrer' : undefined}>{formatted}</a
+			rel={type === 'url' ? 'noopener noreferrer' : undefined}
 		>
+			{formatted}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else if type === 'boolean'}
 		<Chip variant="soft" size={chipSize} color={item.color ?? (item.value ? 'success' : 'neutral')}>

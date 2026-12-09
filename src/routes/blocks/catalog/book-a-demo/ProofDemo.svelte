@@ -12,8 +12,9 @@
 	<Card
 		title="Find your team's next gear"
 		description="Start with a conversation, not a sales deck."
-		><Stack gap="lg"
-			><Form
+	>
+		<Stack gap="lg">
+			<Form
 				inputs={{
 					email: { type: 'email', label: 'Work email', required: true },
 					team: {
@@ -32,15 +33,18 @@
 			</p>
 			{#if draft}<p class="bg-primary-muted p-md rounded-lg text-sm" role="status">
 					Draft agenda: {draft}
-				</p>{/if}</Stack
-		></Card
-	>
+				</p>{/if}
+		</Stack>
+	</Card>
 	<div class="gap-lg flex flex-col justify-center">
-		<Chip class="self-start" variant="outline">A better way to work</Chip><Heading as="h2" size="h2"
-			>Built around real teams.</Heading
-		><Card variant="outline"
-			><Stack gap="lg"
-				><blockquote class="text-lg">
+		<Chip class="self-start" variant="outline">A better way to work</Chip><Heading
+			as="h2"
+			size="h2"
+		>
+			Built around real teams.
+		</Heading><Card variant="outline">
+			<Stack gap="lg">
+				<blockquote class="text-lg">
 					“The best part was seeing our own process become simpler, right there in the first
 					conversation.”
 				</blockquote>
@@ -50,16 +54,16 @@
 						<strong class="text-sm">Maya Chen</strong>
 						<p class="text-neutral/70 text-xs">Product lead · Fieldwork</p>
 					</div>
-				</div></Stack
-			></Card
-		><Card color="primary" variant="soft"
-			><Stack gap="lg"
-				><blockquote>
+				</div>
+			</Stack>
+		</Card><Card color="primary" variant="soft">
+			<Stack gap="lg">
+				<blockquote>
 					“We left with a clear plan and enough context to make the decision ourselves.”
 				</blockquote>
-				<p class="mt-md text-sm">Jules Bernard · Studio North</p></Stack
-			></Card
-		>
+				<p class="mt-md text-sm">Jules Bernard · Studio North</p>
+			</Stack>
+		</Card>
 		<p class="text-neutral/65 text-xs">Illustrative customer stories for this component example.</p>
 	</div>
 </section>

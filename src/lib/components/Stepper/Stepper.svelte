@@ -3,7 +3,6 @@
 </script>
 
 <script lang="ts" generics="Item">
-	/* eslint-disable no-useless-assignment -- bindableApi is an output binding. */
 	import { BROWSER } from 'esm-env';
 	import { onMount, tick, untrack } from 'svelte';
 	import BeforeHydratation from '../Utils/BeforeHydratation.svelte';

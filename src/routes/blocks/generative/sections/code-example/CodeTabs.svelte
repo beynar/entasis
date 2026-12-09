@@ -123,12 +123,12 @@
 		{#if params.response}
 			<div class="border-neutral-muted border-t">
 				<div class="px-lg pt-md gap-sm flex items-center">
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-						>{webhook ? 'Delivered payload' : 'Response'}</span
-					>
-					<Chip size="small" variant="soft" color="success"
-						>{webhook ? 'Signed' : '201 Created'}</Chip
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+						{webhook ? 'Delivered payload' : 'Response'}
+					</span>
+					<Chip size="small" variant="soft" color="success">
+						{webhook ? 'Signed' : '201 Created'}
+					</Chip>
 				</div>
 				<Code
 					code={webhook ? webhookResponse : milestoneResponse}
@@ -173,8 +173,10 @@
 					'tint'
 						? 'bg-surface text-primary-muted-readable'
 						: 'bg-primary-muted text-primary-muted-readable'}"
-					aria-hidden="true">{@render pointIcons[pointIndex]()}</span
+					aria-hidden="true"
 				>
+					{@render pointIcons[pointIndex]()}
+				</span>
 				<div class="gap-xs flex flex-col">
 					<span class="text-base font-semibold">{point.title}</span>
 					<span class="text-neutral/70 text-sm text-pretty">{point.body}</span>
@@ -206,11 +208,13 @@
 							href={resolve('/blocks/generative')}
 							size={kit.size}
 							{...kit.action()}
-							suffix={arrowRightIcon}>Read the docs</Button
+							suffix={arrowRightIcon}
 						>
-						<Button href={resolve('/blocks/generative')} size={kit.size} {...kit.quiet()}
-							>Get an API key</Button
-						>
+							Read the docs
+						</Button>
+						<Button href={resolve('/blocks/generative')} size={kit.size} {...kit.quiet()}>
+							Get an API key
+						</Button>
 					</div>
 				</div>
 				<div

@@ -47,9 +47,9 @@
 </script>
 
 {#snippet caret()}
-	<span aria-hidden="true" class={classes.caret({ open })}
-		>{@render caretDownIcon({ size: 16 })}</span
-	>
+	<span aria-hidden="true" class={classes.caret({ open })}>
+		{@render caretDownIcon({ size: 16 })}
+	</span>
 {/snippet}
 
 <Button

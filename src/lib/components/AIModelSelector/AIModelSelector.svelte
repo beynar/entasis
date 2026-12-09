@@ -341,9 +341,9 @@
 					{#if selectedModel?.icon}
 						<span class={classes.triggerIcon()}><Slot render={selectedModel.icon} /></span>
 					{/if}
-					<span class={classes.triggerLabel({ selected: Boolean(selectedModel) })}
-						>{selectedModel?.label ?? resolvedLabels.placeholder}</span
-					>
+					<span class={classes.triggerLabel({ selected: Boolean(selectedModel) })}>
+						{selectedModel?.label ?? resolvedLabels.placeholder}
+					</span>
 				</span>
 				{@render caretUpDownIcon({ size: 14 })}
 			</span>

@@ -48,8 +48,8 @@
 		<Heading size="h2" weight="bold">Two good options. Different kinds of light.</Heading>
 	</header>
 	<div class="gap-xl grid sm:grid-cols-2">
-		{#each lamps as lamp (lamp.name)}<Card
-				><div class="gap-xl flex flex-col">
+		{#each lamps as lamp (lamp.name)}<Card>
+				<div class="gap-xl flex flex-col">
 					{@render productArt('lamp', lamp.color)}
 					<div class="gap-lg flex justify-between">
 						<h3 class="text-xl font-semibold">{lamp.name}</h3>
@@ -70,11 +70,11 @@
 							<dd>{lamp.power}</dd>
 						</div>
 					</dl>
-					<Button fullWidth onclick={() => (added = lamp.name)}
-						>Add to bag · {money(lamp.price)}</Button
-					>
-				</div></Card
-			>{/each}
+					<Button fullWidth onclick={() => (added = lamp.name)}>
+						Add to bag · {money(lamp.price)}
+					</Button>
+				</div>
+			</Card>{/each}
 	</div>
 	<p class="text-success text-sm" aria-live="polite">
 		{added ? `${added} added to the sample bag.` : ''}

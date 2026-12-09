@@ -3,106 +3,78 @@ import { useTheme } from '$lib/components/Theme/theme.state.svelte.js';
 import { easingBezierStrings, type Easing } from '$lib/transitions/easingFunctions.js';
 import type { MotionDurationToken, MotionEasingToken } from '$lib/utils/motion/index.js';
 
-type Size = {
-	width: number;
-	height: number;
-};
+type Size = { width: number; height: number };
+type Axis = 'height' | 'width' | 'both';
 
 export type TransitionSizeOptions = {
-	/** Enables the attachment. Useful for responsive behavior such as mobile-only sheets. */
 	isActive?: () => boolean;
-	/** CSS properties to animate when the element's intrinsic size changes. */
-	axis?: 'height' | 'width' | 'both';
-	/** A Theme duration token (`fast`, `normal`, …), or an explicit value in ms. */
+	axis?: Axis;
 	duration?: MotionDurationToken | number;
-	/** A Theme easing role (`standard`, `enter`, …), or an easing-function name. */
 	easing?: MotionEasingToken | Easing;
-	/** Optional custom event names that should trigger a re-measure. */
 	events?: string | string[];
-	/**
-	 * While a width animation runs, keep each direct child at the width it settles at, so its
-	 * content does not re-wrap at every intermediate width; the clipped element reveals it as it
-	 * grows. Default `true` for the `width` and `both` axes.
-	 */
 	fixContentWidth?: boolean;
 };
 
-const defaultAxis = 'height' satisfies TransitionSizeOptions['axis'];
-
 const readSize = (node: HTMLElement): Size => {
-	const rect = node.getBoundingClientRect();
-	return {
-		width: rect.width,
-		height: rect.height
-	};
+	const { width, height } = node.getBoundingClientRect();
+	return { width, height };
 };
 
-const hasSizeChanged = (previous: Size, next: Size, axis: TransitionSizeOptions['axis']) => {
-	const heightChanged = Math.abs(previous.height - next.height) > 0.5;
-	const widthChanged = Math.abs(previous.width - next.width) > 0.5;
-	if (axis === 'height') return heightChanged;
-	if (axis === 'width') return widthChanged;
-	return heightChanged || widthChanged;
-};
+const hasChanged = (a: Size, b: Size, axis: Axis) =>
+	(axis !== 'width' && Math.abs(a.height - b.height) > 0.5) ||
+	(axis !== 'height' && Math.abs(a.width - b.width) > 0.5);
 
-const getKeyframes = (previous: Size, next: Size, axis: TransitionSizeOptions['axis']) => {
+const keyframes = (a: Size, b: Size, axis: Axis): [Keyframe, Keyframe] => {
 	const from: Keyframe = {};
 	const to: Keyframe = {};
-	if (axis === 'height' || axis === 'both') {
-		from.height = `${previous.height}px`;
-		to.height = `${next.height}px`;
+	if (axis !== 'width') {
+		from.height = `${a.height}px`;
+		to.height = `${b.height}px`;
 	}
-	if (axis === 'width' || axis === 'both') {
-		from.width = `${previous.width}px`;
-		to.width = `${next.width}px`;
+	if (axis !== 'height') {
+		from.width = `${a.width}px`;
+		to.width = `${b.width}px`;
 	}
 	return [from, to];
 };
 
-const getEventNames = (events: TransitionSizeOptions['events']) => {
-	if (!events) return [];
-	return Array.isArray(events) ? events : [events];
-};
-
 export const transitionSize = (options: TransitionSizeOptions = {}): Attachment<HTMLElement> => {
-	// `useTheme` reads context, so it has to run while the owning component initialises
-	// — the returned attachment runs later.
 	const theme = useTheme();
-	const axis = options.axis ?? defaultAxis;
-	// Tokens by default (`normal` / `standard`), so `<Theme motion>` retunes every size
-	// animation and a reduced-motion preference collapses it to 0.
-	const tokens = () => theme.motion;
-	const duration = () => {
-		if (theme.preferReducesMotion) return 0;
-		const value = options.duration;
-		if (typeof value === 'number') return value;
-		return tokens().duration[value ?? 'normal'];
-	};
+	const axis: Axis = options.axis ?? 'height';
+	const eventNames = !options.events
+		? []
+		: Array.isArray(options.events)
+			? options.events
+			: [options.events];
+	const fixContentWidth = options.fixContentWidth ?? axis !== 'height';
+
+	const duration = () =>
+		theme.preferReducesMotion
+			? 0
+			: typeof options.duration === 'number'
+				? options.duration
+				: theme.motion.duration[options.duration ?? 'normal'];
+
 	const easing = () => {
-		const roles = tokens().easing;
-		const value = options.easing;
-		if (value === undefined) return easingBezierStrings[roles.standard];
+		const roles = theme.motion.easing;
+		const v = options.easing;
 		return easingBezierStrings[
-			value in roles ? roles[value as MotionEasingToken] : (value as Easing)
+			v === undefined ? roles.standard : v in roles ? roles[v as MotionEasingToken] : (v as Easing)
 		];
 	};
-	const isActive = () => options.isActive?.() ?? true;
-	const eventNames = getEventNames(options.events);
-	const fixContentWidth = options.fixContentWidth ?? axis !== 'height';
 
 	return (node) => {
 		if (typeof ResizeObserver === 'undefined') return;
 
-		let previousSize = readSize(node);
+		let prevSize = readSize(node);
 		let frame: number | null = null;
-		let animation: Animation | null = null;
-		let animationId = 0;
-		let shouldRetarget = false;
+		let anim: Animation | null = null;
+		let animId = 0;
+		let retarget = false;
 		const initialOverflow = node.style.overflow;
-		// Children pinned to their settled width for the current animation, with their own styles.
 		let pinned: { child: HTMLElement; width: string; flexShrink: string }[] = [];
 
-		const unpinChildren = () => {
+		const unpin = () => {
 			for (const { child, width, flexShrink } of pinned) {
 				child.style.width = width;
 				child.style.flexShrink = flexShrink;
@@ -110,106 +82,84 @@ export const transitionSize = (options: TransitionSizeOptions = {}): Attachment<
 			pinned = [];
 		};
 
-		const pinChildren = () => {
-			if (!fixContentWidth) return;
-			for (const child of Array.from(node.children)) {
-				if (!(child instanceof HTMLElement) || child.hidden) continue;
-				const width = child.getBoundingClientRect().width;
-				if (!width) continue;
-				pinned.push({ child, width: child.style.width, flexShrink: child.style.flexShrink });
-				child.style.width = `${width}px`;
-				child.style.flexShrink = '0';
-			}
+		const cancelAnim = () => {
+			if (!anim) return;
+			animId++;
+			const cur = anim;
+			anim = null;
+			cur.cancel();
+			unpin();
 		};
 
-		const restoreOverflow = (id: number) => {
-			if (id !== animationId) return;
-			unpinChildren();
+		const restore = (id: number) => {
+			if (id !== animId) return;
+			unpin();
 			node.style.overflow = initialOverflow;
-			animation = null;
-			previousSize = readSize(node);
+			anim = null;
+			prevSize = readSize(node);
 		};
 
-		const cancelAnimation = () => {
-			if (!animation) return;
-			animationId += 1;
-			const currentAnimation = animation;
-			animation = null;
-			currentAnimation.cancel();
-			// The next measurement must see the children's natural layout, not the pinned one.
-			unpinChildren();
-		};
-
-		const animateToCurrentSize = () => {
+		const run = () => {
 			frame = null;
-			const shouldInterrupt = shouldRetarget;
-			shouldRetarget = false;
+			const interrupt = retarget;
+			retarget = false;
+			if (anim && !interrupt) return;
 
-			if (animation && !shouldInterrupt) return;
+			const dur = duration();
+			const prog = anim?.effect?.getComputedTiming().progress;
+			const remaining = typeof prog === 'number' ? dur * (1 - prog) : dur;
+			const visual = anim ? readSize(node) : prevSize;
+			const prevTarget = prevSize;
+			cancelAnim();
 
-			const currentDuration = duration();
-			const animationProgress = animation?.effect?.getComputedTiming().progress;
-			const remainingDuration =
-				typeof animationProgress === 'number'
-					? currentDuration * (1 - animationProgress)
-					: currentDuration;
-			const previousVisualSize = animation ? readSize(node) : previousSize;
-			const previousTargetSize = previousSize;
-			cancelAnimation();
-
-			const nextSize = readSize(node);
-			if (!isActive() || currentDuration <= 0) {
+			const next = readSize(node);
+			if (!(options.isActive?.() ?? true) || dur <= 0 || !hasChanged(visual, next, axis)) {
 				node.style.overflow = initialOverflow;
-				previousSize = nextSize;
-				return;
-			}
-			if (!hasSizeChanged(previousVisualSize, nextSize, axis)) {
-				node.style.overflow = initialOverflow;
-				previousSize = nextSize;
+				prevSize = next;
 				return;
 			}
 
-			animationId += 1;
-			const currentAnimationId = animationId;
-			const animationDuration = hasSizeChanged(previousTargetSize, nextSize, axis)
-				? currentDuration
-				: remainingDuration;
+			const id = ++animId;
 			node.style.overflow = 'hidden';
-			// Measured before the keyframes apply, while the children sit at their settled widths.
-			pinChildren();
-			animation = node.animate(getKeyframes(previousVisualSize, nextSize, axis), {
-				duration: animationDuration,
+			if (fixContentWidth) {
+				for (const child of Array.from(node.children)) {
+					if (!(child instanceof HTMLElement) || child.hidden) continue;
+					const w = child.getBoundingClientRect().width;
+					if (!w) continue;
+					pinned.push({ child, width: child.style.width, flexShrink: child.style.flexShrink });
+					child.style.width = `${w}px`;
+					child.style.flexShrink = '0';
+				}
+			}
+			anim = node.animate(keyframes(visual, next, axis), {
+				duration: hasChanged(prevTarget, next, axis) ? dur : remaining,
 				easing: easing()
 			});
-			previousSize = nextSize;
-			animation.onfinish = () => restoreOverflow(currentAnimationId);
-			animation.oncancel = () => restoreOverflow(currentAnimationId);
+			prevSize = next;
+			anim.onfinish = anim.oncancel = () => restore(id);
 		};
 
-		const schedule = (retarget = false) => {
-			shouldRetarget ||= retarget;
-			if (animation && !shouldRetarget) return;
+		const schedule = (shouldRetarget = false) => {
+			retarget ||= shouldRetarget;
+			if (anim && !retarget) return;
 			if (frame !== null) cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(animateToCurrentSize);
+			frame = requestAnimationFrame(run);
 		};
 
-		const observer = new ResizeObserver(() => schedule());
-		const mutationObserver = new MutationObserver(() => {
-			schedule(true);
-		});
-		const handleEvent = () => schedule(true);
-
-		observer.observe(node);
-		mutationObserver.observe(node, { childList: true, characterData: true, subtree: true });
-		eventNames.forEach((eventName) => node.addEventListener(eventName, handleEvent));
+		const ro = new ResizeObserver(() => schedule());
+		const mo = new MutationObserver(() => schedule(true));
+		const onEvent = () => schedule(true);
+		ro.observe(node);
+		mo.observe(node, { childList: true, characterData: true, subtree: true });
+		for (const ev of eventNames) node.addEventListener(ev, onEvent);
 
 		return () => {
 			if (frame !== null) cancelAnimationFrame(frame);
-			cancelAnimation();
-			unpinChildren();
-			observer.disconnect();
-			mutationObserver.disconnect();
-			eventNames.forEach((eventName) => node.removeEventListener(eventName, handleEvent));
+			cancelAnim();
+			unpin();
+			ro.disconnect();
+			mo.disconnect();
+			for (const ev of eventNames) node.removeEventListener(ev, onEvent);
 			node.style.overflow = initialOverflow;
 		};
 	};

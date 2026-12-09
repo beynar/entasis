@@ -46,9 +46,9 @@
 				</p>
 			</header>
 		</div>
-		<Card class="min-w-0"
-			><Tabs items={specifications.map((section) => ({ ...section, label: section.title }))}
-				>{#snippet children({ item: section })}<div class="py-lg">
+		<Card class="min-w-0">
+			<Tabs items={specifications.map((section) => ({ ...section, label: section.title }))}>
+				{#snippet children({ item: section })}<div class="py-lg">
 						<dl class="gap-lg grid">
 							{#each section.rows as row (row[0])}<div
 									class="gap-xl border-neutral/10 py-lg grid grid-cols-2 border-b"
@@ -57,8 +57,8 @@
 									<dd class="text-right">{row[1]}</dd>
 								</div>{/each}
 						</dl>
-					</div>{/snippet}</Tabs
-			></Card
-		>
+					</div>{/snippet}
+			</Tabs>
+		</Card>
 	</div>
 </section>

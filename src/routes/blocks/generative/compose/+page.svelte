@@ -217,9 +217,9 @@
 				label="Back to generative blocks"
 			/>
 			<h1 class="text-neutral text-lg font-semibold tracking-tight">Page composer</h1>
-			<span class="text-neutral/60 hidden text-xs tabular-nums sm:inline"
-				>{composer.count.exact ? '' : '≈ '}{formatCount(composer.count.value)} pages</span
-			>
+			<span class="text-neutral/60 hidden text-xs tabular-nums sm:inline">
+				{composer.count.exact ? '' : '≈ '}{formatCount(composer.count.value)} pages
+			</span>
 		</div>
 		<div class="gap-sm flex flex-wrap items-center">
 			<Select
@@ -265,9 +265,9 @@
 					bind:value={seedDraft}
 					inputAttrs={{ 'aria-label': 'Seed', onblur: () => composer.setSeed(seedDraft) }}
 				/>
-				<Button size="small" prefix={shuffleIcon} onclick={() => composer.randomize()}
-					>Randomize</Button
-				>
+				<Button size="small" prefix={shuffleIcon} onclick={() => composer.randomize()}>
+					Randomize
+				</Button>
 			</form>
 			<span class="border-neutral-muted h-6 border-l" aria-hidden="true"></span>
 			<Button
@@ -312,8 +312,10 @@
 				color="neutral"
 				href={previewHref}
 				target="_blank"
-				suffix={arrowSquareOutIcon}>Preview</Button
+				suffix={arrowSquareOutIcon}
 			>
+				Preview
+			</Button>
 		</div>
 	</header>
 	{#if notice}
@@ -371,9 +373,9 @@
 					label="Zoom out"
 					onclick={() => setZoom(zoom / 1.2)}
 				/>
-				<span class="text-neutral/70 w-10 text-center text-xs tabular-nums"
-					>{Math.round(zoom * 100)}%</span
-				>
+				<span class="text-neutral/70 w-10 text-center text-xs tabular-nums">
+					{Math.round(zoom * 100)}%
+				</span>
 				<Button
 					size="small"
 					variant="ghost"

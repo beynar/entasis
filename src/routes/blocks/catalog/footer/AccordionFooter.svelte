@@ -38,23 +38,25 @@
 <footer class="gap-xl bg-surface-recessed p-lg md:p-xl flex flex-col">
 	<div class="gap-xl grid md:grid-cols-2">
 		<div class="gap-lg flex flex-col items-start">
-			<Chip variant="outline">Stay curious</Chip><Heading as="h2" size="h2" weight="bold"
-				>The next good idea is one click away.</Heading
-			><Button href="/blocks" variant="outline" suffix={arrowRightIcon}
-				>Explore the possibilities</Button
-			>
+			<Chip variant="outline">Stay curious</Chip><Heading as="h2" size="h2" weight="bold">
+				The next good idea is one click away.
+			</Heading><Button href="/blocks" variant="outline" suffix={arrowRightIcon}>
+				Explore the possibilities
+			</Button>
 		</div>
-		<Accordion items={groups} icon="plus-minus" oneAtATime={false}
-			>{#snippet content({ item })}<nav
+		<Accordion items={groups} icon="plus-minus" oneAtATime={false}>
+			{#snippet content({ item })}<nav
 					aria-label={item.title + ' navigation'}
 					class="gap-lg flex flex-wrap"
 				>
 					{#each item.links as link (link.href)}<a
 							href={link.href}
-							class="text-neutral/70 text-sm underline-offset-4 hover:underline">{link.label}</a
-						>{/each}
-				</nav>{/snippet}</Accordion
-		>
+							class="text-neutral/70 text-sm underline-offset-4 hover:underline"
+						>
+							{link.label}
+						</a>{/each}
+				</nav>{/snippet}
+		</Accordion>
 	</div>
 	<Separator />
 	<div class="gap-lg flex flex-wrap items-end justify-between">

@@ -101,13 +101,13 @@
 		/>
 		<div class="flex min-w-0 flex-col">
 			<span class="truncate text-sm font-semibold">{voice.name}</span>
-			<span class="text-neutral/70 truncate text-sm"
-				>{source === 'icons'
+			<span class="text-neutral/70 truncate text-sm">
+				{source === 'icons'
 					? `@${voice.handle}`
 					: source === 'logos'
 						? voice.role.split(', ')[0]
-						: voice.role}</span
-			>
+						: voice.role}
+			</span>
 		</div>
 	</div>
 {/snippet}
@@ -122,16 +122,16 @@
 	>
 		<figure class="gap-lg flex flex-1 flex-col {feature ? 'justify-between' : ''}">
 			{#if feature && source === 'none'}
-				<span class="text-primary-readable text-5xl leading-none" aria-hidden="true"
-					>{@render quotesIconFill()}</span
-				>
+				<span class="text-primary-readable text-5xl leading-none" aria-hidden="true">
+					{@render quotesIconFill()}
+				</span>
 			{:else if source === 'icons'}
 				<!-- A post-style card: who posted it and where, then the post. -->
 				<div class="gap-md flex items-start justify-between">
 					{@render who(voice, feature ? 'large' : 'normal')}
-					<span class="text-neutral/70 text-lg leading-none" aria-hidden="true"
-						>{@render (voice.network === 'x' ? xLogoIcon : linkedinLogoIconFill)()}</span
-					>
+					<span class="text-neutral/70 text-lg leading-none" aria-hidden="true">
+						{@render (voice.network === 'x' ? xLogoIcon : linkedinLogoIconFill)()}
+					</span>
 					<span class="sr-only">Posted on {voice.network === 'x' ? 'X' : 'LinkedIn'}</span>
 				</div>
 			{:else if source === 'rating'}
@@ -244,9 +244,9 @@
 					{@render stillWall()}
 				</div>
 				<div class="bottom-layout-md absolute inset-x-0 flex justify-center">
-					<Button href={resolve('/blocks/generative')} size={kit.size} {...kit.action()}
-						>{wallHeader.more}</Button
-					>
+					<Button href={resolve('/blocks/generative')} size={kit.size} {...kit.action()}>
+						{wallHeader.more}
+					</Button>
 				</div>
 			</div>
 		{:else}

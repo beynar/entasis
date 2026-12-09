@@ -78,8 +78,10 @@
 		'large'
 			? 'size-20 text-4xl'
 			: 'size-12 text-2xl'}"
-		aria-hidden="true">{@render compassIcon()}</span
+		aria-hidden="true"
 	>
+		{@render compassIcon()}
+	</span>
 {/snippet}
 
 {#snippet names()}
@@ -181,8 +183,9 @@
 					<span class="absolute -translate-1/2" style:left={at.left} style:top={at.top}>
 						<span
 							class="orbit-counter grid size-11 place-items-center rounded-lg text-xl @min-[36rem]/section:size-14 @min-[36rem]/section:text-2xl {node}"
-							>{@render item.icon()}</span
 						>
+							{@render item.icon()}
+						</span>
 					</span>
 				{/each}
 			</div>
@@ -192,8 +195,9 @@
 					<span class="absolute -translate-1/2" style:left={at.left} style:top={at.top}>
 						<span
 							class="orbit-counter grid size-10 place-items-center rounded-lg text-lg @min-[36rem]/section:size-12 @min-[36rem]/section:text-xl {node}"
-							>{@render item.icon()}</span
 						>
+							{@render item.icon()}
+						</span>
 					</span>
 				{/each}
 			</div>
@@ -318,8 +322,9 @@
 						<div class="gap-sm flex items-center" aria-hidden="true">
 							<span
 								class="bg-primary text-primary-contrast grid size-10 place-items-center rounded-md text-xl"
-								>{@render compassIcon()}</span
 							>
+								{@render compassIcon()}
+							</span>
 							<span class="text-neutral/70 flex text-base">{@render arrowsLeftRightIcon()}</span>
 							<LogoTile icon={item.icon} size="normal" on={tileOn} />
 						</div>
@@ -332,8 +337,10 @@
 								href={resolve('/blocks/generative')}
 								size={kit.step(-1)}
 								{...kit.quiet()}
-								suffix={arrowRightIcon}>Set up<span class="sr-only"> {item.name}</span></Button
+								suffix={arrowRightIcon}
 							>
+								Set up<span class="sr-only"> {item.name}</span>
+							</Button>
 						</div>
 					</div>
 				</Card>
@@ -349,9 +356,9 @@
 			<li
 				class="gap-sm p-md flex aspect-square flex-col items-center justify-center rounded-lg text-center {node}"
 			>
-				<span class="text-3xl @min-[36rem]/section:text-4xl" aria-hidden="true"
-					>{@render item.icon()}</span
-				>
+				<span class="text-3xl @min-[36rem]/section:text-4xl" aria-hidden="true">
+					{@render item.icon()}
+				</span>
 				<span class="text-xs font-medium @max-[36rem]/section:sr-only">{item.name}</span>
 			</li>
 		{/each}
@@ -377,9 +384,9 @@
 				<ul class="gap-sm flex flex-col">
 					{#each hubPoints as point (point)}
 						<li class="gap-sm flex items-start text-sm">
-							<span class="text-primary-readable mt-0.5 flex" aria-hidden="true"
-								>{@render checkIcon()}</span
-							>{point}
+							<span class="text-primary-readable mt-0.5 flex" aria-hidden="true">
+								{@render checkIcon()}
+							</span>{point}
 						</li>
 					{/each}
 				</ul>
@@ -392,8 +399,10 @@
 							href={resolve('/blocks/generative')}
 							size={kit.step(1)}
 							{...kit.action()}
-							suffix={arrowRightIcon}>See every integration</Button
+							suffix={arrowRightIcon}
 						>
+							See every integration
+						</Button>
 					</div>
 				{/if}
 			</div>

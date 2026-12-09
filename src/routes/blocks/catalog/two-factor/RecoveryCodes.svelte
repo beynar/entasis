@@ -33,14 +33,15 @@
 			class="md:col-span-2"
 			title="Recovery codes"
 			description="These are nonfunctional sample codes for this preview."
-			><Stack gap="lg">
+		>
+			<Stack gap="lg">
 				<div class="gap-md bg-surface-recessed p-lg grid grid-cols-2 rounded-lg font-mono text-sm">
 					{#each codes as code (code)}<span>{visible ? code : '••••–••••'}</span>{/each}
 				</div>
 				<Stack orientation="horizontal" wrap="wrap" gap="md">
-					<Button variant="outline" onclick={() => (visible = !visible)}
-						>{visible ? 'Hide codes' : 'Reveal codes'}</Button
-					><Button onclick={downloadCodes}>Download sample codes</Button>
+					<Button variant="outline" onclick={() => (visible = !visible)}>
+						{visible ? 'Hide codes' : 'Reveal codes'}
+					</Button><Button onclick={downloadCodes}>Download sample codes</Button>
 				</Stack>
 				<Checkbox bind:value={stored} label="I understand these are sample codes" />
 				<p class="text-neutral/70 text-xs" aria-live="polite">
@@ -48,7 +49,7 @@
 						? 'Preview checklist complete.'
 						: 'Keep real recovery codes away from shared devices.'}
 				</p>
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</div>
 </Stack>

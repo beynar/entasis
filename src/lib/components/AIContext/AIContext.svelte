@@ -150,9 +150,9 @@
 				class={classes.progress()}
 			/>
 			{#if compact}
-				<span data-slot="ai-context-trigger-percent" class={classes.triggerPercent()}
-					>{triggerText}</span
-				>
+				<span data-slot="ai-context-trigger-percent" class={classes.triggerPercent()}>
+					{triggerText}
+				</span>
 			{:else}
 				<span class={classes.triggerValue()}>{triggerText}</span>
 			{/if}
@@ -188,18 +188,22 @@
 				<div data-slot="ai-context-rows" class={classes.rows()}>
 					<div data-slot="ai-context-row" class={classes.row()}>
 						<span class={classes.rowLabel()}>{resolvedLabels.used}</span><span
-							class={classes.rowValue()}>{state.formattedUsed}</span
+							class={classes.rowValue()}
 						>
+							{state.formattedUsed}
+						</span>
 					</div>
 					<div data-slot="ai-context-row" class={classes.row()}>
 						<span class={classes.rowLabel()}>{resolvedLabels.maximum}</span><span
-							class={classes.rowValue()}>{state.formattedMax}</span
+							class={classes.rowValue()}
 						>
+							{state.formattedMax}
+						</span>
 					</div>
 					{#each rows as row (row.id)}<div data-slot="ai-context-row" class={classes.row()}>
-							<span class={classes.rowLabel()}>{row.label}</span><span class={classes.rowValue()}
-								>{formatTokens(row.value)}</span
-							>
+							<span class={classes.rowLabel()}>{row.label}</span><span class={classes.rowValue()}>
+								{formatTokens(row.value)}
+							</span>
 						</div>{/each}
 				</div>
 			</div>

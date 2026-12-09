@@ -15,7 +15,8 @@
 		class="mx-auto w-full max-w-md"
 		title="One more step"
 		description="Enter the code from your authenticator app."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Chip color="primary">Two-step verification</Chip><Form
 				inputs={recovery
 					? {
@@ -47,13 +48,15 @@
 				onclick={() => {
 					recovery = !recovery;
 					message = '';
-				}}>{recovery ? 'Use authenticator instead' : 'Use a recovery code'}</Button
-			>{#if message}<Alert
+				}}
+			>
+				{recovery ? 'Use authenticator instead' : 'Use a recovery code'}
+			</Button>{#if message}<Alert
 					color="info"
 					variant="soft"
 					title="Demo result"
 					description={message}
 				/>{/if}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

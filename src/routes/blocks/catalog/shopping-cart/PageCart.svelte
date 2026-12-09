@@ -91,13 +91,14 @@
 								variant="ghost"
 								color="neutral"
 								onclick={() => (cart = cart.filter((entry) => entry.id !== product.id))}
-								>Remove</Button
 							>
+								Remove
+							</Button>
 						</div>
 					</article>{/each}
 			</div>
-			<Card title="Order summary" class="h-fit"
-				><div class="gap-xl flex flex-col">
+			<Card title="Order summary" class="h-fit">
+				<div class="gap-xl flex flex-col">
 					<Meter
 						value={Math.min(subtotal, 150)}
 						color="primary"
@@ -124,8 +125,8 @@
 					</dl>
 					<Button fullWidth onclick={() => (review = true)}>Review checkout →</Button>
 					<p class="text-neutral/65 text-xs">Taxes calculated by your store at checkout.</p>
-				</div></Card
-			>
+				</div>
+			</Card>
 		</div>{:else}<Empty
 			title="Your bag has room for good things"
 			description="The sample bag is empty."
@@ -134,18 +135,19 @@
 		bind:open={review}
 		title="Your bag, ready to review"
 		description="This is a local checkout preview. No order has been placed."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			{#each cart as product (product.id)}<div class="gap-lg flex justify-between text-sm">
-					<span>{product.name} × {product.quantity}</span><span
-						>{money(product.price * product.quantity)}</span
-					>
+					<span>{product.name} × {product.quantity}</span><span>
+						{money(product.price * product.quantity)}
+					</span>
 				</div>{/each}
 			<div class="border-neutral/15 pt-lg flex justify-between border-t font-semibold">
 				<span>Estimated total</span><span>{money(subtotal + shipping)}</span>
 			</div>
 			<Button variant="outline" onclick={() => (review = false)}>Continue editing bag</Button>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

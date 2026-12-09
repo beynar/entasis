@@ -1,96 +1,135 @@
-import type { EventCalendarTimeTarget } from './eventCalendar.a11y.svelte.js';
-import {
-	createEventCalendarAllDayPreviewLayout,
-	type EventCalendarAllDayRowInsertion
-} from './eventCalendar.allDayInsertion.js';
-import {
-	enumerateInstantSlots,
-	getCivilWeekday,
-	getZonedParts,
-	isEventCalendarOffDay,
-	resolveZonedMinutesOnDay,
-	startOfZonedDay,
-	type EventCalendarDateProfile
-} from './eventCalendar.date.js';
-import { EventCalendarError } from './eventCalendar.error.js';
-import type { EventCalendarAllDayInsertion } from './eventCalendar.interactions.svelte.js';
-import type { EventCalendarDayBucket, EventCalendarItemIndex } from './eventCalendar.items.js';
-import {
-	packEventCalendarLanes,
-	packEventCalendarTimedSegments,
-	type EventCalendarLaneLayout,
-	type EventCalendarTimedPlacement
-} from './eventCalendar.layout.js';
-import {
-	filterEventCalendarBucketByResource,
-	type EventCalendarResourceModel
-} from './eventCalendar.resources.js';
-import type { EventCalendarAdmittedBusinessHours } from './eventCalendar.businessHours.js';
-import {
-	eventCalendarAllDayCellTarget,
-	eventCalendarTimedColumnTarget,
-	eventCalendarTimedSlotTarget
-} from './eventCalendar.targets.js';
-import type {
-	EventCalendarDateOnly,
-	EventCalendarOffDaysConfig,
-	EventCalendarSegment,
-	EventCalendarWeekday
-} from './eventCalendar.types.js';
-import type {
-	EventCalendarAllDayDropTarget,
-	EventCalendarTimedDropTarget
-} from './eventCalendar.targets.js';
+import { packSchedulingLanes, packSchedulingOverlaps } from '$lib/utils/scheduling/index.js';
+import * as D from './eventCalendar.date.js';
+import { fail } from './eventCalendar.error.js';
+import type { AllDayInsertion, TimeTarget } from './eventCalendar.interactions.svelte.js';
+import type { DayBucket } from './eventCalendar.items.js';
+import { filterBucketByRes } from './eventCalendar.resources.js';
+import type { EventCalendarState } from './eventCalendar.state.svelte.js';
+import { allDayTarget, timedColTarget, timedSlotTarget } from './eventCalendar.targets.js';
+import type * as C from './eventCalendar.types.js';
 
-export const EVENT_CALENDAR_MINUTE_MS = 60_000;
+type DateOnly = C.EventCalendarDateOnly;
+type Seg<T extends object> = C.EventCalendarSegment<T>;
+type Weekday = C.EventCalendarWeekday;
 
-export type EventCalendarTimeGridView = 'week' | 'day' | 'days' | 'resource';
+export const MINUTE_MS = 60_000;
+export type TimeGridView = 'week' | 'day' | 'days' | 'resource';
+export const timeItemKey = (kind: 'all-day' | 'timed', colKey: string, itemKey: string) =>
+	`time-item:${kind}:${colKey}:${itemKey}`;
+export const elapsedMins = (start: Date, inst: Date) =>
+	(inst.getTime() - start.getTime()) / MINUTE_MS;
 
-export const getEventCalendarTimeGridItemTargetKey = (
-	kind: 'all-day' | 'timed',
-	columnKey: string,
-	itemKey: string
-): string => `time-item:${kind}:${columnKey}:${itemKey}`;
-
-export type EventCalendarTimeSlot = {
-	key: string;
-	start: Date;
-	end: Date;
-	row: number;
-	dropTarget: EventCalendarTimedDropTarget;
+export const placementSegment = <T extends object>(segs: readonly Seg<T>[]): Seg<T> => {
+	const [f, l] = [segs[0], segs[segs.length - 1]];
+	return f === l ? f : { ...f, end: l.end, isEnd: l.isEnd, continuesAfter: l.continuesAfter };
 };
 
-export type EventCalendarBusinessWindow = {
-	key: string;
-	start: Date;
-	end: Date;
-};
+function laneInputs<T extends object>(segs: readonly Seg<T>[], days: readonly DateOnly[]) {
+	const dayIdx = new Map(days.map((d, i) => [d, i]));
+	const byOcc = new Map<string, Seg<T>[]>();
+	for (const s of segs) {
+		const list = byOcc.get(s.occurrence.key);
+		if (list) list.push(s);
+		else byOcc.set(s.occurrence.key, [s]);
+	}
+	const bars = new Map<string, { occ: C.EventCalendarOccurrence<T>; segs: Seg<T>[] }>();
+	const items = [...byOcc.values()].map((list) => {
+		list.sort((a, b) => dayIdx.get(a.day)! - dayIdx.get(b.day)!);
+		const occ = list[0].occurrence;
+		bars.set(occ.key, { occ, segs: list });
+		return {
+			key: occ.key,
+			start: occ.start.getTime(),
+			end: occ.end.getTime(),
+			priority: occ.item.priority ?? 0,
+			startIndex: dayIdx.get(list[0].day)!,
+			endIndex: dayIdx.get(list[list.length - 1].day)! + 1
+		};
+	});
+	return { bars, items };
+}
 
-export type EventCalendarTimeGridDayGeometry<TItemFields extends object> = {
-	key: string;
-	day: EventCalendarDateOnly;
-	column: number;
-	columnLabel?: string;
-	offDay: boolean;
-	resourceId?: string;
-	timedColumnTarget: EventCalendarTimedDropTarget;
-	allDayDropTarget: EventCalendarAllDayDropTarget;
-	windowStart: Date;
-	windowEnd: Date;
-	minuteCount: number;
-	slots: readonly EventCalendarTimeSlot[];
-	intervalInstants: readonly Date[];
-	businessWindows: readonly EventCalendarBusinessWindow[];
-	backgroundSegments: readonly EventCalendarSegment<TItemFields>[];
-	allDaySegments: readonly EventCalendarSegment<TItemFields>[];
-	allDayBackgroundSegments: readonly EventCalendarSegment<TItemFields>[];
-	timedPlacements: readonly EventCalendarTimedPlacement<TItemFields>[];
-};
+export const packLanes = <T extends object>(segs: readonly Seg<T>[], days: readonly DateOnly[]) =>
+	allDayPreviewLayout(segs, days, null).layout;
 
-type CreateTimeGridDayGeometryOptions<TItemFields extends object> = {
+export function allDayPreviewLayout<T extends object>(
+	segs: readonly Seg<T>[],
+	days: readonly DateOnly[],
+	ins: AllDayInsertion | null
+) {
+	const { bars, items } = segs.length
+		? laneInputs(segs, days)
+		: { bars: new Map<string, { occ: C.EventCalendarOccurrence<T>; segs: Seg<T>[] }>(), items: [] };
+	const mapP = (ps: ReturnType<typeof packSchedulingLanes>['placements']) =>
+		ps.map((p) => {
+			const b = bars.get(p.key)!;
+			return { ...p, occurrence: b.occ, segments: b.segs };
+		});
+	const src = items.length ? packSchedulingLanes(items) : { placements: [], laneCount: 0 };
+	const layout = { laneCount: src.laneCount, placements: mapP(src.placements) };
+	const s = ins ? days.indexOf(ins.start) : -1;
+	if (!ins || s < 0)
+		return {
+			layout,
+			insertion: null as
+				(AllDayInsertion & { startIndex: number; endIndex: number; lane: number }) | null,
+			draggingOccurrenceKey: null as string | null
+		};
+	const e = Math.min(days.length, s + Math.max(1, D.civilDayDiff(ins.start, ins.end)));
+	const srcP = layout.placements.find((p) => p.occurrence.key === ins.occurrenceKey);
+	const packed = packSchedulingLanes([
+		...items.filter((i) => i.key !== ins.occurrenceKey),
+		{
+			key: ins.occurrenceKey,
+			startIndex: s,
+			endIndex: e,
+			start: ins.sortStart,
+			end: ins.sortEnd,
+			priority: ins.priority
+		}
+	]);
+	let insLane = 0;
+	const next = mapP(
+		packed.placements.filter((p) => {
+			if (p.key !== ins.occurrenceKey) return true;
+			insLane = p.lane;
+			return false;
+		})
+	);
+	return {
+		layout: { placements: srcP ? [...next, srcP] : next, laneCount: packed.laneCount },
+		insertion: { ...ins, startIndex: s, endIndex: e, lane: insLane },
+		draggingOccurrenceKey: ins.occurrenceKey
+	};
+}
+
+function packTimed<T extends object>(segs: readonly Seg<T>[], visualMin = 15) {
+	if (!segs.length) return [];
+	const byKey = new Map(segs.map((s) => [s.key, s]));
+	return packSchedulingOverlaps(
+		segs.map((s) => ({
+			key: s.key,
+			start: s.start.getTime(),
+			end: s.end.getTime(),
+			priority: s.occurrence.item.priority ?? 0
+		})),
+		visualMin * MINUTE_MS
+	).placements.map((p) => ({
+		...p,
+		segment: byKey.get(p.key)!,
+		visualStart: new Date(p.visualStart),
+		visualEnd: new Date(p.visualEnd)
+	}));
+}
+
+export type DayGeom<T extends object> = ReturnType<
+	typeof createEventCalendarTimeGridDayGeometry<T>
+>;
+
+export function createEventCalendarTimeGridDayGeometry<T extends object>(o: {
 	columnKey?: string;
-	view: EventCalendarTimeGridView;
-	day: EventCalendarDateOnly;
+	view: TimeGridView;
+	day: DateOnly;
 	column: number;
 	columnLabel?: string;
 	offDay?: boolean;
@@ -101,387 +140,259 @@ type CreateTimeGridDayGeometryOptions<TItemFields extends object> = {
 	interval: number;
 	slotDuration: number;
 	snapDuration: number;
-	businessHours: readonly EventCalendarAdmittedBusinessHours[];
-	bucket?: EventCalendarDayBucket<TItemFields>;
-};
-
-export const getEventCalendarElapsedMinutes = (start: Date, instant: Date): number =>
-	(instant.getTime() - start.getTime()) / EVENT_CALENDAR_MINUTE_MS;
-
-export function createEventCalendarTimeGridDayGeometry<TItemFields extends object>({
-	columnKey,
-	view,
-	day,
-	column,
-	columnLabel,
-	offDay = false,
-	resourceId,
-	timeZone,
-	dayStartMinutes,
-	dayEndMinutes,
-	interval,
-	slotDuration,
-	snapDuration,
-	businessHours,
-	bucket
-}: CreateTimeGridDayGeometryOptions<TItemFields>): EventCalendarTimeGridDayGeometry<TItemFields> {
-	const key = columnKey ?? day;
-	const resource = resourceId === undefined ? {} : { resourceId };
-	const windowStart = resolveZonedMinutesOnDay(day, dayStartMinutes, timeZone);
-	const windowEnd = resolveZonedMinutesOnDay(day, dayEndMinutes, timeZone);
-	const slots = enumerateInstantSlots(
-		day,
-		timeZone,
-		dayStartMinutes,
-		dayEndMinutes,
-		slotDuration
-	).map((start, index) => {
-		const slot = {
+	businessHours: readonly D.AdmittedBizHours[];
+	bucket?: Pick<DayBucket<T>, 'allDay' | 'timed'>;
+}) {
+	const { view, day, column, columnLabel, offDay = false, resourceId, timeZone: tz } = o;
+	const key = o.columnKey ?? day;
+	const res = resourceId === undefined ? {} : { resourceId };
+	const windowStart = D.resolveZonedMinutes(day, o.dayStartMinutes, tz);
+	const windowEnd = D.resolveZonedMinutes(day, o.dayEndMinutes, tz);
+	const [wsMs, weMs, slotMs] = [
+		windowStart.getTime(),
+		windowEnd.getTime(),
+		o.slotDuration * MINUTE_MS
+	];
+	const step = (mins: number) => {
+		const out: Date[] = [];
+		for (let t = wsMs; t < weMs; t += mins * MINUTE_MS) out.push(new Date(t));
+		return out;
+	};
+	const slots = step(o.slotDuration).map((start, i) => {
+		const sl = {
 			key: `time-slot:${key}:${start.getTime()}`,
 			start,
-			end: new Date(
-				Math.min(start.getTime() + slotDuration * EVENT_CALENDAR_MINUTE_MS, windowEnd.getTime())
-			),
-			row: index + 2
+			end: new Date(Math.min(start.getTime() + slotMs, weMs)),
+			row: i + 2
 		};
-		return {
-			...slot,
-			dropTarget: eventCalendarTimedSlotTarget(view, slot, resourceId)
-		};
+		return { ...sl, dropTarget: timedSlotTarget(view, sl, resourceId) };
 	});
-	const timedSegments = (bucket?.timed ?? [])
-		.map((segment) => clipTimedSegment(segment, windowStart, windowEnd))
-		.filter((segment): segment is EventCalendarSegment<TItemFields> => segment !== null);
-	const foregroundSegments = timedSegments.filter(
-		(segment) => segment.occurrence.item.display !== 'background'
-	);
-	const backgroundSegments = timedSegments.filter(
-		(segment) => segment.occurrence.item.display === 'background'
-	);
-	const allDaySegments = (bucket?.allDay ?? []).filter(
-		(segment) => segment.occurrence.item.display !== 'background'
-	);
-	const allDayBackgroundSegments = (bucket?.allDay ?? []).filter(
-		(segment) => segment.occurrence.item.display === 'background'
-	);
-
+	const [fg, bg, allDaySegments, allDayBackgroundSegments]: Seg<T>[][] = [[], [], [], []];
+	for (const s of o.bucket?.timed ?? []) {
+		const [sS, sE] = [s.start.getTime(), s.end.getTime()];
+		const [st, en] = [Math.max(sS, wsMs), Math.min(sE, weMs)];
+		if (st > en || (st === en && sS !== sE) || st === weMs) continue;
+		const c: Seg<T> = {
+			...s,
+			start: new Date(st),
+			end: new Date(en),
+			isStart: s.isStart && st === sS,
+			isEnd: s.isEnd && en === sE,
+			continuesBefore: s.continuesBefore || st > sS,
+			continuesAfter: s.continuesAfter || en < sE
+		};
+		(c.occurrence.item.display === 'background' ? bg : fg).push(c);
+	}
+	for (const s of o.bucket?.allDay ?? [])
+		(s.occurrence.item.display === 'background' ? allDayBackgroundSegments : allDaySegments).push(
+			s
+		);
+	const wd = o.businessHours.length ? D.getCivilWeekday(day) : -1;
+	const businessWindows: { key: string; start: Date; end: Date }[] = [];
+	for (const e of o.businessHours) {
+		if (!e.daysOfWeek.includes(wd as Weekday)) continue;
+		const cs = Math.max(D.resolveZonedMinutes(day, e.startMinutes, tz).getTime(), wsMs);
+		const ce = Math.min(D.resolveZonedMinutes(day, e.endMinutes, tz).getTime(), weMs);
+		if (cs < ce)
+			businessWindows.push({
+				key: `${day}:${e.startMinutes}-${e.endMinutes}`,
+				start: new Date(cs),
+				end: new Date(ce)
+			});
+	}
 	return {
 		key,
 		day,
 		column,
 		columnLabel,
 		offDay,
-		...resource,
-		timedColumnTarget: eventCalendarTimedColumnTarget(view, {
-			key,
-			windowStart,
-			windowEnd,
-			...resource
-		}),
-		allDayDropTarget: eventCalendarAllDayCellTarget(view, {
-			key,
-			day,
-			...resource
-		}),
+		...res,
+		timedColumnTarget: timedColTarget(view, { key, windowStart, windowEnd, ...res }),
+		allDayDropTarget: allDayTarget(view, { key, day, ...res }),
 		windowStart,
 		windowEnd,
-		minuteCount: getEventCalendarElapsedMinutes(windowStart, windowEnd),
+		minuteCount: (weMs - wsMs) / MINUTE_MS,
 		slots,
-		intervalInstants: enumerateInstantSlots(
-			day,
-			timeZone,
-			dayStartMinutes,
-			dayEndMinutes,
-			interval
-		),
-		businessWindows: businessHours
-			.filter((entry) => entry.daysOfWeek.includes(getCivilWeekday(day)))
-			.map((entry): EventCalendarBusinessWindow | null => {
-				const start = resolveZonedMinutesOnDay(day, entry.startMinutes, timeZone);
-				const end = resolveZonedMinutesOnDay(day, entry.endMinutes, timeZone);
-				const clippedStart = new Date(Math.max(start.getTime(), windowStart.getTime()));
-				const clippedEnd = new Date(Math.min(end.getTime(), windowEnd.getTime()));
-				if (clippedStart >= clippedEnd) return null;
-				return {
-					key: `${day}:${entry.startMinutes}-${entry.endMinutes}`,
-					start: clippedStart,
-					end: clippedEnd
-				};
-			})
-			.filter((entry): entry is EventCalendarBusinessWindow => entry !== null),
-		backgroundSegments,
+		intervalInstants: step(o.interval),
+		businessWindows,
+		backgroundSegments: bg,
 		allDaySegments,
 		allDayBackgroundSegments,
-		timedPlacements: packEventCalendarTimedSegments(foregroundSegments, snapDuration).placements
+		timedPlacements: packTimed(fg, o.snapDuration)
 	};
 }
 
-function clipTimedSegment<TItemFields extends object>(
-	segment: EventCalendarSegment<TItemFields>,
-	windowStart: Date,
-	windowEnd: Date
-): EventCalendarSegment<TItemFields> | null {
-	const start = Math.max(segment.start.getTime(), windowStart.getTime());
-	const end = Math.min(segment.end.getTime(), windowEnd.getTime());
-	if (start > end || (start === end && segment.start.getTime() !== segment.end.getTime()))
-		return null;
-	if (start === windowEnd.getTime()) return null;
-	return {
-		...segment,
-		start: new Date(start),
-		end: new Date(end),
-		isStart: segment.isStart && start === segment.start.getTime(),
-		isEnd: segment.isEnd && end === segment.end.getTime(),
-		continuesBefore: segment.continuesBefore || start > segment.start.getTime(),
-		continuesAfter: segment.continuesAfter || end < segment.end.getTime()
-	};
-}
-
-type EventCalendarTimeGridColumn = Pick<
-	EventCalendarTimeGridDayGeometry<Record<never, never>>,
-	'key' | 'day' | 'column' | 'resourceId'
->;
-
-export type EventCalendarTimeGridSurface<TItemFields extends object> = Readonly<{
-	visibleDays: readonly EventCalendarDateOnly[];
-	dayGeometries: readonly EventCalendarTimeGridDayGeometry<TItemFields>[];
-	maximumMinuteCount: number;
-	allDaySegments: readonly EventCalendarSegment<TItemFields>[];
-}>;
-
-export type EventCalendarTimeGridSurfaceOptions<TResourceFields extends object> = Readonly<{
-	view: EventCalendarTimeGridView;
-	timeZone: string;
-	dayStartMinutes: number;
-	dayEndMinutes: number;
-	interval: number;
-	slotDuration: number;
-	snapDuration: number;
-	businessHours: readonly EventCalendarAdmittedBusinessHours[];
-	offDays: boolean | EventCalendarOffDaysConfig;
-	weekendDays: readonly EventCalendarWeekday[];
-	longDayFormatter: Intl.DateTimeFormat;
-	unassignedResourceLabel: string;
-	resourceModel?: EventCalendarResourceModel<TResourceFields>;
-}>;
-
-export function createEventCalendarTimeGridSurface<
-	TItemFields extends object,
-	TResourceFields extends object
->(
-	profile: EventCalendarDateProfile,
-	itemIndex: EventCalendarItemIndex<TItemFields>,
-	options: EventCalendarTimeGridSurfaceOptions<TResourceFields>
-): EventCalendarTimeGridSurface<TItemFields> {
-	const visibleDays = profile.visibleDays;
-	let columns: EventCalendarTimeGridColumn[];
-	if (options.view === 'resource') {
-		const day = visibleDays[0];
-		const model = options.resourceModel;
-		if (!day || !model) {
-			throw new EventCalendarError(
-				'invalid-resource',
-				'Resource view requires one visible day and a normalized resource model.'
-			);
-		}
-		columns = model.columns.map(({ key, resourceId }, column) => ({
-			key,
-			day,
-			column,
-			resourceId
-		}));
-	} else {
-		columns = visibleDays.map((day, column) => ({ key: day, day, column }));
-	}
-	const dayGeometries = columns.map((column) => {
-		const bucket =
-			options.view === 'resource' && options.resourceModel
-				? filterEventCalendarBucketByResource(
-						itemIndex.segmentsByDay.get(column.day),
-						options.resourceModel,
-						column.resourceId
-					)
-				: itemIndex.segmentsByDay.get(column.day);
-		const dayLabel = options.longDayFormatter.format(startOfZonedDay(column.day, options.timeZone));
-		const columnLabel =
-			options.view === 'resource'
-				? `${options.resourceModel?.resolveLeaf(column.resourceId)?.title ?? options.unassignedResourceLabel}, ${dayLabel}`
-				: dayLabel;
+export function timeGridSurface<T extends object, R extends object>(
+	cal: EventCalendarState<T, R>,
+	view: TimeGridView,
+	longDayFmt: Intl.DateTimeFormat
+) {
+	const visibleDays = cal.dateProfile.visibleDays;
+	const rm = view === 'resource' ? cal.resourceModel : undefined;
+	if (view === 'resource' && (!visibleDays[0] || !rm))
+		fail('invalid-resource', 'Resource view requires one visible day.');
+	const dayGeometries = (
+		rm
+			? rm.columns.map(({ key, resourceId }, column) => ({
+					key,
+					day: visibleDays[0],
+					column,
+					resourceId
+				}))
+			: visibleDays.map((day, column) => ({ key: day, day, column, resourceId: undefined }))
+	).map((col) => {
+		const raw = cal.itemIndex.segmentsByDay.get(col.day);
+		const dayLabel = longDayFmt.format(D.startOfZonedDay(col.day, cal.timeZone));
 		return createEventCalendarTimeGridDayGeometry({
-			columnKey: column.key,
-			view: options.view,
-			day: column.day,
-			column: column.column,
-			columnLabel,
-			offDay: isEventCalendarOffDay(column.day, options.offDays, options.weekendDays),
-			...(column.resourceId === undefined ? {} : { resourceId: column.resourceId }),
-			timeZone: options.timeZone,
-			dayStartMinutes: options.dayStartMinutes,
-			dayEndMinutes: options.dayEndMinutes,
-			interval: options.interval,
-			slotDuration: options.slotDuration,
-			snapDuration: options.snapDuration,
-			businessHours: options.businessHours,
-			bucket
+			columnKey: col.key,
+			view,
+			day: col.day,
+			column: col.column,
+			columnLabel: rm
+				? `${rm.resolveLeaf(col.resourceId)?.title ?? cal.messages.eventCalendarUnassignedResource}, ${dayLabel}`
+				: dayLabel,
+			offDay: D.isOffDay(col.day, cal.offDays, cal.weekendDays),
+			resourceId: col.resourceId,
+			timeZone: cal.timeZone,
+			dayStartMinutes: cal.dayStartHour * 60,
+			dayEndMinutes: cal.dayEndHour * 60,
+			interval: cal.interval,
+			slotDuration: cal.slotDuration,
+			snapDuration: cal.snapDuration,
+			businessHours: cal.businessHours,
+			bucket: rm ? filterBucketByRes(raw, rm, col.resourceId) : raw
 		});
 	});
 	return {
 		visibleDays,
 		dayGeometries,
-		maximumMinuteCount: Math.max(...dayGeometries.map((geometry) => geometry.minuteCount), 0),
-		allDaySegments: dayGeometries.flatMap(({ allDaySegments }) => allDaySegments)
+		maximumMinuteCount: Math.max(...dayGeometries.map((g) => g.minuteCount), 0),
+		allDaySegments: dayGeometries.flatMap((g) => g.allDaySegments)
 	};
 }
 
-export type EventCalendarTimeLabel = {
-	instant: Date;
-	defaultLabel: string;
-};
+function colLabels(
+	insts: readonly Date[],
+	tFmt: Intl.DateTimeFormat,
+	aFmt: Intl.DateTimeFormat,
+	steady: boolean
+) {
+	if (steady) return insts.map((instant) => ({ instant, defaultLabel: tFmt.format(instant) }));
+	const wall = insts.map((i) => tFmt.format(i));
+	const cnt = new Map<string, number>();
+	for (const l of wall) cnt.set(l, (cnt.get(l) ?? 0) + 1);
+	return insts.map((instant, i) => ({
+		instant,
+		defaultLabel: cnt.get(wall[i]) === 1 ? wall[i] : aFmt.format(instant)
+	}));
+}
 
-export type EventCalendarTimeGridLabels = {
-	gutterLabels: readonly EventCalendarTimeLabel[];
-	localLabelsByColumn: ReadonlyMap<string, readonly EventCalendarTimeLabel[]>;
-};
-
-export function createEventCalendarTimeGridLabels<TItemFields extends object>(
-	dayGeometries: readonly EventCalendarTimeGridDayGeometry<TItemFields>[],
-	timeFormatter: Intl.DateTimeFormat,
-	accessibleTimeFormatter: Intl.DateTimeFormat,
-	timeZone: string
-): EventCalendarTimeGridLabels {
-	const labelProfiles = dayGeometries.map((geometry) => {
-		const wallLabels = geometry.intervalInstants.map((instant) => timeFormatter.format(instant));
-		const counts = new Map<string, number>();
-		wallLabels.forEach((label) => counts.set(label, (counts.get(label) ?? 0) + 1));
-		return {
-			key: geometry.key,
-			signature: `${geometry.minuteCount}:${geometry.intervalInstants
-				.map((instant) => {
-					const parts = getZonedParts(instant, timeZone);
-					return `${parts.hour}:${parts.minute}`;
-				})
-				.join(',')}`,
-			labels: geometry.intervalInstants.map((instant, index) => ({
-				instant,
-				defaultLabel:
-					counts.get(wallLabels[index]) === 1
-						? wallLabels[index]
-						: accessibleTimeFormatter.format(instant)
-			}))
-		};
+export function timeGridLabels<T extends object>(
+	geoms: readonly DayGeom<T>[],
+	tFmt: Intl.DateTimeFormat,
+	aFmt: Intl.DateTimeFormat,
+	tz: string
+) {
+	const cnt = new Map<string, number>();
+	const meta = geoms.map((g) => {
+		const inst = g.intervalInstants;
+		const n = inst.length;
+		let sig = `${g.minuteCount}:`;
+		let steady = true;
+		if (n) {
+			const p0 = D.getZonedParts(inst[0], tz);
+			const pN = n === 1 ? p0 : D.getZonedParts(inst[n - 1], tz);
+			const wallDelta =
+				(pN.hour * 60 + pN.minute - (p0.hour * 60 + p0.minute) + (pN.day !== p0.day ? 1440 : 0)) *
+				MINUTE_MS;
+			steady = tz === 'UTC' || wallDelta === inst[n - 1].getTime() - inst[0].getTime();
+			sig = steady
+				? `s:${g.minuteCount}:${p0.hour}:${p0.minute}:${n}`
+				: `d:${g.minuteCount}:${inst.map((i) => D.wallMins(i, tz)).join(',')}`;
+		}
+		cnt.set(sig, (cnt.get(sig) ?? 0) + 1);
+		return { g, sig, steady };
 	});
-	const signatureCounts = new Map<string, number>();
-	for (const profile of labelProfiles) {
-		signatureCounts.set(profile.signature, (signatureCounts.get(profile.signature) ?? 0) + 1);
-	}
-	const gutterProfile = labelProfiles.reduce<(typeof labelProfiles)[number] | undefined>(
-		(selected, profile) =>
-			(signatureCounts.get(profile.signature) ?? 0) >
-			(signatureCounts.get(selected?.signature ?? '') ?? 0)
-				? profile
-				: selected,
+	const gut = meta.reduce<(typeof meta)[number] | undefined>(
+		(b, m) => (!b || (cnt.get(m.sig) ?? 0) > (cnt.get(b.sig) ?? 0) ? m : b),
 		undefined
 	);
+	const localLabelsByColumn = new Map<string, ReturnType<typeof colLabels>>();
+	for (const m of meta)
+		if (m.sig !== gut?.sig)
+			localLabelsByColumn.set(m.g.key, colLabels(m.g.intervalInstants, tFmt, aFmt, m.steady));
 	return {
-		gutterLabels: gutterProfile?.labels ?? [],
-		localLabelsByColumn: new Map(
-			labelProfiles
-				.filter((profile) => profile.signature !== gutterProfile?.signature)
-				.map((profile) => [profile.key, profile.labels])
-		)
+		gutterLabels: gut ? colLabels(gut.g.intervalInstants, tFmt, aFmt, gut.steady) : [],
+		localLabelsByColumn
 	};
 }
 
-export function createEventCalendarTimeGridAllDayPreview<TItemFields extends object>(
-	surface: EventCalendarTimeGridSurface<TItemFields>,
-	view: EventCalendarTimeGridView,
-	insertion: EventCalendarAllDayInsertion | null
-): {
-	layout: EventCalendarLaneLayout<TItemFields>;
-	insertion: EventCalendarAllDayRowInsertion | null;
-	draggingOccurrenceKey: string | null;
-} {
-	if (view !== 'resource') {
-		return createEventCalendarAllDayPreviewLayout(
-			surface.allDaySegments,
-			surface.visibleDays,
-			insertion
-		);
-	}
-	const placements = surface.dayGeometries.flatMap((geometry) =>
-		packEventCalendarLanes(geometry.allDaySegments, [geometry.day]).placements.map((placement) => ({
-			...placement,
-			startIndex: geometry.column,
-			endIndex: geometry.column + 1
+export function timeGridAllDayPreview<T extends object>(
+	surface: ReturnType<typeof timeGridSurface<T, object>>,
+	view: TimeGridView,
+	ins: AllDayInsertion | null
+) {
+	if (view !== 'resource')
+		return allDayPreviewLayout(surface.allDaySegments, surface.visibleDays, ins);
+	const placements = surface.dayGeometries.flatMap((g) =>
+		packLanes(g.allDaySegments, [g.day]).placements.map((p) => ({
+			...p,
+			startIndex: g.column,
+			endIndex: g.column + 1
 		}))
 	);
 	return {
-		layout: {
-			placements,
-			laneCount: placements.reduce((count, placement) => Math.max(count, placement.lane + 1), 0),
-			layoutIdentity: {}
-		},
+		layout: { placements, laneCount: placements.reduce((n, p) => Math.max(n, p.lane + 1), 0) },
 		insertion: null,
 		draggingOccurrenceKey: null
 	};
 }
 
-export function createEventCalendarTimeTargets<TItemFields extends object>(
-	surface: EventCalendarTimeGridSurface<TItemFields>,
-	allDayLayout: EventCalendarLaneLayout<TItemFields>,
+export function timeTargets<T extends object>(
+	surface: ReturnType<typeof timeGridSurface<T, object>>,
+	layout: ReturnType<typeof packLanes<T>>,
 	slotDuration: number,
 	disabled: boolean
-): EventCalendarTimeTarget[] {
+): TimeTarget[] {
 	if (disabled) return [];
-	const targets: EventCalendarTimeTarget[] = [];
-	for (const geometry of surface.dayGeometries) {
-		const position = { day: geometry.day, column: geometry.column };
-		const allDayItems = allDayLayout.placements
-			.filter((candidate) => candidate.startIndex === geometry.column)
-			.sort((left, right) => left.lane - right.lane || left.key.localeCompare(right.key))
-			.map((placement) => ({
-				key: getEventCalendarTimeGridItemTargetKey('all-day', geometry.key, placement.key),
-				...position,
-				row: 1,
-				kind: 'item' as const,
-				itemKey: placement.occurrence.key
-			}));
-		const timedTargets = [
-			...geometry.slots.map((slot) => ({
-				...position,
-				key: slot.key,
-				row: slot.row,
-				kind: 'time-slot' as const,
-				dropTarget: slot.dropTarget
-			})),
-			...geometry.timedPlacements.map((placement) => ({
-				...position,
-				key: getEventCalendarTimeGridItemTargetKey('timed', geometry.key, placement.segment.key),
-				row:
-					2 +
-					getEventCalendarElapsedMinutes(geometry.windowStart, placement.visualStart) /
-						slotDuration,
-				kind: 'item' as const,
-				itemKey: placement.segment.occurrence.key
-			}))
-		].sort((left, right) => {
-			if (left.row !== right.row) return left.row - right.row;
-			if (left.kind !== right.kind) return left.kind === 'time-slot' ? -1 : 1;
-			return left.key.localeCompare(right.key);
-		});
-		const columnTargets: Omit<EventCalendarTimeTarget, 'verticalOrder'>[] = [
-			{ key: `day-header:${geometry.key}`, ...position, row: 0, kind: 'day-header' },
-			{
-				key: `all-day:${geometry.key}`,
-				...position,
-				row: 1,
-				kind: 'all-day',
-				dropTarget: geometry.allDayDropTarget
-			},
-			...allDayItems,
-			...timedTargets
+	const out: TimeTarget[] = [];
+	for (const g of surface.dayGeometries) {
+		const pos = { day: g.day, column: g.column };
+		const col: Omit<TimeTarget, 'verticalOrder'>[] = [
+			{ key: `day-header:${g.key}`, ...pos, row: 0, kind: 'day-header' },
+			{ key: `all-day:${g.key}`, ...pos, row: 1, kind: 'all-day', dropTarget: g.allDayDropTarget },
+			...layout.placements
+				.filter((c) => c.startIndex === g.column)
+				.sort((a, b) => a.lane - b.lane || a.key.localeCompare(b.key))
+				.map((p) => ({
+					key: timeItemKey('all-day', g.key, p.key),
+					...pos,
+					row: 1,
+					kind: 'item' as const,
+					itemKey: p.occurrence.key
+				})),
+			...[
+				...g.slots.map((s) => ({
+					...pos,
+					key: s.key,
+					row: s.row,
+					kind: 'time-slot' as const,
+					dropTarget: s.dropTarget
+				})),
+				...g.timedPlacements.map((p) => ({
+					...pos,
+					key: timeItemKey('timed', g.key, p.segment.key),
+					row: 2 + elapsedMins(g.windowStart, p.visualStart) / slotDuration,
+					kind: 'item' as const,
+					itemKey: p.segment.occurrence.key
+				}))
+			].sort(
+				(a, b) =>
+					a.row - b.row ||
+					(a.kind === b.kind ? a.key.localeCompare(b.key) : a.kind === 'time-slot' ? -1 : 1)
+			)
 		];
-		targets.push(...columnTargets.map((target, verticalOrder) => ({ ...target, verticalOrder })));
+		for (let i = 0; i < col.length; i++) out.push({ ...col[i], verticalOrder: i });
 	}
-	return targets;
+	return out;
 }

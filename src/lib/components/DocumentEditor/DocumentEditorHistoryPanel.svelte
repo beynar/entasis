@@ -291,24 +291,24 @@
 					<div class={classes.historyLegend()} data-testid="history-legend">
 						{#if highlight}
 							{#if diff.added + diff.removed + diff.changed === 0}
-								<span class={classes.historyCount({ change: 'same' })}
-									>{t.documentEditorHistorySame}</span
-								>
+								<span class={classes.historyCount({ change: 'same' })}>
+									{t.documentEditorHistorySame}
+								</span>
 							{/if}
 							{#if diff.added}
-								<span class={classes.historyCount({ change: 'added' })} data-change="added"
-									>{t.documentEditorHistoryAdded(diff.added)}</span
-								>
+								<span class={classes.historyCount({ change: 'added' })} data-change="added">
+									{t.documentEditorHistoryAdded(diff.added)}
+								</span>
 							{/if}
 							{#if diff.removed}
-								<span class={classes.historyCount({ change: 'removed' })} data-change="removed"
-									>{t.documentEditorHistoryRemoved(diff.removed)}</span
-								>
+								<span class={classes.historyCount({ change: 'removed' })} data-change="removed">
+									{t.documentEditorHistoryRemoved(diff.removed)}
+								</span>
 							{/if}
 							{#if diff.changed}
-								<span class={classes.historyCount({ change: 'changed' })} data-change="changed"
-									>{t.documentEditorHistoryChanged(diff.changed)}</span
-								>
+								<span class={classes.historyCount({ change: 'changed' })} data-change="changed">
+									{t.documentEditorHistoryChanged(diff.changed)}
+								</span>
 							{/if}
 						{/if}
 						<Button

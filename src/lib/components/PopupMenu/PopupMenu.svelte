@@ -1,4 +1,10 @@
+<script lang="ts" module>
+	import { createAttachmentKey } from 'svelte/attachments';
+	const arrowKey = createAttachmentKey();
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import {
 		closeMenuTree,
@@ -13,7 +19,6 @@
 	import type { PopupMenuInternalProps } from './popupMenu.props.js';
 	import { usePopupMenuTheme } from './popupMenu.theme.js';
 	import { untrack, type Snippet } from 'svelte';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import { on } from 'svelte/events';
 	import { popoverInternals, type PopoverState } from '../Popover/popover.state.svelte.js';
 	import type { PopoverApi } from '../Popover/popover.api.js';
@@ -53,14 +58,12 @@
 		() => defaultOpen
 	);
 
-	// The panel slot carries the menu-appropriate min-width so short-label menus (e.g. context
-	// menus) don't collapse to their content. Overridable — Popover runs this through `cx`
-	// (the cn merge engine), where the consumer `class` comes last and wins.
 	const panelClass = $derived(classes.panel({ className }));
 	const menuSubmenuMode = $derived(menu.submenuMode ?? 'auto');
 	const usesStackedSubmenus = $derived(
-		hasSubmenuItems(menu.items) &&
-			(menuSubmenuMode === 'stack' || (menuSubmenuMode === 'auto' && !!mobileSheet))
+		!!mobileSheet &&
+			hasSubmenuItems(menu.items) &&
+			(menuSubmenuMode === 'stack' || menuSubmenuMode === 'auto')
 	);
 	const resolvedMobileSheetSizeTransition = $derived(
 		usesStackedSubmenus ? false : mobileSheetSizeTransition
@@ -171,23 +174,22 @@
 	// ArrowUp on the last; a pointer open focuses the menu itself; a hover open leaves focus alone.
 	// A menu opened from code keeps `'container'`.
 	const initialFocus = (popover: PopoverState) => {
+		const pendingArrow = arrowOpen;
+		arrowOpen = null;
 		if (menu.focusOnMount !== undefined) return menu.focusOnMount;
 		const reason = popover.openReason;
 		if (reason === 'keyboard') {
-			const event = popover.lastOpenChange?.event ?? arrowOpen?.event;
+			const event = popover.lastOpenChange?.event ?? pendingArrow?.event;
 			return event instanceof KeyboardEvent && event.key === 'ArrowUp' ? 'last' : true;
 		}
 		if (reason === 'hover') return false;
-		return arrowOpen ? (arrowOpen.event.key === 'ArrowUp' ? 'last' : true) : 'container';
+		return pendingArrow ? (pendingArrow.event.key === 'ArrowUp' ? 'last' : true) : 'container';
 	};
 
 	// The ArrowDown or ArrowUp that opened the menu from its button: the Popover sees that open as
 	// one made from code, so the key is kept here until the menu has taken focus. A menu closed any
 	// other way (code setting `open`, a cancelled change) must not leave it for the next open.
 	let arrowOpen: { event: KeyboardEvent } | null = null;
-	$effect(() => {
-		if (!openState.value) arrowOpen = null;
-	});
 	const openFromArrow = (node: HTMLElement, event: KeyboardEvent) => {
 		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 		if (event.defaultPrevented || hasShortcutModifier(event)) return;
@@ -206,9 +208,8 @@
 		});
 		arrowOpen = { event };
 		setOpen(true, details);
-		if (details.isCanceled) arrowOpen = null;
+		if (details.isCanceled || !openState.value) arrowOpen = null;
 	};
-	const arrowKey = createAttachmentKey();
 	const openFromArrowKey = (node: HTMLElement) =>
 		on(node, 'keydown', (e) => openFromArrow(node, e));
 
@@ -221,15 +222,17 @@
 		return popover;
 	};
 	const usesSnippetTrigger = $derived(typeof trigger === 'function');
-	$effect(() => {
-		if (!usesSnippetTrigger) return;
-		return on(document, 'keydown', (event) => {
-			const target = event.target;
-			const anchor = snippetPopover?.triggerReference ?? snippetPopover?.referenceElement;
-			if (!(target instanceof HTMLElement) || !anchor || target !== anchor) return;
-			openFromArrow(target, event);
+	if (BROWSER) {
+		$effect(() => {
+			if (!usesSnippetTrigger) return;
+			return on(document, 'keydown', (event) => {
+				const target = event.target;
+				const anchor = snippetPopover?.triggerReference ?? snippetPopover?.referenceElement;
+				if (!(target instanceof HTMLElement) || !anchor || target !== anchor) return;
+				openFromArrow(target, event);
+			});
 		});
-	});
+	}
 
 	const resolvedTrigger = $derived(
 		trigger !== undefined && trigger !== false && typeof trigger === 'object'

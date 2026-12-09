@@ -52,8 +52,9 @@
 				>
 					<span
 						class="bg-primary-muted text-primary-muted-readable grid size-12 place-items-center rounded-lg text-sm font-semibold"
-						>{tool.mark}</span
 					>
+						{tool.mark}
+					</span>
 					<div>
 						<h3 class="text-lg font-semibold">{tool.name}</h3>
 						<p class="mt-sm text-neutral/65 text-sm">{tool.kind}</p>

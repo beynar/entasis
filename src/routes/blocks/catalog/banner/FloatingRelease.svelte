@@ -19,14 +19,15 @@
 			label: 'Dismiss release note',
 			onclick: () => (visible = false)
 		}}
-		><Stack gap="lg"
-			>{#if visible}<p class="text-neutral/70">
+	>
+		<Stack gap="lg">
+			{#if visible}<p class="text-neutral/70">
 					More expressive themes, calmer defaults, and a component for every moment.
 				</p>
-				<Button href="/components" variant="outline" fullWidth suffix={arrowRightIcon}
-					>Explore the library</Button
-				>{:else}<p class="text-neutral/70 text-sm">Release note dismissed.</p>
-				<Button variant="link" onclick={() => (visible = true)}>Show again</Button>{/if}</Stack
-		></Card
-	>
+				<Button href="/components" variant="outline" fullWidth suffix={arrowRightIcon}>
+					Explore the library
+				</Button>{:else}<p class="text-neutral/70 text-sm">Release note dismissed.</p>
+				<Button variant="link" onclick={() => (visible = true)}>Show again</Button>{/if}
+		</Stack>
+	</Card>
 </div>

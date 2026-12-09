@@ -1,41 +1,27 @@
 import { useUndoStack, type UndoStack } from '$lib/utils/useUndoStack.svelte.js';
-import { GanttChartError } from './ganttChart.error.js';
-import {
-	cloneGanttAssignment,
-	cloneGanttDependency,
-	cloneGanttTask
-} from './ganttChart.records.js';
-import { getGanttValueSignature } from './ganttChart.signature.js';
+import { fail } from './ganttChart.intl.js';
 import type { GanttChartState } from './ganttChart.state.svelte.js';
 import type {
-	GanttAssignment,
+	GanttAssignment as Assign,
 	GanttAssignmentMutationKind,
-	GanttDependency,
+	GanttDependency as Dep,
 	GanttDependencyMutationKind,
 	GanttMutationSource,
-	GanttSelection,
-	GanttTask,
+	GanttSelection as Sel,
+	GanttTask as Task,
 	GanttTaskMutationKind
 } from './ganttChart.types.js';
+import { cloneAssign, cloneDep, cloneTask, valSig } from './ganttChart.view.js';
 
-export type GanttModelSnapshot<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TAssignmentFields extends object
-> = Readonly<{
-	tasks: readonly GanttTask<TTaskFields>[];
-	dependencies: readonly GanttDependency<TDependencyFields>[];
-	assignments: readonly GanttAssignment<TAssignmentFields>[];
-	selection: GanttSelection;
+export type GanttModelSnapshot<T extends object, D extends object, A extends object> = Readonly<{
+	tasks: readonly Task<T>[];
+	dependencies: readonly Dep<D>[];
+	assignments: readonly Assign<A>[];
+	selection: Sel;
 }>;
-
-export type GanttModelCommit<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TAssignmentFields extends object
-> = Readonly<{
-	before: GanttModelSnapshot<TTaskFields, TDependencyFields, TAssignmentFields>;
-	after: GanttModelSnapshot<TTaskFields, TDependencyFields, TAssignmentFields>;
+export type GanttModelCommit<T extends object, D extends object, A extends object> = Readonly<{
+	before: GanttModelSnapshot<T, D, A>;
+	after: GanttModelSnapshot<T, D, A>;
 	source: GanttMutationSource;
 	title: string;
 	taskKind?: GanttTaskMutationKind | 'schedule';
@@ -43,168 +29,106 @@ export type GanttModelCommit<
 	assignmentKind?: GanttAssignmentMutationKind;
 	historyDirection?: GanttHistoryDirection;
 }>;
-
 export type GanttHistoryDirection = 'undo' | 'redo';
-
-type HistoryEntry<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TAssignmentFields extends object
-> = GanttModelCommit<TTaskFields, TDependencyFields, TAssignmentFields> &
-	Readonly<{
-		beforeSignature: string;
-		afterSignature: string;
-		contextSignature: string;
-	}>;
+type Entry<T extends object, D extends object, A extends object> = GanttModelCommit<T, D, A> &
+	Readonly<{ beforeSig: string; afterSig: string; ctxSig: string }>;
 
 export class GanttChartHistory<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TResourceFields extends object,
-	TAssignmentFields extends object
+	T extends object,
+	D extends object,
+	R extends object,
+	A extends object
 > {
-	/** The signatures let the stack drop a past that the controlled model no longer continues. */
-	#stack: UndoStack<HistoryEntry<TTaskFields, TDependencyFields, TAssignmentFields>> = useUndoStack(
-		{
-			limit: () => this.getLimit(),
-			signatureOf: (entry) => ({ before: entry.beforeSignature, after: entry.afterSignature })
-		}
-	);
+	#stack: UndoStack<Entry<T, D, A>> = useUndoStack({
+		limit: () => this.#limit(),
+		signatureOf: (e) => ({ before: e.beforeSig, after: e.afterSig })
+	});
 
 	constructor(
-		private readonly chart: GanttChartState<
-			TTaskFields,
-			TDependencyFields,
-			TResourceFields,
-			TAssignmentFields
-		>,
+		private readonly chart: GanttChartState<T, D, R, A>,
 		private readonly restore: (
-			target: GanttModelSnapshot<TTaskFields, TDependencyFields, TAssignmentFields>,
-			commit: GanttModelCommit<TTaskFields, TDependencyFields, TAssignmentFields>,
-			direction: GanttHistoryDirection
+			t: GanttModelSnapshot<T, D, A>,
+			c: GanttModelCommit<T, D, A>,
+			d: GanttHistoryDirection
 		) => boolean
 	) {}
 
-	record(
-		commit: GanttModelCommit<TTaskFields, TDependencyFields, TAssignmentFields>
-	): (() => void) | undefined {
-		if (commit.source === 'history' || !this.chart.interactions.history) return undefined;
-		const limit = this.getLimit();
-		if (limit === 0) return undefined;
-		const beforeSignature = getModelSignature(commit.before);
-		const afterSignature = getModelSignature(commit.after);
-		if (beforeSignature === afterSignature) return undefined;
-		const entry: HistoryEntry<TTaskFields, TDependencyFields, TAssignmentFields> = {
-			...commit,
-			beforeSignature,
-			afterSignature,
-			contextSignature: this.getContextSignature()
-		};
+	record(commit: GanttModelCommit<T, D, A>): (() => void) | undefined {
+		if (commit.source === 'history' || !this.chart.interactions.history || !this.#limit())
+			return undefined;
+		const [beforeSig, afterSig] = [
+			getModelSignature(commit.before),
+			getModelSignature(commit.after)
+		];
+		if (beforeSig === afterSig) return undefined;
+		const entry: Entry<T, D, A> = { ...commit, beforeSig, afterSig, ctxSig: this.#ctxSig() };
 		this.#stack.push(entry);
-		return () => this.forget(entry);
+		return () => {
+			if (this.#stack.peekPast() === entry) this.#stack.remove(entry);
+			else this.#stack.clearPast();
+			this.#stack.clearFuture();
+		};
 	}
 
-	canUndo(): boolean {
-		if (!this.chart.interactions.history || this.getLimit() === 0) return false;
-		const entry = this.#stack.peekPast();
-		return Boolean(entry && this.isCurrent(entry, entry.afterSignature));
+	canUndo = () => this.#can('undo');
+	canRedo = () => this.#can('redo');
+	undo = () => this.#move('undo');
+	redo = () => this.#move('redo');
+
+	#can(dir: GanttHistoryDirection): boolean {
+		if (!this.chart.interactions.history || !this.#limit()) return false;
+		const e = dir === 'undo' ? this.#stack.peekPast() : this.#stack.peekFuture();
+		return Boolean(e && this.#isCurrent(e, dir === 'undo' ? e.afterSig : e.beforeSig));
 	}
 
-	canRedo(): boolean {
-		if (!this.chart.interactions.history || this.getLimit() === 0) return false;
-		const entry = this.#stack.peekFuture();
-		return Boolean(entry && this.isCurrent(entry, entry.beforeSignature));
-	}
-
-	undo(): boolean {
-		return this.move('undo');
-	}
-
-	redo(): boolean {
-		return this.move('redo');
-	}
-
-	private move(direction: GanttHistoryDirection): boolean {
-		if (!this.chart.interactions.history || this.getLimit() === 0) return false;
-		if (this.chart.disabled) throw new GanttChartError('disabled', 'GanttChart is disabled.');
-		if (this.chart.loading) {
-			throw new GanttChartError('invalid-operation', 'GanttChart is loading.');
-		}
-		const entry = direction === 'undo' ? this.#stack.peekPast() : this.#stack.peekFuture();
-		if (!entry) return false;
-		const expectedSignature = direction === 'undo' ? entry.afterSignature : entry.beforeSignature;
-		if (!this.isCurrent(entry, expectedSignature)) {
-			throw new GanttChartError(
-				'stale-transaction',
-				`The controlled Gantt model changed before ${direction}.`
-			);
-		}
-		const target = direction === 'undo' ? entry.before : entry.after;
-		if (!this.restore(target, entry, direction)) return false;
-		if (direction === 'undo') this.#stack.undo();
+	#move(dir: GanttHistoryDirection): boolean {
+		if (!this.chart.interactions.history || !this.#limit()) return false;
+		if (this.chart.disabled) fail('disabled', 'GanttChart is disabled.');
+		if (this.chart.loading) fail('invalid-operation', 'GanttChart is loading.');
+		const e = dir === 'undo' ? this.#stack.peekPast() : this.#stack.peekFuture();
+		if (!e) return false;
+		if (!this.#isCurrent(e, dir === 'undo' ? e.afterSig : e.beforeSig))
+			fail('stale-transaction', `Model changed before ${dir}.`);
+		if (!this.restore(dir === 'undo' ? e.before : e.after, e, dir)) return false;
+		if (dir === 'undo') this.#stack.undo();
 		else this.#stack.redo();
 		return true;
 	}
 
-	private isCurrent(
-		entry: HistoryEntry<TTaskFields, TDependencyFields, TAssignmentFields>,
-		expectedSignature: string
-	): boolean {
-		return (
-			entry.contextSignature === this.getContextSignature() &&
-			getModelSignature(this.getCurrentSnapshot()) === expectedSignature
-		);
-	}
-
-	private getCurrentSnapshot(): GanttModelSnapshot<
-		TTaskFields,
-		TDependencyFields,
-		TAssignmentFields
-	> {
-		return {
+	#isCurrent = (e: Entry<T, D, A>, expected: string) =>
+		e.ctxSig === this.#ctxSig() &&
+		getModelSignature({
 			tasks: this.chart.tasks,
 			dependencies: this.chart.dependencies,
 			assignments: this.chart.assignments,
 			selection: this.chart.selection
-		};
-	}
+		}) === expected;
 
-	private getContextSignature(): string {
-		return getGanttValueSignature({
+	#ctxSig = () =>
+		valSig({
 			resources: this.chart.resources,
 			calendars: this.chart.calendars,
 			projectCalendarId: this.chart.projectCalendarId,
 			timeZone: this.chart.timeZone
 		});
-	}
 
-	private getLimit(): number {
-		const limit =
+	#limit(): number {
+		const lim =
 			this.chart.interactionOptions?.history === false
 				? 0
 				: (this.chart.interactionOptions?.history?.limit ?? 50);
-		if (Number.isInteger(limit) && limit >= 0) return limit;
-		throw new GanttChartError('invalid-prop', 'historyLimit must be a non-negative integer.', {
-			historyLimit: limit
+		if (Number.isInteger(lim) && lim >= 0) return lim;
+		return fail('invalid-prop', 'historyLimit must be a non-negative integer.', {
+			historyLimit: lim
 		});
 	}
-
-	/** A rejected commit drops its entry; anything recorded on top of it can no longer be replayed. */
-	private forget(entry: HistoryEntry<TTaskFields, TDependencyFields, TAssignmentFields>): void {
-		if (this.#stack.peekPast() === entry) this.#stack.remove(entry);
-		else this.#stack.clearPast();
-		this.#stack.clearFuture();
-	}
 }
 
-export function getModelSignature<
-	TTaskFields extends object,
-	TDependencyFields extends object,
-	TAssignmentFields extends object
->(snapshot: GanttModelSnapshot<TTaskFields, TDependencyFields, TAssignmentFields>): string {
-	return getGanttValueSignature({
-		tasks: snapshot.tasks.map(cloneGanttTask),
-		dependencies: snapshot.dependencies.map(cloneGanttDependency),
-		assignments: snapshot.assignments.map(cloneGanttAssignment)
+export const getModelSignature = <T extends object, D extends object, A extends object>(
+	s: GanttModelSnapshot<T, D, A>
+): string =>
+	valSig({
+		tasks: s.tasks.map(cloneTask),
+		dependencies: s.dependencies.map(cloneDep),
+		assignments: s.assignments.map(cloneAssign)
 	});
-}

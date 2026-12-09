@@ -177,8 +177,10 @@
 						variant="outline"
 						color="neutral"
 						prefix={shuffleIcon}
-						onclick={() => commit(seededVariant(directed, freshSeed(), type.id))}>Shuffle</Button
+						onclick={() => commit(seededVariant(directed, freshSeed(), type.id))}
 					>
+						Shuffle
+					</Button>
 					<Button
 						size="small"
 						variant="ghost"
@@ -221,8 +223,10 @@
 					size="small"
 					variant="ghost"
 					prefix={shuffleIcon}
-					onclick={() => (sampleSeed = freshSeed())}>Resample</Button
+					onclick={() => (sampleSeed = freshSeed())}
 				>
+					Resample
+				</Button>
 			</div>
 			<div class="gap-md grid grid-cols-2 xl:grid-cols-3">
 				{#each samples as sample, sampleIndex (sampleIndex)}
@@ -270,8 +274,9 @@
 		{/if}
 		<LeverPanel {type} {direction} {params} onParamsChange={commit}>
 			{#snippet actions()}
-				<Button size="small" variant="soft" prefix={plusIcon} href={composeHref}>Add to page</Button
-				>
+				<Button size="small" variant="soft" prefix={plusIcon} href={composeHref}>
+					Add to page
+				</Button>
 			{/snippet}
 		</LeverPanel>
 		<section

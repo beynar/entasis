@@ -34,7 +34,8 @@
 			class="md:col-span-2"
 			title="Audience growth"
 			description="Visitors who are finding their way to your product"
-			><Chart
+		>
+			<Chart
 				x={{ scale: { type: 'point' } }}
 				y={{ scale: { type: 'linear' }, grid: true }}
 				class="h-64"
@@ -52,15 +53,15 @@
 					}
 				]}
 				label="Audience growth over six months"
-			/></Card
-		><Card title="Conversion" description="From visitor to active customer"
-			><div class="gap-lg py-lg grid place-items-center">
-				<ProgressCircle value={68} size="large" label="68% activation" /><strong class="text-4xl"
-					>68%</strong
-				><Chip color="success">+4.2 points</Chip>
-			</div></Card
-		><Card title="Top sources"
-			><Chart
+			/>
+		</Card><Card title="Conversion" description="From visitor to active customer">
+			<div class="gap-lg py-lg grid place-items-center">
+				<ProgressCircle value={68} size="large" label="68% activation" /><strong class="text-4xl">
+					68%
+				</strong><Chip color="success">+4.2 points</Chip>
+			</div>
+		</Card><Card title="Top sources">
+			<Chart
 				class="h-52"
 				data={channels}
 				marks={[
@@ -72,26 +73,26 @@
 					}
 				]}
 				label="Traffic source distribution"
-			/></Card
-		><Card title="Revenue" description="A strong finish to the quarter"
-			><Stack gap="lg"
-				><Stat
+			/>
+		</Card><Card title="Revenue" description="A strong finish to the quarter">
+			<Stack gap="lg">
+				<Stat
 					label="Monthly recurring"
 					value="$48,200"
 					trend="+14.3%"
 					trendDirection="up"
 					variant="ghost"
-				/><Meter label="Quarterly goal" value={82} color="primary" /></Stack
-			></Card
-		><Card title="Milestones"
-			><Timeline
+				/><Meter label="Quarterly goal" value={82} color="primary" />
+			</Stack>
+		</Card><Card title="Milestones">
+			<Timeline
 				items={[
 					{ id: 'a', title: '10k visitors', date: 'June 4' },
 					{ id: 'b', title: '500 teams', date: 'June 16' },
 					{ id: 'c', title: 'New revenue high', date: 'June 28' }
 				]}
 				density="compact"
-			/></Card
-		>
+			/>
+		</Card>
 	</div>
 </Stack>

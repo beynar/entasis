@@ -16,7 +16,9 @@
 		<button
 			type="button"
 			{...{ class: tone, tabindex: navigation.tabIndexAt(index) }}
-			{@attach navigation.itemReference}>{label}</button
+			{@attach navigation.itemReference}
 		>
+			{label}
+		</button>
 	{/each}
 </div>

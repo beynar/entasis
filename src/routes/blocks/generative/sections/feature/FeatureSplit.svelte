@@ -124,8 +124,10 @@
 		{#if list === 'numbered'}
 			<span
 				class="pt-xs min-w-8 border-t border-current/25 font-mono text-sm font-semibold tabular-nums {ink}"
-				aria-hidden="true">{numberLabel(index)}</span
+				aria-hidden="true"
 			>
+				{numberLabel(index)}
+			</span>
 		{:else if list === 'checks'}
 			<span class="pt-xs {ink}" aria-hidden="true">{@render checkCircleIcon()}</span>
 		{/if}
@@ -143,11 +145,13 @@
 				href={resolve('/blocks/generative')}
 				size={kit.step(0)}
 				{...kit.action()}
-				suffix={arrowRightIcon}>Start free</Button
+				suffix={arrowRightIcon}
 			>
-			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...kit.quiet()}
-				>See how it works</Button
-			>
+				Start free
+			</Button>
+			<Button href={resolve('/blocks/generative')} size={kit.step(0)} {...kit.quiet()}>
+				See how it works
+			</Button>
 		</div>
 	{:else}
 		<ol class="gap-lg flex flex-col">
@@ -242,9 +246,9 @@
 						>
 							<div class="gap-md flex flex-col items-start">
 								{#if list === 'numbered'}
-									<span class="font-mono text-sm font-semibold tracking-widest tabular-nums {ink}"
-										>{numberLabel(index)}</span
-									>
+									<span class="font-mono text-sm font-semibold tracking-widest tabular-nums {ink}">
+										{numberLabel(index)}
+									</span>
 								{/if}
 								<h3 class="text-xl font-semibold tracking-tight text-balance">{feature.title}</h3>
 								<p class="text-neutral/70 text-base text-pretty">{feature.body}</p>
@@ -260,12 +264,14 @@
 									<a
 										href={resolve('/blocks/generative')}
 										class="gap-xs inline-flex items-center text-sm font-medium hover:underline {ink}"
-										>Learn more<span class="sr-only">
-											about {feature.title.toLowerCase()}</span
-										><span aria-hidden="true" class="rtl:-scale-x-100"
-											>{@render arrowRightIcon()}</span
-										></a
 									>
+										Learn more<span class="sr-only"> about {feature.title.toLowerCase()}</span><span
+											aria-hidden="true"
+											class="rtl:-scale-x-100"
+										>
+											{@render arrowRightIcon()}
+										</span>
+									</a>
 								{/if}
 							</div>
 						</div>

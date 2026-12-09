@@ -177,8 +177,9 @@
 				}}
 			>
 				<NumberInput name="amount" label="Betrag" locale="de" value={1234.5} />
-				<button type="submit" class="text-primary justify-self-start text-sm underline">Send</button
-				>
+				<button type="submit" class="text-primary justify-self-start text-sm underline">
+					Send
+				</button>
 				{#if submitted}
 					<p class="text-neutral/70 text-xs">Posted amount={submitted}</p>
 				{/if}

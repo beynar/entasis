@@ -56,23 +56,27 @@
 			</p>
 			<Chip color="success">Open to collaboration</Chip>
 		</Stack>
-		<Card class="md:col-span-2"
-			><Stack gap="xl">
+		<Card class="md:col-span-2">
+			<Stack gap="xl">
 				<nav class="gap-sm flex flex-wrap" aria-label="Career sections">
 					<Button
 						variant={view === 'Experience' ? 'soft' : 'ghost'}
-						onclick={() => (view = 'Experience')}>Experience</Button
-					><Button
-						variant={view === 'Education' ? 'soft' : 'ghost'}
-						onclick={() => (view = 'Education')}>Education & recognition</Button
+						onclick={() => (view = 'Experience')}
 					>
+						Experience
+					</Button><Button
+						variant={view === 'Education' ? 'soft' : 'ghost'}
+						onclick={() => (view = 'Education')}
+					>
+						Education & recognition
+					</Button>
 				</nav>
 				<Timeline
 					items={view === 'Experience' ? experience : education}
 					variant="ghost"
 					density="comfortable"
 				/>
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</div>
 </Stack>

@@ -17,7 +17,8 @@
 		class="mx-auto w-full max-w-xl"
 		title="Welcome aboard, Alex"
 		description="Build a workspace that fits the way you work."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Grid columns={{ minWidth: 170, max: 3 }} gap="md">
 				{#each ['Introduce yourself', 'Pick your focus', 'Set your pace'] as title, index (title)}<div
 						class="bg-surface-recessed p-md rounded-lg"
@@ -26,19 +27,20 @@
 						<p class="mt-md text-sm font-medium">{title}</p>
 					</div>{/each}
 			</Grid>
-			<Button onclick={() => (open = true)}
-				>{complete ? 'Review setup' : 'Let’s get started'}</Button
-			>{#if complete}<Alert
+			<Button onclick={() => (open = true)}>
+				{complete ? 'Review setup' : 'Let’s get started'}
+			</Button>{#if complete}<Alert
 					color="success"
 					title="Preview setup complete"
 					description="Your choices are saved in this local block until it reloads."
 				/>{/if}
-		</Stack></Card
-	><Dialog
+		</Stack>
+	</Card><Dialog
 		bind:open
 		title="Make yourself at home"
 		description="Three small steps to shape your demo workspace."
-		><MultiStepForm
+	>
+		<MultiStepForm
 			items={[
 				{
 					title: 'Your name',
@@ -70,6 +72,6 @@
 				complete = true;
 				open = false;
 			}}
-		/></Dialog
-	>
+		/>
+	</Dialog>
 </Stack>

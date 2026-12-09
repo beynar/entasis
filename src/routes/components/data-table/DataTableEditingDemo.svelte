@@ -116,8 +116,9 @@
 
 {#snippet bulkActions(payload: DataTableToolbarPayload<Person>)}
 	<span class="text-neutral/70 text-sm">{payload.selectedRows.length} selected</span>
-	<Button size="small" variant="ghost" color="danger" onclick={payload.clearSelection}>Clear</Button
-	>
+	<Button size="small" variant="ghost" color="danger" onclick={payload.clearSelection}>
+		Clear
+	</Button>
 {/snippet}
 
 {#snippet roleEditor(payload: DataTableEditorPayload<Person>)}

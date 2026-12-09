@@ -75,8 +75,10 @@
 			<Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent}>v{release.version}</Chip>
 			<time
 				datetime={release.date}
-				class="text-neutral/70 font-mono text-xs tracking-wide uppercase">{release.dateLabel}</time
+				class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
 			>
+				{release.dateLabel}
+			</time>
 		</div>
 	{/if}
 {/snippet}
@@ -100,9 +102,9 @@
 {/snippet}
 
 {#snippet more()}
-	<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}"
-		>Read the notes <span aria-hidden="true">{@render arrowRightIcon()}</span></span
-	>
+	<span class="gap-xs inline-flex items-center text-sm font-medium {linkInk}">
+		Read the notes <span aria-hidden="true">{@render arrowRightIcon()}</span>
+	</span>
 {/snippet}
 
 {#snippet body(release: Release, lead: boolean)}
@@ -197,9 +199,9 @@
 				title={changelogHeader.title}
 				body={changelogHeader.body}
 			/>
-			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}
-				>{changelogHeader.more}</Button
-			>
+			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}>
+				{changelogHeader.more}
+			</Button>
 		</div>
 		{#if layout === 'featured'}
 			<div class="gen-grid">
@@ -214,8 +216,10 @@
 							{href}
 							variant={cards}
 							density="compact"
-							class="text-neutral flex-1 justify-center">{@render compact(release)}</Card
+							class="text-neutral flex-1 justify-center"
 						>
+							{@render compact(release)}
+						</Card>
 					{/each}
 				</div>
 			</div>
@@ -223,16 +227,17 @@
 			{#if cards === 'ghost'}
 				<div class="border-neutral-muted flex flex-col border-b">
 					{#each items as release (release.version)}
-						<a {href} class="border-neutral-muted py-layout-md block border-t"
-							>{@render row(release)}</a
-						>
+						<a {href} class="border-neutral-muted py-layout-md block border-t">
+							{@render row(release)}
+						</a>
 					{/each}
 				</div>
 			{:else}
 				<div class="gen-items" data-cols="1">
 					{#each items as release (release.version)}
-						<Card {href} variant={cards} {density} class="text-neutral">{@render row(release)}</Card
-						>
+						<Card {href} variant={cards} {density} class="text-neutral">
+							{@render row(release)}
+						</Card>
 					{/each}
 				</div>
 			{/if}

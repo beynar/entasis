@@ -32,10 +32,10 @@
 	{...rest}
 >
 	{#each lines as line, index (index)}
-		<span data-slot="address-line" class={classes.line({ layout })}
-			>{line}{#if layout === 'inline' && index < lines.length - 1},
-			{/if}</span
-		>
+		<span data-slot="address-line" class={classes.line({ layout })}>
+			{line}{#if layout === 'inline' && index < lines.length - 1},
+			{/if}
+		</span>
 	{:else}
 		{#if empty}
 			<Slot as="span" render={empty} class={classes.empty()} />

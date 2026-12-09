@@ -7,7 +7,7 @@
 	import type { DataTableCellInstance, DataTableRowInstance } from './dataTable.table.js';
 	import type { DataTableCellPayload, DataTableColumn } from './dataTable.props.js';
 	import type { DataTableClasses } from './dataTable.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import type { Messages } from '$lib/i18n/en.js';
 
 	let {
 		row,
@@ -18,6 +18,7 @@
 		rowExpanded,
 		model,
 		classes,
+		t,
 		spill = false
 	}: {
 		row: DataTableRowInstance<TData>;
@@ -28,10 +29,10 @@
 		rowExpanded: boolean;
 		model: DataTableModel<TData>;
 		classes: DataTableClasses;
+		t: Messages;
 		/** A group row's label runs on over the empty cells after it (see the `group` cell variant). */
 		spill?: boolean;
 	} = $props();
-	const t = $derived(useI18n());
 
 	const formatValue = (value: unknown) => {
 		if (value === null || value === undefined) return '';

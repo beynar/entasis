@@ -66,8 +66,9 @@
 			<span
 				class="bg-danger-muted text-danger absolute top-0 left-3 -translate-y-1/2 rounded px-1.5 py-0.5 font-mono text-[11px]"
 			>
-				<span class="font-semibold tracking-wide uppercase">{box.control?.keyword + ' '}</span
-				>{#if box.control?.label}<span class="opacity-80"> {box.control.label}</span>{/if}
+				<span class="font-semibold tracking-wide uppercase">
+					{box.control?.keyword + ' '}
+				</span>{#if box.control?.label}<span class="opacity-80"> {box.control.label}</span>{/if}
 			</span>
 			{@render children(box.children, depth + 1)}
 		</div>

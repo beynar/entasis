@@ -136,9 +136,9 @@
 				<p class="text-neutral text-sm font-semibold tabular-nums">
 					{#if index >= 0}
 						{(index + 1).toLocaleString('en-US')}
-						<span class="text-neutral/60 font-normal"
-							>of {directed.indices.length.toLocaleString('en-US')} legal</span
-						>
+						<span class="text-neutral/60 font-normal">
+							of {directed.indices.length.toLocaleString('en-US')} legal
+						</span>
 					{:else}
 						<span class="text-danger-readable">Outside the legal list</span>
 					{/if}
@@ -210,9 +210,9 @@
 										<span class="bg-warning size-1.5 shrink-0 rounded-full" aria-hidden="true"
 										></span>
 									{:else}
-										<span class="text-neutral/50" aria-hidden="true"
-											>{@render lockSimpleIcon()}</span
-										>
+										<span class="text-neutral/50" aria-hidden="true">
+											{@render lockSimpleIcon()}
+										</span>
 									{/if}
 								</span>
 							{/if}
@@ -242,14 +242,14 @@
 		{#if anyAdjusts || anyNarrowed}
 			<p class="gap-md text-neutral/65 flex flex-wrap items-center text-xs">
 				{#if anyAdjusts}
-					<span class="gap-xs inline-flex items-center"
-						><span class="bg-warning size-1.5 rounded-full" aria-hidden="true"></span> snaps other levers</span
-					>
+					<span class="gap-xs inline-flex items-center">
+						<span class="bg-warning size-1.5 rounded-full" aria-hidden="true"></span> snaps other levers
+					</span>
 				{/if}
 				{#if anyNarrowed}
-					<span class="gap-xs inline-flex items-center"
-						><span aria-hidden="true">{@render lockSimpleIcon()}</span> narrowed by {direction.label}</span
-					>
+					<span class="gap-xs inline-flex items-center">
+						<span aria-hidden="true">{@render lockSimpleIcon()}</span> narrowed by {direction.label}
+					</span>
 				{/if}
 			</p>
 		{/if}
@@ -263,15 +263,17 @@
 			{#each allRules as rule (rule.id)}
 				{@const blocks = binding[rule.id] ?? 0}
 				<li class="gap-sm flex items-start text-xs">
-					<span class="text-success-readable pt-micro" aria-hidden="true"
-						>{@render checkCircleIcon()}</span
-					>
+					<span class="text-success-readable pt-micro" aria-hidden="true">
+						{@render checkCircleIcon()}
+					</span>
 					<span class="text-neutral/75 min-w-0 flex-1">{rule.text}</span>
 					{#if blocks}
 						<span
 							class="text-warning-readable shrink-0 tabular-nums"
-							title="Options it blocks from here">blocks {blocks}</span
+							title="Options it blocks from here"
 						>
+							blocks {blocks}
+						</span>
 					{/if}
 				</li>
 			{/each}

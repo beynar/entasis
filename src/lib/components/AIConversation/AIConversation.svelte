@@ -12,7 +12,6 @@
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
-		// eslint-disable-next-line no-useless-assignment -- The parent observes this bindable output.
 		api = $bindable<AIConversationState<TMessage>>(),
 		status = $bindable<AIConversationStatus>('idle'),
 		error = $bindable<unknown>(),
@@ -210,7 +209,7 @@
 				}
 			})
 	);
-	// eslint-disable-next-line no-useless-assignment -- Assignment publishes the provider state to bind:api.
+
 	api = state;
 </script>
 

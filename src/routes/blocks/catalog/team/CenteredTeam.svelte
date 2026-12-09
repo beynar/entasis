@@ -37,8 +37,10 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Different perspectives. Shared care.</Heading
+			class="mt-xl"
 		>
+			Different perspectives. Shared care.
+		</Heading>
 		<p class="mt-lg text-neutral/70">
 			A small example team, brought together by a love of making useful things.
 		</p>

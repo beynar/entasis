@@ -26,23 +26,25 @@
 		as="h2"
 		size="h1"
 		weight="bold"
-		class="max-w-2xl">A new space for good work is on its way.</Heading
+		class="max-w-2xl"
 	>
+		A new space for good work is on its way.
+	</Heading>
 	<p class="text-neutral/70 max-w-xl">
 		An illustrative launch, set for December 1, 2026. Be ready for a clearer place to begin.
 	</p>
 	<div class="gap-sm grid w-full max-w-xl grid-cols-4" aria-label="Time until the example launch">
-		{#each countdown as part (part.label)}<Card variant="outline" density="compact"
-				><Stack gap="sm"
-					><strong class="text-3xl tabular-nums md:text-5xl"
-						>{String(part.value).padStart(2, '0')}</strong
-					><span class="text-neutral/70 text-xs">{part.label}</span></Stack
-				></Card
-			>{/each}
+		{#each countdown as part (part.label)}<Card variant="outline" density="compact">
+				<Stack gap="sm">
+					<strong class="text-3xl tabular-nums md:text-5xl">
+						{String(part.value).padStart(2, '0')}
+					</strong><span class="text-neutral/70 text-xs">{part.label}</span>
+				</Stack>
+			</Card>{/each}
 	</div>
-	<Card class="w-full max-w-md text-left" variant="outline"
-		><Stack gap="lg"
-			><Form
+	<Card class="w-full max-w-md text-left" variant="outline">
+		<Stack gap="lg">
+			<Form
 				inputs={{ email: { type: 'email', label: 'Email address', required: true } }}
 				onSubmit={(values) => (email = values.email ?? '')}
 				actions={[
@@ -52,7 +54,7 @@
 			<p class="text-neutral/65 text-xs">Local preview only. No reminder is scheduled.</p>
 			{#if email}<p class="text-primary-readable text-sm" role="status">
 					Reminder draft for {email}.
-				</p>{/if}</Stack
-		></Card
-	>
+				</p>{/if}
+		</Stack>
+	</Card>
 </section>

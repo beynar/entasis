@@ -67,8 +67,10 @@
 	{#if ornament === 'mark'}
 		<span
 			class="leading-none {size === 'large' ? 'text-5xl' : 'text-4xl'} {markInk}"
-			aria-hidden="true">{@render quotesIconFill()}</span
+			aria-hidden="true"
 		>
+			{@render quotesIconFill()}
+		</span>
 	{:else if ornament === 'rating'}
 		<Rating value={5} size={kit.step(0)} color="warning" />
 	{:else if ornament === 'logo'}
@@ -125,8 +127,9 @@
 				</div>
 				<span
 					class="text-neutral/70 border-neutral-muted gap-xs @min-[30rem]/section:ps-lg flex items-center text-sm @min-[30rem]/section:border-s"
-					>Read the story <span aria-hidden="true">{@render arrowRightIcon()}</span></span
 				>
+					Read the story <span aria-hidden="true">{@render arrowRightIcon()}</span>
+				</span>
 			</div>
 		</Card>
 	{:else}
@@ -158,14 +161,14 @@
 			>
 				<!-- Named from its content: the person, never the face or initials picturing them. -->
 				<span class="sr-only">Quote from {slides[index].name}</span>
-				<span aria-hidden="true" class="contents"
-					><Avatar
+				<span aria-hidden="true" class="contents">
+					<Avatar
 						name={slides[index].name}
 						src={portraitOf(slides[index])}
 						alt=""
 						size={kit.step(0)}
-					/></span
-				>
+					/>
+				</span>
 			</button>
 		{/each}
 	</div>
@@ -314,14 +317,9 @@
 									onclick={() => pick(index)}
 									class="py-lg gap-md flex w-full items-center text-start font-sans tracking-normal"
 								>
-									<span aria-hidden="true" class="contents"
-										><Avatar
-											name={voice.name}
-											src={portraitOf(voice)}
-											alt=""
-											size={kit.step(0)}
-										/></span
-									>
+									<span aria-hidden="true" class="contents">
+										<Avatar name={voice.name} src={portraitOf(voice)} alt="" size={kit.step(0)} />
+									</span>
 									<span class="flex min-w-0 flex-col">
 										<span class="font-semibold">{voice.name}</span>
 										<span class="text-sm {softInk}">{roleOf(voice)}</span>

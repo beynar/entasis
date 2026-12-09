@@ -24,9 +24,9 @@
 				</p>
 			</div>
 		</aside>
-		<Card class="md:col-span-2"
-			><Stack gap="lg"
-				><MultiStepForm
+		<Card class="md:col-span-2">
+			<Stack gap="lg">
+				<MultiStepForm
 					items={[
 						{
 							title: 'Your experience',
@@ -72,8 +72,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</div>
 </Stack>

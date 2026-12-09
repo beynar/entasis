@@ -29,36 +29,37 @@
 	<Checkbox label="Show differences only" bind:value={differences} />
 	<div class="overflow-x-auto">
 		<table class="w-full min-w-[32rem] text-left text-sm">
-			<thead
-				><tr
-					><th class="pb-xl text-neutral/65 w-1/3 font-normal">Arc collection</th><th
+			<thead>
+				<tr>
+					<th class="pb-xl text-neutral/65 w-1/3 font-normal">Arc collection</th><th
 						class="pb-xl w-1/3 text-center"
-						><div>{@render productArt('lamp', 'Chalk')}</div>
+					>
+						<div>{@render productArt('lamp', 'Chalk')}</div>
 						<p class="mt-lg text-lg">Arc mini</p>
-						<p class="mt-sm font-normal">$98</p></th
-					><th class="pb-xl w-1/3 text-center"
-						><div>{@render productArt('lamp', 'Sand')}</div>
+						<p class="mt-sm font-normal">$98</p>
+					</th><th class="pb-xl w-1/3 text-center">
+						<div>{@render productArt('lamp', 'Sand')}</div>
 						<p class="mt-lg text-lg">Arc original</p>
-						<p class="mt-sm font-normal">$148</p></th
-					></tr
-				></thead
-			><tbody
-				>{#each rows.filter((row) => !differences || row[1] !== row[2]) as row (row[0])}<tr
+						<p class="mt-sm font-normal">$148</p>
+					</th>
+				</tr>
+			</thead><tbody>
+				{#each rows.filter((row) => !differences || row[1] !== row[2]) as row (row[0])}<tr
 						class="border-neutral/15 border-t"
-						><th class="py-lg text-neutral/70 font-normal">{row[0]}</th><td class="text-center"
-							>{row[1]}</td
-						><td class="text-center">{row[2]}</td></tr
-					>{/each}<tr
-					><td></td><td class="p-lg"
-						><Button fullWidth variant="outline" onclick={() => (selected = 'Arc mini')}
-							>Choose mini</Button
-						></td
-					><td class="p-lg"
-						><Button fullWidth onclick={() => (selected = 'Arc original')}>Choose original</Button
-						></td
-					></tr
-				></tbody
-			>
+					>
+						<th class="py-lg text-neutral/70 font-normal">{row[0]}</th><td class="text-center">
+							{row[1]}
+						</td><td class="text-center">{row[2]}</td>
+					</tr>{/each}<tr>
+					<td></td><td class="p-lg">
+						<Button fullWidth variant="outline" onclick={() => (selected = 'Arc mini')}>
+							Choose mini
+						</Button>
+					</td><td class="p-lg">
+						<Button fullWidth onclick={() => (selected = 'Arc original')}>Choose original</Button>
+					</td>
+				</tr>
+			</tbody>
 		</table>
 	</div>
 	<p class="text-success text-sm" aria-live="polite">

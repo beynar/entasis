@@ -47,7 +47,8 @@
 		layout={{ xs: 1, md: 2, lg: 2, xl: 2 }}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item: project, index })}<article
+	>
+		{#snippet children({ item: project, index })}<article
 				class="gap-xl p-xl bg-surface-recessed flex flex-col rounded-lg"
 			>
 				<div class="text-neutral/65 flex justify-between text-xs tracking-widest uppercase">
@@ -64,9 +65,11 @@
 				<div class="gap-md flex justify-between">
 					<Chip variant="soft" size="small">{project.category}</Chip><Button
 						href="/docs"
-						variant="link">View project ↗</Button
+						variant="link"
 					>
+						View project ↗
+					</Button>
 				</div>
-			</article>{/snippet}</Carousel
-	>
+			</article>{/snippet}
+	</Carousel>
 </section>

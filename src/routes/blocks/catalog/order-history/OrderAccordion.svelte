@@ -76,12 +76,15 @@
 			.map((order) => ({ ...order, title: order.id, description: order.date }))}
 		variant="outline"
 		splitted
-		>{#snippet title({ item: order })}<div class="gap-lg flex items-center">
+	>
+		{#snippet title({ item: order })}<div class="gap-lg flex items-center">
 				<span>{order.id}</span><Chip
 					size="small"
 					variant="soft"
-					color={order.status === 'Delivered' ? 'success' : 'info'}>{order.status}</Chip
+					color={order.status === 'Delivered' ? 'success' : 'info'}
 				>
+					{order.status}
+				</Chip>
 			</div>{/snippet}{#snippet content({ item: order })}<div
 				class="gap-xl grid items-center sm:grid-cols-[7rem_1fr_auto]"
 			>
@@ -93,18 +96,19 @@
 					</p>
 					<p class="mt-sm text-neutral/65 text-xs">{order.delivery}</p>
 				</div>
-				<Button variant="outline" size="small" onclick={() => (selectedOrder = order)}
-					>View details</Button
-				>
-			</div>{/snippet}</Accordion
-	><Dialog
+				<Button variant="outline" size="small" onclick={() => (selectedOrder = order)}>
+					View details
+				</Button>
+			</div>{/snippet}
+	</Accordion><Dialog
 		open={selectedOrder !== null}
 		onOpenChange={(open) => {
 			if (!open) selectedOrder = null;
 		}}
 		title={selectedOrder?.id ?? 'Order details'}
 		description="Sample order details"
-		>{#if selectedOrder}<div class="gap-xl flex flex-col">
+	>
+		{#if selectedOrder}<div class="gap-xl flex flex-col">
 				{@render productArt(selectedOrder.shape, selectedOrder.color)}
 				<h3 class="text-xl font-semibold">{selectedOrder.name}</h3>
 				<dl class="gap-lg flex flex-col text-sm">
@@ -125,8 +129,8 @@
 						<dd>{money(selectedOrder.price * selectedOrder.quantity)}</dd>
 					</div>
 				</dl>
-			</div>{/if}</Dialog
-	>
+			</div>{/if}
+	</Dialog>
 </section>
 
 <style>

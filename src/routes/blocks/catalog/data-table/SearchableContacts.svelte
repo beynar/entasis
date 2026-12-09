@@ -34,8 +34,8 @@
 		</div>
 		<Chip color="neutral">{contacts.length} contacts</Chip>
 	</header>
-	<Card
-		><DataTable
+	<Card>
+		<DataTable
 			items={contacts}
 			columns={[
 				{ id: 'name', accessor: 'name', header: 'Name', sortable: true },
@@ -48,6 +48,6 @@
 			pagination={{ pageSize: 5, pageSizes: [5, 10, 20] }}
 			showColumnVisibilityControl
 			caption="Sample contact directory"
-		/></Card
-	>
+		/>
+	</Card>
 </Stack>

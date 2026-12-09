@@ -82,9 +82,9 @@
 
 {#snippet stepCopy(step: Step, index: number, large = false)}
 	<div class="gap-xs flex flex-col">
-		<span class="font-mono text-xs font-semibold tracking-widest uppercase {ink}"
-			>{numberLabel(index)} · {step.when}</span
-		>
+		<span class="font-mono text-xs font-semibold tracking-widest uppercase {ink}">
+			{numberLabel(index)} · {step.when}
+		</span>
 		<h3 class="font-semibold tracking-tight text-balance {large ? 'text-xl' : 'text-lg'}">
 			{step.title}
 		</h3>
@@ -299,17 +299,19 @@
 										aria-hidden="true"
 									></span>
 								{/if}
-								<span class="font-mono text-3xl leading-none font-semibold tracking-tighter {ink}"
-									>{numberLabel(index)}</span
-								>
+								<span class="font-mono text-3xl leading-none font-semibold tracking-tighter {ink}">
+									{numberLabel(index)}
+								</span>
 								<!-- Four across, a closed card's title can wrap: each closed title keeps two
 							     lines, so the pictures or copy under them start on one line. -->
 								<span
 									class="text-lg font-semibold tracking-tight text-balance {!open &&
 									items.length === 4
 										? '@min-[48rem]/section:min-h-[2lh]'
-										: ''}">{step.title}</span
+										: ''}"
 								>
+									{step.title}
+								</span>
 							</button>
 						</h3>
 						{#if media === 'none'}

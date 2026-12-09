@@ -76,7 +76,9 @@
 		<button
 			type="button"
 			data-testid="add"
-			onclick={() => api?.add({ id: 'new', label: 'New', w: 2, h: 1 })}>Add</button
+			onclick={() => api?.add({ id: 'new', label: 'New', w: 2, h: 1 })}
 		>
+			Add
+		</button>
 	</div>
 </Theme>

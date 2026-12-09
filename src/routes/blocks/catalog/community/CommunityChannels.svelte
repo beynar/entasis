@@ -49,17 +49,19 @@
 		<Chip variant="outline">Open by design</Chip>
 	</div>
 	<div class="gap-lg grid sm:grid-cols-2 lg:grid-cols-4">
-		{#each channels as channel (channel.title)}<Card variant="outline"
-				><div class="gap-lg flex min-h-60 flex-col items-start">
+		{#each channels as channel (channel.title)}<Card variant="outline">
+				<div class="gap-lg flex min-h-60 flex-col items-start">
 					<span class="text-primary-readable">{@render channel.icon({ size: 30 })}</span><Heading
 						as="h3"
-						size="h4">{channel.title}</Heading
+						size="h4"
 					>
+						{channel.title}
+					</Heading>
 					<p class="text-neutral/70 flex-1 text-sm">{channel.description}</p>
-					<Button href={channel.href} variant="link" suffix={arrowUpRightIcon}
-						>{channel.action}</Button
-					>
-				</div></Card
-			>{/each}
+					<Button href={channel.href} variant="link" suffix={arrowUpRightIcon}>
+						{channel.action}
+					</Button>
+				</div>
+			</Card>{/each}
 	</div>
 </section>

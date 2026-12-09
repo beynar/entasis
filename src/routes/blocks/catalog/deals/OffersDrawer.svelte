@@ -29,14 +29,15 @@
 		</p>
 		<Heading size="h2" weight="bold">Good things come in pairs.</Heading>
 	</header>
-	<Button class="self-start" variant="outline" onclick={() => (open = true)}
-		>Explore this week’s offers →</Button
-	><Dialog
+	<Button class="self-start" variant="outline" onclick={() => (open = true)}>
+		Explore this week’s offers →
+	</Button><Dialog
 		type="drawerRight"
 		bind:open
 		title="A little extra for your everyday"
 		description="Choose an offer to apply to this sample bag."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			{#each offers as offer (offer.code)}<article
 					class="gap-lg p-xl bg-surface-recessed flex flex-col rounded-lg"
 				>
@@ -46,14 +47,15 @@
 					<Button
 						variant={applied === offer.code ? 'soft' : 'outline'}
 						onclick={() => (applied = offer.code)}
-						>{applied === offer.code ? 'Selected ✓' : 'Use ' + offer.code}</Button
 					>
+						{applied === offer.code ? 'Selected ✓' : 'Use ' + offer.code}
+					</Button>
 				</article>{/each}
 			<p class="text-success text-sm" aria-live="polite">
 				{applied
 					? `${applied} selected for the sample bag.`
 					: 'Choose the offer that fits your order.'}
 			</p>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>

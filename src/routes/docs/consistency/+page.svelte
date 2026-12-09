@@ -547,9 +547,9 @@ const fieldHeader = cva({
 				reads the same whether it sits on <code>surface</code>, on a card's
 				<code>surface-raised</code> or inside a popover's <code>surface-floating</code>. An opaque
 				tint can only be mixed over one surface, and on the other two it goes flat — in dark mode it
-				went invisible. The inks still fall back to the matching current-role token (<code
-					>var(--color-selected-muted-readable, var(--color-muted-readable))</code
-				>), so an app that pins nothing looks unchanged.
+				went invisible. The inks still fall back to the matching current-role token (<code>
+					var(--color-selected-muted-readable, var(--color-muted-readable))
+				</code>), so an app that pins nothing looks unchanged.
 			</p>
 		</div>
 		<div class="gap-md grid sm:grid-cols-3">
@@ -798,9 +798,9 @@ const fieldHeader = cva({
 		</div>
 		<p class="text-neutral/70 max-w-3xl text-sm leading-relaxed">
 			Every <code>rounded-&lt;step&gt;</code> emits
-			<code
-				>.rounded-&lt;step&gt; &gt; * &lbrace; --radius-parent: var(--radius-&lt;step&gt;) &rbrace;</code
-			>
+			<code>
+				.rounded-&lt;step&gt; &gt; * &lbrace; --radius-parent: var(--radius-&lt;step&gt;) &rbrace;
+			</code>
 			beside its own <code>border-radius</code>, and <code>p-&lt;step&gt;</code> publishes
 			<code>--pad-parent-x</code> and <code>--pad-parent-y</code> (<code>px-*</code> and
 			<code>py-*</code> one axis each). <code>rounded-full</code> publishes infinity, so a pill's

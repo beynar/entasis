@@ -10,7 +10,8 @@
 		class="mx-auto w-full max-w-lg"
 		title="Recurring revenue"
 		description="June 2026 · illustrative breakdown"
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<Stat
 				label="Total MRR"
 				value="$48,200"
@@ -32,6 +33,6 @@
 						<strong>{plan.amount}</strong><span class="text-neutral/70">{plan.share}</span>
 					</Stack>
 				</div>{/each}
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

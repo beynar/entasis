@@ -126,12 +126,16 @@
 			application layouts, compose it through
 			<a
 				class="text-primary-readable font-medium hover:underline"
-				href={resolve('/components/app-shell')}>AppShell</a
-			>. For page headers, content width, and page footers, use
+				href={resolve('/components/app-shell')}
+			>
+				AppShell
+			</a>. For page headers, content width, and page footers, use
 			<a
 				class="text-primary-readable font-medium hover:underline"
-				href={resolve('/components/page-shell')}>PageShell</a
-			>.
+				href={resolve('/components/page-shell')}
+			>
+				PageShell
+			</a>.
 		</p>
 	</section>
 

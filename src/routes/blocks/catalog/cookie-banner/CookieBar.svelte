@@ -17,8 +17,9 @@
 				</p>
 			</div>
 			<div class="gap-sm flex flex-wrap">
-				<Button variant="outline" onclick={() => (choice = 'Essential only')}>Essential only</Button
-				><Button onclick={() => (choice = 'All cookies')}>Accept all</Button>
+				<Button variant="outline" onclick={() => (choice = 'Essential only')}>
+					Essential only
+				</Button><Button onclick={() => (choice = 'All cookies')}>Accept all</Button>
 			</div>
 		</div>{:else}<div
 			class="gap-md bg-surface p-lg flex flex-wrap items-center justify-between rounded-lg"

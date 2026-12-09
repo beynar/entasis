@@ -96,9 +96,11 @@
 						onclick={() => (delivery = i)}
 						class="py-lg h-auto! justify-between text-left"
 						pressed={delivery === i}
-						><span>{method.name}<br /><span class="text-xs font-normal">{method.days}</span></span
-						><span>{money(method.price)}</span></Button
-					>{/each}
+					>
+						<span>
+							{method.name}<br /><span class="text-xs font-normal">{method.days}</span>
+						</span><span>{money(method.price)}</span>
+					</Button>{/each}
 			</div>
 			<dl class="gap-lg border-neutral/15 pt-xl flex flex-col border-t text-sm">
 				<div class="flex justify-between">
@@ -121,7 +123,8 @@
 		bind:open
 		title="Your order review"
 		description="Your details passed validation. No order has been placed."
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			<p class="text-neutral/65">
 				2 objects · {delivery === 0 ? 'Standard' : 'Express'} delivery
 			</p>
@@ -134,8 +137,8 @@
 				</address>
 			</div>
 			<Button variant="outline" onclick={() => (open = false)}>Back to checkout</Button>
-		</div></Dialog
-	>
+		</div>
+	</Dialog>
 </section>
 
 <style>

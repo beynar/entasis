@@ -272,9 +272,9 @@ export const load = ({ locals }) => ({ nonce: locals.nonce });`;
 }`;
 </script>
 
-{#snippet ic(text: string)}<code class="bg-neutral-muted px-xs py-micro rounded-sm text-sm"
-		>{text}</code
-	>{/snippet}
+{#snippet ic(text: string)}<code class="bg-neutral-muted px-xs py-micro rounded-sm text-sm">
+		{text}
+	</code>{/snippet}
 
 <article class="text-neutral mx-auto grid max-w-3xl gap-4 pb-20">
 	<header class="grid gap-2">

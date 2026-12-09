@@ -93,8 +93,9 @@
 		<a
 			{href}
 			class="decoration-1 underline-offset-4 outline-none group-hover:underline focus-visible:underline"
-			>{story.title}</a
 		>
+			{story.title}
+		</a>
 	</h3>
 {/snippet}
 
@@ -134,9 +135,9 @@
 
 {#snippet leadText()}
 	<div class="{stackGap} flex flex-col">
-		<span class="text-primary-readable font-mono text-xs tracking-wider uppercase"
-			>{leadStory.kicker}</span
-		>
+		<span class="text-primary-readable font-mono text-xs tracking-wider uppercase">
+			{leadStory.kicker}
+		</span>
 		<!-- The lead is the page's display line: a step under the section heading beside the
 		     photograph, and the heading's own step over a column of seven or six. A display serif
 		     sets wider, so beside the photograph it keeps the smaller step; the lead stays at three
@@ -174,8 +175,10 @@
 			aria-hidden="true"
 			class="gen-display text-primary-readable shrink-0 leading-none tabular-nums {tile
 				? 'text-5xl'
-				: 'min-w-12 text-4xl'}">{pad(index + 1)}</span
+				: 'min-w-12 text-4xl'}"
 		>
+			{pad(index + 1)}
+		</span>
 	{/if}
 {/snippet}
 
@@ -214,9 +217,9 @@
 {/snippet}
 
 {#snippet link()}
-	<Button {href} size={kit.step(-1)} {...kit.quiet()} suffix={arrowRightIcon}
-		>{picksCopy.link}</Button
-	>
+	<Button {href} size={kit.step(-1)} {...kit.quiet()} suffix={arrowRightIcon}>
+		{picksCopy.link}
+	</Button>
 {/snippet}
 
 {#snippet heading()}
@@ -234,8 +237,10 @@
 					size={headline}
 					weight="bold"
 					balanced
-					align={center ? 'center' : 'left'}>{picksCopy.title}</Heading
+					align={center ? 'center' : 'left'}
 				>
+					{picksCopy.title}
+				</Heading>
 			</div>
 			{@render link()}
 		</header>
@@ -248,8 +253,10 @@
 				size={headline}
 				weight="bold"
 				balanced
-				align={center ? 'center' : 'left'}>{picksCopy.title}</Heading
+				align={center ? 'center' : 'left'}
 			>
+				{picksCopy.title}
+			</Heading>
 			<p class="max-w-2xl text-base text-pretty {quiet}">{picksCopy.standfirst}</p>
 			{@render link()}
 		</header>

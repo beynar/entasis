@@ -188,14 +188,14 @@ ${'</' + 'script>'}
 
 						<div class="mt-auto flex gap-2">
 							{#if index > 0}
-								<button class="bg-surface/70 rounded px-3 py-1.5" onclick={() => api.previous()}
-									>previous</button
-								>
+								<button class="bg-surface/70 rounded px-3 py-1.5" onclick={() => api.previous()}>
+									previous
+								</button>
 							{/if}
 							{#if index < syncedPanels.length - 1}
-								<button class="{item.accent} rounded px-3 py-1.5" onclick={() => api.next()}
-									>next</button
-								>
+								<button class="{item.accent} rounded px-3 py-1.5" onclick={() => api.next()}>
+									next
+								</button>
 							{/if}
 						</div>
 					</div>
@@ -263,13 +263,15 @@ ${'</' + 'script>'}
 										{#if index > 0}
 											<button
 												class="bg-surface/70 rounded px-3 py-1.5"
-												onclick={() => api.previous()}>previous</button
+												onclick={() => api.previous()}
 											>
+												previous
+											</button>
 										{/if}
 										{#if index < items.length - 1}
-											<button class="{panel.accent} rounded px-3 py-1.5" onclick={() => api.next()}
-												>next</button
-											>
+											<button class="{panel.accent} rounded px-3 py-1.5" onclick={() => api.next()}>
+												next
+											</button>
 										{/if}
 									</div>
 								</div>
@@ -315,13 +317,15 @@ ${'</' + 'script>'}
 										{#if index > 0}
 											<button
 												class="bg-surface/70 rounded px-3 py-1.5"
-												onclick={() => api.previous()}>previous</button
+												onclick={() => api.previous()}
 											>
+												previous
+											</button>
 										{/if}
 										{#if index < items.length - 1}
-											<button class="{panel.accent} rounded px-3 py-1.5" onclick={() => api.next()}
-												>next</button
-											>
+											<button class="{panel.accent} rounded px-3 py-1.5" onclick={() => api.next()}>
+												next
+											</button>
 										{/if}
 									</div>
 								</div>

@@ -123,8 +123,10 @@
 						color={slot === time ? kit.action().color : 'neutral'}
 						pressed={slot === time}
 						class={slot === time ? '' : slotFill}
-						onclick={() => (slot = time)}>{time}</Button
+						onclick={() => (slot = time)}
 					>
+						{time}
+					</Button>
 				{/each}
 			</div>
 		{:else}
@@ -184,9 +186,9 @@
 					>
 						<span class="gap-sm flex items-center justify-between">
 							<span class="text-sm font-semibold">{item.label}</span>
-							<span class="text-neutral/70 font-mono text-xs whitespace-nowrap"
-								>{item.minutes} min</span
-							>
+							<span class="text-neutral/70 font-mono text-xs whitespace-nowrap">
+								{item.minutes} min
+							</span>
 						</span>
 						<span class="text-neutral/70 text-xs text-pretty">{item.body}</span>
 					</button>
@@ -207,9 +209,9 @@
 						aria-pressed={on}
 						onclick={() => (host = person.name)}
 					>
-						<span aria-hidden="true"
-							><Avatar size={kit.stack(0)} src={person.photo} name={person.name} /></span
-						>
+						<span aria-hidden="true">
+							<Avatar size={kit.stack(0)} src={person.photo} name={person.name} />
+						</span>
 						<span class="flex min-w-0 flex-col">
 							<span class="truncate text-sm font-semibold">{person.name}</span>
 							<span class="text-neutral/70 truncate text-xs">{person.role}</span>
@@ -227,8 +229,10 @@
 			<div class="gap-md py-layout-md flex flex-col items-start" role="status">
 				<span
 					class="grid size-12 place-items-center rounded-full text-2xl {widgetTile}"
-					aria-hidden="true">{@render calendarCheckIcon()}</span
+					aria-hidden="true"
 				>
+					{@render calendarCheckIcon()}
+				</span>
 				<p class="text-xl font-semibold tracking-tight">You’re booked.</p>
 				<p class="text-neutral/70 text-sm text-pretty">
 					{dayLabel(date)} at {slot} ({zoneLabel}), {length} minutes with {layout === 'team'
@@ -241,16 +245,20 @@
 					onclick={() => {
 						booked = false;
 						slot = null;
-					}}>Pick another time</Button
+					}}
 				>
+					Pick another time
+				</Button>
 			</div>
 		{:else}
 			<div class="gap-md flex flex-wrap items-center justify-between">
 				<span class="gap-md flex items-center">
 					<span
 						class="grid size-10 place-items-center rounded-md text-lg {widgetTile}"
-						aria-hidden="true">{@render videoCameraIcon()}</span
+						aria-hidden="true"
 					>
+						{@render videoCameraIcon()}
+					</span>
 					<span class="flex flex-col">
 						<span class="font-semibold">
 							{layout === 'types'
@@ -307,8 +315,10 @@
 					size={kit.step(0)}
 					{...kit.action()}
 					disabled={!slot}
-					onclick={() => (booked = true)}>Confirm booking</Button
+					onclick={() => (booked = true)}
 				>
+					Confirm booking
+				</Button>
 			</div>
 		{/if}
 	</div>
@@ -339,8 +349,9 @@
 			<ul class="gap-sm flex flex-col">
 				{#each bookingBenefits.slice(0, 3) as benefit (benefit)}
 					<li class="gap-sm flex items-start text-sm">
-						<span class="mt-0.5 shrink-0 {ink}" aria-hidden="true">{@render checkIcon()}</span
-						>{benefit}
+						<span class="mt-0.5 shrink-0 {ink}" aria-hidden="true">
+							{@render checkIcon()}
+						</span>{benefit}
 					</li>
 				{/each}
 			</ul>
@@ -350,8 +361,10 @@
 					<li class="gap-md flex items-start">
 						<span
 							class="grid size-7 shrink-0 place-items-center rounded-full text-sm {tile}"
-							aria-hidden="true">{@render checkIcon()}</span
+							aria-hidden="true"
 						>
+							{@render checkIcon()}
+						</span>
 						<span class="text-base text-pretty">{benefit}</span>
 					</li>
 				{/each}

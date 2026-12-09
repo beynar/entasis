@@ -36,19 +36,19 @@
 
 <section class="gap-xl p-lg md:p-xl mx-auto grid max-w-6xl md:grid-cols-3">
 	<div class="gap-xl flex flex-col items-start">
-		<Chip variant="soft">Good questions welcome</Chip><Heading as="h2" size="h2" weight="bold"
-			>A little clarity goes a long way.</Heading
-		>
+		<Chip variant="soft">Good questions welcome</Chip><Heading as="h2" size="h2" weight="bold">
+			A little clarity goes a long way.
+		</Heading>
 		<p class="text-neutral/70">Here are a few answers to help you choose your next step.</p>
-		<Card variant="soft" color="primary"
-			><Stack gap="lg"
-				><AvatarGroup
+		<Card variant="soft" color="primary">
+			<Stack gap="lg">
+				<AvatarGroup
 					items={[{ name: 'Maya Chen' }, { name: 'Theo Park' }, { name: 'Nora Ellis' }]}
 				/>
 				<p>Find a pattern that fits the way your team works.</p>
-				<Button href="/docs" variant="outline">Explore the guides</Button></Stack
-			></Card
-		>
+				<Button href="/docs" variant="outline">Explore the guides</Button>
+			</Stack>
+		</Card>
 	</div>
 	<Accordion class="md:col-span-2" variant="outline" splitted items={questions} icon="chevron" />
 </section>

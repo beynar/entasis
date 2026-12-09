@@ -97,8 +97,10 @@
 						data-highlighted={selectedIndex === index ? 'true' : undefined}
 						data-current={icon === current ? 'true' : undefined}
 						onmouseenter={() => (selectedIndex = index)}
-						onclick={() => pick(index)}>{icon}</button
+						onclick={() => pick(index)}
 					>
+						{icon}
+					</button>
 				{/each}
 			</div>
 			<MenuOption
@@ -112,9 +114,9 @@
 				}}
 				onclick={() => pick(icons.length)}
 			>
-				<span class={classes.rowIcon()} aria-hidden="true"
-					>{@render trashIcon({ size: '1.15em' })}</span
-				>
+				<span class={classes.rowIcon()} aria-hidden="true">
+					{@render trashIcon({ size: '1.15em' })}
+				</span>
 				{t.documentEditorRemoveIcon}
 			</MenuOption>
 		</div>

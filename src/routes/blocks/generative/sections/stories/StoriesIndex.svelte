@@ -139,8 +139,10 @@
 	<a
 		{href}
 		class="decoration-1 underline-offset-4 outline-none group-hover:underline focus-visible:underline {size}"
-		onfocus={follow(id)}>{text}</a
+		onfocus={follow(id)}
 	>
+		{text}
+	</a>
 {/snippet}
 
 {#snippet topicList()}
@@ -158,8 +160,9 @@
 						{@render rowLink(topic.id, topic.name, '')}<sup
 							aria-hidden="true"
 							class="ms-xs align-super font-mono text-xs font-normal tracking-normal {quiet}"
-							>{topic.count}</sup
-						><span class="sr-only">, {topic.count} stories</span>
+						>
+							{topic.count}
+						</sup><span class="sr-only">, {topic.count} stories</span>
 					</h3>
 					<p class="max-w-sm text-sm text-pretty {quiet}">{topic.description}</p>
 				</div>
@@ -176,8 +179,9 @@
 				<span
 					aria-hidden="true"
 					class="gen-mobile-hidden border-neutral-muted mt-xs grid size-9 place-items-center rounded-full border transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-					>{@render arrowUpRightIcon()}</span
 				>
+					{@render arrowUpRightIcon()}
+				</span>
 				{@render peek(topic.id)}
 			</li>
 		{/each}
@@ -292,8 +296,10 @@
 			size={headline}
 			weight="bold"
 			balanced
-			align={center ? 'center' : 'left'}>{copy.title}</Heading
+			align={center ? 'center' : 'left'}
 		>
+			{copy.title}
+		</Heading>
 		<p class="max-w-2xl text-base text-balance {quiet}">{copy.body}</p>
 		{#if summary && stacked}
 			<div class="pt-md">{@render stats()}</div>

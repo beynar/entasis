@@ -46,17 +46,19 @@
 		>
 			<div class="gap-md flex flex-col">
 				<strong class="text-primary-readable text-5xl font-light">{story.metric}</strong><span
-					class="text-neutral/70">{story.label}</span
+					class="text-neutral/70"
 				>
+					{story.label}
+				</span>
 				<h3 class="mt-lg text-xl font-semibold">{story.company}</h3>
 			</div>
 			<div class="gap-xl flex flex-col">
 				<blockquote class="text-2xl leading-relaxed">“{story.quote}”</blockquote>
 				<div class="gap-lg flex flex-wrap items-center justify-between">
 					<div class="gap-md flex items-center">
-						<Avatar name={story.company + ' team'} /><span class="text-neutral/70 text-sm"
-							>The {story.company} product team</span
-						>
+						<Avatar name={story.company + ' team'} /><span class="text-neutral/70 text-sm">
+							The {story.company} product team
+						</span>
 					</div>
 					<Button href="/docs" variant="link">Explore the story ↗</Button>
 				</div>

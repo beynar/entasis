@@ -14,14 +14,15 @@
 </script>
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
-	<Card class="mx-auto w-full max-w-md"
-		><Stack gap="lg">
+	<Card class="mx-auto w-full max-w-md">
+		<Stack gap="lg">
 			<div class="flex items-center justify-between">
 				<p class="font-medium">Monthly revenue</p>
 				<Chip color="success">+18.4%</Chip>
 			</div>
-			<strong class="text-4xl font-semibold tabular-nums">${previous ? '40,710' : '48,200'}</strong
-			><Chart
+			<strong class="text-4xl font-semibold tabular-nums">
+				${previous ? '40,710' : '48,200'}
+			</strong><Chart
 				x={{ scale: { type: 'point' } }}
 				y={{ scale: { type: 'linear' }, grid: true }}
 				class="h-32"
@@ -41,6 +42,6 @@
 				label="Revenue sparkline"
 			/><Switch label="Show previous period" bind:value={previous} />
 			<p class="text-neutral/70 text-xs">Sample revenue, January–June 2026.</p>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

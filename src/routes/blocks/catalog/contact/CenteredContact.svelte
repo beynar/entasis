@@ -9,14 +9,14 @@
 
 <section class="gap-xl p-lg md:p-xl mx-auto flex max-w-2xl flex-col">
 	<div class="text-center">
-		<Chip variant="outline">Say hello</Chip><Heading as="h2" size="h2" weight="bold" class="mt-xl"
-			>What are you working on?</Heading
-		>
+		<Chip variant="outline">Say hello</Chip><Heading as="h2" size="h2" weight="bold" class="mt-xl">
+			What are you working on?
+		</Heading>
 		<p class="mt-lg text-neutral/70">Tell us a little about the idea. Start wherever you are.</p>
 	</div>
-	<Card variant="outline"
-		><Stack gap="lg"
-			><Form
+	<Card variant="outline">
+		<Stack gap="lg">
+			<Form
 				inputs={{
 					name: { type: 'text', label: 'Your name', required: true },
 					email: { type: 'email', label: 'Email address', required: true },
@@ -36,7 +36,7 @@
 			{#if draft}<div class="bg-primary-muted p-lg rounded-lg" role="status">
 					<strong>Message draft</strong>
 					<p class="mt-sm whitespace-pre-wrap">{draft}</p>
-				</div>{/if}</Stack
-		></Card
-	>
+				</div>{/if}
+		</Stack>
+	</Card>
 </section>

@@ -53,8 +53,8 @@
 		</div>
 		<Switch label="Saved only" bind:value={savedOnly} />
 	</header>
-	<TextInput label="Search resources" placeholder="Find a document" bind:value={query} /><Card
-		><Stack gap="lg">
+	<TextInput label="Search resources" placeholder="Find a document" bind:value={query} /><Card>
+		<Stack gap="lg">
 			{#each resources.filter((resource) => (!savedOnly || resource.saved) && resource.title
 						.toLowerCase()
 						.includes((query ?? '').toLowerCase())) as resource (resource)}<div
@@ -68,22 +68,23 @@
 						</div>
 					</div>
 					<Stack orientation="horizontal" gap="sm">
-						<Button size="small" variant="ghost" onclick={() => (resource.saved = !resource.saved)}
-							>{resource.saved ? 'Unsave' : 'Save'}</Button
-						><Button size="small" variant="outline" onclick={() => (selected = resource)}
-							>Read</Button
-						>
+						<Button size="small" variant="ghost" onclick={() => (resource.saved = !resource.saved)}>
+							{resource.saved ? 'Unsave' : 'Save'}
+						</Button><Button size="small" variant="outline" onclick={() => (selected = resource)}>
+							Read
+						</Button>
 					</Stack>
 				</div>{:else}<p class="p-lg text-neutral/70 text-sm">
 					No resources match this view.
 				</p>{/each}
-		</Stack></Card
-	><Dialog
+		</Stack>
+	</Card><Dialog
 		open={selected !== null}
 		onOpenChange={(open) => {
 			if (!open) selected = null;
 		}}
 		title={selected?.title ?? 'Resource'}
-		>{#if selected}<p class="text-neutral/70 leading-relaxed">{selected.content}</p>{/if}</Dialog
 	>
+		{#if selected}<p class="text-neutral/70 leading-relaxed">{selected.content}</p>{/if}
+	</Dialog>
 </Stack>

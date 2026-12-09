@@ -62,8 +62,10 @@
 	<span class="gap-md flex items-center">
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-md text-xl {tileFill}"
-			aria-hidden="true">{@render award.issuer.icon()}</span
+			aria-hidden="true"
 		>
+			{@render award.issuer.icon()}
+		</span>
 		<span class="text-base leading-[1.125] {award.issuer.type}">{award.issuer.name}</span>
 	</span>
 {/snippet}
@@ -118,17 +120,19 @@
 			variant={cards}
 			{density}
 			class="h-full"
-			theme={{ content: { base: 'flex flex-1 flex-col' } }}>{@render item(award, side, wide)}</Card
+			theme={{ content: { base: 'flex flex-1 flex-col' } }}
 		>
+			{@render item(award, side, wide)}
+		</Card>
 	{/if}
 {/snippet}
 
 {#snippet bigLaurel(award: Award)}
 	<Laurel size="large" ink={leafInk}>
 		<span class="{micro} {quiet}">{award.issuer.name}</span>
-		<span class="gen-display max-w-[10rem] text-xl leading-tight font-semibold text-balance"
-			>{award.short}</span
-		>
+		<span class="gen-display max-w-[10rem] text-xl leading-tight font-semibold text-balance">
+			{award.short}
+		</span>
 		<span class="text-base font-medium tabular-nums {quiet}">{award.year}</span>
 	</Laurel>
 {/snippet}
@@ -236,13 +240,16 @@
 						<Laurel size="normal" ink={leafInk}>
 							<span
 								class="{micro} {quiet} flex min-h-[2lh] max-w-[8rem] items-end justify-center text-balance"
-								>{award.issuer.name}</span
 							>
+								{award.issuer.name}
+							</span>
 							<span
 								class="gen-display flex min-h-[2lh] max-w-[8rem] items-center justify-center {serif
 									? 'text-lg'
-									: 'text-base'} leading-tight font-semibold text-balance">{award.short}</span
+									: 'text-base'} leading-tight font-semibold text-balance"
 							>
+								{award.short}
+							</span>
 							<span class="text-sm tabular-nums {quiet}">{award.year}</span>
 						</Laurel>
 					</li>

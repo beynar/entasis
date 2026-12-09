@@ -71,15 +71,15 @@
 {#snippet actions(centered: boolean)}
 	<div class="gap-md flex flex-col {centered ? 'items-center' : 'items-start'}">
 		<div class="gap-sm flex flex-wrap items-center {centered ? 'justify-center' : ''}">
-			<Button {href} size={kit.step(1)} suffix={arrowRightIcon} {...kit.action(onBrand)}
-				>Join the community</Button
-			>
+			<Button {href} size={kit.step(1)} suffix={arrowRightIcon} {...kit.action(onBrand)}>
+				Join the community
+			</Button>
 			{#if iconsOnly}
 				<div class="gap-xs flex items-center">
 					{#each socials as entry (entry.name)}
-						<Button {href} size={kit.step(1)} squared label={entry.name} {...social}
-							>{@render entry.icon()}</Button
-						>
+						<Button {href} size={kit.step(1)} squared label={entry.name} {...social}>
+							{@render entry.icon()}
+						</Button>
 					{/each}
 				</div>
 			{/if}
@@ -123,8 +123,9 @@
 				<span
 					aria-hidden="true"
 					class="bg-surface-recessed grid size-10 shrink-0 place-items-center rounded-md text-xl"
-					>{@render githubLogoIcon()}</span
 				>
+					{@render githubLogoIcon()}
+				</span>
 				<div class="flex min-w-0 flex-col">
 					<span class="truncate font-mono text-sm font-semibold">{repo.name}</span>
 					<span class="text-neutral/70 text-xs">{repo.updated}</span>
@@ -149,13 +150,15 @@
 				<span class="bg-info size-2.5 rounded-full" aria-hidden="true"></span>{repo.language}
 			</span>
 			<span class="gap-xs inline-flex items-center tabular-nums">
-				<span class="text-neutral/70 flex" aria-hidden="true">{@render starIcon()}</span
-				>{repo.stars}
+				<span class="text-neutral/70 flex" aria-hidden="true">
+					{@render starIcon()}
+				</span>{repo.stars}
 				<span class="sr-only">stars</span>
 			</span>
 			<span class="gap-xs inline-flex items-center tabular-nums">
-				<span class="text-neutral/70 flex" aria-hidden="true">{@render gitForkIcon()}</span
-				>{repo.forks}
+				<span class="text-neutral/70 flex" aria-hidden="true">
+					{@render gitForkIcon()}
+				</span>{repo.forks}
 				<span class="sr-only">forks</span>
 			</span>
 			<Chip size="small" variant="soft" color="success">Latest {repo.release}</Chip>
@@ -177,8 +180,10 @@
 				size={kit.step(-1)}
 				prefix={starIcon}
 				class={liftQuiet ? 'bg-surface' : ''}
-				{...kit.quiet()}>Star</Button
+				{...kit.quiet()}
 			>
+				Star
+			</Button>
 		</div>
 	</div>
 {/snippet}
@@ -210,8 +215,9 @@
 		<p class="text-neutral/70 text-sm text-pretty">{event.body}</p>
 		<div class="gap-sm flex flex-col text-sm">
 			<span class="gap-sm inline-flex items-center">
-				<span class="text-neutral/70 flex" aria-hidden="true">{@render clockIcon()}</span
-				>{event.time}
+				<span class="text-neutral/70 flex" aria-hidden="true">
+					{@render clockIcon()}
+				</span>{event.time}
 			</span>
 			<span class="gap-sm inline-flex items-center">
 				{#each event.hosts as host (host)}<Avatar name={host} size="small" theme={fill} />{/each}
@@ -235,8 +241,10 @@
 				prefix={saved ? checkCircleIcon : undefined}
 				pressed={saved}
 				onclick={() => (saved = !saved)}
-				{...kit.action()}>{saved ? 'Seat saved' : event.action}</Button
+				{...kit.action()}
 			>
+				{saved ? 'Seat saved' : event.action}
+			</Button>
 		</div>
 		<p role="status" class="sr-only">{saved ? event.saved : ''}</p>
 	</div>
@@ -255,9 +263,9 @@
 					<a {href} class="gap-md py-md group flex items-start">
 						<Avatar name={thread.author} size={kit.step(-1)} theme={fill} />
 						<div class="gap-xs flex min-w-0 flex-1 flex-col">
-							<span class="text-sm font-medium text-pretty group-hover:underline"
-								>{thread.title}</span
-							>
+							<span class="text-sm font-medium text-pretty group-hover:underline">
+								{thread.title}
+							</span>
 							<span class="gap-sm flex flex-wrap items-center">
 								<span class="text-neutral/70 text-xs">{thread.author}</span>
 								<Chip size="small" variant="outline" color="neutral">{thread.tag}</Chip>
@@ -269,8 +277,9 @@
 						<span
 							class="text-neutral/70 gap-xs inline-flex shrink-0 items-center text-xs tabular-nums"
 						>
-							<span class="flex" aria-hidden="true">{@render chatCircleIcon()}</span
-							>{thread.replies}
+							<span class="flex" aria-hidden="true">
+								{@render chatCircleIcon()}
+							</span>{thread.replies}
 							<span class="sr-only">replies</span>
 						</span>
 					</a>

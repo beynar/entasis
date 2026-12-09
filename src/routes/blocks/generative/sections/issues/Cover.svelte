@@ -81,8 +81,10 @@
 		<span
 			class="gen-display cover-masthead block font-black"
 			data-descends={descends || undefined}
-			style:font-size={mastheadSize}>{cover.masthead}</span
+			style:font-size={mastheadSize}
 		>
+			{cover.masthead}
+		</span>
 		<div class="cover-meta flex justify-between border-t border-current font-mono uppercase">
 			<span>{cover.number}</span>
 			<span>{cover.season}</span>
@@ -114,8 +116,10 @@
 			{:else if style === 'type'}
 				<span
 					class="gen-display cover-numeral absolute start-0 bottom-0 font-black tabular-nums"
-					style:font-size={numeralSize}>{numeral}</span
+					style:font-size={numeralSize}
 				>
+					{numeral}
+				</span>
 			{/if}
 		</div>
 

@@ -112,8 +112,10 @@
 				color="neutral"
 				prefix={funnelIcon}
 				pressed={atRiskOnly}
-				onclick={() => (atRiskOnly = !atRiskOnly)}>Filter</Button
+				onclick={() => (atRiskOnly = !atRiskOnly)}
 			>
+				Filter
+			</Button>
 		</Stack>
 	</Stack>
 {/snippet}

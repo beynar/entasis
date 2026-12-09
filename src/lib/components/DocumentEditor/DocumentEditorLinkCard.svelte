@@ -73,8 +73,9 @@
 					tool={false}
 					onclick={onEdit}
 					{@attach dom({ 'data-testid': 'link-card-edit', title: t.documentEditorEditLink })}
-					>{t.documentEditorEdit}</Button
 				>
+					{t.documentEditorEdit}
+				</Button>
 			{/if}
 			{#if onRemove}
 				<Button
@@ -83,8 +84,9 @@
 					tool={false}
 					onclick={onRemove}
 					{@attach dom({ 'data-testid': 'link-card-remove', title: t.documentEditorRemoveLink })}
-					>{t.documentEditorRemove}</Button
 				>
+					{t.documentEditorRemove}
+				</Button>
 			{/if}
 		</div>
 	{/snippet}

@@ -24,8 +24,8 @@
 		</div>
 	{/snippet}
 	<div class="mx-auto w-full max-w-md">
-		<Card
-			><div class="gap-xl flex flex-col">
+		<Card>
+			<div class="gap-xl flex flex-col">
 				{@render productArt('shirt', 'Olive')}
 				<div class="gap-lg flex justify-between">
 					<div>
@@ -49,17 +49,17 @@
 							onValueChange={(value) => (quantity = Math.max(1, Math.min(10, value ?? 1)))}
 						/>
 					</div>
-					<Button fullWidth onclick={() => (added = `${quantity} × ${size}`)}
-						>Add {money(quantity * 48)} to bag</Button
-					><Button variant="ghost" size="small" onclick={() => (expanded = false)}
-						>Close options</Button
-					>{:else}<Button variant="outline" fullWidth onclick={() => (expanded = true)}
-						>Choose size and quantity</Button
-					>{/if}{#if added}<p role="status" class="text-success text-sm">
+					<Button fullWidth onclick={() => (added = `${quantity} × ${size}`)}>
+						Add {money(quantity * 48)} to bag
+					</Button><Button variant="ghost" size="small" onclick={() => (expanded = false)}>
+						Close options
+					</Button>{:else}<Button variant="outline" fullWidth onclick={() => (expanded = true)}>
+						Choose size and quantity
+					</Button>{/if}{#if added}<p role="status" class="text-success text-sm">
 						Added {added} to the sample bag.
 					</p>{/if}
-			</div></Card
-		>
+			</div>
+		</Card>
 	</div>
 </section>
 

@@ -51,8 +51,10 @@
 	<span
 		class={classes.suggestionLabel()}
 		data-edytor-suggestion-label
-		style:--edytor-range-color={suggestion.author?.color}>{label}</span
+		style:--edytor-range-color={suggestion.author?.color}
 	>
+		{label}
+	</span>
 	{#if !readonly}
 		<Button
 			variant="ghost"
@@ -83,9 +85,9 @@
 			{#if !isTracked}<Kbd size="small">{t.documentEditorEscape}</Kbd>{/if}
 		</Button>
 	{:else}
-		<span class="px-sm text-neutral/70" data-edytor-suggestion-pending
-			>{t.documentEditorSuggested}</span
-		>
+		<span class="px-sm text-neutral/70" data-edytor-suggestion-pending>
+			{t.documentEditorSuggested}
+		</span>
 	{/if}
 	{#if onRetry && !readonly}
 		<Button
@@ -94,7 +96,8 @@
 			tool={false}
 			onclick={onRetry}
 			{@attach dom({ 'data-edytor-suggestion-retry': '' }, { mousedown: keep })}
-			>{t.documentEditorRetry}</Button
 		>
+			{t.documentEditorRetry}
+		</Button>
 	{/if}
 </div>

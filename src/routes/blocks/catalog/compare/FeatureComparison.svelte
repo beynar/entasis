@@ -18,8 +18,10 @@
 		<Chip class="mb-lg" variant="outline">A considered choice</Chip><Heading
 			as="h2"
 			size="h2"
-			weight="bold">A little less setup. A lot more progress.</Heading
+			weight="bold"
 		>
+			A little less setup. A lot more progress.
+		</Heading>
 		<p class="mt-lg text-neutral/70">
 			Compare two example approaches to building your next interface.
 		</p>
@@ -40,7 +42,7 @@
 			}))}
 		/>
 	</div>
-	<Button href="/components" class="self-start" suffix={arrowRightIcon}
-		>Explore the building blocks</Button
-	>
+	<Button href="/components" class="self-start" suffix={arrowRightIcon}>
+		Explore the building blocks
+	</Button>
 </section>

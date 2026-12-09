@@ -23,9 +23,9 @@
 			<p>Based in Copenhagen</p>
 		</div>
 	</div>
-	<Card title="A short note is enough" variant="outline"
-		><Stack gap="lg"
-			><Form
+	<Card title="A short note is enough" variant="outline">
+		<Stack gap="lg">
+			<Form
 				inputs={{
 					email: { type: 'email', label: 'Your email', required: true },
 					question: { type: 'textarea', label: 'What is on your mind?', required: true }
@@ -36,7 +36,7 @@
 			<p class="text-neutral/65 text-xs">Local example. No email is sent.</p>
 			{#if draft}<blockquote class="bg-primary-muted p-lg rounded-lg" role="status">
 					{draft}
-				</blockquote>{/if}</Stack
-		></Card
-	>
+				</blockquote>{/if}
+		</Stack>
+	</Card>
 </section>

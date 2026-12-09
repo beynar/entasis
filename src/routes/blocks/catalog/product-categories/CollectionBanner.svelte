@@ -12,9 +12,9 @@
 	{/snippet}
 	<div class="bg-primary-muted grid overflow-hidden rounded-lg md:grid-cols-2">
 		<div class="gap-xl p-xl flex flex-col justify-center">
-			<Chip class="w-fit" variant="soft">The home collection</Chip><Heading size="h2"
-				>A little more<br />room for good things.</Heading
-			>
+			<Chip class="w-fit" variant="soft">The home collection</Chip><Heading size="h2">
+				A little more<br />room for good things.
+			</Heading>
 			<p class="text-neutral/65 max-w-md text-lg">
 				Thoughtful objects for the spaces where everyday life happens.
 			</p>

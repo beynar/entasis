@@ -15,25 +15,27 @@
 		class="mx-auto w-full max-w-xl"
 		title="Everything back on track?"
 		description="Your support request has been resolved in this sample workspace."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<div class="bg-success-muted p-lg rounded-lg">
 				<h3 class="font-semibold">Export issue resolved</h3>
 				<p class="mt-sm text-neutral/65 text-sm">Maya helped you restore the project export.</p>
 			</div>
-			<Button onclick={() => (open = true)}
-				>{submitted ? 'Update feedback' : 'Share your feedback'}</Button
-			>{#if submitted}<Alert
+			<Button onclick={() => (open = true)}>
+				{submitted ? 'Update feedback' : 'Share your feedback'}
+			</Button>{#if submitted}<Alert
 					color="success"
 					title="Feedback recorded in this preview"
 					description="Thank you for helping improve the experience. Nothing was sent."
 				/>{/if}
-		</Stack></Card
-	><Dialog
+		</Stack>
+	</Card><Dialog
 		bind:open
 		type="drawerRight"
 		title="How did we do?"
 		description="Your feedback helps us make support more useful."
-		><Form
+	>
+		<Form
 			inputs={{
 				rating: { type: 'rating', label: 'Your experience', required: true },
 				comment: {
@@ -49,6 +51,6 @@
 				submitted = true;
 				open = false;
 			}}
-		/></Dialog
-	>
+		/>
+	</Dialog>
 </Stack>

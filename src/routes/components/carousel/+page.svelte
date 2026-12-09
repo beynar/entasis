@@ -273,8 +273,9 @@
 						</div>
 						<span
 							class="bg-primary-muted text-primary-muted-readable rounded-full px-3 py-1 text-sm"
-							>item</span
 						>
+							item
+						</span>
 					</div>
 					<div>
 						<h2 class="text-2xl font-semibold">{item.title}</h2>

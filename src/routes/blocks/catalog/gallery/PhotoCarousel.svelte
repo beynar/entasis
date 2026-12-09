@@ -51,7 +51,8 @@
 		layout={1}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item: photo, index })}<figure class="gap-xl flex flex-col">
+	>
+		{#snippet children({ item: photo, index })}<figure class="gap-xl flex flex-col">
 				<img
 					src={photo.src}
 					alt={photo.title}
@@ -65,6 +66,6 @@
 					</div>
 					<Chip variant="outline" color="neutral">{index + 1} / {photos.length}</Chip>
 				</figcaption>
-			</figure>{/snippet}</Carousel
-	>
+			</figure>{/snippet}
+	</Carousel>
 </section>

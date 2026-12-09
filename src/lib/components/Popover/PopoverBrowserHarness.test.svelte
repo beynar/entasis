@@ -47,9 +47,9 @@
 	{:else if scenario === 'modal'}
 		<Popover modal transition={zero} trigger={{ content: 'Open modal' }}>
 			<button type="button">First</button>
-			<button type="button" {@attach tooltip({ content: 'Second tip', transition: zero })}
-				>Second</button
-			>
+			<button type="button" {@attach tooltip({ content: 'Second tip', transition: zero })}>
+				Second
+			</button>
 		</Popover>
 	{:else if scenario === 'dialog'}
 		<!-- A button in the panel opens a modal Dialog that renders outside the panel. -->

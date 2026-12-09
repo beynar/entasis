@@ -79,11 +79,66 @@ const holdNativeState = (root: HTMLElement, form: HTMLFormElement, type: string)
 	}
 };
 
+type ResetEntry = {
+	field: FieldState<FieldType>;
+	root: HTMLElement;
+	getInitial: () => unknown;
+	timer: ReturnType<typeof setTimeout> | undefined;
+};
+
+// One capture `reset` listener per Document shared across every mounted Field, avoiding
+// hundreds of document listeners on large forms and tables.
+const resetListeners = new WeakMap<
+	Document,
+	{ entries: Set<ResetEntry>; listener: (event: Event) => void }
+>();
+
+const registerResetEntry = (doc: Document, entry: ResetEntry) => {
+	let bucket = resetListeners.get(doc);
+	if (!bucket) {
+		const entries = new Set<ResetEntry>();
+		const listener = (event: Event) => {
+			const form = event.target as HTMLFormElement | null;
+			if (form?.localName !== 'form') return;
+			for (const item of entries) {
+				if (!belongsTo(item.field, item.root, form)) continue;
+				holdNativeState(item.root, form, item.field.type);
+				clearTimeout(item.timer);
+				item.timer = setTimeout(() => {
+					if (event.defaultPrevented) return;
+					if (item.field.hasError) item.field.errors = [];
+					item.field.touched = false;
+					item.field.setValue(item.getInitial() as never);
+				});
+			}
+		};
+		bucket = { entries, listener };
+		resetListeners.set(doc, bucket);
+		doc.addEventListener('reset', listener, true);
+	}
+	bucket.entries.add(entry);
+	return () => {
+		clearTimeout(entry.timer);
+		bucket.entries.delete(entry);
+		if (bucket.entries.size === 0) {
+			doc.removeEventListener('reset', bucket.listener, true);
+			resetListeners.delete(doc);
+		}
+	};
+};
+
 /**
- * Field root attachment. A control rendered outside its form joins it through Field's `form`
- * prop, and a native reset of that form returns the field to the value it mounted with and
- * clears its errors, as the browser does for its own controls. The reset is cancelable by any
- * listener, so the field follows one task later, once the reset has run.
+ * Mirrors Field's `form` prop onto descendant form controls. Only attached when `form` is set.
+ */
+export const mirrorFieldForm =
+	(form: string): Attachment<HTMLElement> =>
+	(root) =>
+		mirrorFormAttribute(root, form);
+
+/**
+ * Field root attachment. A native reset of the owning form returns the field to the value it
+ * mounted with and clears its errors, as the browser does for its own controls. The reset is
+ * cancelable by any listener, so the field follows one task later, once the reset has run.
  */
 export const fieldNativeForm =
 	<T extends FieldType>(field: FieldState<T>): Attachment<HTMLElement> =>
@@ -95,30 +150,11 @@ export const fieldNativeForm =
 			initialValue = untrack(() => field.value);
 		});
 
-		$effect(() => {
-			const form = getFieldFormAttribute(field);
-			if (form) return mirrorFormAttribute(root, form);
-		});
-
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const onreset = (event: Event) => {
-			const form = event.target as HTMLFormElement | null;
-			if (form?.localName !== 'form' || !belongsTo(field, root, form)) return;
-			holdNativeState(root, form, field.type);
-			clearTimeout(timer);
-			timer = setTimeout(() => {
-				if (event.defaultPrevented) return;
-				if (field.hasError) field.errors = [];
-				field.touched = false;
-				field.setValue(initialValue);
-			});
+		const entry: ResetEntry = {
+			field: field as FieldState<FieldType>,
+			root,
+			getInitial: () => initialValue,
+			timer: undefined
 		};
-		// Capture on the document: the reset reaches it first, and a form attribute can name a form
-		// the field is not inside.
-		const doc = root.ownerDocument;
-		doc.addEventListener('reset', onreset, true);
-		return () => {
-			clearTimeout(timer);
-			doc.removeEventListener('reset', onreset, true);
-		};
+		return registerResetEntry(root.ownerDocument, entry);
 	};

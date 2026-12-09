@@ -33,16 +33,19 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">A clearer way to work, together.</Heading
+			class="mt-xl"
 		>
+			A clearer way to work, together.
+		</Heading>
 	</div>
 	<Carousel
 		items={quotes}
 		layout={1}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item })}<Card variant="outline"
-				><div class="gap-xl flex min-h-72 flex-col items-center justify-center text-center">
+	>
+		{#snippet children({ item })}<Card variant="outline">
+				<div class="gap-xl flex min-h-72 flex-col items-center justify-center text-center">
 					<Rating value={5} color="primary" />
 					<blockquote class="max-w-2xl text-2xl leading-relaxed">“{item.quote}”</blockquote>
 					<div class="gap-md flex items-center">
@@ -52,8 +55,8 @@
 							<p class="text-neutral/70 text-sm">{item.role}</p>
 						</div>
 					</div>
-				</div></Card
-			>{/snippet}</Carousel
-	>
+				</div>
+			</Card>{/snippet}
+	</Carousel>
 	<p class="text-neutral/65 text-center text-xs">Illustrative customer stories.</p>
 </section>

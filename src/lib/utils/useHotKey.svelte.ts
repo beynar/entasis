@@ -51,10 +51,7 @@ export type DoubleModifierCombination =
 	| `alt+ctrl+${Key}`
 	| `alt+shift+${Key}`
 	| `ctrl+shift+${Key}`;
-
 export type HotKeyCombination = Key | SingleModifierCombination | DoubleModifierCombination;
-
-const escapedKeys = new Set(['shift']);
 
 type HotKeysOptions = {
 	hotKeys: Partial<Record<HotKeyCombination, (event: KeyboardEvent) => void>>;
@@ -65,46 +62,21 @@ type HotKeysOptions = {
 export const useHotKey = (opts: HotKeysOptions) => {
 	let offWindow: (() => void) | null;
 	let offRef: (() => void) | null;
-	const getCombination = (event: KeyboardEvent) => {
-		const { ctrlKey, altKey, shiftKey, metaKey, key: KEY } = event;
-		const key = KEY.toLowerCase();
-		let combination = '';
-
-		// Is modifier
-		if (ctrlKey || metaKey) {
-			combination += 'mod+';
-		}
-		// Is alt
-		if (altKey) {
-			combination += 'alt+';
-		}
-		// Is ctrl
-		if (ctrlKey && !metaKey) {
-			combination += 'ctrl+';
-		}
-		// Is shift
-		if (shiftKey) {
-			combination += 'shift+';
-		}
-
-		if (!escapedKeys.has(key)) {
-			combination += key;
-		}
-
-		// Remove trailing plus if it exists
-		combination = combination.replace(/\+$/, '');
-
-		return combination as HotKeyCombination;
-	};
 
 	const isHotkey = (event: KeyboardEvent) => {
-		const combination = getCombination(event);
-		const hotKey = opts.hotKeys[combination];
-		if (hotKey) {
-			event.preventDefault();
-			event.stopPropagation();
-			hotKey(event);
-		}
+		const key = event.key.toLowerCase();
+		const combo = (
+			(event.ctrlKey || event.metaKey ? 'mod+' : '') +
+			(event.altKey ? 'alt+' : '') +
+			(event.ctrlKey && !event.metaKey ? 'ctrl+' : '') +
+			(event.shiftKey ? 'shift+' : '') +
+			(key === 'shift' ? '' : key)
+		).replace(/\+$/, '') as HotKeyCombination;
+		const fn = opts.hotKeys[combo];
+		if (!fn) return;
+		event.preventDefault();
+		event.stopPropagation();
+		fn(event);
 	};
 
 	$effect(() => {

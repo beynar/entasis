@@ -51,15 +51,17 @@
 		<Chip class="self-start" variant="outline">One connected picture</Chip><Heading
 			as="h2"
 			size="h2"
-			weight="bold">Keep the context flowing.</Heading
+			weight="bold"
 		>
+			Keep the context flowing.
+		</Heading>
 		<p class="text-neutral/70">Select a tool to see the role it plays in a connected workspace.</p>
-		<Card variant="soft" color="primary" title={tools[active].title}
-			><Stack gap="lg"
-				><p>{tools[active].description}</p>
-				<Chip class="self-start" size="small" variant="outline">Connection preview</Chip></Stack
-			></Card
-		>
+		<Card variant="soft" color="primary" title={tools[active].title}>
+			<Stack gap="lg">
+				<p>{tools[active].description}</p>
+				<Chip class="self-start" size="small" variant="outline">Connection preview</Chip>
+			</Stack>
+		</Card>
 	</div>
 	<div
 		class="gap-lg bg-surface-recessed p-lg relative grid min-h-96 grid-cols-3 items-center rounded-2xl"
@@ -69,8 +71,10 @@
 			{#each tools.slice(0, 3) as tool, index (tool.title)}<Button
 					variant={active === index ? 'solid' : 'outline'}
 					onclick={() => (active = index)}
-					prefix={tool.icon}>{tool.title}</Button
-				>{/each}
+					prefix={tool.icon}
+				>
+					{tool.title}
+				</Button>{/each}
 		</div>
 		<div class="relative flex justify-center">
 			<div
@@ -83,8 +87,10 @@
 			{#each tools.slice(3) as tool, index (tool.title)}<Button
 					variant={active === index + 3 ? 'solid' : 'outline'}
 					onclick={() => (active = index + 3)}
-					prefix={tool.icon}>{tool.title}</Button
-				>{/each}
+					prefix={tool.icon}
+				>
+					{tool.title}
+				</Button>{/each}
 		</div>
 	</div>
 </section>

@@ -104,19 +104,21 @@
 		<a
 			{href}
 			class="gap-xs inline-flex items-center text-base font-medium underline decoration-current/30 underline-offset-4 transition-colors hover:decoration-current"
-			>{statement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span></a
 		>
+			{statement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+		</a>
 	{:else if action === 'button'}
 		<div class="gap-sm flex flex-wrap {centered ? 'justify-center' : ''}">
-			<Button {href} size={kit.step(0)} {...kit.action(onBrand)} suffix={arrowRightIcon}
-				>{statement.primary}</Button
-			>
+			<Button {href} size={kit.step(0)} {...kit.action(onBrand)} suffix={arrowRightIcon}>
+				{statement.primary}
+			</Button>
 			<Button
 				{href}
 				size={kit.step(0)}
 				{...onBrand ? ({ color: 'neutral', variant: 'soft' } as const) : kit.quiet()}
-				>{statement.secondary}</Button
 			>
+				{statement.secondary}
+			</Button>
 		</div>
 	{/if}
 {/snippet}
@@ -147,20 +149,19 @@
 				{#each inlineStatement as part, index (part.words)}
 					{index > 0 ? ' ' : ''}{part.words + (part.photo ? ' ' : '')}{#if part.photo}<span
 							class="inline-flex items-start align-middle"
-							><span
+						>
+							<span
 								class="inline-block overflow-hidden align-middle {inlineShape} {frame}"
 								aria-hidden="true"
-								><img
-									src={part.photo.src}
-									alt=""
-									loading="lazy"
-									class="size-full object-cover"
-								/></span
-							>{#if notes}<sup
+							>
+								<img src={part.photo.src} alt="" loading="lazy" class="size-full object-cover" />
+							</span>{#if notes}<sup
 									class="ms-micro font-mono text-[0.22em] font-normal tracking-normal {quiet}"
-									aria-hidden="true">{index + 1}</sup
-								>{/if}</span
-						>{/if}
+									aria-hidden="true"
+								>
+									{index + 1}
+								</sup>{/if}
+						</span>{/if}
 				{/each}
 			</h1>
 			{#if notes || action !== 'none'}
@@ -193,8 +194,10 @@
 					aria-hidden="true"
 				>
 					<span {@attach opticalEdge('start')}>{statement.initials[0]}</span><span
-						{@attach opticalEdge('end')}>{statement.initials[1]}</span
+						{@attach opticalEdge('end')}
 					>
+						{statement.initials[1]}
+					</span>
 				</p>
 				<div
 					class="aspect-4/3 overflow-hidden rounded-lg @min-[48rem]/section:aspect-[21/8] {frame}"
@@ -296,8 +299,10 @@
 					>
 						<span
 							class="gen-display inline-block shrink-0 leading-[0.9] font-bold tracking-tighter whitespace-nowrap"
-							{@attach fitWidth(large ? 1 : 0.7)}>{profile.name}</span
+							{@attach fitWidth(large ? 1 : 0.7)}
 						>
+							{profile.name}
+						</span>
 					</h1>
 				</div>
 				<div

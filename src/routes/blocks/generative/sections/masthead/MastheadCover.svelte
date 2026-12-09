@@ -77,24 +77,25 @@
 
 {#snippet actions()}
 	<div class="gap-sm flex flex-wrap {center && !split ? 'justify-center' : ''}">
-		<Button {href} size={kit.step(0)} {...kit.action(onBrand)} suffix={arrowRightIcon}
-			>{lead.primary}</Button
-		>
+		<Button {href} size={kit.step(0)} {...kit.action(onBrand)} suffix={arrowRightIcon}>
+			{lead.primary}
+		</Button>
 		<Button
 			{href}
 			size={kit.step(0)}
 			{...onBrand ? ({ color: 'neutral', variant: 'soft' } as const) : kit.quiet()}
-			>{lead.secondary}</Button
 		>
+			{lead.secondary}
+		</Button>
 	</div>
 {/snippet}
 
 {#snippet story(size: 'h2' | 'h3', centered: boolean)}
 	<div class="gap-md flex flex-col {centered ? 'items-center text-center' : 'items-start'}">
 		<span class="{label} {quiet}">{lead.kicker}</span>
-		<Heading as="h2" {size} weight="bold" balanced align={centered ? 'center' : 'left'}
-			>{lead.title}</Heading
-		>
+		<Heading as="h2" {size} weight="bold" balanced align={centered ? 'center' : 'left'}>
+			{lead.title}
+		</Heading>
 		<p class="max-w-2xl text-lg text-pretty {quiet}">{lead.standfirst}</p>
 	</div>
 {/snippet}
@@ -108,9 +109,9 @@
 					<span class="{label} whitespace-nowrap tabular-nums {quiet}">p. {line.page}</span>
 					<span class="gap-micro flex flex-col">
 						<span class="{label} {quiet}">{line.kicker}</span>
-						<span class="gen-display text-lg leading-snug font-medium text-balance"
-							>{line.title}</span
-						>
+						<span class="gen-display text-lg leading-snug font-medium text-balance">
+							{line.title}
+						</span>
 					</span>
 				</li>
 			{/each}
@@ -284,9 +285,9 @@
 					>
 						<div class="gap-xs flex max-w-2xl flex-col {center ? 'items-center' : ''}">
 							<span class="{label} {quiet}">{lead.kicker}</span>
-							<Heading as="h2" size="h3" weight="bold" balanced align={center ? 'center' : 'left'}
-								>{lead.title}</Heading
-							>
+							<Heading as="h2" size="h3" weight="bold" balanced align={center ? 'center' : 'left'}>
+								{lead.title}
+							</Heading>
 						</div>
 						<div class="w-full">{@render lineRow(center)}</div>
 					</div>

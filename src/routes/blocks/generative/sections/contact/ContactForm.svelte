@@ -78,16 +78,16 @@
 {#snippet form()}
 	{#if sent}
 		<div class="gap-md py-layout-md flex flex-col items-start" role="status">
-			<span class="text-success-readable text-3xl" aria-hidden="true"
-				>{@render checkCircleIcon()}</span
-			>
+			<span class="text-success-readable text-3xl" aria-hidden="true">
+				{@render checkCircleIcon()}
+			</span>
 			<p class="text-xl font-semibold tracking-tight">Thanks, {sent}. Your message is in.</p>
 			<p class="text-neutral/70 text-sm text-pretty">
 				A planning lead will write back within one working day. Nothing was sent from this preview.
 			</p>
-			<Button size={kit.step(-1)} {...kit.quiet()} onclick={() => (sent = null)}
-				>Write another message</Button
-			>
+			<Button size={kit.step(-1)} {...kit.quiet()} onclick={() => (sent = null)}>
+				Write another message
+			</Button>
 		</div>
 	{:else if multi}
 		<MultiStepForm
@@ -215,8 +215,9 @@
 			>
 				<span
 					class="bg-surface text-neutral lift-2 px-sm py-xs mb-xs rounded-md text-xs font-medium"
-					>{offices[index].city}</span
 				>
+					{offices[index].city}
+				</span>
 				<span class="text-primary-readable text-2xl">{@render mapPinIcon()}</span>
 			</span>
 		{/each}
@@ -233,8 +234,10 @@
 						class="grid size-10 shrink-0 place-items-center rounded-md text-lg {onBrand
 							? 'bg-primary-contrast text-primary'
 							: tile}"
-						aria-hidden="true">{@render channelIcons[channel.icon]()}</span
+						aria-hidden="true"
 					>
+						{@render channelIcons[channel.icon]()}
+					</span>
 					<span class="gap-xs flex flex-col">
 						<span class="font-semibold">{channel.title}</span>
 						<span class="text-sm text-pretty {quiet}">{channel.body}</span>
@@ -244,8 +247,10 @@
 								? 'text-primary-contrast'
 								: tone === 'tint'
 									? 'text-neutral'
-									: 'text-primary-readable'}">{channel.link}</a
+									: 'text-primary-readable'}"
 						>
+							{channel.link}
+						</a>
 					</span>
 				</li>
 			{/each}

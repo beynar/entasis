@@ -71,8 +71,10 @@
 					<span><strong>{order.id}</strong> · {order.date}</span><Chip
 						size="small"
 						variant="soft"
-						color={order.status === 'Delivered' ? 'success' : 'info'}>{order.status}</Chip
+						color={order.status === 'Delivered' ? 'success' : 'info'}
 					>
+						{order.status}
+					</Chip>
 				</div>
 				<div class="gap-xl p-xl grid items-center sm:grid-cols-[7rem_1fr_auto]">
 					<div>{@render productArt(order.shape, order.color)}</div>
@@ -81,9 +83,9 @@
 						<p class="mt-md text-neutral/65 text-sm">{order.color} · Qty {order.quantity}</p>
 						<p class="mt-sm text-sm">{money(order.price * order.quantity)}</p>
 					</div>
-					<Button variant="outline" size="small" onclick={() => (selectedOrder = order)}
-						>Order details</Button
-					>
+					<Button variant="outline" size="small" onclick={() => (selectedOrder = order)}>
+						Order details
+					</Button>
 				</div>
 			</article>{/each}
 	</div>
@@ -94,7 +96,8 @@
 		}}
 		title={selectedOrder?.id ?? 'Order details'}
 		description="Sample order details"
-		>{#if selectedOrder}<div class="gap-xl flex flex-col">
+	>
+		{#if selectedOrder}<div class="gap-xl flex flex-col">
 				{@render productArt(selectedOrder.shape, selectedOrder.color)}
 				<h3 class="text-xl font-semibold">{selectedOrder.name}</h3>
 				<dl class="gap-lg flex flex-col text-sm">
@@ -115,8 +118,8 @@
 						<dd>{money(selectedOrder.price * selectedOrder.quantity)}</dd>
 					</div>
 				</dl>
-			</div>{/if}</Dialog
-	>
+			</div>{/if}
+	</Dialog>
 </section>
 
 <style>

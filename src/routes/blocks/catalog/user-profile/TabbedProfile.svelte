@@ -30,15 +30,18 @@
 			>
 				{#each ['Projects', 'Activity', 'About'] as section (section)}<Button
 						variant={view === section ? 'soft' : 'ghost'}
-						onclick={() => (view = section)}>{section}</Button
-					>{/each}
+						onclick={() => (view = section)}
+					>
+						{section}
+					</Button>{/each}
 			</nav>
 			{#if view === 'Projects'}<Grid columns={{ minWidth: 220, max: 2 }} gap="lg">
 					{#each [{ title: 'A calmer onboarding', description: 'Helping new teams get started with confidence.' }, { title: 'A shared design language', description: 'A system that gives teams room to create.' }] as project (project)}<Card
 							title={project.title}
 							description={project.description}
-							><div class="bg-primary-muted h-28 rounded-lg"></div></Card
-						>{/each}
+						>
+							<div class="bg-primary-muted h-28 rounded-lg"></div>
+						</Card>{/each}
 				</Grid>{:else if view === 'Activity'}<Timeline
 					items={[
 						{
@@ -68,9 +71,9 @@
 						my hands.
 					</p>
 					<Stack orientation="horizontal" wrap="wrap" gap="sm">
-						{#each ['Product design', 'Design systems', 'Research', 'Mentoring'] as skill (skill)}<Chip
-								>{skill}</Chip
-							>{/each}
+						{#each ['Product design', 'Design systems', 'Research', 'Mentoring'] as skill (skill)}<Chip>
+								{skill}
+							</Chip>{/each}
 					</Stack>
 				</Stack>{/if}
 		</Stack>

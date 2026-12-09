@@ -68,19 +68,21 @@
 					{#if cell === 4}
 						<span
 							class="bg-primary text-primary-contrast raised-lg grid size-[62%] place-items-center rounded-xl text-3xl"
-							><span aria-hidden="true">{@render compassIcon()}</span><span class="sr-only"
-								>Meridian</span
-							></span
 						>
+							<span aria-hidden="true">{@render compassIcon()}</span><span class="sr-only">
+								Meridian
+							</span>
+						</span>
 					{:else}
 						{@const tool = hubTools[cells.indexOf(cell)]}
 						<span
 							class="bg-surface-raised text-neutral raised-md grid size-[48%] place-items-center rounded-lg text-2xl"
 							title={tool}
-							><span aria-hidden="true">{@render icons[tool]()}</span><span class="sr-only"
-								>{tool}</span
-							></span
 						>
+							<span aria-hidden="true">{@render icons[tool]()}</span><span class="sr-only">
+								{tool}
+							</span>
+						</span>
 					{/if}
 				</li>
 			{/each}

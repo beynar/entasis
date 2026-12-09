@@ -24,3 +24,11 @@ export class EventCalendarError extends Error {
 		super(message);
 	}
 }
+
+export function fail(
+	code: EventCalendarErrorCode,
+	msg: string,
+	details?: Readonly<Record<string, unknown>>
+): never {
+	throw new EventCalendarError(code, msg, details);
+}

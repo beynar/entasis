@@ -84,9 +84,9 @@
 				{#if discount}<s class="text-neutral/65 text-lg font-normal">{money(total)}</s>{/if}
 			</p>
 		</div>
-		<Button disabled={!selected.length} onclick={() => (added = selected.length)}
-			>Add collection to bag</Button
-		>
+		<Button disabled={!selected.length} onclick={() => (added = selected.length)}>
+			Add collection to bag
+		</Button>
 	</div>
 	<p class="text-success text-sm" aria-live="polite">
 		{added ? `${added} objects added to the sample bag.` : ''}

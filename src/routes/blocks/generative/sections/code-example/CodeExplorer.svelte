@@ -86,8 +86,10 @@
 					? 'text-success-readable'
 					: line.startsWith('!')
 						? 'text-warning-readable'
-						: 'text-neutral'}>{line}</span
+						: 'text-neutral'}
 			>
+				{line}
+			</span>
 		{/each}
 	</div>
 {/snippet}
@@ -121,9 +123,9 @@
 		class="gap-md @min-[48rem]/section:gap-lg grid @min-[48rem]/section:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
 	>
 		<nav aria-label="Project files" class="gap-xs flex flex-col">
-			<span class="text-neutral/70 px-sm pb-xs font-mono text-xs tracking-widest uppercase"
-				>meridian-sync</span
-			>
+			<span class="text-neutral/70 px-sm pb-xs font-mono text-xs tracking-widest uppercase">
+				meridian-sync
+			</span>
 			<ul class="flex flex-col">
 				{#each treeRows as row (row.key)}
 					<li style:padding-inline-start="{row.depth * 0.875}rem">

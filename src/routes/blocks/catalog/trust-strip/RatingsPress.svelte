@@ -15,10 +15,13 @@
 		</div>
 		<Separator />
 		<div class="gap-xl flex flex-wrap items-center justify-around text-center">
-			<span class="text-neutral/65 text-xs tracking-widest uppercase">A considered collection</span
-			><span class="font-serif text-2xl">Kinfolk</span><span
-				class="text-xl font-semibold tracking-widest">MONOCLE</span
-			><span class="font-serif text-2xl italic">The Modern House</span>
+			<span class="text-neutral/65 text-xs tracking-widest uppercase">
+				A considered collection
+			</span><span class="font-serif text-2xl">Kinfolk</span><span
+				class="text-xl font-semibold tracking-widest"
+			>
+				MONOCLE
+			</span><span class="font-serif text-2xl italic">The Modern House</span>
 		</div>
 		<p class="text-neutral/65 text-center text-xs">Example store reputation and press layout.</p>
 	</div>

@@ -44,8 +44,8 @@
 			</blockquote>
 		</article>
 		<aside class="lg:top-xl lg:sticky lg:self-start">
-			<Card title="Forma" description="Tools for thoughtful teams"
-				><div class="gap-xl flex flex-col">
+			<Card title="Forma" description="Tools for thoughtful teams">
+				<div class="gap-xl flex flex-col">
 					<Chip variant="soft" class="w-fit">Software / 80 people</Chip>
 					<dl class="gap-lg flex flex-col text-sm">
 						<div>
@@ -60,8 +60,8 @@
 					<p class="text-4xl font-semibold">2.4×</p>
 					<p class="text-neutral/70">Faster onboarding in this sample story.</p>
 					<Button href="/components" variant="outline">Explore the components</Button>
-				</div></Card
-			>
+				</div>
+			</Card>
 		</aside>
 	</div>
 </section>

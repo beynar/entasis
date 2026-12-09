@@ -76,8 +76,9 @@
 							(votes = votes.includes(review.id)
 								? votes.filter((id) => id !== review.id)
 								: [...votes, review.id])}
-						>Helpful ({review.helpful + (votes.includes(review.id) ? 1 : 0)})</Button
 					>
+						Helpful ({review.helpful + (votes.includes(review.id) ? 1 : 0)})
+					</Button>
 				</div>
 			</article>{/each}
 	</div>

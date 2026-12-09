@@ -116,9 +116,9 @@
 {#snippet chapter(item: (typeof chapters)[number], index: number, size: 'base' | 'large')}
 	<div class="gap-sm flex flex-col">
 		<h3 class="gap-md flex items-baseline font-semibold tracking-tight">
-			<span class="font-mono text-xs tabular-nums {accentInk}" aria-hidden="true"
-				>{String(index + 1).padStart(2, '0')}</span
-			>
+			<span class="font-mono text-xs tabular-nums {accentInk}" aria-hidden="true">
+				{String(index + 1).padStart(2, '0')}
+			</span>
 			<span class={titleSteps[size]}>{item.title}</span>
 		</h3>
 		<p class="text-neutral/70 text-base text-pretty">
@@ -230,8 +230,10 @@
 						<div class="gap-md flex items-baseline">
 							<span
 								class="gen-display text-4xl leading-none font-semibold tracking-tighter tabular-nums {accentInk}"
-								aria-hidden="true">{String(index + 1).padStart(2, '0')}</span
+								aria-hidden="true"
 							>
+								{String(index + 1).padStart(2, '0')}
+							</span>
 							<h3 class="text-xl font-semibold tracking-tight text-balance">{item.title}</h3>
 						</div>
 						<p class="text-neutral/70 max-w-prose text-base text-pretty">{item.body}</p>

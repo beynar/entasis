@@ -157,9 +157,9 @@
 {#snippet label(photo: (typeof mediaPhotos)[number])}
 	<span class="gap-xs flex min-w-0 flex-col">
 		<span class="truncate text-sm font-semibold">{photo.title}</span>
-		<span class="text-neutral/70 gap-xs flex items-center text-xs"
-			><span aria-hidden="true">{@render mapPinIcon()}</span>{photo.place}</span
-		>
+		<span class="text-neutral/70 gap-xs flex items-center text-xs">
+			<span aria-hidden="true">{@render mapPinIcon()}</span>{photo.place}
+		</span>
 	</span>
 {/snippet}
 
@@ -189,8 +189,9 @@
 				]} text-neutral"
 			>
 				{@render label(photo)}
-				<span class="text-neutral/70 shrink-0" aria-hidden="true">{@render arrowUpRightIcon()}</span
-				>
+				<span class="text-neutral/70 shrink-0" aria-hidden="true">
+					{@render arrowUpRightIcon()}
+				</span>
 			</span>
 		</a>
 	{:else}
@@ -215,9 +216,9 @@
 	>
 		<span class="text-sm font-medium">{mediaStat.detail}</span>
 		<span class="flex flex-col">
-			<span class="text-5xl leading-none font-semibold tracking-tighter tabular-nums"
-				>{mediaStat.value}</span
-			>
+			<span class="text-5xl leading-none font-semibold tracking-tighter tabular-nums">
+				{mediaStat.value}
+			</span>
 			<span class="pt-xs text-sm text-pretty">{mediaStat.label}</span>
 		</span>
 	</div>

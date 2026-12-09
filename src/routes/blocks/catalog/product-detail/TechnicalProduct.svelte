@@ -30,13 +30,13 @@
 			</div>
 		</div>
 		<div class="gap-xl flex flex-col">
-			<Chip class="w-fit" variant="soft">Field objects / Lighting</Chip><Heading size="h2"
-				>Arc desk lamp</Heading
-			>
+			<Chip class="w-fit" variant="soft">Field objects / Lighting</Chip><Heading size="h2">
+				Arc desk lamp
+			</Heading>
 			<div class="gap-lg flex items-center">
-				<Rating value={4.8} size="small" /><span class="text-neutral/65 text-sm"
-					>4.8 · 128 reviews</span
-				>
+				<Rating value={4.8} size="small" /><span class="text-neutral/65 text-sm">
+					4.8 · 128 reviews
+				</span>
 			</div>
 			<p class="text-2xl font-semibold">$148</p>
 			<p class="text-neutral/65 leading-relaxed">
@@ -51,9 +51,9 @@
 				onValueChange={(value) => (quantity = Math.max(1, Math.min(10, value ?? 1)))}
 				showControls
 				class="max-w-40"
-			/><Button fullWidth onclick={() => (added += quantity)}
-				>Add to bag · {money(quantity * 148)}</Button
-			>
+			/><Button fullWidth onclick={() => (added += quantity)}>
+				Add to bag · {money(quantity * 148)}
+			</Button>
 			<p class="text-success-readable text-sm" aria-live="polite">
 				{added ? `${added} in your sample bag` : 'In stock · Ready to dispatch'}
 			</p>

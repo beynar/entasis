@@ -1,43 +1,18 @@
 import { untrack } from 'svelte';
 
-export type TimerOptions = {
-	/** Creates the timer held by `pause()`: it counts nothing until `resume()`. @default false */
-	startPaused?: boolean;
-	/**
-	 * Reason, or reasons, that hold the timer from the start, such as `'hover'` or `'window'` when
-	 * the pointer or an inactive window already pauses its owner. It counts nothing until each one
-	 * is released.
-	 */
-	heldBy?: string | Iterable<string>;
-};
-
-/** The reason `pause()` holds and `resume()` releases. */
+export type TimerOptions = { startPaused?: boolean; heldBy?: string | Iterable<string> };
 export const PAUSE_REASON = 'pause';
+export const WINDOW_INACTIVE_REASON = 'window';
 
-/**
- * A countdown driven by requestAnimationFrame, with reactive `elapsed` and `remaining`.
- *
- * Several things can stop it at once (hover, keyboard focus, a swipe, an inactive window): each
- * one calls `hold(reason)` and later `release(reason)`, and the countdown runs only while no
- * reason holds it. `pause()` and `resume()` hold and release the `'pause'` reason.
- *
- * Frames stop while a tab is hidden but `performance.now()` keeps counting, so the owner has to
- * hold the timer while its window is inactive (see `watchWindowActivity`); otherwise the first
- * frame after the user comes back sees the whole hidden interval as elapsed.
- */
 export class Timer {
 	private rafId: number | null = null;
-	private startTime: number = 0;
-	private pausedTime: number = 0;
+	private startTime = 0;
+	private pausedTime = 0;
 	private callback: () => void;
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read imperatively, so `hold()` in an effect doesn't subscribe it; `held` and `revision` are the reactive mirrors
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- imperative set mirrored by held/revision
 	private holds = new Set<string>();
-	// Bumped on every hold and release, so `heldBy` and `isHeldBy` are reactive.
 	private revision = $state(0);
-	// Bumps `revision` without reading it, so a `hold()` inside an effect doesn't subscribe it.
-	private touch = () => untrack(() => (this.revision += 1));
-	// Set once the callback ran or the timer was destroyed; only `update()` restarts it.
-	private stopped: boolean = false;
+	private stopped = false;
 	private held = $state(false);
 
 	delay = $state(0);
@@ -52,43 +27,37 @@ export class Timer {
 		{ startPaused = false, heldBy = [] }: TimerOptions = {}
 	) {
 		this.callback = callback;
-		this.delay = delay;
-		this.remaining = delay;
-		for (const reason of typeof heldBy === 'string' ? [heldBy] : heldBy) this.holds.add(reason);
+		this.delay = this.remaining = delay;
+		for (const r of typeof heldBy === 'string' ? [heldBy] : heldBy) this.holds.add(r);
 		if (startPaused) this.holds.add(PAUSE_REASON);
 		this.held = this.holds.size > 0;
-		if (delay > 0 && !this.held) {
-			this.start();
-		}
+		if (delay > 0 && !this.held) this.start();
 	}
 
-	/** Whether any reason holds the countdown. Reactive. */
 	get paused() {
 		return this.held;
 	}
-
-	/** The reasons currently holding the countdown, in the order they were added. Reactive. */
 	get heldBy(): readonly string[] {
 		void this.revision;
 		return [...this.holds];
 	}
-
-	/** Whether `reason` currently holds the countdown. Reactive. */
 	isHeldBy = (reason: string) => {
 		void this.revision;
 		return this.holds.has(reason);
 	};
 
+	private touch = () => untrack(() => (this.revision += 1));
+	private cancelFrame = () => {
+		if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+		this.rafId = null;
+	};
+
 	start = () => {
 		this.cancelFrame();
 		this.startTime = performance.now();
-		this.rafId = requestAnimationFrame(this.scheduleFrame);
+		this.rafId = requestAnimationFrame(this.tick);
 	};
 
-	/**
-	 * Stops the countdown for `reason`, keeping the time already elapsed. Holding with a reason
-	 * that already holds it changes nothing.
-	 */
 	hold = (reason: string) => {
 		if (this.holds.has(reason)) return;
 		this.holds.add(reason);
@@ -99,10 +68,6 @@ export class Timer {
 		this.held = true;
 	};
 
-	/**
-	 * Drops `reason`. When no other reason holds the timer, the countdown resumes with the time it
-	 * had left. Releasing a reason that doesn't hold it changes nothing.
-	 */
 	release = (reason: string) => {
 		if (!this.holds.delete(reason)) return;
 		this.touch();
@@ -111,13 +76,10 @@ export class Timer {
 		if (this.stopped || this.delay <= 0) return;
 		this.startTime = performance.now() - this.pausedTime;
 		this.cancelFrame();
-		this.rafId = requestAnimationFrame(this.scheduleFrame);
+		this.rafId = requestAnimationFrame(this.tick);
 	};
 
-	/** Holds the countdown with the `'pause'` reason. */
 	pause = () => this.hold(PAUSE_REASON);
-
-	/** Releases the `'pause'` reason; other reasons keep holding the timer. */
 	resume = () => this.release(PAUSE_REASON);
 
 	destroy = () => {
@@ -125,102 +87,73 @@ export class Timer {
 		this.stopped = true;
 	};
 
-	/**
-	 * Restarts the countdown from the full `delay`. A held timer stays held, so a toast updated
-	 * under the pointer or in a background tab does not start counting down.
-	 */
 	update = (delay: number) => {
 		this.cancelFrame();
 		this.stopped = false;
-		this.delay = delay;
-		this.remaining = delay;
-		this.elapsed = 0;
-		this.pausedTime = 0;
-		if (delay > 0 && this.holds.size === 0) {
-			this.start();
-		}
+		this.delay = this.remaining = delay;
+		this.elapsed = this.pausedTime = 0;
+		if (delay > 0 && !this.holds.size) this.start();
 	};
 
-	private cancelFrame = () => {
-		if (this.rafId === null) return;
-		cancelAnimationFrame(this.rafId);
-		this.rafId = null;
-	};
-
-	private scheduleFrame = (timestamp: number): void => {
+	private tick = (ts: number) => {
 		this.rafId = null;
 		if (this.holds.size > 0 || this.stopped) return;
-
-		// A frame's timestamp can precede the `performance.now()` read in `start()`.
-		this.elapsed = Math.max(0, timestamp - this.startTime);
+		this.elapsed = Math.max(0, ts - this.startTime);
 		this.remaining = Math.max(0, this.delay - this.elapsed);
-
 		if (this.elapsed >= this.delay) {
 			this.stopped = true;
 			this.callback();
 		} else {
-			this.rafId = requestAnimationFrame(this.scheduleFrame);
+			this.rafId = requestAnimationFrame(this.tick);
 		}
 	};
 }
 
-/**
- * Reports when the window becomes inactive (blurred, or its document hidden) and active again:
- * `onChange(true)` on the way in, `onChange(false)` on the way out. A document that is already
- * hidden reports `true` at once; focus is assumed at the start. Returns the cleanup.
- */
 export const watchWindowActivity = (
 	onChange: (inactive: boolean) => void,
-	targetWindow: Window | undefined = typeof window === 'undefined' ? undefined : window
+	win: Window | undefined = typeof window === 'undefined' ? undefined : window
 ): (() => void) => {
-	if (!targetWindow) return () => {};
-	const targetDocument = targetWindow.document;
+	if (!win) return () => {};
+	const doc = win.document;
 	let blurred = false;
-	let hidden = targetDocument.visibilityState === 'hidden';
+	let hidden = doc.visibilityState === 'hidden';
 	let inactive = hidden;
-	const update = () => {
+	const sync = () => {
 		const next = blurred || hidden;
 		if (next === inactive) return;
 		inactive = next;
 		onChange(next);
 	};
-	// Blur and focus don't bubble, so these only see the window's own events; the target check
-	// keeps element focus changes out all the same.
-	const onBlur = (event: FocusEvent) => {
-		if (event.target !== event.currentTarget) return;
-		blurred = true;
-		update();
+	const onBlur = (e: FocusEvent) => {
+		if (e.target === e.currentTarget) {
+			blurred = true;
+			sync();
+		}
 	};
-	const onFocus = (event: FocusEvent) => {
-		if (event.target !== event.currentTarget) return;
-		blurred = false;
-		update();
+	const onFocus = (e: FocusEvent) => {
+		if (e.target === e.currentTarget) {
+			blurred = false;
+			sync();
+		}
 	};
-	const onVisibilityChange = () => {
-		hidden = targetDocument.visibilityState === 'hidden';
-		update();
+	const onVis = () => {
+		hidden = doc.visibilityState === 'hidden';
+		sync();
 	};
-	targetWindow.addEventListener('blur', onBlur);
-	targetWindow.addEventListener('focus', onFocus);
-	targetDocument.addEventListener('visibilitychange', onVisibilityChange);
+	win.addEventListener('blur', onBlur);
+	win.addEventListener('focus', onFocus);
+	doc.addEventListener('visibilitychange', onVis);
 	if (inactive) onChange(true);
 	return () => {
-		targetWindow.removeEventListener('blur', onBlur);
-		targetWindow.removeEventListener('focus', onFocus);
-		targetDocument.removeEventListener('visibilitychange', onVisibilityChange);
+		win.removeEventListener('blur', onBlur);
+		win.removeEventListener('focus', onFocus);
+		doc.removeEventListener('visibilitychange', onVis);
 	};
 };
 
-/** Reason `holdWhileWindowInactive` holds a timer with. */
-export const WINDOW_INACTIVE_REASON = 'window';
-
-/**
- * Holds `timer` with `reason` while the window is blurred or its tab hidden, and releases it when
- * the window is active again. Returns the cleanup, which also releases the reason.
- */
 export const holdWhileWindowInactive = (
 	timer: Pick<Timer, 'hold' | 'release'>,
-	reason: string = WINDOW_INACTIVE_REASON
+	reason = WINDOW_INACTIVE_REASON
 ): (() => void) => {
 	const stop = watchWindowActivity((inactive) =>
 		inactive ? timer.hold(reason) : timer.release(reason)

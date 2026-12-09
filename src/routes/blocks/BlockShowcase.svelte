@@ -19,9 +19,9 @@
 
 <article class="gap-xl mx-auto flex w-full max-w-7xl flex-col">
 	<header class="gap-sm flex max-w-3xl flex-col">
-		<a class="text-primary-readable text-sm font-medium hover:underline" href={resolve('/blocks')}
-			>Blocks</a
-		>
+		<a class="text-primary-readable text-sm font-medium hover:underline" href={resolve('/blocks')}>
+			Blocks
+		</a>
 		<h1 class="text-neutral text-4xl font-bold tracking-tight">{title}</h1>
 		<p class="text-neutral/70 text-base">{description}</p>
 	</header>

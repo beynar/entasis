@@ -179,9 +179,12 @@
 			<div class="gap-md flex flex-wrap items-center {center ? 'justify-center' : ''}">
 				<AvatarGroup size={kit.stack(-1)} items={proofPeople} />
 				<span class="gap-xs flex items-center text-sm font-medium">
-					<span class="flex {onBrand ? 'text-primary-contrast' : 'text-warning'}" aria-hidden="true"
-						>{#each [0, 1, 2, 3, 4] as star (star)}{@render starIconFill()}{/each}</span
+					<span
+						class="flex {onBrand ? 'text-primary-contrast' : 'text-warning'}"
+						aria-hidden="true"
 					>
+						{#each [0, 1, 2, 3, 4] as star (star)}{@render starIconFill()}{/each}
+					</span>
 					{proof.text}
 				</span>
 			</div>
@@ -192,16 +195,19 @@
 					href={resolve('/blocks/generative')}
 					size={kit.step(0)}
 					{...kit.action(onBrand)}
-					suffix={arrowRightIcon}>{rowActions.primary}</Button
+					suffix={arrowRightIcon}
 				>
+					{rowActions.primary}
+				</Button>
 				{#if actions === 2}
 					<Button
 						href={resolve('/blocks/generative')}
 						size={kit.step(0)}
 						{...onBrand ? { color: 'neutral', variant: 'outline' } : kit.quiet()}
 						class={onBrand ? 'text-primary-contrast border-primary-contrast/60' : ''}
-						>{rowActions.secondary}</Button
 					>
+						{rowActions.secondary}
+					</Button>
 				{/if}
 			</div>
 		{/if}

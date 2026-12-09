@@ -80,9 +80,9 @@
 	{:else}
 		{@render content()}
 	{/if}
-	<output data-testid="value"
-		>{JSON.stringify(kind === 'combobox' ? comboboxValue : tagsValue)}</output
-	>
+	<output data-testid="value">
+		{JSON.stringify(kind === 'combobox' ? comboboxValue : tagsValue)}
+	</output>
 	<output data-testid="search">{searchValue}</output>
 	<output data-testid="loading">{String(loading)}</output>
 	<output data-testid="open">{String(open)}</output>

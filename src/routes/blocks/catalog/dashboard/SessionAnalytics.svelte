@@ -36,8 +36,10 @@
 			{#each ['All', 'Desktop', 'Mobile'] as device (device)}<Button
 					size="small"
 					variant={filter === device ? 'soft' : 'ghost'}
-					onclick={() => (filter = device)}>{device}</Button
-				>{/each}
+					onclick={() => (filter = device)}
+				>
+					{device}
+				</Button>{/each}
 		</Stack>
 	</header>
 	<Grid columns={{ minWidth: 220, max: 3 }} gap="md">
@@ -47,8 +49,8 @@
 		/><Stat label="p95 latency" value="142 ms" />
 	</Grid>
 	<div class="gap-lg grid lg:grid-cols-3">
-		<Card title="Session activity" description="Sample hourly sessions" class="lg:col-span-2"
-			><Chart
+		<Card title="Session activity" description="Sample hourly sessions" class="lg:col-span-2">
+			<Chart
 				x={{ scale: { type: 'point' } }}
 				y={{ scale: { type: 'linear' }, grid: true }}
 				class="h-64"
@@ -65,21 +67,21 @@
 					}
 				]}
 				label="Sessions by hour"
-			/></Card
-		><Card title="Latency distribution"
-			><Stack gap="lg">
+			/>
+		</Card><Card title="Latency distribution">
+			<Stack gap="lg">
 				<Meter label="Under 100 ms" value={72} color="success" /><Meter
 					label="100–200 ms"
 					value={21}
 					color="primary"
 				/><Meter label="Over 200 ms" value={7} color="warning" />
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</div>
-	<Card title="Recent sessions"
-		><Table
+	<Card title="Recent sessions">
+		<Table
 			header={{ visitor: 'Visitor', device: 'Device', location: 'Region', duration: 'Duration' }}
 			items={visible.map((session) => ({ cells: session }))}
-		/></Card
-	>
+		/>
+	</Card>
 </Stack>

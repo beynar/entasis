@@ -25,21 +25,25 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Build on the way you already work.</Heading
+			class="mt-xl"
 		>
+			Build on the way you already work.
+		</Heading>
 		<p class="mt-lg text-neutral/70">
 			The best workflow connects the tools, people, and context you trust.
 		</p>
 	</div>
-	<Marquee speed="slow" fade class="[--gap:var(--space-lg)]"
-		><div class="gap-lg flex">
+	<Marquee speed="slow" fade class="[--gap:var(--space-lg)]">
+		<div class="gap-lg flex">
 			{#each integrations as integration (integration.name)}<div
 					class="gap-lg border-neutral-muted bg-surface p-xl flex min-w-48 items-center rounded-xl border"
 				>
-					<span class="text-primary-readable">{@render integration.icon({ size: 30 })}</span><strong
-						>{integration.name}</strong
-					>
+					<span class="text-primary-readable">
+						{@render integration.icon({ size: 30 })}
+					</span><strong>{integration.name}</strong>
 				</div>{/each}
-		</div></Marquee
-	><Button href="/components" variant="outline" class="self-center">Explore the toolkit</Button>
+		</div>
+	</Marquee><Button href="/components" variant="outline" class="self-center">
+		Explore the toolkit
+	</Button>
 </section>

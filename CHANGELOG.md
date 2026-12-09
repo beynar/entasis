@@ -6,6 +6,36 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- Reduced source, packaged, and bundled JS footprint and instantiation cost across the largest
+  components and shared utilities with full feature and accessibility parity:
+  - **GanttChart**: consolidated internal sub-components and helpers into leaner modules with one
+    shared portaled tooltip and dependency editor per chart (-38.7% source, -62.4% bundle JS, -59.5%
+    gzip, -83.3% SSR render time).
+  - **EventCalendar**: consolidated view modules, lazy-loaded the date picker, and replaced heavy
+    per-item overlay wrappers with a shared layer-aware `EventCalendarPopover` (-37.0% source,
+    -37.9% bundle JS, -33.6% gzip, -72.6% SSR render time).
+  - **Kanban**: streamlined board/column/lane composition while keeping
+    `@atlaskit/pragmatic-drag-and-drop` intact (-28.4% source, -27.1% bundle JS).
+  - **Core & utilities**: cached CVA resolution, lazy-initialized Popover/Field/Select internals,
+    shared cached `Intl` formatters, and trimmed `src/lib/utils` + `src/lib/attachments` (-34.1%
+    source; -54.6% total SSR render time across all 134 components; 1.5x-2.4x faster mount and
+    keystroke benchmarks in Chromium).
+- Updated dependencies across runtime and tooling (`svelte` 5.60, `@sveltejs/kit` 3.5, `vite` 8.4,
+  `vitest` 5.1, `tailwindcss` 4.3, `@sveltejs/adapter-cloudflare` 9.1, `@pierre/diffs` 1.7,
+  `@pierre/trees` 1.1, `@tanstack/charts` 1.5, `@tanstack/highlight` 1.2, `@tanstack/svelte-virtual`
+  3.13.59, `glimm` 0.5 with `'origin'` direction support, `valibot` 1.6, `@maskito/*` 5.7,
+  `runed` 0.38, `eslint` 10.16, `prettier` 3.10 / `prettier-plugin-svelte` 4.2, `jsdom` 31,
+  `@testing-library/jest-dom` 8, `@playwright/test` 1.65).
+
+### Fixed
+
+- Added `@date-fns/tz` to Vite `optimizeDeps.include` in the docs app to avoid mid-navigation
+  re-optimization errors on `/components/gantt-chart`.
+- Fixed a pre-existing GanttChart edge case where dragging a resize or dependency handle past the
+  virtualized viewport cancelled the gesture and threw in the drag preview.
+
 ## 0.30.0 — 2026-12-09
 
 ### Added

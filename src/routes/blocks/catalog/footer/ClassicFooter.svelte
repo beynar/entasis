@@ -47,8 +47,9 @@
 				<strong class="text-sm">{column.title}</strong>{#each column.links as link (link.href)}<a
 						href={link.href}
 						class="text-neutral/70 hover:text-primary-readable text-sm underline-offset-4 hover:underline"
-						>{link.label}</a
-					>{/each}
+					>
+						{link.label}
+					</a>{/each}
 			</nav>{/each}
 	</div>
 	<Separator />

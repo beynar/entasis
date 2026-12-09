@@ -57,7 +57,8 @@
 		size="large"
 		mobileSheet
 		trigger={{ content: 'Search the collection', variant: 'outline' }}
-		><div class="gap-xl flex flex-col">
+	>
+		<div class="gap-xl flex flex-col">
 			<TextInput label="Search products" placeholder="Try “lamp”" bind:value={query} />
 			<p class="text-neutral/65 text-xs tracking-widest uppercase">
 				{query ? 'Search results' : 'Popular products'}
@@ -80,14 +81,16 @@
 			<p class="text-success text-xs" aria-live="polite">
 				{added ? `${added} added to sample bag.` : `${matches.length} products`}
 			</p>
-		</div></Popover
-	>
+		</div>
+	</Popover>
 	<div class="gap-md flex flex-wrap">
 		{#each ['Lighting', 'Objects', 'Carry'] as category (category)}<Chip
 				size="small"
 				variant="soft"
-				color="neutral">{category}</Chip
-			>{/each}
+				color="neutral"
+			>
+				{category}
+			</Chip>{/each}
 	</div>
 </section>
 

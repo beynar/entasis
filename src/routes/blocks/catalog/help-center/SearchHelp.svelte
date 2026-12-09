@@ -59,15 +59,17 @@
 			/>{/if}<Card
 			title="A human touch helps."
 			description="If you haven’t found what you need, prepare a support request."
-			><Button variant="outline" onclick={() => (contact = true)}>Contact support</Button></Card
 		>
+			<Button variant="outline" onclick={() => (contact = true)}>Contact support</Button>
+		</Card>
 	</Stack>
 	<Dialog
 		bind:open={contact}
 		title="Tell us what’s happening"
 		description="This form creates a local request preview."
-		><Stack gap="lg"
-			><Form
+	>
+		<Stack gap="lg">
+			<Form
 				inputs={{
 					email: { type: 'email', label: 'Email address', required: true },
 					question: { type: 'textarea', label: 'Your question', required: true }
@@ -79,7 +81,7 @@
 					variant="soft"
 					title="Demo result"
 					description={message}
-				/>{/if}</Stack
-		></Dialog
-	>
+				/>{/if}
+		</Stack>
+	</Dialog>
 </Stack>

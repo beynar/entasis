@@ -24,20 +24,21 @@
 		{#each [leaders[1], leaders[0], leaders[2]] as member (member)}{#if member}<Card
 					variant={member.rank === 1 ? 'soft' : 'outline'}
 					color={member.rank === 1 ? 'primary' : 'neutral'}
-					><div class="gap-md py-lg grid justify-items-center text-center">
-						<Chip variant="soft" color={member.rank === 1 ? 'warning' : 'neutral'}
-							>#{member.rank}</Chip
-						><Avatar name={member.name} size="large" />
+				>
+					<div class="gap-md py-lg grid justify-items-center text-center">
+						<Chip variant="soft" color={member.rank === 1 ? 'warning' : 'neutral'}>
+							#{member.rank}
+						</Chip><Avatar name={member.name} size="large" />
 						<h3 class="font-semibold">{member.name}</h3>
-						<strong class={member.rank === 1 ? 'text-4xl' : 'text-3xl'}
-							>{member.points.toLocaleString('en-US')}</strong
-						>
+						<strong class={member.rank === 1 ? 'text-4xl' : 'text-3xl'}>
+							{member.points.toLocaleString('en-US')}
+						</strong>
 						<p class="text-neutral/70 text-xs">contribution points</p>
-					</div></Card
-				>{/if}{/each}
+					</div>
+				</Card>{/if}{/each}
 	</div>
-	<Card title="This week’s standings"
-		><Table
+	<Card title="This week’s standings">
+		<Table
 			header={{ rank: 'Rank', name: 'Contributor', team: 'Team', points: 'Points' }}
 			items={leaders.map((member) => ({
 				cells: {
@@ -47,6 +48,6 @@
 					points: member.points.toLocaleString('en-US')
 				}
 			}))}
-		/></Card
-	>
+		/>
+	</Card>
 </Stack>

@@ -42,15 +42,19 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Before you get started.</Heading
+			class="mt-xl"
 		>
+			Before you get started.
+		</Heading>
 		<p class="mt-lg text-neutral/70">The questions that help you find your footing.</p>
 	</div>
 	<Accordion items={questions} defaultValue={['start']} icon="plus-minus" />
 	<p class="text-neutral/70 text-center text-sm">
 		Looking for more detail? <a
 			href="/docs"
-			class="text-primary-readable font-medium underline underline-offset-4">Read the guides.</a
+			class="text-primary-readable font-medium underline underline-offset-4"
 		>
+			Read the guides.
+		</a>
 	</p>
 </section>

@@ -58,8 +58,10 @@
 					<Avatar name={review.name} /><span class="text-sm font-medium">{review.name}</span>
 				</div>
 				<Chip class="w-fit" color="success" variant="soft" size="small">Verified buyer</Chip><time
-					class="text-neutral/65 text-xs">{review.date}</time
+					class="text-neutral/65 text-xs"
 				>
+					{review.date}
+				</time>
 			</div>
 			<div class="gap-lg flex flex-col">
 				<Rating value={review.rating} size="small" />

@@ -47,24 +47,28 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Everything should work together.</Heading
+			class="mt-xl"
 		>
+			Everything should work together.
+		</Heading>
 	</div>
 	<div class="gap-lg grid sm:grid-cols-2">
-		{#each features as feature (feature.title)}<Card variant="outline"
-				><Stack gap="lg"
-					><span class="text-primary-readable">{@render feature.icon({ size: 30 })}</span><Heading
+		{#each features as feature (feature.title)}<Card variant="outline">
+				<Stack gap="lg">
+					<span class="text-primary-readable">{@render feature.icon({ size: 30 })}</span><Heading
 						as="h3"
-						size="h4">{feature.title}</Heading
+						size="h4"
 					>
+						{feature.title}
+					</Heading>
 					<p class="text-neutral/70">{feature.description}</p>
 					<Separator />
 					<ul class="gap-md flex flex-col">
 						{#each feature.points as point (point)}<li class="gap-sm flex text-sm">
 								<span class="text-success">{@render checkIcon()}</span>{point}
 							</li>{/each}
-					</ul></Stack
-				></Card
-			>{/each}
+					</ul>
+				</Stack>
+			</Card>{/each}
 	</div>
 </section>

@@ -333,10 +333,10 @@ export const useDialogMotion = () => useComponentMotion('dialog', defaultDialogM
 					and sheets <code>slow</code>.
 				</li>
 				<li>
-					A surface eases out on the way in (<code>enter</code>) and on the way out (<code
-						>exit</code
-					>), and leaves in <code>exitRatio</code> (80%) of the time it took to arrive. Something
-					that moves from one place to another uses <code>standard</code>.
+					A surface eases out on the way in (<code>enter</code>) and on the way out (<code>
+						exit
+					</code>), and leaves in <code>exitRatio</code> (80%) of the time it took to arrive.
+					Something that moves from one place to another uses <code>standard</code>.
 				</li>
 				<li>
 					A popover scales in from <code>surfaceScale</code> (0.95), from the side facing its trigger,
@@ -464,10 +464,10 @@ export const useDialogMotion = () => useComponentMotion('dialog', defaultDialogM
 			<ol class="mt-3 grid list-decimal gap-1 pl-5 text-sm leading-relaxed">
 				<li>the component's own preset, from its theme's <code>motion</code> slot;</li>
 				<li>
-					<code
-						>&lt;Theme components=&lbrace;&lbrace; dialog: &lbrace; motion &rbrace;
-						&rbrace;&rbrace;&gt;</code
-					> — the app-wide registry;
+					<code>
+						&lt;Theme components=&lbrace;&lbrace; dialog: &lbrace; motion &rbrace;
+						&rbrace;&rbrace;&gt;
+					</code> — the app-wide registry;
 				</li>
 				<li>
 					<code>setDialogTheme(&lbrace; motion &rbrace;)</code> — every dialog in that subtree;
@@ -549,9 +549,9 @@ export const useDialogMotion = () => useComponentMotion('dialog', defaultDialogM
 				preference is mirrored onto <code>&lt;html&gt;</code> so CSS-only animations honour it too.
 			</p>
 			<p class="text-neutral/70 mt-2 text-sm">
-				Resolved on this page: <code class="font-mono"
-					>{theme?.preferReducesMotion ? 'reduced' : 'full motion'}</code
-				>
+				Resolved on this page: <code class="font-mono">
+					{theme?.preferReducesMotion ? 'reduced' : 'full motion'}
+				</code>
 			</p>
 		</div>
 		<Code language="svelte" code={reducedMotionSnippet} />

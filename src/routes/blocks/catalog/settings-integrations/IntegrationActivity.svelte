@@ -36,8 +36,8 @@
 		</div>
 		<Chip color="success">{tools.filter((tool) => tool.connected).length} enabled in demo</Chip>
 	</header>
-	{#each tools as tool (tool)}<Card
-			><Stack gap="lg">
+	{#each tools as tool (tool)}<Card>
+			<Stack gap="lg">
 				<div class="gap-lg flex flex-wrap items-center justify-between">
 					<div>
 						<h3 class="font-semibold">{tool.name}</h3>
@@ -48,13 +48,15 @@
 							size="small"
 							variant="ghost"
 							onclick={() => (expanded = expanded === tool.name ? '' : tool.name)}
-							>{expanded === tool.name ? 'Hide activity' : 'View activity'}</Button
-						><Button
+						>
+							{expanded === tool.name ? 'Hide activity' : 'View activity'}
+						</Button><Button
 							size="small"
 							variant="outline"
 							onclick={() => (tool.connected = !tool.connected)}
-							>{tool.connected ? 'Disconnect demo' : 'Reconnect demo'}</Button
 						>
+							{tool.connected ? 'Disconnect demo' : 'Reconnect demo'}
+						</Button>
 					</Stack>
 				</div>
 				{#if expanded === tool.name}<Timeline
@@ -66,10 +68,10 @@
 						density="compact"
 					/>{/if}
 				<div class="gap-sm flex flex-wrap items-center">
-					<Chip color={tool.connected ? 'success' : 'neutral'} size="small"
-						>{tool.connected ? 'Healthy (sample)' : 'Disconnected (demo)'}</Chip
-					><span class="text-neutral/70 text-xs">No live provider connection</span>
+					<Chip color={tool.connected ? 'success' : 'neutral'} size="small">
+						{tool.connected ? 'Healthy (sample)' : 'Disconnected (demo)'}
+					</Chip><span class="text-neutral/70 text-xs">No live provider connection</span>
 				</div>
-			</Stack></Card
-		>{/each}
+			</Stack>
+		</Card>{/each}
 </Stack>

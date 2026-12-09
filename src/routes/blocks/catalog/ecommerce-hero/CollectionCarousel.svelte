@@ -37,14 +37,17 @@
 		layout={1}
 		pagination={{ variant: 'dots', color: 'primary' }}
 		navigationButton={{ color: 'neutral' }}
-		>{#snippet children({ item: collection, index })}<div
+	>
+		{#snippet children({ item: collection, index })}<div
 				class="bg-primary-muted grid overflow-hidden rounded-lg md:grid-cols-[1.1fr_1fr]"
 			>
 				<div class="gap-xl p-xl flex flex-col justify-center">
 					<div class="gap-lg flex">
 						<Chip size="small" variant="soft">Collection 0{index + 1}</Chip><span
-							class="text-neutral/65 text-xs tracking-widest uppercase">Field objects</span
+							class="text-neutral/65 text-xs tracking-widest uppercase"
 						>
+							Field objects
+						</span>
 					</div>
 					<Heading size="h2" weight="normal">{collection.title}</Heading>
 					<p class="text-neutral/65 max-w-md text-lg">{collection.description}</p>
@@ -52,8 +55,8 @@
 					<p class="text-neutral/65 text-xs">Considered design. Everyday purpose.</p>
 				</div>
 				<div class="p-xl">{@render productArt(collection.shape, collection.color)}</div>
-			</div>{/snippet}</Carousel
-	>
+			</div>{/snippet}
+	</Carousel>
 </section>
 
 <style>

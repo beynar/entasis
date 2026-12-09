@@ -38,8 +38,8 @@
 		</Stack>
 		<Stack as="aside" gap="lg" justify="center" class="bg-primary-muted p-lg sm:p-xl">
 			<h3 class="text-2xl font-semibold">From a good idea to a great launch.</h3>
-			<Card title="Website launch" description="Product design · Team workspace"
-				><Stack gap="md">
+			<Card title="Website launch" description="Product design · Team workspace">
+				<Stack gap="md">
 					<div class="flex justify-between text-sm">
 						<span>Launch readiness</span><strong>75%</strong>
 					</div>
@@ -51,8 +51,8 @@
 						>
 							{label}
 						</div>{/each}
-				</Stack></Card
-			>
+				</Stack>
+			</Card>
 			<p class="text-neutral/70 text-sm">Plan, create, and make progress together.</p>
 		</Stack>
 	</div>

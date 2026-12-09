@@ -50,8 +50,10 @@
 			: 'size-9 text-base'} {contender.id === 'us'
 			? 'bg-primary text-primary-contrast'
 			: 'bg-surface-recessed text-neutral ring-neutral-muted ring-1'}"
-		aria-hidden="true">{@render contender.icon()}</span
+		aria-hidden="true"
 	>
+		{@render contender.icon()}
+	</span>
 {/snippet}
 
 {#snippet value(cell: Cell, strong: boolean)}
@@ -60,22 +62,27 @@
 	{#if typeof cell === 'string'}
 		<span
 			class="flex min-h-6 items-center justify-center text-center text-xs font-medium @min-[36rem]/section:justify-start @min-[36rem]/section:text-start @min-[36rem]/section:text-sm"
-			>{cell}</span
 		>
+			{cell}
+		</span>
 	{:else if cell}
 		<span
 			class="mx-auto grid size-6 place-items-center rounded-full text-sm @min-[36rem]/section:mx-0 {strong
 				? 'bg-primary text-primary-contrast'
 				: 'bg-primary-muted text-primary-muted-readable'}"
 			role="img"
-			aria-label="Included">{@render checkIcon()}</span
+			aria-label="Included"
 		>
+			{@render checkIcon()}
+		</span>
 	{:else}
 		<span
 			class="text-neutral/70 mx-auto grid size-6 place-items-center text-sm @min-[36rem]/section:mx-0"
 			role="img"
-			aria-label="Not included">{@render xIcon()}</span
+			aria-label="Not included"
 		>
+			{@render xIcon()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -118,12 +125,12 @@
 							{/if}
 							<div class="gap-sm flex flex-col items-center @min-[36rem]/section:flex-row">
 								{#if logos}{@render logo(contender, 'normal')}{/if}
-								<span class="min-w-0 text-xs font-semibold @min-[36rem]/section:hidden"
-									>{contender.short}</span
-								>
-								<span class="min-w-0 text-base font-semibold @max-[36rem]/section:hidden"
-									>{contender.name}</span
-								>
+								<span class="min-w-0 text-xs font-semibold @min-[36rem]/section:hidden">
+									{contender.short}
+								</span>
+								<span class="min-w-0 text-base font-semibold @max-[36rem]/section:hidden">
+									{contender.name}
+								</span>
 							</div>
 						</div>
 					</th>
@@ -138,9 +145,9 @@
 						class="border-neutral-muted pe-md border-t text-start align-middle font-normal {cellPad}"
 					>
 						<span class="block text-sm font-medium text-pretty">{row.feature}</span>
-						<span class="text-neutral/70 hidden text-xs text-pretty @min-[48rem]/section:block"
-							>{row.hint}</span
-						>
+						<span class="text-neutral/70 hidden text-xs text-pretty @min-[48rem]/section:block">
+							{row.hint}
+						</span>
 					</th>
 					{#each shown as contender (contender.id)}
 						{@const featured = highlight && contender.id === 'us'}
@@ -195,8 +202,10 @@
 						<span
 							class="text-neutral/70 flex h-[1lh] shrink-0 items-center"
 							role="img"
-							aria-label="Not included">{@render xIcon()}</span
+							aria-label="Not included"
 						>
+							{@render xIcon()}
+						</span>
 						<span class="text-neutral/70">{row.feature}</span>
 					{:else}
 						<span
@@ -204,13 +213,17 @@
 								? 'text-primary-readable'
 								: 'text-neutral'}"
 							role="img"
-							aria-label="Included">{@render checkIcon()}</span
+							aria-label="Included"
 						>
-						<span
-							>{row.feature}{#if typeof cell === 'string'}<span
-									class="text-neutral/70 whitespace-nowrap">{` · ${cell}`}</span
-								>{/if}</span
-						>
+							{@render checkIcon()}
+						</span>
+						<span>
+							{row.feature}{#if typeof cell === 'string'}<span
+									class="text-neutral/70 whitespace-nowrap"
+								>
+									{` · ${cell}`}
+								</span>{/if}
+						</span>
 					{/if}
 				</li>
 			{/each}
@@ -255,9 +268,9 @@
 				<div class="gap-xs flex flex-col">
 					<h3 class="text-base font-semibold tracking-tight">{metric.label}</h3>
 					<p class="text-neutral/70 text-sm text-pretty">{metric.hint}</p>
-					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-						>{metric.lowerWins ? 'Lower is better' : 'Higher is better'}</span
-					>
+					<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+						{metric.lowerWins ? 'Lower is better' : 'Higher is better'}
+					</span>
 				</div>
 				<dl class="gap-sm flex flex-col justify-center">
 					{#each shown as contender (contender.id)}
@@ -324,11 +337,13 @@
 					href={resolve('/blocks/generative')}
 					size={kit.step(1)}
 					{...kit.action()}
-					suffix={arrowRightIcon}>Start free</Button
+					suffix={arrowRightIcon}
 				>
-				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...kit.quiet()}
-					>Book a migration call</Button
-				>
+					Start free
+				</Button>
+				<Button href={resolve('/blocks/generative')} size={kit.step(1)} {...kit.quiet()}>
+					Book a migration call
+				</Button>
 			</div>
 		{/if}
 	</div>

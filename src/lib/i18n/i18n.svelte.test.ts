@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { render } from '@testing-library/svelte';
+import { flushSync } from 'svelte';
 import { describe, expect, test } from 'vitest';
 import { fr } from './fr.js';
 import I18nHarness from './I18nHarness.test.svelte';
+import I18nMutationHarness from './I18nMutationHarness.test.svelte';
 
 describe('I18n catalogs', () => {
 	test('renders a preloaded catalog immediately', () => {
@@ -41,5 +43,20 @@ describe('I18n catalogs', () => {
 		});
 
 		expect(getByTestId('probe')).toHaveTextContent('Avant');
+	});
+
+	test('stays reactive when setI18n receives an in-place mutated $state object', () => {
+		const { getByTestId, component } = render(I18nMutationHarness);
+		expect(getByTestId('mut-probe')).toHaveTextContent('Initial');
+
+		flushSync(() => {
+			component.mutate('Mutated');
+		});
+		expect(getByTestId('mut-probe')).toHaveTextContent('Mutated');
+	});
+
+	test('merges a frozen global catalog with local overrides without throwing Proxy invariant errors', () => {
+		const { getByTestId } = render(I18nMutationHarness, { props: { frozen: true } });
+		expect(getByTestId('mut-probe')).toHaveTextContent('Local|Suivant');
 	});
 });

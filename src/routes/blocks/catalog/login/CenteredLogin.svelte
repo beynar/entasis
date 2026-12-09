@@ -20,8 +20,8 @@
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
 	<div class="mx-auto w-full max-w-md">
-		<Card title="Welcome back" description="Sign in to your Northstar workspace."
-			><Stack gap="lg">
+		<Card title="Welcome back" description="Sign in to your Northstar workspace.">
+			<Stack gap="lg">
 				<div
 					class="bg-primary text-primary-contrast mx-auto grid size-12 place-items-center rounded-lg text-xl font-bold"
 				>
@@ -41,7 +41,7 @@
 				<p class="text-neutral/70 text-center text-xs">
 					Protected workspace · Local form demonstration
 				</p>
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</div>
 </Stack>

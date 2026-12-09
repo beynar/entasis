@@ -97,15 +97,15 @@
 </script>
 
 {#snippet number(position: number)}
-	<span class="text-neutral/70 font-mono text-xs tracking-widest tabular-nums"
-		>{index(position)}</span
-	>
+	<span class="text-neutral/70 font-mono text-xs tracking-widest tabular-nums">
+		{index(position)}
+	</span>
 {/snippet}
 
 {#snippet tile(faq: Faq)}
-	<span class="grid size-10 shrink-0 place-items-center rounded-md {tileClass}" aria-hidden="true"
-		>{@render icons[faq.id]()}</span
-	>
+	<span class="grid size-10 shrink-0 place-items-center rounded-md {tileClass}" aria-hidden="true">
+		{@render icons[faq.id]()}
+	</span>
 {/snippet}
 
 {#snippet cell(faq: Faq, position: number)}
@@ -201,8 +201,10 @@
 							class="flex shrink-0 self-center transition-[opacity,translate] motion-reduce:transition-none {selected
 								? 'text-primary-readable opacity-100'
 								: 'text-neutral/70 opacity-0 group-hover:opacity-100'}"
-							aria-hidden="true">{@render caretRightIcon()}</span
+							aria-hidden="true"
 						>
+							{@render caretRightIcon()}
+						</span>
 					</button>
 				{/each}
 			</div>
@@ -218,9 +220,9 @@
 					<div class="gap-lg flex flex-col items-start">
 						<div class="gap-md flex w-full items-center justify-between">
 							{@render tile(current)}
-							<span class="text-neutral/70 font-mono text-xs tracking-widest tabular-nums"
-								>{index(questions.indexOf(current))} / {index(questions.length - 1)}</span
-							>
+							<span class="text-neutral/70 font-mono text-xs tracking-widest tabular-nums">
+								{index(questions.indexOf(current))} / {index(questions.length - 1)}
+							</span>
 						</div>
 						<div class="gap-md flex flex-col">
 							<h3 class="text-2xl font-semibold tracking-tight text-balance">{current.title}</h3>
@@ -236,8 +238,10 @@
 									size={kit.step(-1)}
 									{...quiet}
 									class={cards === 'soft' ? 'bg-surface' : undefined}
-									onclick={() => (chosen = questions.indexOf(entry))}>{entry.title}</Button
+									onclick={() => (chosen = questions.indexOf(entry))}
 								>
+									{entry.title}
+								</Button>
 							{/each}
 						</div>
 						<a
@@ -245,8 +249,9 @@
 							class="{cards === 'soft'
 								? 'text-neutral underline underline-offset-4'
 								: 'text-primary-readable hover:underline'} gap-xs inline-flex items-center text-sm font-medium"
-							>Read the full guide {@render arrowRightIcon()}</a
 						>
+							Read the full guide {@render arrowRightIcon()}
+						</a>
 					</div>
 				</div>
 			</Card>

@@ -40,9 +40,9 @@
 			<span
 				class="bg-neutral absolute start-1/2 top-2 h-5 w-20 -translate-x-1/2 rounded-full rtl:translate-x-1/2"
 			></span>
-			<span class="gap-micro flex items-center"
-				>{@render cellSignalFullIcon()}{@render wifiHighIcon()}{@render batteryFullIcon()}</span
-			>
+			<span class="gap-micro flex items-center">
+				{@render cellSignalFullIcon()}{@render wifiHighIcon()}{@render batteryFullIcon()}
+			</span>
 		</div>
 		<div class="gap-md px-lg pt-lg pb-md flex flex-1 flex-col">
 			<div class="flex items-center justify-between">
@@ -50,9 +50,9 @@
 					<span class="text-neutral/70 text-xs">Thursday</span>
 					<span class="text-xl font-semibold tracking-tight">Today's plan</span>
 				</div>
-				<span class="bg-surface-recessed grid size-9 place-items-center rounded-full"
-					>{@render bellIcon()}</span
-				>
+				<span class="bg-surface-recessed grid size-9 place-items-center rounded-full">
+					{@render bellIcon()}
+				</span>
 			</div>
 			<div class="bg-primary-muted gap-sm p-md flex flex-col rounded-lg">
 				<div class="flex items-center justify-between text-xs">
@@ -65,14 +65,16 @@
 			<div class="gap-xs flex flex-col">
 				{#each tasks as task (task.title)}
 					<div class="gap-sm py-xs border-neutral-muted flex items-center border-b last:border-b-0">
-						<span class={task.done ? 'text-success-readable' : 'text-neutral/70'}
-							>{@render (task.done ? checkCircleIcon : circleIcon)()}</span
-						>
+						<span class={task.done ? 'text-success-readable' : 'text-neutral/70'}>
+							{@render (task.done ? checkCircleIcon : circleIcon)()}
+						</span>
 						<span
 							class="min-w-0 flex-1 truncate text-sm {task.done
 								? 'text-neutral/70 line-through'
-								: ''}">{task.title}</span
+								: ''}"
 						>
+							{task.title}
+						</span>
 						<Chip size="small" variant="soft" color="neutral">{task.tag}</Chip>
 					</div>
 				{/each}

@@ -270,9 +270,9 @@ await document.modelContext.executeTool(form, { email: 'ada@example.com' });`;
 	];
 </script>
 
-{#snippet ic(text: string)}<code class="bg-neutral-muted px-xs py-micro rounded-sm text-sm"
-		>{text}</code
-	>{/snippet}
+{#snippet ic(text: string)}<code class="bg-neutral-muted px-xs py-micro rounded-sm text-sm">
+		{text}
+	</code>{/snippet}
 
 <svelte:head>
 	<title>WebMCP · Entasis</title>
@@ -294,15 +294,19 @@ await document.modelContext.executeTool(form, { email: 'ada@example.com' });`;
 				class="underline"
 				href="https://webmachinelearning.github.io/webmcp/"
 				target="_blank"
-				rel="noreferrer">WebMCP</a
+				rel="noreferrer"
 			>
+				WebMCP
+			</a>
 			is a W3C Community Group draft, in a
 			<a
 				class="underline"
 				href="https://developer.chrome.com/docs/ai/webmcp/imperative-api"
 				target="_blank"
-				rel="noreferrer">Chrome origin trial</a
-			>. Its API still changes, so the tools described here may too. In other browsers the option
+				rel="noreferrer"
+			>
+				Chrome origin trial
+			</a>. Its API still changes, so the tools described here may too. In other browsers the option
 			does nothing.
 		</p>
 	</Alert>

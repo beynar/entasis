@@ -34,13 +34,16 @@
 	</header>
 	<div class="border-neutral/15 grid overflow-hidden rounded-lg border md:grid-cols-[13rem_1fr]">
 		<nav aria-label="Example files" class="gap-sm p-lg bg-surface-recessed flex flex-col">
-			<span class="mb-lg text-neutral/65 text-xs tracking-widest uppercase">counter/</span
-			>{#each files as file, i (file.name)}<Button
+			<span class="mb-lg text-neutral/65 text-xs tracking-widest uppercase">
+				counter/
+			</span>{#each files as file, i (file.name)}<Button
 					variant={selected === i ? 'soft' : 'ghost'}
 					color={selected === i ? 'primary' : 'neutral'}
 					onclick={() => (selected = i)}
-					class="justify-start">{file.name}</Button
-				>{/each}
+					class="justify-start"
+				>
+					{file.name}
+				</Button>{/each}
 		</nav>
 		<div class="p-lg min-w-0">
 			<Code

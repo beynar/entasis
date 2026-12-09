@@ -10,8 +10,10 @@
 	<Chip class="self-start" variant="outline">Product strategy</Chip><Heading
 		as="h2"
 		size="h1"
-		weight="bold">A clear direction for a meaningful next step.</Heading
+		weight="bold"
 	>
+		A clear direction for a meaningful next step.
+	</Heading>
 	<p class="text-neutral/70 max-w-3xl text-xl">
 		We help teams turn a promising idea into a shared point of view, with enough evidence to act.
 	</p>
@@ -29,8 +31,8 @@
 			</p>
 		</div>
 	</div>
-	<Card variant="soft" color="primary" title="What you leave with"
-		><div class="gap-lg grid sm:grid-cols-3">
+	<Card variant="soft" color="primary" title="What you leave with">
+		<div class="gap-lg grid sm:grid-cols-3">
 			<div>
 				<strong>A shared brief</strong>
 				<p class="mt-sm text-sm">One clear problem and a useful outcome.</p>
@@ -43,6 +45,6 @@
 				<strong>A practical next step</strong>
 				<p class="mt-sm text-sm">A focused plan to make the idea tangible.</p>
 			</div>
-		</div></Card
-	><Button href="/docs" variant="outline" class="self-start">Explore the approach</Button>
+		</div>
+	</Card><Button href="/docs" variant="outline" class="self-start">Explore the approach</Button>
 </section>

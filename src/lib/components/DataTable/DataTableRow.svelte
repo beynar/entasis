@@ -14,7 +14,7 @@
 	import type { DataTableColumnInstance, DataTableRowInstance } from './dataTable.table.js';
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableCellPayload, DataTableProps } from './dataTable.props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import type { Messages } from '$lib/i18n/en.js';
 
 	let {
 		row,
@@ -22,6 +22,10 @@
 		ariaRowIndex,
 		columns,
 		allColumns,
+		columnIndexMap,
+		firstDataColumnId,
+		pinnedCellLayouts,
+		t,
 		gridTemplate,
 		model,
 		classes,
@@ -29,7 +33,6 @@
 		interactionMode,
 		getRowAttrs,
 		getCellAttrs,
-		revision,
 		measureAttachment,
 		detailMeasureAttachment,
 		dragAttachment,
@@ -41,6 +44,13 @@
 		ariaRowIndex: number;
 		columns: DataTableColumnInstance<TData>[];
 		allColumns: DataTableColumnInstance<TData>[];
+		columnIndexMap: Map<string, number>;
+		firstDataColumnId: string | undefined;
+		pinnedCellLayouts: Map<
+			string,
+			{ side: 'left' | 'right' | false; boundary: 'left' | 'right' | 'none'; offset: number }
+		>;
+		t: Messages;
 		gridTemplate: string;
 		model: DataTableModel<TData>;
 		classes: DataTableClasses;
@@ -48,9 +58,8 @@
 		interactionMode: 'table' | 'grid';
 		getRowAttrs: DataTableProps<TData>['getRowAttrs'];
 		getCellAttrs: DataTableProps<TData>['getCellAttrs'];
-		revision: number;
-		measureAttachment: Attachment<HTMLElement>;
-		detailMeasureAttachment: Attachment<HTMLElement>;
+		measureAttachment?: Attachment<HTMLElement>;
+		detailMeasureAttachment?: Attachment<HTMLElement>;
 		/** The row's drag registration, with `sortableRows`. */
 		dragAttachment?: Attachment<HTMLElement>;
 		/** Whether rows reorder now, whether this one may move, and its keyboard move. */
@@ -61,7 +70,13 @@
 		};
 		onNavigate: (rowIndex: number, columnIndex: number, event: KeyboardEvent) => void;
 	} = $props();
-	const t = $derived(useI18n());
+
+	const formatPlainValue = (value: unknown) => {
+		if (value === null || value === undefined) return '';
+		if (value instanceof Date) return value.toLocaleDateString();
+		if (typeof value === 'object') return JSON.stringify(value);
+		return String(value);
+	};
 
 	const rowPayload = $derived.by(() => {
 		void [model.state.rowSelection, model.state.expanded];
@@ -74,45 +89,9 @@
 		return !!model.state.expanded[row.id];
 	});
 	const cells = $derived(row.getVisibleCells());
+	const cellsById = $derived(new Map(cells.map((entry) => [entry.column.id, entry])));
 	// A group row's `original` is one of its members, which says nothing about the group.
 	const rowAttrs = $derived(row.getIsGrouped() ? undefined : getRowAttrs?.(row.original as TData));
-	const firstDataColumnId = $derived(
-		allColumns.find(
-			(column) =>
-				column.id !== DATA_TABLE_DRAG_COLUMN &&
-				column.id !== DATA_TABLE_SELECTION_COLUMN &&
-				column.id !== DATA_TABLE_ACTIONS_COLUMN
-		)?.id
-	);
-	const pinnedCellLayouts = $derived.by(() => {
-		void [
-			revision,
-			model.state.columnPinning,
-			model.state.columnSizing,
-			model.state.columnVisibility
-		];
-		const leftColumns = model.startPinnedColumns;
-		const rightColumns = model.endPinnedColumns;
-
-		return new Map(
-			columns.map((column) => {
-				const side = model.getColumnPinning(column);
-				let boundary: 'left' | 'right' | 'none' = 'none';
-				if (side === 'left' && leftColumns.at(-1)?.id === column.id) boundary = 'left';
-				if (side === 'right' && rightColumns[0]?.id === column.id) boundary = 'right';
-				const offset = model.getColumnPinnedOffset(column);
-
-				return [
-					column.id,
-					{
-						side,
-						boundary,
-						offset
-					}
-				] as const;
-			})
-		);
-	});
 
 	// A group row's grouped cell lets its label run on (unless pinned: it would cover what scrolls
 	// under it); its aggregated cells paint over that label.
@@ -130,8 +109,10 @@
 			: 'none';
 	};
 
-	const cellPayload = (columnId: string): DataTableCellPayload<TData> | undefined => {
-		const cell = cells.find((entry) => entry.column.id === columnId);
+	const cellPayload = (
+		columnId: string,
+		cell: (typeof cells)[number] | undefined
+	): DataTableCellPayload<TData> | undefined => {
 		if (!cell) return undefined;
 		return {
 			...rowPayload,
@@ -247,6 +228,13 @@
 	};
 	const activate = (event: MouseEvent | KeyboardEvent) =>
 		model.props.onRowActivate?.({ ...rowPayload, event });
+	const handleRowFocusIn = (event: FocusEvent) => {
+		const target = event.target;
+		const cellEl = target instanceof Element ? target.closest('td[data-grid-column]') : null;
+		if (!cellEl || cellEl.closest('tr') !== event.currentTarget) return;
+		const colAttr = cellEl.getAttribute('data-grid-column');
+		if (colAttr !== null) model.moveFocusedCell(rowIndex, Number(colAttr));
+	};
 </script>
 
 <tr
@@ -261,14 +249,14 @@
 	data-selected={rowSelected}
 	class={classes.row({ density, grouped: row.getIsGrouped(), activatable })}
 	style:grid-template-columns={gridTemplate}
+	onfocusin={handleRowFocusIn}
 	{@attach measureAttachment}
 	{@attach dragAttachment}
 >
 	{#each columns as column (column.id)}
-		{@const allIndex = allColumns.findIndex((entry) => entry.id === column.id)}
-		{@const cell = cells.find((entry) => entry.column.id === column.id)}
+		{@const allIndex = columnIndexMap.get(column.id) ?? -1}
+		{@const cell = cellsById.get(column.id)}
 		{@const config = model.getColumnConfig(column.id)}
-		{@const payload = cellPayload(column.id)}
 		{@const pinnedCell = pinnedCellLayouts.get(column.id)}
 		{@const pinning = pinnedCell?.side || false}
 		{@const gridColumn = allIndex + 1 + (pinning === 'right' ? 1 : 0)}
@@ -281,6 +269,7 @@
 		{@const cellAttrs = row.getIsGrouped()
 			? undefined
 			: getCellAttrs?.({ row: row.original as TData, columnId: column.id })}
+		{@const hasEditor = !!config?.editor}
 		<td
 			{...cellAttrs}
 			role={interactionMode === 'grid' ? 'gridcell' : undefined}
@@ -317,17 +306,23 @@
 			title={column.id === DATA_TABLE_DRAG_COLUMN && reorder && !reorder.active
 				? t.dataTableRowReorderPaused
 				: undefined}
-			onfocusin={() => model.moveFocusedCell(rowIndex, allIndex)}
-			onmousedown={(event) => {
-				if (event.detail > 1 && config?.editor) event.preventDefault();
-			}}
-			onclick={(event) => handleCellClick(event, rowIndex, allIndex, column.id)}
-			onkeydown={(event) => handleCellKeydown(event, column, allIndex)}
-			ondblclick={(event) => {
-				if (!config?.editor) return;
-				event.preventDefault();
-				model.startEditing(row, column.id);
-			}}
+			onmousedown={hasEditor
+				? (event) => {
+						if (event.detail > 1) event.preventDefault();
+					}
+				: undefined}
+			onclick={interactionMode === 'grid' || activatable
+				? (event) => handleCellClick(event, rowIndex, allIndex, column.id)
+				: undefined}
+			onkeydown={interactionMode === 'grid'
+				? (event) => handleCellKeydown(event, column, allIndex)
+				: undefined}
+			ondblclick={hasEditor
+				? (event) => {
+						event.preventDefault();
+						model.startEditing(row, column.id);
+					}
+				: undefined}
 		>
 			{#if column.id === DATA_TABLE_DRAG_COLUMN}
 				<button
@@ -350,21 +345,35 @@
 					{classes}
 				/>
 			{:else if column.id === DATA_TABLE_ACTIONS_COLUMN}
-				<Slot render={model.props.rowActions} payload={rowPayload} />
+				{#if typeof model.props.rowActions === 'function'}
+					{@render model.props.rowActions(rowPayload)}
+				{:else if model.props.rowActions}
+					{model.props.rowActions}
+				{/if}
 			{:else if isEditing}
 				<DataTableEditor {row} columnId={column.id} {model} {classes} {density} />
-			{:else if cell && payload && config}
-				<DataTableCellContent
-					{row}
-					{cell}
-					{payload}
-					{config}
-					{firstDataColumnId}
-					{rowExpanded}
-					{model}
-					{classes}
-					spill={groupRole(cell, !!pinning) === 'label'}
-				/>
+			{:else if cell && config}
+				{#if !model.props.cell && !config.cell && !cell.getIsGrouped() && !model.isCellAggregated(cell) && !cell.getIsPlaceholder() && !(cell.column.id === firstDataColumnId && row.getCanExpand() && !row.getIsGrouped())}
+					<span class={classes.cellContent()}>
+						{formatPlainValue(model.getCellValue(row, column.id))}
+					</span>
+				{:else}
+					{@const payload = cellPayload(column.id, cell)}
+					{#if payload}
+						<DataTableCellContent
+							{row}
+							{cell}
+							{payload}
+							{config}
+							{firstDataColumnId}
+							{rowExpanded}
+							{model}
+							{classes}
+							{t}
+							spill={groupRole(cell, !!pinning) === 'label'}
+						/>
+					{/if}
+				{/if}
 			{/if}
 		</td>
 	{/each}

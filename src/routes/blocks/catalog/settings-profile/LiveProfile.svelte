@@ -28,9 +28,9 @@
 		<h2 class="mt-sm text-3xl font-semibold">Put your best self forward.</h2>
 	</header>
 	<div class="gap-xl grid items-start md:grid-cols-2">
-		<Card title="Your details"
-			><Stack gap="lg"
-				><Form
+		<Card title="Your details">
+			<Stack gap="lg">
+				<Form
 					inputs={{
 						name: { type: 'text', label: 'Display name', required: true },
 						headline: { type: 'text', label: 'Headline', required: true },
@@ -46,13 +46,13 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 		<Stack as="aside" gap="lg">
 			<p class="text-neutral/70 text-sm">LIVE PREVIEW</p>
-			<Card
-				><div class="gap-lg grid justify-items-center text-center">
+			<Card>
+				<div class="gap-lg grid justify-items-center text-center">
 					<div class="bg-primary-muted h-20 w-full rounded-lg"></div>
 					<Avatar name={profile.name || 'Your name'} size="large" />
 					<div>
@@ -64,8 +64,8 @@
 					</p>
 					<p class="text-neutral/70 text-xs">{profile.location}</p>
 					{#if profile.available}<Chip color="success">Open to collaboration</Chip>{/if}
-				</div></Card
-			>
+				</div>
+			</Card>
 		</Stack>
 	</div>
 </Stack>

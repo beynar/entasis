@@ -47,19 +47,22 @@
 					variant={step === i ? 'soft' : 'ghost'}
 					color={step === i ? 'primary' : 'neutral'}
 					class="justify-start"
-					onclick={() => (step = i)}>0{i + 1} · {phase.title}</Button
-				>{/each}
+					onclick={() => (step = i)}
+				>
+					0{i + 1} · {phase.title}
+				</Button>{/each}
 		</nav>
 		<div class="gap-xl p-xl bg-surface-recessed flex flex-col rounded-lg">
-			<Chip class="w-fit" variant="soft">{phases[step].date}</Chip><Heading size="h3"
-				>{phases[step].title}</Heading
-			>
+			<Chip class="w-fit" variant="soft">{phases[step].date}</Chip><Heading size="h3">
+				{phases[step].title}
+			</Heading>
 			<p class="text-neutral/65 text-lg">{phases[step].description}</p>
 			<div class="gap-lg flex justify-between">
-				<Button variant="outline" disabled={step === 0} onclick={() => (step -= 1)}>Previous</Button
-				><Button disabled={step === phases.length - 1} onclick={() => (step += 1)}
-					>Next phase →</Button
-				>
+				<Button variant="outline" disabled={step === 0} onclick={() => (step -= 1)}>
+					Previous
+				</Button><Button disabled={step === phases.length - 1} onclick={() => (step += 1)}>
+					Next phase →
+				</Button>
 			</div>
 		</div>
 	</div>

@@ -54,30 +54,35 @@
 					position="bottom-start"
 					mobileSheet
 					trigger={{ content: 'Shop collection', variant: 'ghost', color: 'neutral' }}
-					><div class="gap-xl grid sm:grid-cols-2">
+				>
+					<div class="gap-xl grid sm:grid-cols-2">
 						<div class="gap-md flex flex-col">
 							<p class="text-neutral/65 text-xs tracking-widest uppercase">Explore</p>
 							{#each ['All objects', 'Lighting', 'Ceramics', 'Everyday carry', 'New arrivals'] as link (link)}<Button
 									href="/components"
 									variant="ghost"
 									color="neutral"
-									class="justify-start">{link} ↗</Button
-								>{/each}
+									class="justify-start"
+								>
+									{link} ↗
+								</Button>{/each}
 						</div>
 						<div class="gap-lg flex flex-col">
 							{@render productArt('vase', 'Clay')}
 							<p class="font-medium">The everyday vessel</p>
 							<p class="text-neutral/65 text-sm">Small things, well made.</p>
 						</div>
-					</div></Popover
-				><Button href="/docs" variant="ghost" color="neutral">Our story</Button><Button
+					</div>
+				</Popover><Button href="/docs" variant="ghost" color="neutral">Our story</Button><Button
 					href="/docs"
 					variant="ghost"
-					color="neutral">Journal</Button
+					color="neutral"
 				>
+					Journal
+				</Button>
 			</nav>
-			<Popover size="normal" trigger={{ content: 'Search', variant: 'outline', size: 'small' }}
-				><div class="gap-lg flex flex-col">
+			<Popover size="normal" trigger={{ content: 'Search', variant: 'outline', size: 'small' }}>
+				<div class="gap-lg flex flex-col">
 					<TextInput
 						label="Search collection"
 						placeholder="Product name"
@@ -88,15 +93,17 @@
 							href="/components"
 							variant="ghost"
 							color="neutral"
-							class="justify-start">{product.name} · {money(product.price)}</Button
-						>{:else}<p class="text-neutral/65 text-sm">No matching objects.</p>{/each}
-				</div></Popover
-			>
+							class="justify-start"
+						>
+							{product.name} · {money(product.price)}
+						</Button>{:else}<p class="text-neutral/65 text-sm">No matching objects.</p>{/each}
+				</div>
+			</Popover>
 		</header>
 		<div class="gap-xl p-xl bg-surface-recessed flex flex-col">
-			<Chip variant="soft" class="w-fit">New season</Chip><Heading size="h3"
-				>Good things start with a little curiosity.</Heading
-			>
+			<Chip variant="soft" class="w-fit">New season</Chip><Heading size="h3">
+				Good things start with a little curiosity.
+			</Heading>
 			<p class="text-neutral/70 max-w-xl">Explore the collection through the menu above.</p>
 		</div>
 	</div>

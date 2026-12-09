@@ -41,11 +41,14 @@
 		<span
 			class="mt-xs font-mono uppercase {framework.sub.length > 7
 				? 'text-[0.55em] tracking-wide'
-				: 'text-[0.6em] tracking-widest'}">{framework.sub}</span
+				: 'text-[0.6em] tracking-widest'}"
 		>
+			{framework.sub}
+		</span>
 	</span>
 	<span
 		class="absolute -bottom-[0.35em] rounded-sm px-[0.6em] py-[0.15em] font-mono text-[0.55em] font-semibold tracking-widest uppercase {ribbon}"
-		>Verified</span
 	>
+		Verified
+	</span>
 </span>

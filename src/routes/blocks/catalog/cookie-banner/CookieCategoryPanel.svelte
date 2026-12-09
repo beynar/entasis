@@ -11,9 +11,9 @@
 </script>
 
 <section class="bg-surface-recessed p-lg md:p-xl">
-	<Card variant="outline"
-		><Stack gap="xl"
-			><div class="gap-lg flex flex-wrap items-start justify-between">
+	<Card variant="outline">
+		<Stack gap="xl">
+			<div class="gap-lg flex flex-wrap items-start justify-between">
 				<div class="max-w-2xl">
 					<Heading as="h2" size="h3">Make yourself comfortable.</Heading>
 					<p class="mt-lg text-neutral/70">
@@ -48,10 +48,12 @@
 							analytics = false;
 							personalization = false;
 							saved = true;
-						}}>Reject optional</Button
-					><Button onclick={() => (saved = true)}>Save my choices</Button>
+						}}
+					>
+						Reject optional
+					</Button><Button onclick={() => (saved = true)}>Save my choices</Button>
 				</div>
-			</div></Stack
-		></Card
-	>
+			</div>
+		</Stack>
+	</Card>
 </section>

@@ -14,5 +14,7 @@
 		transition: { in: { duration: 0 }, out: { duration: 0 } },
 		onAfterOpen,
 		onAfterClose
-	})}>Tooltip trigger</button
+	})}
 >
+	Tooltip trigger
+</button>

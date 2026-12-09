@@ -105,8 +105,9 @@
 			prefix={on ? checkIcon : undefined}
 			pressed={on}
 			onclick={() => setOn(item.id, !on)}
-			>{on ? 'Connected' : 'Connect'}<span class="sr-only"> {item.name}</span></Button
 		>
+			{on ? 'Connected' : 'Connect'}<span class="sr-only"> {item.name}</span>
+		</Button>
 	{:else if card === 'toggle'}
 		<Switch
 			size={kit.step(-1)}
@@ -118,9 +119,9 @@
 {/snippet}
 
 {#snippet categoryLabel(item: Integration)}
-	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase"
-		>{integrationCategories.find((category) => category.id === item.category)?.name}</span
-	>
+	<span class="text-neutral/70 font-mono text-xs tracking-widest uppercase">
+		{integrationCategories.find((category) => category.id === item.category)?.name}
+	</span>
 {/snippet}
 
 {#snippet gridItem(item: Integration)}
@@ -172,9 +173,9 @@
 		<span class="truncate text-sm font-semibold">{item.name}</span>
 		{#if card === 'logo'}
 			{#if !small}
-				<span class="text-neutral/70 truncate text-xs"
-					>{integrationCategories.find((category) => category.id === item.category)?.name}</span
-				>
+				<span class="text-neutral/70 truncate text-xs">
+					{integrationCategories.find((category) => category.id === item.category)?.name}
+				</span>
 			{/if}
 		{:else if small}
 			<span class="text-neutral/70 text-xs text-pretty">{item.body}</span>
@@ -229,8 +230,10 @@
 			>
 				<span
 					class="bg-surface-recessed grid size-8 place-items-center rounded-full text-base"
-					aria-hidden="true">{@render item.icon()}</span
+					aria-hidden="true"
 				>
+					{@render item.icon()}
+				</span>
 				<span class="font-medium">{item.name}</span>
 			</li>
 		{/each}
@@ -284,8 +287,10 @@
 			No integration matches “{query.trim()}”.
 			<a
 				class="text-neutral font-medium underline underline-offset-4"
-				href={resolve('/blocks/generative')}>Request it</a
+				href={resolve('/blocks/generative')}
 			>
+				Request it
+			</a>
 		</p>
 	{:else if layout === 'grid' && card === 'logo'}
 		<!-- Marks stay three across on a phone: one mark per row would read as a list. -->
@@ -365,8 +370,10 @@
 			href={resolve('/blocks/generative')}
 			size={kit.size}
 			{...kit.quiet()}
-			suffix={arrowRightIcon}>Browse all 60+ integrations</Button
+			suffix={arrowRightIcon}
 		>
+			Browse all 60+ integrations
+		</Button>
 	</div>
 {/snippet}
 

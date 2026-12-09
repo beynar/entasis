@@ -56,9 +56,9 @@
 		<!-- A submenu trigger: its click calls open(), never toggle(). -->
 		<Popover openOnHover delay={0} closeOnMouseLeave transition={zero} {onOpenChange}>
 			{#snippet trigger(popover)}
-				<button type="button" onclick={() => popover.open()} {@attach popover.reference}
-					>Submenu trigger</button
-				>
+				<button type="button" onclick={() => popover.open()} {@attach popover.reference}>
+					Submenu trigger
+				</button>
 			{/snippet}
 			{#snippet children(popover)}
 				<p data-testid="reason">{popover.openReason}</p>
@@ -100,9 +100,9 @@
 	{:else if scenario === 'prevented-snippet'}
 		<Popover transition={zero} {onOpenChange}>
 			{#snippet trigger(popover)}
-				<button type="button" onclick={(event) => event.preventDefault()} {@attach popover.trigger}
-					>Guarded</button
-				>
+				<button type="button" onclick={(event) => event.preventDefault()} {@attach popover.trigger}>
+					Guarded
+				</button>
 			{/snippet}
 			<button type="button">Inside guarded</button>
 		</Popover>

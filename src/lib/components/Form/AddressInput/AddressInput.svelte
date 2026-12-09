@@ -4,9 +4,9 @@
 	import Button from '../../Button/Button.svelte';
 	import { builtInAddressProvider, getAddressProvider } from '../../Address/address.provider.js';
 	import {
-		COUNTRY_CODES,
 		countryName,
 		formatAddressLine,
+		getSortedCountryItems,
 		type Address,
 		type AddressField
 	} from '../../Address/address.js';
@@ -238,9 +238,14 @@
 	};
 
 	const countryItems = $derived(
-		(countries?.length ? countries.map((code) => code.toUpperCase()) : COUNTRY_CODES)
-			.map((code) => ({ value: code, label: countryName(code, t.locale) }))
-			.sort((a, b) => a.label.localeCompare(b.label, t.locale))
+		countries?.length
+			? countries
+					.map((code) => {
+						const upper = code.toUpperCase();
+						return { value: upper, label: countryName(upper, t.locale) };
+					})
+					.sort((a, b) => a.label.localeCompare(b.label, t.locale))
+			: getSortedCountryItems(t.locale)
 	);
 
 	// One session per search, from the first keystroke to the resolved address: a provider that

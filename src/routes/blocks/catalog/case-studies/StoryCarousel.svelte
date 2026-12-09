@@ -46,7 +46,8 @@
 		layout={{ xs: 1, md: 2, lg: 2, xl: 2 }}
 		navigationButton={{ color: 'neutral' }}
 		pagination={{ variant: 'dots', color: 'primary' }}
-		>{#snippet children({ item: story })}<article
+	>
+		{#snippet children({ item: story })}<article
 				class="bg-surface-recessed flex h-full flex-col overflow-hidden rounded-lg"
 			>
 				<img
@@ -64,12 +65,14 @@
 					<div class="gap-lg flex items-end justify-between">
 						<p>
 							<strong class="text-3xl">{story.metric}</strong><br /><span
-								class="text-neutral/65 text-sm">{story.label}</span
+								class="text-neutral/65 text-sm"
 							>
+								{story.label}
+							</span>
 						</p>
 						<Button href="/docs" variant="outline">Read case study ↗</Button>
 					</div>
 				</div>
-			</article>{/snippet}</Carousel
-	>
+			</article>{/snippet}
+	</Carousel>
 </section>

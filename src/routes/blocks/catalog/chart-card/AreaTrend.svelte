@@ -16,8 +16,8 @@
 </script>
 
 <Stack as="section" gap="lg" class="p-md text-neutral sm:p-xl mx-auto w-full max-w-5xl">
-	<Card class="mx-auto w-full max-w-2xl" title="Revenue" description="A steady start to the year."
-		><Stack gap="lg">
+	<Card class="mx-auto w-full max-w-2xl" title="Revenue" description="A steady start to the year.">
+		<Stack gap="lg">
 			<div class="gap-md flex flex-wrap items-center justify-between">
 				<span class="text-4xl font-semibold tabular-nums">${total}k</span><Select
 					class="w-40"
@@ -51,10 +51,10 @@
 			<div
 				class="gap-md border-neutral-muted pt-lg flex flex-wrap items-center justify-between border-t"
 			>
-				<Chip color="success">+18.4% growth</Chip><span class="text-neutral/70 text-xs"
-					>Illustrative revenue · USD</span
-				>
+				<Chip color="success">+18.4% growth</Chip><span class="text-neutral/70 text-xs">
+					Illustrative revenue · USD
+				</span>
 			</div>
-		</Stack></Card
-	>
+		</Stack>
+	</Card>
 </Stack>

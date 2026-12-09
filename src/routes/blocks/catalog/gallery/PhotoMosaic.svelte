@@ -47,14 +47,14 @@
 		{#each photos.slice(0, 5) as photo, i (photo.title)}<figure
 				class={i === 0 ? 'relative sm:col-span-2 sm:row-span-2' : 'relative'}
 			>
-				<ImageZoom class="block w-full"
-					><img
+				<ImageZoom class="block w-full">
+					<img
 						src={photo.src}
 						alt={photo.title}
 						loading="lazy"
 						class="aspect-square w-full rounded-lg object-cover"
-					/></ImageZoom
-				>
+					/>
+				</ImageZoom>
 				<figcaption class="bottom-lg left-lg pointer-events-none absolute">
 					<Chip size="small" color="neutral" variant="solid">{photo.title}</Chip>
 				</figcaption>

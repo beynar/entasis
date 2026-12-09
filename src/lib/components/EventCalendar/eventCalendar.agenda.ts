@@ -1,52 +1,33 @@
-import type { EventCalendarItemIndex } from './eventCalendar.items.js';
-import type {
-	EventCalendarDateOnly,
-	EventCalendarOccurrence,
-	EventCalendarSegment
-} from './eventCalendar.types.js';
-export type EventCalendarAgendaEntry<TItemFields extends object> = Readonly<{
-	occurrence: EventCalendarOccurrence<TItemFields>;
-	segment: EventCalendarSegment<TItemFields>;
+import type { ItemIndex } from './eventCalendar.items.js';
+import type * as C from './eventCalendar.types.js';
+
+export type AgendaEntry<T extends object> = Readonly<{
+	occurrence: C.EventCalendarOccurrence<T>;
+	segment: C.EventCalendarSegment<T>;
 }>;
 
-export type EventCalendarAgendaGroup<TItemFields extends object> = Readonly<{
-	day: EventCalendarDateOnly;
-	entries: readonly EventCalendarAgendaEntry<TItemFields>[];
-}>;
-
-/** Projects the shared occurrence index into chronological, per-visible-day agenda groups. */
-export function createEventCalendarAgendaGroups<TItemFields extends object>(
-	visibleDays: readonly EventCalendarDateOnly[],
-	itemIndex: EventCalendarItemIndex<TItemFields>
-): readonly EventCalendarAgendaGroup<TItemFields>[] {
-	const groups: EventCalendarAgendaGroup<TItemFields>[] = [];
-	for (const day of visibleDays) {
-		const segments = itemIndex.segmentsByDay.get(day)?.foreground ?? [];
-		const entriesByOccurrence = new Map<string, EventCalendarAgendaEntry<TItemFields>>();
-		for (const segment of segments) {
-			if (entriesByOccurrence.has(segment.occurrence.key)) continue;
-			entriesByOccurrence.set(segment.occurrence.key, {
-				occurrence: segment.occurrence,
-				segment
-			});
+export function agendaGroups<T extends object>(
+	days: readonly C.EventCalendarDateOnly[],
+	idx: ItemIndex<T>
+) {
+	const groups: { day: C.EventCalendarDateOnly; entries: AgendaEntry<T>[] }[] = [];
+	for (const day of days) {
+		const m = new Map<string, AgendaEntry<T>>();
+		for (const s of idx.segmentsByDay.get(day)?.foreground ?? []) {
+			if (!m.has(s.occurrence.key))
+				m.set(s.occurrence.key, { occurrence: s.occurrence, segment: s });
 		}
-
-		const entries = [...entriesByOccurrence.values()].sort(compareAgendaEntries);
-		if (entries.length > 0) groups.push({ day, entries });
+		if (!m.size) continue;
+		groups.push({
+			day,
+			entries: [...m.values()].sort(
+				(a, b) =>
+					Number(b.occurrence.allDay) - Number(a.occurrence.allDay) ||
+					a.segment.start.getTime() - b.segment.start.getTime() ||
+					a.segment.end.getTime() - b.segment.end.getTime() ||
+					a.occurrence.key.localeCompare(b.occurrence.key)
+			)
+		});
 	}
 	return groups;
-}
-
-function compareAgendaEntries<TItemFields extends object>(
-	left: EventCalendarAgendaEntry<TItemFields>,
-	right: EventCalendarAgendaEntry<TItemFields>
-): number {
-	if (left.occurrence.allDay !== right.occurrence.allDay) {
-		return left.occurrence.allDay ? -1 : 1;
-	}
-	const startDifference = left.segment.start.getTime() - right.segment.start.getTime();
-	if (startDifference !== 0) return startDifference;
-	const endDifference = left.segment.end.getTime() - right.segment.end.getTime();
-	if (endDifference !== 0) return endDifference;
-	return left.occurrence.key.localeCompare(right.occurrence.key);
 }

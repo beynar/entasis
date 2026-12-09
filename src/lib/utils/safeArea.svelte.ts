@@ -1,21 +1,11 @@
+/* eslint-disable svelte/prefer-svelte-reactivity -- imperative DOM/geometry bookkeeping */
 import { onDestroy, untrack } from 'svelte';
 import { on } from 'svelte/events';
-import { SvelteMap } from 'svelte/reactivity';
 import { BROWSER } from 'esm-env';
 
-type Point = {
-	x: number;
-	y: number;
-};
-
+type Point = { x: number; y: number };
 type SafeAreaRole = 'rect' | 'anchor' | 'floating';
-type SafeRect = {
-	left: number;
-	top: number;
-	right: number;
-	bottom: number;
-};
-type SafeAreaDebugOption = boolean | (() => boolean);
+type SafeRect = { left: number; top: number; right: number; bottom: number };
 type DebugAreaStyle = {
 	kind: 'rectangle' | 'prediction-cone';
 	stroke: string;
@@ -25,149 +15,91 @@ type DebugAreaStyle = {
 
 let debugAreaId = 0;
 
-const isPointInArea = (point: Point, polygon: Point[]): boolean => {
-	let isInside = false;
-	const n = polygon.length;
-
-	for (let i = 0, j = n - 1; i < n; j = i++) {
-		if (polygon[i].y > point.y !== polygon[j].y > point.y) {
+const isPointInArea = (pt: Point, poly: Point[]): boolean => {
+	let inside = false;
+	for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+		if (poly[i].y > pt.y !== poly[j].y > pt.y) {
 			const x =
-				((polygon[j].x - polygon[i].x) * (point.y - polygon[i].y)) / (polygon[j].y - polygon[i].y) +
-				polygon[i].x;
-			if (point.x < x) {
-				isInside = !isInside;
-			}
+				((poly[j].x - poly[i].x) * (pt.y - poly[i].y)) / (poly[j].y - poly[i].y) + poly[i].x;
+			if (pt.x < x) inside = !inside;
 		}
 	}
-
-	return isInside;
+	return inside;
 };
 
-const getExpandedRect = (ref: HTMLElement, offset: number): SafeRect => {
-	const rect = ref.getBoundingClientRect();
-	return {
-		left: rect.left - offset,
-		top: rect.top - offset,
-		right: rect.right + offset,
-		bottom: rect.bottom + offset
-	};
-};
+const isPointInRect = (p: Point, r: SafeRect) =>
+	p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 
-const getRectPolygon = (rect: SafeRect): Point[] => [
-	{ x: rect.left, y: rect.top },
-	{ x: rect.right, y: rect.top },
-	{ x: rect.right, y: rect.bottom },
-	{ x: rect.left, y: rect.bottom }
-];
-
-const getRectCenter = (rect: SafeRect): Point => ({
-	x: rect.left + (rect.right - rect.left) / 2,
-	y: rect.top + (rect.bottom - rect.top) / 2
-});
-
-const isPointInRect = (point: Point, rect: SafeRect) =>
-	point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
-
-// The prediction cone: a triangle from where the pointer last was (its exit
-// point off the trigger) to the two corners of the target's FACING edge — the
-// edge the pointer is travelling toward. It's a narrow, dynamic sliver, so it
-// covers the diagonal path to the submenu WITHOUT blanketing the sibling rows
-// above/below (which stay hoverable). The facing edge is chosen by which axis
-// the point overflows, not by raw distance — otherwise a point that's vertically
-// nearer a corner than it is horizontally far from the side picks the wrong edge.
-const getFacingEdgeTriangle = (fromPoint: Point, targetRect: SafeRect): Point[] => {
-	const outLeft = targetRect.left - fromPoint.x;
-	const outRight = fromPoint.x - targetRect.right;
-	const outTop = targetRect.top - fromPoint.y;
-	const outBottom = fromPoint.y - targetRect.bottom;
-
-	const horizontal = Math.max(outLeft, outRight, 0);
-	const vertical = Math.max(outTop, outBottom, 0);
-
-	if (horizontal >= vertical) {
-		const edgeX = outLeft >= outRight ? targetRect.left : targetRect.right;
-		return [fromPoint, { x: edgeX, y: targetRect.top }, { x: edgeX, y: targetRect.bottom }];
+const getFacingEdgeTriangle = (from: Point, r: SafeRect): Point[] => {
+	const outL = r.left - from.x;
+	const outR = from.x - r.right;
+	const outT = r.top - from.y;
+	const outB = from.y - r.bottom;
+	if (Math.max(outL, outR, 0) >= Math.max(outT, outB, 0)) {
+		const x = outL >= outR ? r.left : r.right;
+		return [from, { x, y: r.top }, { x, y: r.bottom }];
 	}
-	const edgeY = outTop >= outBottom ? targetRect.top : targetRect.bottom;
-	return [fromPoint, { x: targetRect.left, y: edgeY }, { x: targetRect.right, y: edgeY }];
+	const y = outT >= outB ? r.top : r.bottom;
+	return [from, { x: r.left, y }, { x: r.right, y }];
 };
 
 function drawAreaInDOM(points: Point[], style: DebugAreaStyle): SVGSVGElement {
-	const svgNS = 'http://www.w3.org/2000/svg';
-	const svg = document.createElementNS(svgNS, 'svg');
-
-	let minX = Infinity;
-	let minY = Infinity;
-	let maxX = -Infinity;
-	let maxY = -Infinity;
-
-	for (const point of points) {
-		if (point.x < minX) minX = point.x;
-		if (point.x > maxX) maxX = point.x;
-		if (point.y < minY) minY = point.y;
-		if (point.y > maxY) maxY = point.y;
+	const ns = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(ns, 'svg');
+	let minX = Infinity,
+		minY = Infinity,
+		maxX = -Infinity,
+		maxY = -Infinity;
+	for (const p of points) {
+		if (p.x < minX) minX = p.x;
+		if (p.x > maxX) maxX = p.x;
+		if (p.y < minY) minY = p.y;
+		if (p.y > maxY) maxY = p.y;
 	}
-
-	const width = Math.max(maxX - minX, 1);
-	const height = Math.max(maxY - minY, 1);
-	svg.setAttribute('viewBox', `${minX} ${minY} ${width} ${height}`);
-	svg.setAttribute('width', width.toString());
-	svg.setAttribute('height', height.toString());
-	svg.style.position = 'fixed';
-	svg.style.top = Math.min(...points.map((p) => p.y)).toString() + 'px';
-	svg.style.left = Math.min(...points.map((p) => p.x)).toString() + 'px';
-	svg.style.zIndex = '900000';
+	const w = Math.max(maxX - minX, 1);
+	const h = Math.max(maxY - minY, 1);
+	svg.setAttribute('viewBox', `${minX} ${minY} ${w} ${h}`);
+	svg.setAttribute('width', String(w));
+	svg.setAttribute('height', String(h));
 	svg.id = `safe-area-${style.kind}-${debugAreaId++}`;
 	svg.dataset.safeAreaDebug = 'true';
 	svg.dataset.safeAreaDebugKind = style.kind;
-	svg.style.pointerEvents = 'none';
+	svg.style.cssText = `position:fixed;top:${minY}px;left:${minX}px;z-index:900000;pointer-events:none`;
 
-	const polygon = document.createElementNS(svgNS, 'polygon');
-	const pointsAttr = points.map((p) => `${p.x},${p.y}`).join(' ');
-	polygon.setAttribute('points', pointsAttr);
-
-	polygon.style.fill = style.fill;
-	polygon.style.stroke = style.stroke;
-	polygon.style.strokeWidth = '2';
-	if (style.strokeDasharray) polygon.style.strokeDasharray = style.strokeDasharray;
-
-	svg.appendChild(polygon);
+	const poly = document.createElementNS(ns, 'polygon');
+	poly.setAttribute('points', points.map((p) => `${p.x},${p.y}`).join(' '));
+	poly.style.fill = style.fill;
+	poly.style.stroke = style.stroke;
+	poly.style.strokeWidth = '2';
+	if (style.strokeDasharray) poly.style.strokeDasharray = style.strokeDasharray;
+	svg.appendChild(poly);
 	document.body.appendChild(svg);
-
 	return svg;
 }
 
-/** Default grace before a pointer outside the safe area closes it; see `closeDelay`. */
 export const SAFE_AREA_CLOSE_DELAY = 120;
 
 export const useSafeArea = (opts: {
 	isActive: () => boolean;
-	/** Runs when the pointer has left the safe area, with the pointer event that left it. */
 	callback?: (event?: PointerEvent) => void;
 	offset?: number;
-	debug?: SafeAreaDebugOption;
+	debug?: boolean | (() => boolean);
 	trackPosition?: boolean;
-	/**
-	 * Milliseconds the pointer may stay outside the safe area before `callback` runs. Read each
-	 * time the pointer leaves, so a function follows a changing value. Default
-	 * `SAFE_AREA_CLOSE_DELAY`.
-	 */
 	closeDelay?: number | (() => number | undefined);
 }) => {
-	const refs = new SvelteMap<HTMLElement, SafeAreaRole>();
-	const observerOffs = new SvelteMap<HTMLElement, () => void>();
+	const refs = new Map<HTMLElement, SafeAreaRole>();
+	const observerOffs = new Map<HTMLElement, () => void>();
+	const rects = new Map<HTMLElement, SafeRect>();
+	const rectDebugs = new Map<HTMLElement, SVGSVGElement>();
 	let pointerOff: (() => void) | null = null;
-	const rects = new SvelteMap<HTMLElement, SafeRect>();
-	const rectDebugs = new SvelteMap<HTMLElement, SVGSVGElement>();
 	let coneDebug: SVGSVGElement | null = null;
 	let lastSafePoint: Point | null = null;
 	let lastSafeRole: 'anchor' | 'floating' | null = null;
 	let isListening = false;
 	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-	// A short grace delay is also a sampling safety net: pointermove fires on discrete points, so
-	// a fast flick can skip past the cone in one event, and the delay lets it re-enter a safe
-	// region before the close actually fires.
+	const offset = opts.offset ?? 10;
+	const getDebug = () => (typeof opts.debug === 'function' ? opts.debug() : !!opts.debug);
 	const readCloseDelay = () =>
 		Math.max(
 			0,
@@ -175,138 +107,88 @@ export const useSafeArea = (opts: {
 				SAFE_AREA_CLOSE_DELAY
 		);
 
-	const { offset = 10 } = opts;
-	const getDebug = () => (typeof opts.debug === 'function' ? opts.debug() : !!opts.debug);
-
-	// The anchor (trigger) is measured tight — expanding it would push the cone's
-	// apex and the "in trigger" region into the sibling rows, protecting them.
-	const getOffset = (role: SafeAreaRole) => (role === 'anchor' ? 0 : offset);
-
 	const setArea = (ref: HTMLElement) => {
-		const debug = rectDebugs.get(ref);
-		if (debug) {
-			debug.remove();
-			rectDebugs.delete(ref);
-		}
-
-		const role = refs.get(ref) ?? 'rect';
-		const rect = getExpandedRect(ref, getOffset(role));
+		rectDebugs.get(ref)?.remove();
+		rectDebugs.delete(ref);
+		const pad = (refs.get(ref) ?? 'rect') === 'anchor' ? 0 : offset;
+		const r = ref.getBoundingClientRect();
+		const rect: SafeRect = {
+			left: r.left - pad,
+			top: r.top - pad,
+			right: r.right + pad,
+			bottom: r.bottom + pad
+		};
 		rects.set(ref, rect);
-
 		if (getDebug() && BROWSER) {
 			rectDebugs.set(
 				ref,
-				drawAreaInDOM(getRectPolygon(rect), {
-					kind: 'rectangle',
-					stroke: '#2563eb',
-					fill: 'rgba(37, 99, 235, 0.08)'
-				})
+				drawAreaInDOM(
+					[
+						{ x: rect.left, y: rect.top },
+						{ x: rect.right, y: rect.top },
+						{ x: rect.right, y: rect.bottom },
+						{ x: rect.left, y: rect.bottom }
+					],
+					{ kind: 'rectangle', stroke: '#2563eb', fill: 'rgba(37, 99, 235, 0.08)' }
+				)
 			);
 		}
 	};
 
 	const getRoleRect = (role: 'anchor' | 'floating') => {
-		for (const [ref, refRole] of refs) {
-			if (refRole !== role) continue;
-			const rect = rects.get(ref);
-			if (rect) return rect;
-		}
+		for (const [ref, r] of refs) if (r === role && rects.has(ref)) return rects.get(ref)!;
 		return null;
 	};
 
-	const getContainingRole = (point: Point): SafeAreaRole | null => {
-		let matchedRole: SafeAreaRole | null = null;
+	const getContainingRole = (pt: Point): SafeAreaRole | null => {
+		let matched: SafeAreaRole | null = null;
 		for (const [ref, rect] of rects) {
-			if (!isPointInRect(point, rect)) continue;
+			if (!isPointInRect(pt, rect)) continue;
 			const role = refs.get(ref) ?? 'rect';
-			if (role === 'anchor' || role === 'floating') return role;
-			matchedRole = role;
+			if (role !== 'rect') return role;
+			matched = role;
 		}
-		return matchedRole;
+		return matched;
 	};
 
-	// The cone from the last safe point toward whichever rect the pointer is
-	// heading to (leaving the trigger → the panel; leaving the panel → the trigger).
 	const getConeTriangle = (): Point[] | null => {
-		const anchorRect = getRoleRect('anchor');
-		const floatingRect = getRoleRect('floating');
-		if (!anchorRect || !floatingRect) return null;
-		const from = lastSafePoint ?? getRectCenter(anchorRect);
-		const role = lastSafeRole ?? 'anchor';
-		const targetRect = role === 'anchor' ? floatingRect : anchorRect;
-		return getFacingEdgeTriangle(from, targetRect);
+		const anchor = getRoleRect('anchor');
+		const floating = getRoleRect('floating');
+		if (!anchor || !floating) return null;
+		const from = lastSafePoint ?? {
+			x: (anchor.left + anchor.right) / 2,
+			y: (anchor.top + anchor.bottom) / 2
+		};
+		return getFacingEdgeTriangle(from, (lastSafeRole ?? 'anchor') === 'anchor' ? floating : anchor);
 	};
-
-	const isPointInCone = (point: Point): boolean => {
-		const triangle = getConeTriangle();
-		return triangle ? isPointInArea(point, triangle) : false;
-	};
-
-	const isPointSafe = (point: Point): boolean =>
-		getContainingRole(point) !== null || isPointInCone(point);
 
 	const updateConeDebug = () => {
 		coneDebug?.remove();
 		coneDebug = null;
 		if (!getDebug() || !BROWSER) return;
-		const triangle = getConeTriangle();
-		if (!triangle) return;
-		coneDebug = drawAreaInDOM(triangle, {
-			kind: 'prediction-cone',
-			stroke: '#f97316',
-			fill: 'rgba(249, 115, 22, 0.14)',
-			strokeDasharray: '6 4'
-		});
+		const tri = getConeTriangle();
+		if (tri) {
+			coneDebug = drawAreaInDOM(tri, {
+				kind: 'prediction-cone',
+				stroke: '#f97316',
+				fill: 'rgba(249, 115, 22, 0.14)',
+				strokeDasharray: '6 4'
+			});
+		}
 	};
 
 	const cancelClose = () => {
-		if (closeTimer === null) return;
-		clearTimeout(closeTimer);
+		if (closeTimer !== null) clearTimeout(closeTimer);
 		closeTimer = null;
 	};
 
-	const scheduleClose = (event?: PointerEvent) => {
-		if (closeTimer !== null) return;
-		closeTimer = setTimeout(() => {
-			closeTimer = null;
-			opts.callback?.(event);
-			destroy();
-		}, readCloseDelay());
-	};
-
-	const onPointerMove = (e: PointerEvent) => {
-		if (rects.size === 0) return;
-		if (opts.trackPosition) {
-			refs.forEach((_role, ref) => setArea(ref));
-			updateConeDebug();
-		}
-
-		const point = { x: e.clientX, y: e.clientY };
-		const containingRole = getContainingRole(point);
-		if (containingRole) {
-			if (containingRole === 'anchor' || containingRole === 'floating') {
-				lastSafePoint = point;
-				lastSafeRole = containingRole;
-				updateConeDebug();
-			}
-			cancelClose();
-			return;
-		}
-
-		if (isPointInCone(point)) {
-			cancelClose();
-			return;
-		}
-
-		scheduleClose(e);
-	};
-
 	const removeDebug = () => {
-		rectDebugs.forEach((debug) => debug.remove());
+		rectDebugs.forEach((d) => d.remove());
 		rectDebugs.clear();
 		coneDebug?.remove();
 		coneDebug = null;
 	};
+
 	const destroy = () => {
 		cancelClose();
 		pointerOff?.();
@@ -314,59 +196,73 @@ export const useSafeArea = (opts: {
 		observerOffs.forEach((off) => off());
 		observerOffs.clear();
 		rects.clear();
-		lastSafePoint = null;
-		lastSafeRole = null;
+		lastSafePoint = lastSafeRole = null;
 		isListening = false;
 		removeDebug();
 	};
 
+	const onPointerMove = (e: PointerEvent) => {
+		if (!rects.size) return;
+		if (opts.trackPosition) {
+			refs.forEach((_r, ref) => setArea(ref));
+			updateConeDebug();
+		}
+		const pt = { x: e.clientX, y: e.clientY };
+		const role = getContainingRole(pt);
+		if (role) {
+			if (role !== 'rect') {
+				lastSafePoint = pt;
+				lastSafeRole = role;
+				updateConeDebug();
+			}
+			return cancelClose();
+		}
+		const tri = getConeTriangle();
+		if (tri && isPointInArea(pt, tri)) return cancelClose();
+		if (closeTimer === null) {
+			closeTimer = setTimeout(() => {
+				closeTimer = null;
+				opts.callback?.(e);
+				destroy();
+			}, readCloseDelay());
+		}
+	};
+
 	const addReference = (ref: HTMLElement) => {
 		if (observerOffs.has(ref)) return;
-
-		const resizeObserver = new ResizeObserver(() => {
+		const refresh = () => {
 			setArea(ref);
 			updateConeDebug();
-		});
-		const mutationObserver = new MutationObserver(() => {
-			setArea(ref);
-			updateConeDebug();
-		});
-		mutationObserver.observe(ref, {
+		};
+		const ro = new ResizeObserver(refresh);
+		const mo = new MutationObserver(refresh);
+		mo.observe(ref, {
 			childList: true,
 			subtree: true,
 			attributes: true,
 			attributeFilter: ['class', 'data-placement', 'style']
 		});
-
-		resizeObserver.observe(ref);
-		const off = () => {
-			resizeObserver.unobserve(ref);
-			mutationObserver.disconnect();
+		ro.observe(ref);
+		observerOffs.set(ref, () => {
+			ro.unobserve(ref);
+			mo.disconnect();
 			observerOffs.delete(ref);
 			rects.delete(ref);
-			const debug = rectDebugs.get(ref);
-			debug?.remove();
+			rectDebugs.get(ref)?.remove();
 			rectDebugs.delete(ref);
-		};
-		observerOffs.set(ref, off);
+		});
 		setArea(ref);
 	};
 
-	const start = () => {
-		if (isListening) return;
-		isListening = true;
-		refs.forEach((_role, ref) => {
-			addReference(ref);
-		});
-		updateConeDebug();
-		pointerOff = on(window, 'pointermove', onPointerMove);
-	};
-
 	$effect(() => {
-		const isActive = opts.isActive();
+		const active = opts.isActive();
 		untrack(() => {
-			if (isActive) {
-				start();
+			if (active) {
+				if (isListening) return;
+				isListening = true;
+				refs.forEach((_r, ref) => addReference(ref));
+				updateConeDebug();
+				pointerOff = on(window, 'pointermove', onPointerMove);
 			} else {
 				destroy();
 			}
@@ -374,29 +270,19 @@ export const useSafeArea = (opts: {
 	});
 
 	$effect(() => {
-		const isActive = opts.isActive();
+		const active = opts.isActive();
 		const debug = getDebug();
 		untrack(() => {
-			if (!isActive) return;
-			if (!debug) {
-				removeDebug();
-				return;
-			}
-			refs.forEach((_role, ref) => {
-				setArea(ref);
-			});
+			if (!active) return;
+			if (!debug) return removeDebug();
+			refs.forEach((_r, ref) => setArea(ref));
 			updateConeDebug();
 		});
 	});
 
-	onDestroy(() => {
-		destroy();
-	});
+	onDestroy(destroy);
 
-	const registerReference = (ref: HTMLElement, role: SafeAreaRole) => {
-		// Runs inside the caller's attachment effect. While the area is listening,
-		// `addReference` reads and writes `observerOffs`; tracked, that would re-run the
-		// attachment, whose teardown deletes the entry again, without end.
+	const register = (role: SafeAreaRole) => (ref: HTMLElement) => {
 		untrack(() => {
 			refs.set(ref, role);
 			if (isListening) addReference(ref);
@@ -408,24 +294,19 @@ export const useSafeArea = (opts: {
 	};
 
 	return {
-		reference: (ref: HTMLElement) => {
-			return registerReference(ref, 'rect');
-		},
-		anchorReference: (ref: HTMLElement) => {
-			return registerReference(ref, 'anchor');
-		},
-		floatingReference: (ref: HTMLElement) => {
-			return registerReference(ref, 'floating');
-		},
+		reference: register('rect'),
+		anchorReference: register('anchor'),
+		floatingReference: register('floating'),
 		updateAreas: () => {
-			refs.forEach((_role, ref) => {
-				setArea(ref);
-			});
+			refs.forEach((_r, ref) => setArea(ref));
 			updateConeDebug();
 		},
-		// Whether a point is inside the live safe area (trigger, panel, or the cone
-		// between them). Lets a parent menu give the safe area authority: a sibling
-		// hover must NOT close a submenu the pointer is travelling toward.
-		containsPoint: (x: number, y: number) => rects.size > 0 && isPointSafe({ x, y })
+		containsPoint: (x: number, y: number) => {
+			if (!rects.size) return false;
+			const pt = { x, y };
+			if (getContainingRole(pt) !== null) return true;
+			const tri = getConeTriangle();
+			return !!tri && isPointInArea(pt, tri);
+		}
 	};
 };

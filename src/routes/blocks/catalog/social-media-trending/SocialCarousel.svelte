@@ -51,7 +51,8 @@
 		items={photos}
 		layout={{ xs: 1, sm: 2, md: 2, lg: 3, xl: 3 }}
 		navigationButton={{ color: 'neutral' }}
-		>{#snippet children({ item: photo, index })}<article class="gap-lg flex flex-col">
+	>
+		{#snippet children({ item: photo, index })}<article class="gap-lg flex flex-col">
 				<img
 					src={photo.src}
 					alt={photo.title}
@@ -63,12 +64,12 @@
 						<Avatar
 							size="small"
 							name={['Maya Chen', 'Sam Rivera', 'Alex Morgan'][index % 3]}
-						/><span class="text-sm"
-							>@{['mayainframes', 'samoutside', 'alexwanders'][index % 3]}</span
-						>
+						/><span class="text-sm">
+							@{['mayainframes', 'samoutside', 'alexwanders'][index % 3]}
+						</span>
 					</div>
 					<Chip size="small" variant="soft" color="neutral">{photo.category}</Chip>
 				</div>
-			</article>{/snippet}</Carousel
-	>
+			</article>{/snippet}
+	</Carousel>
 </section>

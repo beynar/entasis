@@ -78,21 +78,24 @@
 			{#if chrome === 'window'}
 				<span
 					class="bg-surface-recessed text-neutral/70 px-md py-xs mx-auto max-w-72 min-w-0 flex-1 truncate rounded-md text-center font-mono text-xs"
-					>meridian.app/roadmaps/q3</span
 				>
+					meridian.app/roadmaps/q3
+				</span>
 				<span class="size-2.5 shrink-0"></span>
 			{:else}
-				<span class="text-neutral/70 min-w-0 flex-1 truncate text-sm"
-					>Meridian <span class="text-neutral/70">/</span>
-					<span class="text-neutral font-medium">Q3 roadmap</span></span
-				>
+				<span class="text-neutral/70 min-w-0 flex-1 truncate text-sm">
+					Meridian <span class="text-neutral/70">/</span>
+					<span class="text-neutral font-medium">Q3 roadmap</span>
+				</span>
 				<AvatarGroup size={kit.stack(-1)} items={facesOf('Maya Chen', 'Theo Park', 'Nora Ellis')} />
 				<Chip
 					size="small"
 					variant={kit.chip}
 					color={kit.accent}
-					class="hidden @min-[30rem]/board:flex">Live</Chip
+					class="hidden @min-[30rem]/board:flex"
 				>
+					Live
+				</Chip>
 			{/if}
 		</div>
 		{#if chrome === 'window'}

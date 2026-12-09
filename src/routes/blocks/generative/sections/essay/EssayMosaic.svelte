@@ -76,8 +76,10 @@
 			size={headline}
 			weight="bold"
 			balanced
-			align={middle ? 'center' : 'left'}>{mosaicIntro.title}</Heading
+			align={middle ? 'center' : 'left'}
 		>
+			{mosaicIntro.title}
+		</Heading>
 		<p class="text-neutral/70 max-w-2xl text-base text-balance">{mosaicIntro.body}</p>
 	</div>
 {/snippet}
@@ -110,8 +112,10 @@
 						{#if caption === 'index'}
 							<span
 								class="bg-surface/90 text-neutral px-xs py-micro absolute start-2 top-2 rounded-sm font-mono text-xs tabular-nums"
-								aria-hidden="true">{number(index)}</span
+								aria-hidden="true"
 							>
+								{number(index)}
+							</span>
 						{/if}
 					</div>
 					{#if caption === 'overlay'}

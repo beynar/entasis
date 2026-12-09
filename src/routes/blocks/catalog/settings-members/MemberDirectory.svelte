@@ -23,8 +23,8 @@
 		</div>
 		<Chip color="primary">{members.length} members</Chip>
 	</header>
-	<Card
-		><DataTable
+	<Card>
+		<DataTable
 			items={members}
 			columns={[
 				{ id: 'name', accessor: 'name', header: 'Member', sortable: true },
@@ -36,7 +36,8 @@
 			search
 			pagination={false}
 			caption="Workspace members"
-			>{#snippet cell(
+		>
+			{#snippet cell(
 				payload
 			)}{#if payload.columnId === 'role' && payload.row.role !== 'Owner'}<Select
 						label={`Role for ${payload.row.name}`}
@@ -60,8 +61,8 @@
 					prefix={trashIcon}
 					disabled={row.role === 'Owner'}
 					onclick={() => (members = members.filter((member) => member.email !== row.email))}
-				/>{/snippet}</DataTable
-		></Card
-	>
+				/>{/snippet}
+		</DataTable>
+	</Card>
 	<p class="text-neutral/70 text-xs">The owner cannot be removed from this preview.</p>
 </Stack>

@@ -311,9 +311,9 @@ ${'</' + 'script>'}
 					<div class="flex items-center justify-between gap-4 py-2 text-sm">
 						<span class="font-medium">{service.name}</span>
 						<span class="flex items-center gap-3">
-							<span class="text-neutral/70 tabular-nums"
-								>{service.latency[service.latency.length - 1]} ms</span
-							>
+							<span class="text-neutral/70 tabular-nums">
+								{service.latency[service.latency.length - 1]} ms
+							</span>
 							<Sparkline
 								data={service.latency}
 								color={service.color}

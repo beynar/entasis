@@ -37,23 +37,25 @@
 	</div>
 	<Tabbar items={departments} bind:value={active} />
 	<div class="gap-lg grid sm:grid-cols-2 lg:grid-cols-3">
-		{#each filtered as person (person.name)}<Card variant="outline"
-				><Stack gap="lg"
-					><Avatar size="large" name={person.name} /><Heading as="h3" size="h4"
-						>{person.name}</Heading
-					>
+		{#each filtered as person (person.name)}<Card variant="outline">
+				<Stack gap="lg">
+					<Avatar size="large" name={person.name} /><Heading as="h3" size="h4">
+						{person.name}
+					</Heading>
 					<p class="text-neutral/70 text-sm">{person.role}</p>
 					<div class="gap-sm flex items-center justify-between">
 						<Chip size="small" variant="soft">{person.department}</Chip><span
-							class="text-neutral/65 text-xs">{person.city}</span
+							class="text-neutral/65 text-xs"
 						>
-					</div></Stack
-				></Card
-			>{/each}
+							{person.city}
+						</span>
+					</div>
+				</Stack>
+			</Card>{/each}
 	</div>
-	{#if filtered.length === 0}<Card variant="soft"
-			><Stack gap="lg"
-				><Heading as="h3" size="h4">No teammates match that search.</Heading>
+	{#if filtered.length === 0}<Card variant="soft">
+			<Stack gap="lg">
+				<Heading as="h3" size="h4">No teammates match that search.</Heading>
 				<p class="text-neutral/70">Try a different name or choose another department.</p>
 				<Button
 					variant="outline"
@@ -61,8 +63,10 @@
 					onclick={() => {
 						query = '';
 						active = 'Everyone';
-					}}>Clear filters</Button
-				></Stack
-			></Card
-		>{/if}
+					}}
+				>
+					Clear filters
+				</Button>
+			</Stack>
+		</Card>{/if}
 </section>

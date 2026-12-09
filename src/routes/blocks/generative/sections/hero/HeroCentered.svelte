@@ -151,9 +151,9 @@
 		{/if}
 	{:else}
 		<div class="gap-md flex flex-wrap {center ? 'justify-center' : ''}">
-			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}
-				>{heroCopy.primary}</Button
-			>
+			<Button {href} size={kit.step(1)} {...kit.action()} suffix={arrowRightIcon}>
+				{heroCopy.primary}
+			</Button>
 			<Button {href} size={kit.step(1)} {...kit.quiet()}>{heroCopy.secondary}</Button>
 		</div>
 	{/if}
@@ -180,9 +180,9 @@
 		</div>
 	{:else if params.meta === 'logos'}
 		<div class="gap-sm flex flex-col {center ? 'items-center' : ''}">
-			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase"
-				>{proofCopy.logosLabel}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+				{proofCopy.logosLabel}
+			</span>
 			<ul
 				class="gap-x-xl gap-y-sm text-neutral/70 flex flex-wrap items-center {center
 					? 'justify-center'
@@ -206,13 +206,13 @@
 		{href}
 		class="border-neutral-muted bg-surface gap-sm py-micro ps-micro pe-md order-first inline-flex max-w-full items-center rounded-full border text-sm transition-colors"
 	>
-		<Chip size="small" variant="solid" color={kit.accent} class="rounded-full"
-			>{announcement.tag}</Chip
-		>
+		<Chip size="small" variant="solid" color={kit.accent} class="rounded-full">
+			{announcement.tag}
+		</Chip>
 		<span class="truncate font-medium">{announcement.text}</span>
-		<span class="text-neutral/70 gen-mobile-hidden gap-xs inline-flex items-center"
-			>{announcement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span></span
-		>
+		<span class="text-neutral/70 gen-mobile-hidden gap-xs inline-flex items-center">
+			{announcement.link}<span aria-hidden="true">{@render arrowRightIcon()}</span>
+		</span>
 	</a>
 {/snippet}
 
@@ -220,13 +220,9 @@
 	<span
 		class="mx-[0.12em] inline-block h-[0.78em] w-[1.6em] translate-y-[0.06em] overflow-hidden rounded-full align-baseline"
 		aria-hidden="true"
-		><img
-			src={photoOf(subject, index)}
-			alt=""
-			loading="lazy"
-			class="size-full object-cover"
-		/></span
 	>
+		<img src={photoOf(subject, index)} alt="" loading="lazy" class="size-full object-cover" />
+	</span>
 {/snippet}
 
 {#snippet headline()}
@@ -250,20 +246,23 @@
 					class="relative -mb-[0.2em] inline-grid overflow-hidden pb-[0.2em] align-baseline {accentInk}"
 				>
 					{#key word}
-						<span class="col-start-1 row-start-1" in:fly={{ y: '0.6em', opacity: 1, duration: 420 }}
-							>{displayLines.kineticWords[word]}</span
+						<span
+							class="col-start-1 row-start-1"
+							in:fly={{ y: '0.6em', opacity: 1, duration: 420 }}
 						>
+							{displayLines.kineticWords[word]}
+						</span>
 					{/key}
 				</span>
 			</span>
 		{:else if type === 'inline'}
 			<span class="sr-only">{displayLines.two.join(' ')}</span>
-			<span aria-hidden="true" class="block"
-				>Plan the {@render inlinePicture('workplace', 2)} work.</span
-			>
-			<span aria-hidden="true" class="block"
-				>Ship {@render inlinePicture('landscape', 1)} the <span class={accentInk}>plan.</span></span
-			>
+			<span aria-hidden="true" class="block">
+				Plan the {@render inlinePicture('workplace', 2)} work.
+			</span>
+			<span aria-hidden="true" class="block">
+				Ship {@render inlinePicture('landscape', 1)} the <span class={accentInk}>plan.</span>
+			</span>
 		{:else}
 			{#each lines as line, index (line)}
 				<span class="block {lineInk(index)}">{line}</span>
@@ -367,13 +366,13 @@
 							<div
 								class="bg-primary text-primary-contrast p-lg flex h-56 w-56 shrink-0 flex-col justify-between rounded-lg whitespace-normal"
 							>
-								<span class="text-primary-contrast font-mono text-xs tracking-widest uppercase"
-									>{reelStats[index].trend}</span
-								>
+								<span class="text-primary-contrast font-mono text-xs tracking-widest uppercase">
+									{reelStats[index].trend}
+								</span>
 								<span class="gap-xs flex flex-col">
-									<span class="text-5xl font-semibold tracking-tight tabular-nums"
-										>{reelStats[index].value}</span
-									>
+									<span class="text-5xl font-semibold tracking-tight tabular-nums">
+										{reelStats[index].value}
+									</span>
 									<span class="text-primary-contrast text-sm">{reelStats[index].label}</span>
 								</span>
 							</div>

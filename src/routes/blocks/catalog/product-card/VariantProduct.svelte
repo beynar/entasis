@@ -14,8 +14,8 @@
 		</div>
 	{/snippet}
 	<div class="mx-auto w-full max-w-md">
-		<Card variant="ghost"
-			><div class="gap-xl flex flex-col">
+		<Card variant="ghost">
+			<div class="gap-xl flex flex-col">
 				<div class="relative">
 					{@render productArt('vase', color)}<Button
 						class="right-lg top-lg absolute"
@@ -23,8 +23,10 @@
 						variant="soft"
 						color={saved ? 'primary' : 'neutral'}
 						pressed={saved}
-						onclick={() => (saved = !saved)}>{saved ? 'Saved ♥' : 'Save ♡'}</Button
+						onclick={() => (saved = !saved)}
 					>
+						{saved ? 'Saved ♥' : 'Save ♡'}
+					</Button>
 				</div>
 				<div class="gap-xl flex justify-between">
 					<div>
@@ -41,16 +43,19 @@
 								variant={color === finish ? 'solid' : 'outline'}
 								color={color === finish ? 'primary' : 'neutral'}
 								onclick={() => (color = finish)}
-								pressed={color === finish}>{finish}</Button
-							>{/each}
+								pressed={color === finish}
+							>
+								{finish}
+							</Button>{/each}
 					</div>
 				</div>
-				<Button variant="outline" fullWidth onclick={() => (added = color)}>Add to bag →</Button
-				>{#if added}<p aria-live="polite" class="text-success text-sm">
+				<Button variant="outline" fullWidth onclick={() => (added = color)}>
+					Add to bag →
+				</Button>{#if added}<p aria-live="polite" class="text-success text-sm">
 						{added} vessel added to the sample bag.
 					</p>{/if}
-			</div></Card
-		>
+			</div>
+		</Card>
 	</div>
 </section>
 

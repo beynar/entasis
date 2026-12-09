@@ -113,9 +113,9 @@
 				{@render metaLine(project)}
 				<span class="gap-md flex items-center justify-between">
 					<span class="text-base font-semibold tracking-tight text-balance">{project.title}</span>
-					<span class="text-primary-readable shrink-0" aria-hidden="true"
-						>{@render arrowUpRightIcon()}</span
-					>
+					<span class="text-primary-readable shrink-0" aria-hidden="true">
+						{@render arrowUpRightIcon()}
+					</span>
 				</span>
 				{#if caption === 'hover'}
 					<span class="text-neutral/70 text-sm text-pretty">{project.result}</span>
@@ -133,8 +133,10 @@
 			<span class="{titleSize} font-semibold tracking-tight text-balance">{project.title}</span>
 			<span
 				class="text-neutral/70 group-hover:text-primary-readable mt-1 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-				aria-hidden="true">{@render arrowUpRightIcon()}</span
+				aria-hidden="true"
 			>
+				{@render arrowUpRightIcon()}
+			</span>
 		</span>
 		<span class="text-neutral/70 text-sm text-pretty">{project.summary}</span>
 		<span class="pt-xs mt-auto text-sm font-medium">{project.result}</span>
@@ -190,9 +192,9 @@
 				style:--gen-span={4}
 				style:--gen-start={9}
 			>
-				<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}
-					>{projectsHeader.link}</Button
-				>
+				<Button {href} size={kit.step(0)} {...kit.quiet()} suffix={arrowRightIcon}>
+					{projectsHeader.link}
+				</Button>
 			</div>
 		</div>
 
@@ -204,8 +206,10 @@
 						variant={category === name ? 'solid' : 'outline'}
 						color={category === name ? chipColor : 'neutral'}
 						selected={category === name}
-						onclick={() => (category = name)}>{name}</Chip
+						onclick={() => (category = name)}
 					>
+						{name}
+					</Chip>
 				{/each}
 			</div>
 		{/if}

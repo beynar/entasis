@@ -24,9 +24,9 @@
 				{ value: 'Team', label: 'Team', description: 'For shared work · $18 / member' }
 			]}
 			bind:value={plan}
-		/><Card title="Your details" description={`${plan} workspace · Account setup preview`}
-			><Stack gap="lg"
-				><Form
+		/><Card title="Your details" description={`${plan} workspace · Account setup preview`}>
+			<Stack gap="lg">
+				<Form
 					inputs={{
 						name: { type: 'text', label: 'Full name', required: true },
 						email: { type: 'email', label: 'Work email', required: true }
@@ -39,8 +39,8 @@
 						variant="soft"
 						title="Demo result"
 						description={message}
-					/>{/if}</Stack
-			></Card
-		>
+					/>{/if}
+			</Stack>
+		</Card>
 	</Stack>
 </Stack>

@@ -44,8 +44,8 @@
 		</div>
 		<Button onclick={() => (open = true)}>Add company</Button>
 	</header>
-	<Card
-		><DataTable
+	<Card>
+		<DataTable
 			items={companies}
 			columns={[
 				{ id: 'name', accessor: 'name', header: 'Company', sortable: true },
@@ -57,20 +57,22 @@
 			search
 			pagination={{ pageSize: 5 }}
 			caption="Company directory"
-			>{#snippet rowActions({ row })}<Button
+		>
+			{#snippet rowActions({ row })}<Button
 					size="small"
 					variant="ghost"
 					color="danger"
 					label={`Remove ${row.name}`}
 					prefix={trashIcon}
 					onclick={() => (companies = companies.filter((company) => company.id !== row.id))}
-				/>{/snippet}</DataTable
-		></Card
-	><Dialog
+				/>{/snippet}
+		</DataTable>
+	</Card><Dialog
 		bind:open
 		title="Add a company"
 		description="Create an organization in this local preview."
-		><Form
+	>
+		<Form
 			inputs={{
 				name: { type: 'text', label: 'Company name', required: true },
 				industry: {
@@ -90,6 +92,6 @@
 				companies = [...companies, { id: nextId++, name, industry, contact: email, status: 'New' }];
 				open = false;
 			}}
-		/></Dialog
-	>
+		/>
+	</Dialog>
 </Stack>

@@ -50,8 +50,8 @@
 		<Chip variant="soft">{saved.length} favorites</Chip>
 	</div>
 	<div class="gap-xl grid sm:grid-cols-2 lg:grid-cols-3">
-		{#each saved as product (product.id)}<Card
-				><div class="gap-xl flex flex-col">
+		{#each saved as product (product.id)}<Card>
+				<div class="gap-xl flex flex-col">
 					<div class="relative">
 						{@render productArt(product.shape, product.color)}
 						<div class="left-lg top-lg absolute">
@@ -63,14 +63,18 @@
 							color="neutral"
 							size="small"
 							label={`Remove ${product.name} from wishlist`}
-							onclick={() => (saved = saved.filter((entry) => entry.id !== product.id))}>×</Button
+							onclick={() => (saved = saved.filter((entry) => entry.id !== product.id))}
 						>
+							×
+						</Button>
 					</div>
 					<h3 class="text-lg font-semibold">{product.name}</h3>
 					<div class="gap-md flex items-center">
 						<span class="font-semibold">{money(product.price)}</span><s
-							class="text-neutral/65 text-sm">{money(product.price * 1.2)}</s
+							class="text-neutral/65 text-sm"
 						>
+							{money(product.price * 1.2)}
+						</s>
 					</div>
 					<Button
 						fullWidth
@@ -78,10 +82,12 @@
 						onclick={() => {
 							bag += 1;
 							saved = saved.filter((entry) => entry.id !== product.id);
-						}}>Move to bag</Button
+						}}
 					>
-				</div></Card
-			>{/each}
+						Move to bag
+					</Button>
+				</div>
+			</Card>{/each}
 	</div>
 	{#if !saved.length}<Empty
 			title="All your favorites are taken care of"

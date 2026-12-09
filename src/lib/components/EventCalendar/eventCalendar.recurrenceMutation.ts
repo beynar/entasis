@@ -1,671 +1,300 @@
+import * as D from './eventCalendar.date.js';
+import { sameEndpoint, touchedDays } from './eventCalendar.drafts.js';
+import { fail } from './eventCalendar.error.js';
+import * as It from './eventCalendar.items.js';
 import {
-	addCivilDays,
-	civilDayDifference,
-	getZonedDay,
-	getZonedParts,
-	resolveZonedDateTime,
-	resolveZonedMinutesOnDay,
-	toDateOnly
-} from './eventCalendar.date.js';
-import { EventCalendarError } from './eventCalendar.error.js';
-import {
-	canonicalEventCalendarRecurrenceOrigin,
-	hasEventCalendarRecurrenceDateSelectors
+	canonicalEventCalendarRecurrenceOrigin as canonOrig,
+	hasEventCalendarRecurrenceDateSelectors as hasSelectors,
+	type RecVal
 } from './eventCalendar.recurrence.js';
-import type { EventCalendarRecurrenceValue } from './eventCalendar.recurrence.js';
-import {
-	cloneEventCalendarRecurrenceRule,
-	cloneEventCalendarScheduleValue,
-	getEventCalendarOccurrencePlacementItem,
-	replaceEventCalendarSchedule,
-	replaceEventCalendarPlacement
-} from './eventCalendar.records.js';
-import {
-	createRecurringOccurrenceKey,
-	decodeRecurringOccurrenceKey
-} from './eventCalendar.items.js';
-import type {
-	EventCalendarDateOnly,
-	EventCalendarItem,
-	EventCalendarOccurrence,
-	EventCalendarProposedUpdate,
-	EventCalendarRecurrenceRule
-} from './eventCalendar.types.js';
+import type * as C from './eventCalendar.types.js';
 
-type SeriesOperation = 'move' | 'resize-start' | 'resize-end' | 'convert';
-type ScheduleValue = Date | EventCalendarDateOnly;
+type DateOnly = C.EventCalendarDateOnly;
+type Item<T extends object> = C.EventCalendarItem<T>;
+type Occ<T extends object> = C.EventCalendarOccurrence<T>;
+type Prop<T extends object> = C.EventCalendarProposedUpdate<T>;
+type Rule = C.EventCalendarRecurrenceRule;
+type SeriesOp = 'move' | 'resize-start' | 'resize-end' | 'convert';
 
-type SeriesTransform<TItemFields extends object> = {
-	operation: SeriesOperation;
-	seriesItem: EventCalendarItem<TItemFields>;
-	previousSeriesItem: EventCalendarItem<TItemFields>;
-	exceptionItems: EventCalendarItem<TItemFields>[];
-	previousExceptionItems: EventCalendarItem<TItemFields>[];
-	committedItems: EventCalendarItem<TItemFields>[];
-	proposal: EventCalendarProposedUpdate<TItemFields>;
-	interactedProposal: EventCalendarProposedUpdate<TItemFields>;
-	remapOccurrenceKey: (key: string) => string;
-	restoreOccurrenceKey: (key: string) => string;
-};
-
-export type EventCalendarRecurrenceMutation<TItemFields extends object> =
-	| {
-			scope: 'occurrence';
-			seriesItem: EventCalendarItem<TItemFields>;
-			item: EventCalendarItem<TItemFields>;
-			previousItem: EventCalendarItem<TItemFields> | null;
-			committedItems: EventCalendarItem<TItemFields>[];
-			proposal: EventCalendarProposedUpdate<TItemFields>;
-			exceptionId: string;
-	  }
-	| ({ scope: 'series' } & SeriesTransform<TItemFields>);
-
-export type CreateRecurrenceMutationOptions<TItemFields extends object> = {
-	items: EventCalendarItem<TItemFields>[];
-	proposal: EventCalendarProposedUpdate<TItemFields>;
+export type RecMutation<T extends object> = ReturnType<
+	typeof createEventCalendarRecurrenceMutation<T>
+>;
+export type RecMutOpts<T extends object> = {
+	items: Item<T>[];
+	proposal: Prop<T>;
 	scope: 'occurrence' | 'series';
 	displayTimeZone: string;
 	maintainDurationOnAllDayChange: boolean;
 	defaultTimedItemDuration: number;
 	defaultAllDayItemDuration: number;
-	getOccurrenceExceptionId?: (
-		seriesItem: EventCalendarItem<TItemFields>,
-		occurrence: EventCalendarOccurrence<TItemFields>
-	) => string;
+	getOccurrenceExceptionId?: (s: Item<T>, o: Occ<T>) => string;
 	exceptionId?: string;
-	adjustedSeriesItem?: EventCalendarItem<TItemFields>;
-	operation?: SeriesOperation;
+	adjustedSeriesItem?: Item<T>;
+	operation?: SeriesOp;
+};
+type Tx = {
+	op: SeriesOp;
+	tgtA: boolean;
+	dD: number;
+	wD: number;
+	eDD: number;
+	eWD: number;
+	oldTz: string;
+	newTz: string;
+	tgtM: number;
 };
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
-
-export function createEventCalendarRecurrenceMutation<TItemFields extends object>(
-	options: CreateRecurrenceMutationOptions<TItemFields>
-): EventCalendarRecurrenceMutation<TItemFields> {
-	const occurrence = options.proposal.occurrence;
-	if (!occurrence) {
-		throw new EventCalendarError(
-			'invalid-recurrence',
-			'A recurring occurrence mutation requires its concrete occurrence.'
-		);
+export function createEventCalendarRecurrenceMutation<T extends object>(o: RecMutOpts<T>) {
+	const occ = o.proposal.occurrence;
+	if (!occ) fail('invalid-recurrence', 'Missing occurrence.');
+	const sid = occ.item.recurringItemId ?? occ.item.id;
+	const src = o.items.find((i) => i.id === sid);
+	if (!src || src.recurrence === undefined || src.recurringItemId !== undefined)
+		fail('invalid-recurrence', 'No recurring source.');
+	if (o.scope === 'occurrence') {
+		const prev = occ.item.recurringItemId === sid ? occ.item : null;
+		const exceptionId =
+			prev?.id ??
+			o.exceptionId ??
+			o.getOccurrenceExceptionId?.(src, occ) ??
+			`${sid}--exception--${canonOrig(occ.originalStart).replace(':', '-')}`;
+		if (exceptionId === sid || !exceptionId) fail('invalid-recurrence', 'Invalid exception id.');
+		if (!prev && o.items.some((i) => i.id === exceptionId))
+			fail('duplicate-item-id', `Duplicate item id: ${exceptionId}.`);
+		const tgt = o.proposal.item;
+		const item = Object.assign(
+			It.replaceSched(
+				prev ?? src,
+				{ allDay: tgt.allDay === true, start: tgt.start, end: tgt.end },
+				tgt
+			),
+			{ id: exceptionId, recurringItemId: sid, originalStart: It.cloneVal(occ.originalStart) }
+		) as Item<T>;
+		return {
+			scope: 'occurrence' as const,
+			seriesItem: src,
+			item,
+			previousItem: prev,
+			committedItems: prev ? o.items.map((c) => (c === prev ? item : c)) : [...o.items, item],
+			proposal: { ...o.proposal, previousItem: prev ?? src, item },
+			exceptionId
+		};
 	}
-	const seriesItem = getSeriesItem(options.items, occurrence);
-	if (options.scope === 'occurrence')
-		return createOccurrenceMutation(options, seriesItem, occurrence);
-	return {
-		scope: 'series',
-		...createSeriesMutation(
-			options,
-			seriesItem,
-			occurrence,
-			options.adjustedSeriesItem,
-			options.operation
-		)
+	const prevExcs = o.items.filter((i) => i.recurringItemId === sid);
+	const tgt = o.adjustedSeriesItem ?? o.proposal.item;
+	const intRef = It.occPlaceItem(occ, o.displayTimeZone);
+	const ref = o.adjustedSeriesItem ? src : intRef;
+	const op = o.operation ?? inferOp(o.proposal, src, ref);
+	const rec = src.recurrence;
+	if (typeof rec === 'string' && op !== 'resize-end')
+		fail('unsupported-recurrence', 'RRULE supports end resize only.');
+	const [srcA, tgtA] = [src.allDay === true, tgt.allDay === true];
+	const oldTz = srcA ? o.displayTimeZone : (src.recurrenceTimeZone as string);
+	const newTz = srcA && !tgtA ? o.displayTimeZone : oldTz;
+	const [sd, ed] = [getDelta(ref.start, tgt.start, oldTz), getDelta(ref.end, tgt.end, oldTz)];
+	const tx: Tx = {
+		op,
+		tgtA,
+		dD: sd.d,
+		wD: sd.ms,
+		eDD: ed.d,
+		eWD: ed.ms,
+		oldTz,
+		newTz,
+		tgtM: tgt.start instanceof Date ? D.wallMins(tgt.start, newTz) : 0
 	};
-}
-
-function createOccurrenceMutation<TItemFields extends object>(
-	options: CreateRecurrenceMutationOptions<TItemFields>,
-	seriesItem: EventCalendarItem<TItemFields>,
-	occurrence: EventCalendarOccurrence<TItemFields>
-): Extract<EventCalendarRecurrenceMutation<TItemFields>, { scope: 'occurrence' }> {
-	const previousException =
-		occurrence.item.recurringItemId === seriesItem.id ? occurrence.item : null;
-	const exceptionId =
-		previousException?.id ??
-		options.exceptionId ??
-		options.getOccurrenceExceptionId?.(seriesItem, occurrence) ??
-		`${seriesItem.id}--exception--${canonicalEventCalendarRecurrenceOrigin(occurrence.originalStart).replace(':', '-')}`;
-	if (exceptionId === seriesItem.id || exceptionId.length === 0) {
-		throw new EventCalendarError(
-			'invalid-recurrence',
-			'An occurrence exception requires a non-empty id distinct from its series.',
-			{ id: exceptionId, recurringItemId: seriesItem.id }
-		);
-	}
-	if (!previousException && options.items.some((item) => item.id === exceptionId)) {
-		throw new EventCalendarError('duplicate-item-id', `Duplicate item id: ${exceptionId}.`, {
-			id: exceptionId
-		});
-	}
-	const item = createExceptionItem(
-		seriesItem,
-		previousException,
-		options.proposal.item,
-		exceptionId,
-		occurrence.originalStart
-	);
-	const committedItems = previousException
-		? options.items.map((candidate) => (candidate === previousException ? item : candidate))
-		: [...options.items, item];
-	return {
-		scope: 'occurrence',
-		seriesItem,
-		item,
-		previousItem: previousException,
-		committedItems,
-		proposal: { ...options.proposal, previousItem: previousException ?? seriesItem, item },
-		exceptionId
-	};
-}
-
-function createExceptionItem<TItemFields extends object>(
-	seriesItem: EventCalendarItem<TItemFields>,
-	previousException: EventCalendarItem<TItemFields> | null,
-	targetItem: EventCalendarItem<TItemFields>,
-	id: string,
-	originalStart: EventCalendarRecurrenceValue
-): EventCalendarItem<TItemFields> {
-	// An edit to an existing exception keeps that exception's own custom fields; a new
-	// exception still inherits the series source.
-	const item = replaceEventCalendarSchedule(
-		previousException ?? seriesItem,
-		{
-			allDay: targetItem.allDay === true,
-			start: targetItem.start,
-			end: targetItem.end
-		},
-		targetItem
-	) as Record<string, unknown>;
-	item.id = id;
-	item.recurringItemId = seriesItem.id;
-	item.originalStart = cloneEventCalendarScheduleValue(originalStart);
-	return item as EventCalendarItem<TItemFields>;
-}
-
-function createSeriesMutation<TItemFields extends object>(
-	options: CreateRecurrenceMutationOptions<TItemFields>,
-	previousSeriesItem: EventCalendarItem<TItemFields>,
-	occurrence: EventCalendarOccurrence<TItemFields>,
-	directSeriesTarget?: EventCalendarItem<TItemFields>,
-	forcedOperation?: SeriesOperation
-): SeriesTransform<TItemFields> {
-	const previousExceptionItems = options.items.filter(
-		(item) => item.recurringItemId === previousSeriesItem.id
-	);
-	const targetItem = directSeriesTarget ?? options.proposal.item;
-	const interactedReference = getEventCalendarOccurrencePlacementItem(
-		occurrence,
-		options.displayTimeZone
-	);
-	const referenceItem = directSeriesTarget ? previousSeriesItem : interactedReference;
-	const operation =
-		forcedOperation ?? inferSeriesOperation(options.proposal, previousSeriesItem, referenceItem);
-	const recurrence = previousSeriesItem.recurrence;
-	if (recurrence === undefined) {
-		throw new EventCalendarError('invalid-recurrence', 'A series mutation requires recurrence.', {
-			id: previousSeriesItem.id
-		});
-	}
-	if (typeof recurrence === 'string' && operation !== 'resize-end') {
-		throw new EventCalendarError(
-			'unsupported-recurrence',
-			'Raw RRULE series support only end resize; move, start resize, and conversion require a structured rule.',
-			{ id: previousSeriesItem.id, operation }
-		);
-	}
-
-	const transform = createTransform(
-		previousSeriesItem,
-		referenceItem,
-		targetItem,
-		operation,
-		options.displayTimeZone
-	);
 	if (
-		(operation === 'move' || operation === 'resize-start') &&
-		transform.dayDelta !== 0 &&
-		typeof recurrence !== 'string' &&
-		hasEventCalendarRecurrenceDateSelectors(recurrence)
-	) {
-		throw new EventCalendarError(
-			'unsupported-recurrence',
-			'Series moves and start resizes that cross a date cannot rewrite structured date selectors.',
-			{ id: previousSeriesItem.id, operation }
-		);
-	}
-
-	const seriesItem = transformSeriesSource(previousSeriesItem, targetItem, transform, options);
-	const interactedPlacement =
-		operation === 'convert' && (interactedReference.allDay === true) === transform.targetIsAllDay
-			? shiftTargetKindPlacement(interactedReference, transform)
-			: transformPlacement(interactedReference, transform, options);
-	const interactedItem = replaceEventCalendarPlacement(
-		interactedReference,
-		interactedPlacement,
-		targetItem
+		(op === 'move' || op === 'resize-start') &&
+		tx.dD &&
+		typeof rec !== 'string' &&
+		hasSelectors(rec)
+	)
+		fail('unsupported-recurrence', 'Cannot shift date selectors.');
+	const nextRaw = It.replacePlace(src, txPlace(src, tx, o), tgt) as Record<string, unknown>;
+	if (typeof rec !== 'string') nextRaw.recurrence = txRule(rec, tx);
+	if (nextRaw.allDay) delete nextRaw.recurrenceTimeZone;
+	else nextRaw.recurrenceTimeZone = newTz;
+	const seriesItem = nextRaw as Item<T>;
+	const placeFor = (it: Item<T>) =>
+		op === 'convert' && (it.allDay === true) === tgtA
+			? it.allDay
+				? {
+						allDay: true,
+						start: D.addCivilDays(it.start, tx.dD),
+						end: D.addCivilDays(it.end, tx.dD)
+					}
+				: {
+						allDay: false,
+						start: shiftWall(it.start, tx.wD, newTz),
+						end: shiftWall(it.end, tx.wD, newTz)
+					}
+			: txPlace(it, tx, o);
+	const intItem = It.replacePlace(intRef, placeFor(intRef), tgt);
+	const exceptionItems = prevExcs.map(
+		(exc) =>
+			Object.assign(It.replaceSched(exc, placeFor(exc)), {
+				recurringItemId: sid,
+				originalStart: txOrig(exc.originalStart as RecVal, tx)
+			}) as Item<T>
 	);
-	const exceptionItems = previousExceptionItems.map((exception) =>
-		transformException(exception, previousSeriesItem, transform, options)
-	);
-	assertConvertedOriginsUnique(
-		previousSeriesItem,
-		seriesItem,
-		previousExceptionItems,
-		exceptionItems,
-		operation
-	);
-	const replacements = new Map<string, EventCalendarItem<TItemFields>>([
+	if (op === 'convert') assertUniqOrigins(src, seriesItem, prevExcs, exceptionItems);
+	const repl = new Map([
 		[seriesItem.id, seriesItem],
-		...exceptionItems.map((item) => [item.id, item] as const)
+		...exceptionItems.map((i) => [i.id, i] as const)
 	]);
-	const committedItems = options.items.map((item) => replacements.get(item.id) ?? item);
-	const proposal: EventCalendarProposedUpdate<TItemFields> = {
-		...options.proposal,
-		previousItem: previousSeriesItem,
-		item: seriesItem
-	};
-	const interactedProposal: EventCalendarProposedUpdate<TItemFields> = {
-		...options.proposal,
-		previousItem: interactedReference,
-		item: interactedItem
+	const invTx: Tx = {
+		op,
+		tgtA: srcA,
+		dD: -tx.dD,
+		wD: -tx.wD,
+		eDD: -tx.eDD,
+		eWD: -tx.eWD,
+		oldTz: newTz,
+		newTz: oldTz,
+		tgtM: src.start instanceof Date ? D.wallMins(src.start, oldTz) : 0
 	};
 	return {
-		operation,
+		scope: 'series' as const,
+		operation: op,
 		seriesItem,
-		previousSeriesItem,
+		previousSeriesItem: src,
 		exceptionItems,
-		previousExceptionItems,
-		committedItems,
-		proposal,
-		interactedProposal,
-		remapOccurrenceKey: (key) => remapOccurrenceKey(key, previousSeriesItem.id, transform),
-		restoreOccurrenceKey: (key) =>
-			remapOccurrenceKey(key, previousSeriesItem.id, invertTransform(transform))
+		previousExceptionItems: prevExcs,
+		committedItems: o.items.map((i) => repl.get(i.id) ?? i),
+		proposal: { ...o.proposal, previousItem: src, item: seriesItem },
+		interactedProposal: { ...o.proposal, previousItem: intRef, item: intItem },
+		remapOccurrenceKey: (k: string) => remapKey(k, sid, tx),
+		restoreOccurrenceKey: (k: string) => remapKey(k, sid, invTx)
 	};
 }
 
-function assertConvertedOriginsUnique<TItemFields extends object>(
-	previousSeriesItem: EventCalendarItem<TItemFields>,
-	seriesItem: EventCalendarItem<TItemFields>,
-	previousExceptionItems: readonly EventCalendarItem<TItemFields>[],
-	exceptionItems: readonly EventCalendarItem<TItemFields>[],
-	operation: SeriesOperation
-): void {
-	if (operation !== 'convert') return;
-	const originPairs: Array<readonly [EventCalendarRecurrenceValue, EventCalendarRecurrenceValue]> =
-		[[previousSeriesItem.start, seriesItem.start]];
-	const previousRule = previousSeriesItem.recurrence;
-	const nextRule = seriesItem.recurrence;
-	if (
-		previousRule &&
-		typeof previousRule !== 'string' &&
-		nextRule &&
-		typeof nextRule !== 'string'
-	) {
-		for (const [previousOrigins, nextOrigins] of [
-			[previousRule.exDates, nextRule.exDates],
-			[previousRule.rDates, nextRule.rDates]
-		] as const) {
-			if (!previousOrigins || !nextOrigins) continue;
-			originPairs.push(
-				...previousOrigins.map((origin, index) => [origin, nextOrigins[index]] as const)
-			);
-		}
-	}
-	for (let index = 0; index < previousExceptionItems.length; index += 1) {
-		const previousOrigin = previousExceptionItems[index].originalStart;
-		const nextOrigin = exceptionItems[index].originalStart;
-		if (previousOrigin === undefined || nextOrigin === undefined) continue;
-		originPairs.push([previousOrigin, nextOrigin]);
-	}
-	const sourceByTarget = new Map<string, string>();
-	for (const [previousOrigin, nextOrigin] of originPairs) {
-		const source = canonicalEventCalendarRecurrenceOrigin(previousOrigin);
-		const target = canonicalEventCalendarRecurrenceOrigin(nextOrigin);
-		const existingSource = sourceByTarget.get(target);
-		if (existingSource && existingSource !== source) {
-			throw new EventCalendarError(
+function assertUniqOrigins<T extends object>(
+	ps: Item<T>,
+	ns: Item<T>,
+	pe: readonly Item<T>[],
+	ne: readonly Item<T>[]
+) {
+	const pairs: [RecVal, RecVal][] = [[ps.start, ns.start]];
+	const pr = ps.recurrence;
+	const nr = ns.recurrence;
+	if (pr && typeof pr !== 'string' && nr && typeof nr !== 'string')
+		for (const k of ['exDates', 'rDates'] as const)
+			if (pr[k] && nr[k]) pairs.push(...pr[k].map((x, i): [RecVal, RecVal] => [x, nr[k]![i]]));
+	for (let i = 0; i < pe.length; i++)
+		if (pe[i].originalStart !== undefined && ne[i].originalStart !== undefined)
+			pairs.push([pe[i].originalStart!, ne[i].originalStart!]);
+	const seen = new Map<string, string>();
+	for (const [p, n] of pairs) {
+		const src = canonOrig(p);
+		const tgt = canonOrig(n);
+		const prev = seen.get(tgt);
+		if (prev && prev !== src)
+			fail(
 				'invalid-recurrence',
 				'A series conversion cannot collapse distinct canonical recurrence origins.',
-				{ id: previousSeriesItem.id, target: target.replace(':', '-') }
+				{ id: ps.id, target: tgt.replace(':', '-') }
 			);
-		}
-		sourceByTarget.set(target, source);
+		seen.set(tgt, src);
 	}
 }
 
-type PlacementTransform = {
-	operation: SeriesOperation;
-	sourceWasAllDay: boolean;
-	targetIsAllDay: boolean;
-	dayDelta: number;
-	wallDeltaMs: number;
-	endDayDelta: number;
-	endWallDeltaMs: number;
-	oldTimeZone: string;
-	newTimeZone: string;
-	targetWallMinutes: number;
-	oldWallMinutes: number;
+function txPlace<T extends object>(
+	it: Item<T>,
+	t: Tx,
+	o: RecMutOpts<T>
+): { allDay: boolean; start: RecVal; end: RecVal } {
+	if (t.op === 'convert') {
+		if (t.tgtA) {
+			const start = D.addCivilDays(D.getZonedDay(it.start as Date, t.oldTz), t.dD);
+			const days = o.maintainDurationOnAllDayChange
+				? touchedDays(it.start as Date, it.end as Date, t.oldTz)
+				: o.defaultAllDayItemDuration;
+			return { allDay: true, start, end: D.addCivilDays(start, days) };
+		}
+		const sDay = D.addCivilDays(it.start as DateOnly, t.dD);
+		const start = D.resolveZonedMinutes(sDay, t.tgtM, t.newTz);
+		const end = o.maintainDurationOnAllDayChange
+			? D.resolveZonedMinutes(
+					D.addCivilDays(
+						sDay,
+						Math.max(1, D.civilDayDiff(it.start as DateOnly, it.end as DateOnly))
+					),
+					t.tgtM,
+					t.newTz
+				)
+			: new Date(start.getTime() + o.defaultTimedItemDuration * 60_000);
+		return { allDay: false, start, end };
+	}
+	const sh = (v: RecVal, d: number, ms: number): RecVal =>
+		it.allDay ? D.addCivilDays(v as DateOnly, d) : shiftWall(v as Date, ms, t.oldTz);
+	const keepS = t.op === 'resize-end';
+	return {
+		allDay: it.allDay === true,
+		start: keepS ? it.start : sh(it.start, t.dD, t.wD),
+		end: t.op === 'resize-start' ? it.end : sh(it.end, keepS ? t.eDD : t.dD, keepS ? t.eWD : t.wD)
+	};
+}
+
+function txRule(r: Rule, t: Tx): Rule {
+	const c = It.cloneRule(r);
+	if (t.op === 'resize-end') return c;
+	if (c.until !== undefined) c.until = txOrig(c.until, t);
+	if (c.exDates) c.exDates = c.exDates.map((x) => txOrig(x, t));
+	if (c.rDates) c.rDates = c.rDates.map((x) => txOrig(x, t));
+	return c;
+}
+
+function txOrig(orig: RecVal, t: Tx): RecVal {
+	if (t.op === 'resize-end') return It.cloneVal(orig);
+	if (t.op === 'convert')
+		return t.tgtA
+			? D.addCivilDays(D.getZonedDay(orig as Date, t.oldTz), t.dD)
+			: D.resolveZonedMinutes(D.addCivilDays(orig as DateOnly, t.dD), t.tgtM, t.newTz);
+	return typeof orig === 'string' ? D.addCivilDays(orig, t.dD) : shiftWall(orig, t.wD, t.oldTz);
+}
+
+const remapKey = (key: string, sid: string, t: Tx) => {
+	const d = It.decodeRecurringOccurrenceKey(key);
+	return !d || d.seriesId !== sid || t.op === 'resize-end'
+		? key
+		: It.createRecurringOccurrenceKey(sid, txOrig(d.originalStart, t));
 };
 
-function createTransform<TItemFields extends object>(
-	seriesItem: EventCalendarItem<TItemFields>,
-	referenceItem: EventCalendarItem<TItemFields>,
-	targetItem: EventCalendarItem<TItemFields>,
-	operation: SeriesOperation,
-	displayTimeZone: string
-): PlacementTransform {
-	const sourceWasAllDay = seriesItem.allDay === true;
-	const targetIsAllDay = targetItem.allDay === true;
-	const oldTimeZone = sourceWasAllDay ? displayTimeZone : (seriesItem.recurrenceTimeZone as string);
-	const newTimeZone = sourceWasAllDay && !targetIsAllDay ? displayTimeZone : oldTimeZone;
-	const startDelta = getPlacementDelta(referenceItem.start, targetItem.start, oldTimeZone);
-	const endDelta = getPlacementDelta(referenceItem.end, targetItem.end, oldTimeZone);
-	return {
-		operation,
-		sourceWasAllDay,
-		targetIsAllDay,
-		dayDelta: startDelta.days,
-		wallDeltaMs: startDelta.wallMilliseconds,
-		endDayDelta: endDelta.days,
-		endWallDeltaMs: endDelta.wallMilliseconds,
-		oldTimeZone,
-		newTimeZone,
-		targetWallMinutes:
-			targetItem.start instanceof Date ? getWallMinutes(targetItem.start, newTimeZone) : 0,
-		oldWallMinutes:
-			seriesItem.start instanceof Date ? getWallMinutes(seriesItem.start, oldTimeZone) : 0
-	};
-}
-
-function invertTransform(transform: PlacementTransform): PlacementTransform {
-	return {
-		...transform,
-		sourceWasAllDay: transform.targetIsAllDay,
-		targetIsAllDay: transform.sourceWasAllDay,
-		dayDelta: -transform.dayDelta,
-		wallDeltaMs: -transform.wallDeltaMs,
-		endDayDelta: -transform.endDayDelta,
-		endWallDeltaMs: -transform.endWallDeltaMs,
-		oldTimeZone: transform.newTimeZone,
-		newTimeZone: transform.oldTimeZone,
-		targetWallMinutes: transform.oldWallMinutes,
-		oldWallMinutes: transform.targetWallMinutes
-	};
-}
-
-function transformSeriesSource<TItemFields extends object>(
-	seriesItem: EventCalendarItem<TItemFields>,
-	targetItem: EventCalendarItem<TItemFields>,
-	transform: PlacementTransform,
-	options: CreateRecurrenceMutationOptions<TItemFields>
-): EventCalendarItem<TItemFields> {
-	const next = replaceEventCalendarPlacement(
-		seriesItem,
-		transformPlacement(seriesItem, transform, options),
-		targetItem
-	) as Record<string, unknown>;
-	if (seriesItem.recurrence && typeof seriesItem.recurrence !== 'string') {
-		next.recurrence = transformRule(seriesItem.recurrence, transform);
-	}
-	if (next.allDay === true) delete next.recurrenceTimeZone;
-	else next.recurrenceTimeZone = transform.newTimeZone;
-	return next as EventCalendarItem<TItemFields>;
-}
-
-function transformException<TItemFields extends object>(
-	exception: EventCalendarItem<TItemFields>,
-	seriesItem: EventCalendarItem<TItemFields>,
-	transform: PlacementTransform,
-	options: CreateRecurrenceMutationOptions<TItemFields>
-): EventCalendarItem<TItemFields> {
-	const isAlreadyTargetKind = (exception.allDay === true) === transform.targetIsAllDay;
-	const placement =
-		transform.operation === 'convert' && isAlreadyTargetKind
-			? shiftTargetKindPlacement(exception, transform)
-			: transformPlacement(exception, transform, options);
-	const next = replaceEventCalendarSchedule(exception, placement) as Record<string, unknown>;
-	next.recurringItemId = seriesItem.id;
-	next.originalStart = transformOrigin(
-		exception.originalStart as EventCalendarRecurrenceValue,
-		transform
-	);
-	return next as EventCalendarItem<TItemFields>;
-}
-
-function transformPlacement<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	transform: PlacementTransform,
-	options: CreateRecurrenceMutationOptions<TItemFields>
-): { allDay: boolean; start: ScheduleValue; end: ScheduleValue } {
-	if (transform.operation === 'convert') {
-		return convertPlacement(item, transform, options);
-	}
-	const shift = (value: ScheduleValue, days: number, wallMilliseconds: number): ScheduleValue =>
-		item.allDay === true
-			? addCivilDays(value as EventCalendarDateOnly, days)
-			: shiftWallInstant(value as Date, wallMilliseconds, transform.oldTimeZone);
-	const preservesStart = transform.operation === 'resize-end';
-	const preservesEnd = transform.operation === 'resize-start';
-	return {
-		allDay: item.allDay === true,
-		start: preservesStart
-			? item.start
-			: shift(item.start, transform.dayDelta, transform.wallDeltaMs),
-		end: preservesEnd
-			? item.end
-			: shift(
-					item.end,
-					preservesStart ? transform.endDayDelta : transform.dayDelta,
-					preservesStart ? transform.endWallDeltaMs : transform.wallDeltaMs
-				)
-	};
-}
-
-function convertPlacement<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	transform: PlacementTransform,
-	options: CreateRecurrenceMutationOptions<TItemFields>
-): { allDay: boolean; start: ScheduleValue; end: ScheduleValue } {
-	if (transform.targetIsAllDay) {
-		const sourceStart = item.start as Date;
-		const start = addCivilDays(getZonedDay(sourceStart, transform.oldTimeZone), transform.dayDelta);
-		const durationDays = options.maintainDurationOnAllDayChange
-			? touchedCivilDayCount(item.start as Date, item.end as Date, transform.oldTimeZone)
-			: options.defaultAllDayItemDuration;
-		return { allDay: true, start, end: addCivilDays(start, durationDays) };
-	}
-	const sourceStart = item.start as EventCalendarDateOnly;
-	const startDay = addCivilDays(sourceStart, transform.dayDelta);
-	const start = resolveZonedMinutesOnDay(
-		startDay,
-		transform.targetWallMinutes,
-		transform.newTimeZone
-	);
-	if (!options.maintainDurationOnAllDayChange) {
-		return {
-			allDay: false,
-			start,
-			end: new Date(start.getTime() + options.defaultTimedItemDuration * MINUTE_MS)
-		};
-	}
-	const durationDays = Math.max(
-		1,
-		civilDayDifference(item.start as EventCalendarDateOnly, item.end as EventCalendarDateOnly)
-	);
-	const endDay = addCivilDays(startDay, durationDays);
-	return {
-		allDay: false,
-		start,
-		end: resolveZonedMinutesOnDay(endDay, transform.targetWallMinutes, transform.newTimeZone)
-	};
-}
-
-function shiftTargetKindPlacement<TItemFields extends object>(
-	item: EventCalendarItem<TItemFields>,
-	transform: PlacementTransform
-): { allDay: boolean; start: ScheduleValue; end: ScheduleValue } {
-	if (item.allDay === true) {
-		return {
-			allDay: true,
-			start: addCivilDays(item.start, transform.dayDelta),
-			end: addCivilDays(item.end, transform.dayDelta)
-		};
-	}
-	return {
-		allDay: false,
-		start: shiftWallInstant(item.start, transform.wallDeltaMs, transform.newTimeZone),
-		end: shiftWallInstant(item.end, transform.wallDeltaMs, transform.newTimeZone)
-	};
-}
-
-function transformRule(
-	rule: EventCalendarRecurrenceRule,
-	transform: PlacementTransform
-): EventCalendarRecurrenceRule {
-	if (transform.operation === 'resize-end') return cloneEventCalendarRecurrenceRule(rule);
-	return {
-		...rule,
-		...(rule.until === undefined ? {} : { until: transformOrigin(rule.until, transform) }),
-		...(rule.exDates === undefined
-			? {}
-			: { exDates: rule.exDates.map((origin) => transformOrigin(origin, transform)) }),
-		...(rule.rDates === undefined
-			? {}
-			: { rDates: rule.rDates.map((origin) => transformOrigin(origin, transform)) })
-	};
-}
-
-function transformOrigin(
-	origin: EventCalendarRecurrenceValue,
-	transform: PlacementTransform
-): EventCalendarRecurrenceValue {
-	if (transform.operation === 'resize-end') return cloneEventCalendarScheduleValue(origin);
-	if (transform.operation === 'convert') {
-		if (transform.targetIsAllDay) {
-			return addCivilDays(getZonedDay(origin as Date, transform.oldTimeZone), transform.dayDelta);
-		}
-		const day = addCivilDays(origin as EventCalendarDateOnly, transform.dayDelta);
-		return resolveZonedMinutesOnDay(day, transform.targetWallMinutes, transform.newTimeZone);
-	}
-	return typeof origin === 'string'
-		? addCivilDays(origin, transform.dayDelta)
-		: shiftWallInstant(origin, transform.wallDeltaMs, transform.oldTimeZone);
-}
-
-function remapOccurrenceKey(key: string, seriesId: string, transform: PlacementTransform): string {
-	const decoded = decodeRecurringOccurrenceKey(key);
-	if (!decoded || decoded.seriesId !== seriesId || transform.operation === 'resize-end') return key;
-	return createRecurringOccurrenceKey(seriesId, transformOrigin(decoded.originalStart, transform));
-}
-
-function inferSeriesOperation<TItemFields extends object>(
-	proposal: EventCalendarProposedUpdate<TItemFields>,
-	seriesItem: EventCalendarItem<TItemFields>,
-	referenceItem: EventCalendarItem<TItemFields>
-): SeriesOperation {
-	if ((proposal.item.allDay === true) !== (seriesItem.allDay === true)) return 'convert';
-	if (proposal.kind === 'move') return 'move';
-	if (proposal.kind === 'resize-start') return 'resize-start';
-	if (proposal.kind === 'resize-end') return 'resize-end';
-	const didStartChange = !scheduleValuesEqual(proposal.item.start, referenceItem.start);
-	const didEndChange = !scheduleValuesEqual(proposal.item.end, referenceItem.end);
-	if (didStartChange && !didEndChange) return 'resize-start';
-	if (!didStartChange && didEndChange) return 'resize-end';
-	if (didStartChange && didEndChange) {
-		const timeZone = seriesItem.allDay === true ? 'UTC' : (seriesItem.recurrenceTimeZone as string);
-		const startDelta = getPlacementDelta(referenceItem.start, proposal.item.start, timeZone);
-		const endDelta = getPlacementDelta(referenceItem.end, proposal.item.end, timeZone);
-		if (
-			startDelta.days === endDelta.days &&
-			startDelta.wallMilliseconds === endDelta.wallMilliseconds
-		) {
-			return 'move';
-		}
-		throw new EventCalendarError(
-			'invalid-adjustment',
-			'A series update that changes both endpoints must apply one coherent move delta.',
-			{ id: seriesItem.id }
-		);
+function inferOp<T extends object>(prop: Prop<T>, series: Item<T>, ref: Item<T>): SeriesOp {
+	if ((prop.item.allDay === true) !== (series.allDay === true)) return 'convert';
+	if (prop.kind !== 'update') return prop.kind;
+	const s = !sameEndpoint(prop.item.start, ref.start);
+	const e = !sameEndpoint(prop.item.end, ref.end);
+	if (s && !e) return 'resize-start';
+	if (!s && e) return 'resize-end';
+	if (s && e) {
+		const tz = series.allDay ? 'UTC' : (series.recurrenceTimeZone as string);
+		const sd = getDelta(ref.start, prop.item.start, tz);
+		const ed = getDelta(ref.end, prop.item.end, tz);
+		if (sd.d === ed.d && sd.ms === ed.ms) return 'move';
+		fail('invalid-adjustment', 'Incoherent series move delta.', { id: series.id });
 	}
 	return 'move';
 }
 
-function getSeriesItem<TItemFields extends object>(
-	items: readonly EventCalendarItem<TItemFields>[],
-	occurrence: EventCalendarOccurrence<TItemFields>
-): EventCalendarItem<TItemFields> {
-	const seriesId = occurrence.item.recurringItemId ?? occurrence.item.id;
-	const seriesItem = items.find((item) => item.id === seriesId);
-	if (
-		!seriesItem ||
-		seriesItem.recurrence === undefined ||
-		seriesItem.recurringItemId !== undefined
-	) {
-		throw new EventCalendarError(
-			'invalid-recurrence',
-			'The occurrence has no bound recurring source.',
-			{
-				key: occurrence.key,
-				seriesId
-			}
-		);
-	}
-	return seriesItem;
-}
-
-function getPlacementDelta(
-	previous: ScheduleValue,
-	next: ScheduleValue,
-	timeZone: string
-): { days: number; wallMilliseconds: number } {
-	if (typeof previous === 'string' && typeof next === 'string') {
-		const days = civilDayDifference(previous, next);
-		return { days, wallMilliseconds: days * DAY_MS };
-	}
-	if (previous instanceof Date && next instanceof Date) {
-		const previousParts = getZonedParts(previous, timeZone);
-		const nextParts = getZonedParts(next, timeZone);
+function getDelta(prev: RecVal, next: RecVal, tz: string) {
+	if (prev instanceof Date && next instanceof Date) {
+		const a = D.getZonedParts(prev, tz);
+		const b = D.getZonedParts(next, tz);
 		return {
-			days: civilDayDifference(toDateOnly(previousParts), toDateOnly(nextParts)),
-			wallMilliseconds: wallSurrogate(nextParts) - wallSurrogate(previousParts)
+			d: D.civilDayDiff(D.toDateOnly(a), D.toDateOnly(b)),
+			ms: D.wallToMs(b) - D.wallToMs(a)
 		};
 	}
-	const previousDay = typeof previous === 'string' ? previous : getZonedDay(previous, timeZone);
-	const nextDay = typeof next === 'string' ? next : getZonedDay(next, timeZone);
-	const days = civilDayDifference(previousDay, nextDay);
-	return { days, wallMilliseconds: days * DAY_MS };
-}
-
-function shiftWallInstant(instant: Date, delta: number, timeZone: string): Date {
-	const parts = getZonedParts(instant, timeZone);
-	const shifted = new Date(wallSurrogate(parts) + delta);
-	return resolveZonedDateTime(
-		{
-			year: shifted.getUTCFullYear(),
-			month: shifted.getUTCMonth() + 1,
-			day: shifted.getUTCDate(),
-			hour: shifted.getUTCHours(),
-			minute: shifted.getUTCMinutes(),
-			second: shifted.getUTCSeconds(),
-			millisecond: shifted.getUTCMilliseconds()
-		},
-		timeZone
+	const d = D.civilDayDiff(
+		typeof prev === 'string' ? prev : D.getZonedDay(prev, tz),
+		typeof next === 'string' ? next : D.getZonedDay(next, tz)
 	);
+	return { d, ms: d * 86_400_000 };
 }
 
-function wallSurrogate(parts: ReturnType<typeof getZonedParts>): number {
-	const date = new Date(0);
-	date.setUTCFullYear(parts.year, parts.month - 1, parts.day);
-	date.setUTCHours(parts.hour, parts.minute, parts.second, parts.millisecond);
-	return date.getTime();
-}
-
-function getWallMinutes(instant: Date, timeZone: string): number {
-	const parts = getZonedParts(instant, timeZone);
-	return parts.hour * 60 + parts.minute;
-}
-
-function touchedCivilDayCount(start: Date, end: Date, timeZone: string): number {
-	const startDay = getZonedDay(start, timeZone);
-	const inclusiveEnd = new Date(Math.max(start.getTime(), end.getTime() - 1));
-	return Math.max(1, civilDayDifference(startDay, getZonedDay(inclusiveEnd, timeZone)) + 1);
-}
-
-function scheduleValuesEqual(left: ScheduleValue, right: ScheduleValue): boolean {
-	return left instanceof Date && right instanceof Date
-		? left.getTime() === right.getTime()
-		: left === right;
-}
+const shiftWall = (inst: Date, delta: number, tz: string) =>
+	D.resolveZonedDateTime(
+		D.getZonedParts(new Date(D.wallToMs(D.getZonedParts(inst, tz)) + delta), 'UTC'),
+		tz
+	);

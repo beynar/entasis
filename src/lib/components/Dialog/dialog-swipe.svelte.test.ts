@@ -140,7 +140,7 @@ describe('Dialog drawer swipe-to-dismiss', () => {
 		expect(readout('dragging')).toBe('true');
 		expect(readout('offset')).toBe('40');
 		expect(readout('progress')).toBe(`${40 / PANEL_SIZE}`);
-		expect(transform()).toBe(`translate3d(0px, 40px, 0) scale(1)`);
+		expect(transform()).toMatch(/^translate3d\(0px, 40px, 0(?:px)?\) scale\(1\)$/);
 		// The backdrop fades out with the drag, on no transition while the finger drives it.
 		expect(backdrop().style.opacity).toBe(`${1 - 40 / PANEL_SIZE}`);
 		expect(backdrop().style.transition).toBe('none');
@@ -479,7 +479,7 @@ describe('Dialog drawer swipe-to-dismiss', () => {
 		await firePointer(node, 'pointermove', { pos: -40, axis: 'x', t: 600 });
 		expect(readout('dragging')).toBe('true');
 		expect(readout('offset')).toBe('-40');
-		expect(transform()).toBe('translate3d(-40px, 0px, 0) scale(1)');
+		expect(transform()).toMatch(/^translate3d\(-40px, 0px, 0(?:px)?\) scale\(1\)$/);
 
 		await firePointer(node, 'pointermove', { pos: -PANEL_SIZE * 0.3, axis: 'x', t: 1500 });
 		await firePointer(node, 'pointerup', { pos: -PANEL_SIZE * 0.3, axis: 'x', t: 2400 });
@@ -639,7 +639,9 @@ describe('Dialog stack follows a child swipe (OV-12)', () => {
 
 		await firePointer(child, 'pointerdown', { pos: 0, t: 0 });
 		await firePointer(child, 'pointermove', { pos: PANEL_SIZE * 0.5, t: 600 });
-		expect(child.style.transform).toContain(`translate3d(0px, ${PANEL_SIZE * 0.5}px, 0)`);
+		expect(child.style.transform).toMatch(
+			new RegExp(`translate3d\\(0px, ${PANEL_SIZE * 0.5}px, 0(?:px)?\\)`)
+		);
 		// Half dismissed: halfway back to full size and opacity.
 		expect(parent.style.transform).toContain('scale(0.97)');
 		expect(Number(parentFade())).toBeCloseTo(0.825, 3);
@@ -690,7 +692,9 @@ describe('Dialog snap points (DLG-5)', () => {
 		const node = snapSetup({ defaultSnapPoint: 0.5 });
 		expect(readout('snap')).toBe('0.5');
 		expect(readout('offset')).toBe(`${AVAILABLE * 0.5}`);
-		expect(transform()).toBe(`translate3d(0px, ${AVAILABLE * 0.5}px, 0) scale(1)`);
+		expect(transform()).toMatch(
+			new RegExp(`^translate3d\\(0px, ${AVAILABLE * 0.5}px, 0(?:px)?\\) scale\\(1\\)$`)
+		);
 		expect(node.style.height).toBe(`${AVAILABLE}px`);
 	});
 

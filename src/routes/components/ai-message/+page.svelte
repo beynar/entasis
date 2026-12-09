@@ -137,9 +137,9 @@ ${'</' + 'script>'}
 			>
 				{#snippet children({ role: messageRole, content, size, variant })}
 					<div class="grid gap-1">
-						<span class="text-neutral/65 text-xs font-semibold uppercase"
-							>{messageRole} · {size} · {variant}</span
-						>
+						<span class="text-neutral/65 text-xs font-semibold uppercase">
+							{messageRole} · {size} · {variant}
+						</span>
 						<span>{content}</span>
 					</div>
 				{/snippet}

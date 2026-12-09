@@ -1,301 +1,290 @@
-/* eslint-disable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging -- Descriptor binding follows the established Entasis state-class pattern. */
+/* eslint-disable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging -- Prototype option accessors follow the Entasis state-class pattern. */
 /* eslint-disable svelte/prefer-svelte-reactivity -- Dates are immutable snapshots; Maps and Sets are non-reactive local validation indexes. */
+import { attachOptions, defineOptionAccessors } from '$lib/utils/state.svelte.js';
+import { useUndoStack } from '$lib/utils/useUndoStack.svelte.js';
 import { untrack } from 'svelte';
-import type { Messages } from '$lib/i18n/en.js';
-import type { Density } from '$lib/types/theme.js';
-import { bind } from '$lib/utils/state.svelte.js';
+import * as D from './eventCalendar.date.js';
+import { sameEndpoint } from './eventCalendar.drafts.js';
+import { EventCalendarError, fail } from './eventCalendar.error.js';
 import {
-	addCivilDays,
-	assertDateOnly,
-	assertValidInstant,
-	assertValidRange,
-	assertValidTimeZone,
-	createDateProfile,
-	type EventCalendarDateProfile,
-	getHiddenWeekdays,
-	getNavigationDate,
-	getZonedDay,
-	isSupportedDateDomainError,
-	MAX_EVENT_CALENDAR_DAY,
-	normalizeLocale,
-	parseDateOnly,
-	reconcileAnchorDay,
-	startOfZonedDay
-} from './eventCalendar.date.js';
-import { getLocaleWeekStartsOn } from './eventCalendar.dateJump.js';
-import { EventCalendarError } from './eventCalendar.error.js';
-import {
-	EVENT_CALENDAR_ALL_WEEKDAYS,
-	parseEventCalendarBusinessClock,
-	type EventCalendarAdmittedBusinessHours
-} from './eventCalendar.businessHours.js';
-import { EventCalendarA11y } from './eventCalendar.a11y.svelte.js';
-import {
-	EventCalendarInteractionsController,
-	type EventCalendarInteractionStatus
+	EventCalendarA11y,
+	EventCalendarInteractionsController
 } from './eventCalendar.interactions.svelte.js';
-import { EventCalendarMutations } from './eventCalendar.mutations.svelte.js';
+import * as It from './eventCalendar.items.js';
+import type * as P from './eventCalendar.props.js';
 import {
-	admitEventCalendarItems,
-	createEventCalendarItemIndex,
-	createRecurringOccurrenceKey,
-	decodeRecurringOccurrenceKey,
-	projectEventCalendarOccurrences,
-	type EventCalendarItemIndex
-} from './eventCalendar.items.js';
-import type {
-	EventCalendarAllDayConversionOptions,
-	EventCalendarAvailabilityOptions,
-	EventCalendarCallbackProps,
-	EventCalendarInteractionOptions,
-	EventCalendarMonthOptions,
-	EventCalendarRecurrenceOptions,
-	EventCalendarSnapshot,
-	EventCalendarSnippetProps,
-	EventCalendarTimeGridOptions
-} from './eventCalendar.props.js';
-import {
-	createEventCalendarResourceModel,
-	type EventCalendarResourceModel
-} from './eventCalendar.resources.js';
+	createEventCalendarRecurrenceMutation,
+	type RecMutation,
+	type RecMutOpts
+} from './eventCalendar.recurrenceMutation.js';
+import { createEventCalendarResourceModel, setResIds } from './eventCalendar.resources.js';
 import type { EventCalendarTheme } from './eventCalendar.theme.js';
-import type {
-	EventCalendarApi,
-	EventCalendarBusinessHours,
-	EventCalendarCreateActivation,
-	EventCalendarDateOnly,
-	EventCalendarItem,
-	EventCalendarOccurrence,
-	EventCalendarInteractions,
-	EventCalendarOffDaysConfig,
-	EventCalendarRange,
-	EventCalendarRangeChangeInfo,
-	EventCalendarRecurrenceExpander,
-	EventCalendarResource,
-	EventCalendarSelection,
-	EventCalendarScrollMode,
-	EventCalendarSlot,
-	EventCalendarProposedUpdate,
-	EventCalendarUpdateAdjustment,
-	EventCalendarUpdateResult,
-	EventCalendarOverlapPredicate,
-	EventCalendarView,
-	EventCalendarWeekday
-} from './eventCalendar.types.js';
+import type * as C from './eventCalendar.types.js';
 
-const EVENT_CALENDAR_VIEWS: readonly EventCalendarView[] = [
-	'month',
-	'week',
-	'day',
-	'days',
-	'agenda',
-	'resource'
-];
-const VIEW_SET = new Set<EventCalendarView>(EVENT_CALENDAR_VIEWS);
+type DateOnly = C.EventCalendarDateOnly;
+type Item<T extends object> = C.EventCalendarItem<T>;
+type Occ<T extends object> = C.EventCalendarOccurrence<T>;
+type Prop<T extends object> = C.EventCalendarProposedUpdate<T>;
+type MutSource = C.EventCalendarMutationSource;
+type Range = C.EventCalendarRange;
+type Sel = C.EventCalendarSelection;
+type Slot = C.EventCalendarSlot;
+type View = C.EventCalendarView;
+type Weekday = C.EventCalendarWeekday;
+type Reason = C.EventCalendarInteractionBlockedInfo<object>['reason'];
+type Arg = string | number;
+type Sched = {
+	allDay?: boolean;
+	start: Date | DateOnly;
+	end: Date | DateOnly;
+	resourceId?: string;
+	resourceIds?: string[];
+};
+type Pend = { v?: View; d?: Date; s?: Sel; miss?: string };
+type HistEntry<T extends object> = {
+	before: Item<T>[];
+	after: Item<T>[];
+	expected: EventCalendarModelBoundary<T>;
+};
+type Batch<T extends object> = {
+	proposal: Prop<T>;
+	items: Item<T>[];
+	rec: { mut: RecMutation<T>; opts: RecMutOpts<T> } | null;
+};
 
-const DEFAULT_CREATE_ACTIVATION: EventCalendarCreateActivation = Object.freeze({
+export const EVENT_CALENDAR_DEFAULTS = {
+	locale: 'en',
+	eventCalendarLabel: 'Event calendar',
+	eventCalendarToday: 'Today',
+	eventCalendarPrevious: 'Previous period',
+	eventCalendarNext: 'Next period',
+	eventCalendarChooseDate: 'Choose date',
+	eventCalendarViewSwitcher: 'Calendar view',
+	eventCalendarViewMenu: 'Choose calendar view',
+	eventCalendarEmpty: 'No events in this range',
+	eventCalendarLoading: 'Loading calendar',
+	eventCalendarMonthView: 'Month',
+	eventCalendarWeekView: 'Week',
+	eventCalendarDayView: 'Day',
+	eventCalendarDaysView: 'Days',
+	eventCalendarAgendaView: 'Agenda',
+	eventCalendarResourceView: 'Resources',
+	eventCalendarUnassignedResource: 'Unassigned',
+	eventCalendarResourceMoveAnnouncement: (r: Arg) => `Move event to ${r}`,
+	eventCalendarMore: (n: Arg) => `+${n} more`,
+	eventCalendarWeekNumber: (w: Arg) => `Week ${w}`,
+	eventCalendarAllDay: 'All day',
+	eventCalendarEventCount: (n: Arg) => `${n} ${Number(n) === 1 ? 'event' : 'events'}`,
+	eventCalendarDetails: (t: Arg) => `Details for ${t}`,
+	eventCalendarRangeAnnouncement: (t: Arg) => `Showing ${t}`,
+	eventCalendarViewAnnouncement: (v: Arg) => `${v} view selected`,
+	eventCalendarRecurringEvent: 'Recurring event',
+	eventCalendarTimeZone: (tz: Arg) => `Time zone: ${tz}`,
+	eventCalendarMoveGesture: 'Move event',
+	eventCalendarResizeStartGesture: 'Resize event start',
+	eventCalendarResizeEndGesture: 'Resize event end',
+	eventCalendarSelectRangeGesture: 'Select calendar range',
+	eventCalendarValidTarget: 'Valid target',
+	eventCalendarInvalidTarget: 'Invalid target',
+	eventCalendarMoveAction: 'Move',
+	eventCalendarResizeStartAction: 'Resize start',
+	eventCalendarResizeEndAction: 'Resize end',
+	eventCalendarKeyboardInstructions:
+		'Press M to move, S to resize the start, or E to resize the end. Use arrows to adjust, Enter to commit, and Escape to cancel.',
+	eventCalendarKeyboardMode: (op: Arg, t: Arg) =>
+		`${op} mode for ${t}. Use arrow keys to adjust, Enter to commit, and Escape to cancel.`,
+	eventCalendarPointerMode: (op: Arg, t: Arg) =>
+		`${op} mode for ${t}. Choose a calendar destination or cancel.`,
+	eventCalendarProposedPlacement: (p: Arg) => `Proposed placement: ${p}`,
+	eventCalendarMutationInvalid: () => 'Invalid target',
+	eventCalendarMutationCommitted: (t: Arg) => `Changes committed for ${t}`,
+	eventCalendarMutationCancelled: (t: Arg) => `Changes cancelled for ${t}`,
+	eventCalendarMutationReverted: (t: Arg) => `Changes reverted for ${t}`,
+	eventCalendarFocusRestored: (t: Arg) => `Focus restored to ${t}`
+} as const;
+
+type EventCalendarMessages = {
+	-readonly [
+		K in keyof typeof EVENT_CALENDAR_DEFAULTS
+	]: (typeof EVENT_CALENDAR_DEFAULTS)[K] extends string
+		? string
+		: (typeof EVENT_CALENDAR_DEFAULTS)[K];
+};
+
+const VIEW_MSG = {
+	month: 'eventCalendarMonthView',
+	week: 'eventCalendarWeekView',
+	day: 'eventCalendarDayView',
+	days: 'eventCalendarDaysView',
+	agenda: 'eventCalendarAgendaView',
+	resource: 'eventCalendarResourceView'
+} as const;
+const VIEW_SET = new Set<View>(Object.keys(VIEW_MSG) as View[]);
+const DEF_ACT: C.EventCalendarCreateActivation = Object.freeze({
 	distancePx: 5,
 	touchDelayMs: 300,
 	touchTolerancePx: 8
 });
+const EMPTY_BIZ: readonly C.EventCalendarBusinessHours[] = Object.freeze([]);
+const EMPTY_DAYS: ReadonlySet<Weekday> = new Set();
 
-const DEFAULT_INTERACTIONS: EventCalendarInteractions = Object.freeze({
-	drag: true,
-	resize: true,
-	selectSlot: true,
-	keyboard: true,
-	singlePointer: true,
-	clipboard: true
-});
-
-const EMPTY_BUSINESS_HOURS: readonly EventCalendarBusinessHours[] = Object.freeze([]);
-
-type EventCalendarRuntimeInteractions = EventCalendarInteractions & {
-	maintainDurationOnAllDayChange: boolean;
-};
-
-export const EMPTY_EVENT_CALENDAR_SELECTION: EventCalendarSelection = Object.freeze({
+export const EMPTY_EVENT_CALENDAR_SELECTION: Sel = Object.freeze({
 	kind: null,
 	itemKey: null,
 	slot: null
 });
 
-export type EventCalendarStateOptions<
-	TItemFields extends object,
-	TResourceFields extends object
-> = {
-	get items(): EventCalendarItem<TItemFields>[];
-	set items(value: EventCalendarItem<TItemFields>[]);
-	get view(): EventCalendarView;
-	set view(value: EventCalendarView);
-	views: EventCalendarView[];
-	get date(): Date;
-	set date(value: Date);
-	get dayCount(): number;
-	set dayCount(value: number);
-	get selection(): EventCalendarSelection;
-	set selection(value: EventCalendarSelection);
-	resources: EventCalendarResource<TResourceFields>[];
-	timeZone: string;
-	messages: Messages;
-	density: Density;
+export type EventCalendarStateOptions<T extends object, R extends object> = Required<
+	Pick<
+		P.EventCalendarProps<T, R>,
+		| 'items'
+		| 'view'
+		| 'views'
+		| 'date'
+		| 'dayCount'
+		| 'selection'
+		| 'resources'
+		| 'timeZone'
+		| 'density'
+		| 'showWeekends'
+		| 'weekendDays'
+		| 'agendaDayCount'
+		| 'disabled'
+		| 'loading'
+		| 'allowOverlap'
+		| 'historyLimit'
+		| 'scrollMode'
+		| 'stickyHeader'
+		| 'showDatePicker'
+	>
+> & {
+	messages: EventCalendarMessages;
 	classes: EventCalendarTheme;
 	localeOption?: string;
-	weekStartsOnOption?: EventCalendarWeekday;
-	monthOptions?: EventCalendarMonthOptions;
-	showWeekends: boolean;
-	weekendDays: EventCalendarWeekday[];
-	agendaDayCount: number;
-	validRange?: EventCalendarRange;
-	timeGridOptions?: EventCalendarTimeGridOptions;
-	allDayConversionOptions?: EventCalendarAllDayConversionOptions;
-	availabilityOptions?: EventCalendarAvailabilityOptions;
-	disabled: boolean;
-	loading: boolean;
+	weekStartsOnOption?: Weekday;
+	monthOptions?: P.EventCalendarMonthOptions;
+	validRange?: Range;
+	timeGridOptions?: P.EventCalendarTimeGridOptions;
+	allDayConversionOptions?: P.EventCalendarAllDayConversionOptions;
+	availabilityOptions?: P.EventCalendarAvailabilityOptions;
 	direction: 'ltr' | 'rtl';
-	interactionOptions?: EventCalendarInteractionOptions;
-	allowOverlap: boolean | EventCalendarOverlapPredicate<TItemFields>;
-	canUpdateItem?: (payload: EventCalendarProposedUpdate<TItemFields>) => boolean;
-	onItemUpdate?: (payload: EventCalendarProposedUpdate<TItemFields>) => EventCalendarUpdateResult;
-	canSelectSlot?: (payload: EventCalendarSlot) => boolean;
-	recurrenceOptions?: EventCalendarRecurrenceOptions<TItemFields>;
-	historyLimit: number;
-	renderers: EventCalendarSnippetProps<TItemFields, TResourceFields>;
-	eventHandlers: EventCalendarCallbackProps<TItemFields>;
-	scrollMode: EventCalendarScrollMode;
-	stickyHeader: boolean;
-	showDatePicker: boolean;
+	interactionOptions?: P.EventCalendarInteractionOptions;
+	canUpdateItem?: (p: Prop<T>) => boolean;
+	onItemUpdate?: (p: Prop<T>) => C.EventCalendarUpdateResult;
+	canSelectSlot?: (p: Slot) => boolean;
+	recurrenceOptions?: P.EventCalendarRecurrenceOptions<T>;
+	renderers: P.EventCalendarSnippetProps<T, R>;
+	eventHandlers: P.EventCalendarCallbackProps<T>;
 };
 
 export interface EventCalendarState<
-	TItemFields extends object,
-	TResourceFields extends object
-> extends EventCalendarStateOptions<TItemFields, TResourceFields> {}
-
-export type EventCalendarModelBoundary<TItemFields extends object> = Readonly<{
-	items: EventCalendarItem<TItemFields>[];
+	T extends object,
+	R extends object
+> extends EventCalendarStateOptions<T, R> {}
+export type EventCalendarModelBoundary<T extends object> = Readonly<{
+	items: Item<T>[];
 	resources: readonly unknown[];
 }>;
 
-export type EventCalendarModel<
-	TItemFields extends object,
-	TResourceFields extends object
-> = Readonly<{
-	dateProfile: EventCalendarDateProfile;
-	itemIndex: EventCalendarItemIndex<TItemFields>;
-	resourceModel: EventCalendarResourceModel<TResourceFields>;
-}>;
+type OptKey = keyof EventCalendarStateOptions<Record<never, never>, Record<never, never>>;
+export const OPTION_KEYS =
+	'items view views date dayCount selection resources timeZone messages density classes localeOption weekStartsOnOption monthOptions showWeekends weekendDays agendaDayCount validRange timeGridOptions allDayConversionOptions availabilityOptions disabled loading direction interactionOptions allowOverlap canUpdateItem onItemUpdate canSelectSlot recurrenceOptions historyLimit renderers eventHandlers scrollMode stickyHeader showDatePicker'.split(
+		' '
+	) as OptKey[];
+const WRITABLE_KEYS: OptKey[] = ['items', 'view', 'date', 'dayCount', 'selection'];
 
-/** Bindable calendar owner. Child owners keep DOM and interaction details out of this coordinator. */
 export class EventCalendarState<
-	TItemFields extends object = Record<never, never>,
-	TResourceFields extends object = Record<never, never>
-> implements EventCalendarApi<TItemFields> {
-	readonly mutations: EventCalendarMutations<TItemFields, TResourceFields>;
-	readonly interaction: EventCalendarInteractionsController<TItemFields, TResourceFields>;
-	readonly a11y: EventCalendarA11y<TItemFields, TResourceFields>;
+	T extends object = Record<never, never>,
+	R extends object = Record<never, never>
+> implements C.EventCalendarApi<T> {
+	readonly interaction: EventCalendarInteractionsController<T, R>;
+	readonly a11y: EventCalendarA11y<T, R>;
 	isMounted = $state(false);
 	todayInstant = $state<Date | null>(null);
 	nowInstant = $state<Date | null>(null);
-	private pendingViewChange: EventCalendarView | null = null;
-	private pendingDateChange: Date | null = null;
-	private pendingSelectionChange: EventCalendarSelection | null = null;
-	private pendingMissingSelectionKey: string | null = null;
-	private lastRangeSignature: string | null = null;
-	private contentNavigation: {
-		scrollToTime(dateOrMinutes: Date | number): boolean;
-	} | null = null;
+	private pend: Pend = {};
+	private rangeSig: string | null = null;
+	private navRef: { scrollToTime(d: Date | number): boolean } | null = null;
+	private clip: Item<T> | null = null;
+	private readonly hist = useUndoStack<HistEntry<T>>({ limit: () => this.historyLimit });
 
-	readonly locale = $derived(this.localeOption ?? this.messages.locale);
-	readonly weekStartsOn = $derived(this.weekStartsOnOption ?? getLocaleWeekStartsOn(this.locale));
-	readonly fixedWeeks = $derived(this.monthOptions?.fixedWeeks ?? true);
-	readonly showOutsideDays = $derived(this.monthOptions?.showOutsideDays ?? true);
-	readonly showWeekNumbers = $derived(this.monthOptions?.showWeekNumbers ?? false);
-	readonly maxItemsPerCell = $derived(this.monthOptions?.maxItemsPerCell ?? 'auto');
-	readonly dayStartHour = $derived(this.timeGridOptions?.startHour ?? 0);
-	readonly dayEndHour = $derived(this.timeGridOptions?.endHour ?? 24);
-	readonly interval = $derived(this.timeGridOptions?.labelIntervalMinutes ?? 60);
-	readonly slotDuration = $derived(this.timeGridOptions?.slotClickDurationMinutes ?? 30);
-	readonly snapDuration = $derived(this.timeGridOptions?.snapDurationMinutes ?? 15);
-	readonly scrollToHour = $derived(this.timeGridOptions?.scrollToHour ?? 7);
-	readonly nowIndicatorInterval = $derived(this.timeGridOptions?.nowIndicatorRefreshMs ?? 30_000);
-	readonly defaultTimedItemDuration = $derived(
-		this.allDayConversionOptions?.timedDurationMinutes ?? 60
+	readonly mutations = this;
+	get locale() {
+		return this.localeOption ?? this.messages.locale;
+	}
+	get weekStartsOn() {
+		return this.weekStartsOnOption ?? D.localeWeekStart(this.locale);
+	}
+	get maxItemsPerCell() {
+		return this.monthOptions?.maxItemsPerCell ?? 'auto';
+	}
+	get dayStartHour() {
+		return this.timeGridOptions?.startHour ?? 0;
+	}
+	get dayEndHour() {
+		return this.timeGridOptions?.endHour ?? 24;
+	}
+	get interval() {
+		return this.timeGridOptions?.labelIntervalMinutes ?? 60;
+	}
+	get slotDuration() {
+		return this.timeGridOptions?.slotClickDurationMinutes ?? 30;
+	}
+	get snapDuration() {
+		return this.timeGridOptions?.snapDurationMinutes ?? 15;
+	}
+	get defaultTimedItemDuration() {
+		return this.allDayConversionOptions?.timedDurationMinutes ?? 60;
+	}
+	get defaultAllDayItemDuration() {
+		return this.allDayConversionOptions?.allDayDurationDays ?? 1;
+	}
+	get offDays() {
+		return this.availabilityOptions?.offDays ?? false;
+	}
+	get enabledViews() {
+		return enabledViewsOf(this.views, this.resourceModel.structure.leaves.length > 0);
+	}
+	fmt = (o?: Intl.DateTimeFormatOptions) => D.fmtDate(this.locale, this.timeZone, o);
+	viewLabel = (v: View = this.view) => this.messages[VIEW_MSG[v]];
+
+	readonly businessHours = $derived(
+		D.admitBizHours(this.availabilityOptions?.businessHours ?? EMPTY_BIZ)
 	);
-	readonly defaultAllDayItemDuration = $derived(
-		this.allDayConversionOptions?.allDayDurationDays ?? 1
-	);
-	readonly offDays = $derived(this.availabilityOptions?.offDays ?? false);
-	readonly businessHours: readonly EventCalendarAdmittedBusinessHours[] = $derived(
-		admitBusinessHours(this.availabilityOptions?.businessHours ?? EMPTY_BUSINESS_HOURS)
-	);
-	readonly constrainToBusinessHours = $derived(
-		this.availabilityOptions?.constrainMutations ?? false
-	);
-	readonly recurrenceEditScope = $derived(this.recurrenceOptions?.editScope ?? 'occurrence');
-	readonly getOccurrenceExceptionId = $derived(this.recurrenceOptions?.getExceptionId);
-	readonly expandRecurrence: EventCalendarRecurrenceExpander<TItemFields> | undefined = $derived(
-		this.recurrenceOptions?.expand
-	);
-	readonly createActivation: EventCalendarCreateActivation = $derived({
-		...DEFAULT_CREATE_ACTIVATION,
+	readonly createActivation = $derived({
+		...DEF_ACT,
 		...this.interactionOptions?.createActivation
 	});
-	readonly interactions: EventCalendarRuntimeInteractions = $derived({
-		drag: this.interactionOptions?.drag ?? DEFAULT_INTERACTIONS.drag,
-		resize: this.interactionOptions?.resize ?? DEFAULT_INTERACTIONS.resize,
-		selectSlot: this.interactionOptions?.selectSlot ?? DEFAULT_INTERACTIONS.selectSlot,
-		keyboard: this.interactionOptions?.keyboard ?? DEFAULT_INTERACTIONS.keyboard,
-		singlePointer: this.interactionOptions?.singlePointer ?? DEFAULT_INTERACTIONS.singlePointer,
-		clipboard: this.interactionOptions?.clipboard ?? DEFAULT_INTERACTIONS.clipboard,
+	readonly interactions = $derived({
+		drag: this.interactionOptions?.drag ?? true,
+		resize: this.interactionOptions?.resize ?? true,
+		selectSlot: this.interactionOptions?.selectSlot ?? true,
+		keyboard: this.interactionOptions?.keyboard ?? true,
+		singlePointer: this.interactionOptions?.singlePointer ?? true,
+		clipboard: this.interactionOptions?.clipboard ?? true,
 		maintainDurationOnAllDayChange: this.allDayConversionOptions?.preserveDuration ?? false
 	});
-	readonly clipboard = $derived(this.interactions.clipboard);
-	readonly modelBoundary: EventCalendarModelBoundary<TItemFields> = $derived({
-		items: this.items,
-		resources: this.resources
+	readonly modelBoundary = $derived({ items: this.items, resources: this.resources });
+	readonly resourceModel = $derived(createEventCalendarResourceModel(this.resources));
+	readonly dateProfile = $derived.by(() => {
+		const p = this.mkProfile(this.view, this.reconcileDate(this.date, this.view));
+		const en = this.enabledViews;
+		const v = en.includes(this.view) ? this.view : en[0];
+		return v === p.view ? p : this.mkProfile(v, this.reconcileDate(this.date, v));
 	});
-	readonly resourceModel: EventCalendarResourceModel<TResourceFields> = $derived(
-		createEventCalendarResourceModel(this.resources)
-	);
-	/**
-	 * Build the profile before resource admission. This preserves invalid-profile precedence while
-	 * keeping the reconciled schedule in one derived value.
-	 */
-	readonly dateProfile: EventCalendarDateProfile = $derived.by(() => {
-		const profile = this.createProfile(
-			this.view,
-			this.reconcileDateFor(this.date, this.view),
-			this.dayCount
-		);
-		const enabledViews = getEnabledViews(
-			this.views,
-			this.resourceModel.structure.leaves.length > 0
-		);
-		const view = enabledViews.includes(this.view) ? this.view : enabledViews[0];
-		if (view === profile.view) {
-			return profile;
-		}
-		return this.createProfile(view, this.reconcileDateFor(this.date, view), this.dayCount);
-	});
-	private readonly admittedItems = $derived(
-		admitEventCalendarItems(this.items, {
-			hasCustomExpander: this.expandRecurrence !== undefined
+	private readonly admitted = $derived(
+		It.admitEventCalendarItems(this.items, {
+			hasCustomExpander: this.recurrenceOptions?.expand !== undefined
 		})
 	);
-	readonly itemIndex: EventCalendarItemIndex<TItemFields> = $derived(
-		projectEventCalendarOccurrences(this.admittedItems, {
+	readonly itemIndex = $derived(
+		It.projectOccurrences(this.admitted, {
 			range: this.dateProfile.activeRange,
 			displayTimeZone: this.timeZone,
-			expandRecurrence: this.expandRecurrence
+			expandRecurrence: this.recurrenceOptions?.expand
 		})
 	);
-	readonly model: EventCalendarModel<TItemFields, TResourceFields> = $derived.by(() => ({
-		dateProfile: this.dateProfile,
-		resourceModel: this.resourceModel,
-		itemIndex: this.itemIndex
-	}));
-	readonly snapshot: EventCalendarSnapshot<TItemFields, TResourceFields> = $derived.by(() => ({
+	readonly snapshot = $derived({
 		items: this.items,
 		resources: this.resources,
 		view: this.view,
@@ -304,859 +293,1008 @@ export class EventCalendarState<
 		selection: this.selection,
 		loading: this.loading,
 		disabled: this.disabled,
-		api: this
-	}));
-	private readonly validatedProjection = $derived.by(() => {
-		validateConfiguration(this);
+		api: this as EventCalendarState<T, R>
+	});
+	private readonly model = $derived({
+		dp: this.dateProfile,
+		rm: this.resourceModel,
+		idx: this.itemIndex
+	});
+	private readonly validated = $derived.by(() => {
+		validateConfig(this);
 		validateSelection(this.selection);
 		return this.model;
 	});
-	get enabledViews(): readonly EventCalendarView[] {
-		return getEnabledViews(this.views, this.resourceModel.structure.leaves.length > 0);
-	}
-
-	isModelBoundaryCurrent(boundary: EventCalendarModelBoundary<TItemFields>): boolean {
-		return boundary === this.modelBoundary;
-	}
-
-	private createProfile(
-		view: EventCalendarView,
-		date: Date,
-		dayCount: number
-	): EventCalendarDateProfile {
-		return createDateProfile({
-			view,
-			date,
-			timeZone: this.timeZone,
-			locale: this.locale,
-			weekStartsOn: this.weekStartsOn,
-			fixedWeeks: this.fixedWeeks,
-			showOutsideDays: this.showOutsideDays,
-			showWeekends: this.showWeekends,
-			weekendDays: this.weekendDays,
-			dayCount,
-			agendaDayCount: this.agendaDayCount,
-			validRange: this.validRange
-		});
-	}
 
 	constructor(
 		readonly instanceId: string,
-		options: EventCalendarStateOptions<TItemFields, TResourceFields>
+		options: EventCalendarStateOptions<T, R>
 	) {
-		bind(this, options);
-		this.mutations = new EventCalendarMutations(this);
+		attachOptions(this, options);
 		this.interaction = new EventCalendarInteractionsController(this);
 		this.a11y = new EventCalendarA11y(this);
-		this.synchronize(false, this.validatedProjection);
-
+		this.sync(false, this.validated.dp);
 		$effect.pre(() => {
-			const projection = this.validatedProjection;
-			const isMounted = this.isMounted;
-			untrack(() => this.synchronize(isMounted, projection));
+			const { dp } = this.validated;
+			const mounted = this.isMounted;
+			untrack(() => this.sync(mounted, dp));
 		});
-
 		$effect(() => {
-			const profile = this.dateProfile;
-			const isMounted = this.isMounted;
+			const p = this.dateProfile;
+			const mounted = this.isMounted;
 			untrack(() => {
-				if (isMounted) this.publishRange(profile);
+				if (mounted) this.pubRange(p);
 			});
 		});
-
-		$effect.pre(() => {
-			this.a11y.configureView(this.view);
-		});
-
+		$effect.pre(() => this.a11y.setView(this.view));
 		$effect(() => {
-			const focusContext = `${this.view}:${this.date.getTime()}:${this.dayCount}`;
-			const itemIndex = this.itemIndex;
-			untrack(() => this.a11y.reconcileControlledFocus(focusContext, itemIndex));
+			const ctx = `${this.view}:${this.date.getTime()}:${this.dayCount}`;
+			const idx = this.itemIndex;
+			untrack(() => this.a11y.reconcileFocus(ctx, idx));
 		});
 	}
 
-	/** Activates client-only clock data and publishes deferred SSR reconciliation callbacks. */
-	mount(now = new Date()): void {
-		assertValidInstant(now, 'now');
+	mount(now = new Date()) {
+		D.assertValidInstant(now, 'now');
 		if (this.isMounted) return;
-		const pendingViewChange = this.pendingViewChange;
-		const pendingDateChange = this.pendingDateChange;
-		const pendingSelectionChange = this.pendingSelectionChange;
-		const pendingMissingSelectionKey = this.pendingMissingSelectionKey;
-		this.pendingViewChange = null;
-		this.pendingDateChange = null;
-		this.pendingSelectionChange = null;
-		this.pendingMissingSelectionKey = null;
-		this.todayInstant = new Date(now);
-		this.nowInstant = new Date(now);
+		const p = this.pend;
+		this.pend = {};
+		this.todayInstant = this.nowInstant = new Date(now);
 		this.isMounted = true;
-
-		if (pendingViewChange) this.eventHandlers.onViewChange?.(pendingViewChange);
-		if (pendingDateChange) this.eventHandlers.onDateChange?.(new Date(pendingDateChange));
-		if (pendingSelectionChange) this.eventHandlers.onSelectionChange?.(pendingSelectionChange);
-		if (pendingMissingSelectionKey) {
-			this.a11y.restoreFocusAfterOccurrenceRemoval(pendingMissingSelectionKey);
-		}
-		this.publishRange(this.dateProfile);
+		this.flushEvs(p);
+		this.pubRange(this.dateProfile);
 	}
 
-	unmount(): void {
+	unmount() {
 		this.interaction.destroy();
 		this.a11y.destroy();
-		this.contentNavigation = null;
+		this.navRef = this.todayInstant = this.nowInstant = this.rangeSig = null;
 		this.isMounted = false;
-		this.todayInstant = null;
-		this.nowInstant = null;
-		this.lastRangeSignature = null;
 	}
 
-	notifyInteractionStatus(status: EventCalendarInteractionStatus<TItemFields>): void {
-		this.a11y.syncInteractionStatus(status);
+	activateItem(occ: Occ<T>, event: MouseEvent) {
+		this.interaction.resetPtrSlot();
+		this.eventHandlers.onItemClick?.({ occurrence: occ, event });
+		if (!event.defaultPrevented) this.select({ kind: 'item', itemKey: occ.key, slot: null });
 	}
-
-	validateCandidateItems(items: EventCalendarItem<TItemFields>[]): void {
-		void this.getCandidateOccurrences(items);
-	}
-
-	getCandidateOccurrences(
-		items: EventCalendarItem<TItemFields>[]
-	): readonly EventCalendarOccurrence<TItemFields>[] {
-		const profile = this.dateProfile;
-		return createEventCalendarItemIndex({
+	getCandidateOccurrences = (items: Item<T>[], range = this.dateProfile.activeRange) =>
+		It.createEventCalendarItemIndex({
 			items,
-			range: profile.activeRange,
+			range,
 			displayTimeZone: this.timeZone,
-			expandRecurrence: this.expandRecurrence
+			expandRecurrence: this.recurrenceOptions?.expand
 		}).occurrences;
-	}
 
-	hasRecurringOccurrence(
-		items: EventCalendarItem<TItemFields>[],
+	private hasRecurringOccurrence(
+		items: Item<T>[],
 		key: string,
-		seriesId: string
-	): boolean {
-		const decoded = decodeRecurringOccurrenceKey(key);
-		if (!decoded || decoded.seriesId !== seriesId) return false;
-		const source = items.find((item) => item.id === seriesId);
-		if (!source || source.recurrence === undefined || source.recurringItemId !== undefined) {
+		sid: string,
+		dec = It.decodeRecurringOccurrenceKey(key)
+	) {
+		const src = dec?.seriesId === sid ? items.find((i) => i.id === sid) : undefined;
+		if (!dec || !src || src.recurrence === undefined || src.recurringItemId !== undefined)
 			return false;
-		}
 		if (
 			items.some(
-				(item) =>
-					item.recurringItemId === seriesId &&
-					item.originalStart !== undefined &&
-					createRecurringOccurrenceKey(seriesId, item.originalStart) === key
+				(i) =>
+					i.recurringItemId === sid &&
+					i.originalStart !== undefined &&
+					It.createRecurringOccurrenceKey(sid, i.originalStart) === key
 			)
-		) {
+		)
 			return true;
-		}
-		if (
-			typeof decoded.originalStart === 'string' &&
-			decoded.originalStart > MAX_EVENT_CALENDAR_DAY
-		) {
-			return false;
-		}
+		const os = dec.originalStart;
+		if (typeof os === 'string' && os > D.MAX_DAY) return false;
 		const range =
-			typeof decoded.originalStart === 'string'
+			typeof os === 'string'
 				? {
-						start: startOfZonedDay(decoded.originalStart, this.timeZone),
-						end: startOfZonedDay(addCivilDays(decoded.originalStart, 1), this.timeZone)
+						start: D.startOfZonedDay(os, this.timeZone),
+						end: D.startOfZonedDay(D.addCivilDays(os, 1), this.timeZone)
 					}
-				: {
-						start: new Date(decoded.originalStart),
-						end: new Date(decoded.originalStart.getTime() + 1)
-					};
-		return (
-			createEventCalendarItemIndex({
-				items,
-				range,
-				displayTimeZone: this.timeZone,
-				expandRecurrence: this.expandRecurrence
-			}).getOccurrence(key) !== null
-		);
+				: { start: new Date(os), end: new Date(os.getTime() + 1) };
+		return this.getCandidateOccurrences(items, range).some((o) => o.key === key);
 	}
 
-	addItem(item: EventCalendarItem<TItemFields>): void {
-		this.mutations.addItem(item);
-	}
+	cancelInteraction = () => this.interaction.cancel();
+	next = () => this.nav(1);
+	previous = () => this.nav(-1);
+	clearSelection = () => this.select(EMPTY_EVENT_CALENDAR_SELECTION);
+	getVisibleRange = () => cloneRng(this.dateProfile.renderRange);
+	getActiveRange = () => cloneRng(this.dateProfile.activeRange);
+	getVisibleDays = (): readonly DateOnly[] => [...this.dateProfile.visibleDays];
+	getOccurrence = (k: string) => this.itemIndex.getOccurrence(k);
+	scrollToTime = (d: Date | number) =>
+		this.view === 'month' || this.view === 'agenda'
+			? false
+			: (this.navRef?.scrollToTime(d) ?? false);
+	canUndo = () => this.hist.peekPast()?.expected === this.modelBoundary;
+	canRedo = () => this.hist.peekFuture()?.expected === this.modelBoundary;
+	undo = () => this.applyHist('undo');
+	redo = () => this.applyHist('redo');
 
-	updateItem(item: EventCalendarItem<TItemFields>): void {
-		this.mutations.updateItem(item);
-	}
-
-	updateOccurrence(
-		key: string,
-		adjustment: EventCalendarUpdateAdjustment,
-		options?: { scope?: 'occurrence' | 'series' }
-	): void {
-		this.mutations.updateOccurrence(key, adjustment, options);
-	}
-
-	removeItem(id: string): void {
-		this.mutations.removeItem(id);
-	}
-
-	copySelection(): boolean {
-		return this.mutations.copySelection();
-	}
-
-	paste(): boolean {
-		return this.mutations.paste();
-	}
-
-	undo(): boolean {
-		return this.mutations.undo();
-	}
-
-	redo(): boolean {
-		return this.mutations.redo();
-	}
-
-	canUndo(): boolean {
-		return this.mutations.canUndo();
-	}
-
-	canRedo(): boolean {
-		return this.mutations.canRedo();
-	}
-
-	cancelInteraction(): void {
-		this.interaction.cancel();
-	}
-
-	connectContentNavigation(navigation: {
-		scrollToTime(dateOrMinutes: Date | number): boolean;
-	}): () => void {
-		this.contentNavigation = navigation;
+	connectContentNavigation(nav: { scrollToTime(d: Date | number): boolean }) {
+		this.navRef = nav;
 		return () => {
-			if (this.contentNavigation === navigation) this.contentNavigation = null;
+			if (this.navRef === nav) this.navRef = null;
 		};
 	}
 
-	scrollToTime(dateOrMinutes: Date | number): boolean {
-		if (this.view === 'month' || this.view === 'agenda') return false;
-		return this.contentNavigation?.scrollToTime(dateOrMinutes) ?? false;
-	}
-
-	refreshNow(now = new Date()): void {
-		assertValidInstant(now, 'now');
+	refreshNow(now = new Date()) {
+		D.assertValidInstant(now, 'now');
 		if (!this.isMounted) return;
-		this.todayInstant = new Date(now);
-		this.nowInstant = new Date(now);
+		this.todayInstant = this.nowInstant = new Date(now);
 	}
 
-	next(): void {
-		this.navigate(1);
-	}
-
-	previous(): void {
-		this.navigate(-1);
-	}
-
-	today(): void {
+	today = () => {
 		if (this.disabled || !this.isMounted) return;
 		const now = new Date();
 		this.refreshNow(now);
 		this.goTo(now);
-	}
+	};
 
-	goTo(value: Date | EventCalendarDateOnly): void {
+	goTo(v: Date | DateOnly) {
 		if (this.disabled) return;
-		const target = typeof value === 'string' ? startOfZonedDay(value, this.timeZone) : value;
-		assertValidInstant(target, 'date');
-		this.commitDate(this.reconcileDateFor(target, this.view), true);
+		const t = typeof v === 'string' ? D.startOfZonedDay(v, this.timeZone) : v;
+		D.assertValidInstant(t, 'date');
+		this.commitDate(this.reconcileDate(t, this.view));
 	}
 
-	setView(view: EventCalendarView, options?: { dayCount?: number }): void {
+	setView = (view: View, o?: { dayCount?: number }) => {
 		if (this.disabled) return;
 		assertView(view);
-		if (!this.enabledViews.includes(view)) {
-			throw new EventCalendarError('invalid-view', `View is not enabled: ${view}.`, { view });
-		}
-		if (options?.dayCount !== undefined && view !== 'days') {
-			throw new EventCalendarError(
-				'invalid-view',
-				'The setView dayCount option is valid only for the days view.',
-				{ view }
-			);
-		}
-		const nextDayCount = options?.dayCount ?? this.dayCount;
-		assertPositiveInteger(nextDayCount, 'dayCount');
-		const nextDate = this.reconcileDateFor(this.date, view);
-		this.createProfile(view, nextDate, nextDayCount);
-		const didDayCountChange = nextDayCount !== this.dayCount;
-		const didViewChange = view !== this.view;
-		const didDateChange = nextDate.getTime() !== this.date.getTime();
-		if (!didDayCountChange && !didViewChange && !didDateChange) return;
+		if (!this.enabledViews.includes(view)) invView(`View is not enabled: ${view}.`, { view });
+		if (o?.dayCount !== undefined && view !== 'days')
+			invView('The setView dayCount option is valid only for the days view.', { view });
+		const days = o?.dayCount ?? this.dayCount;
+		assertPosInt(days, 'dayCount');
+		const date = this.reconcileDate(this.date, view);
+		this.mkProfile(view, date, days);
+		const [dD, dV, dT] = [
+			days !== this.dayCount,
+			view !== this.view,
+			date.getTime() !== this.date.getTime()
+		];
+		if (!dD && !dV && !dT) return;
+		if (dD) this.dayCount = days;
+		if (dV) this.view = view;
+		if (dT) this.date = new Date(date);
+		if (dD) this.eventHandlers.onDayCountChange?.(days);
+		if (dV) this.eventHandlers.onViewChange?.(view);
+		if (dT) this.eventHandlers.onDateChange?.(new Date(date));
+	};
 
-		if (didDayCountChange) this.dayCount = nextDayCount;
-		if (didViewChange) this.view = view;
-		if (didDateChange) this.date = new Date(nextDate);
-		if (didDayCountChange) this.eventHandlers.onDayCountChange?.(nextDayCount);
-		if (didViewChange) this.eventHandlers.onViewChange?.(view);
-		if (didDateChange) this.eventHandlers.onDateChange?.(new Date(nextDate));
-	}
-
-	select(selection: EventCalendarSelection): void {
+	select = (sel: Sel) => {
 		if (this.disabled) return;
-		validateSelection(selection);
-		if (selectionsEqual(this.selection, selection)) return;
-		this.selection = selection;
-		this.eventHandlers.onSelectionChange?.(selection);
-	}
+		validateSelection(sel);
+		if (eqSel(this.selection, sel)) return;
+		this.selection = sel;
+		this.eventHandlers.onSelectionChange?.(sel);
+	};
 
-	hasSelection(selection: EventCalendarSelection): boolean {
-		return selectionsEqual(this.selection, selection);
-	}
-
-	clearSelection(): void {
-		this.select(EMPTY_EVENT_CALENDAR_SELECTION);
-	}
-
-	applyOccurrenceKeyRemap(remap: (key: string) => string): {
-		previousSelection: EventCalendarSelection;
-		committedSelection: EventCalendarSelection;
-	} | null {
-		this.a11y.remapOccurrenceKeys(remap);
-		if (this.selection.kind !== 'item') return null;
-		const itemKey = remap(this.selection.itemKey);
-		if (itemKey === this.selection.itemKey) return null;
-		const previousSelection = this.selection;
-		const selection: EventCalendarSelection = { kind: 'item', itemKey, slot: null };
-		this.selection = selection;
-		return { previousSelection, committedSelection: this.selection };
-	}
-
-	clearMissingRecurringSelection(
-		items: EventCalendarItem<TItemFields>[],
-		seriesId: string
-	): {
-		previousSelection: EventCalendarSelection;
-		committedSelection: EventCalendarSelection;
-	} | null {
-		if (
-			this.selection.kind !== 'item' ||
-			decodeRecurringOccurrenceKey(this.selection.itemKey)?.seriesId !== seriesId ||
-			this.hasRecurringOccurrence(items, this.selection.itemKey, seriesId)
-		) {
-			return null;
-		}
-		const previousSelection = this.selection;
-		this.selection = EMPTY_EVENT_CALENDAR_SELECTION;
-		return { previousSelection, committedSelection: this.selection };
-	}
-
-	restoreOccurrenceKeyRemap(
-		selectionTransaction: {
-			previousSelection: EventCalendarSelection;
-			committedSelection: EventCalendarSelection;
-		} | null,
-		remap?: (key: string) => string
-	): void {
-		if (selectionTransaction && !this.hasSelection(selectionTransaction.committedSelection)) {
-			throw new EventCalendarError(
-				'stale-transaction',
-				'The EventCalendar selection changed after its recurrence transaction.'
-			);
-		}
-		if (remap) this.a11y.remapOccurrenceKeys(remap);
-		if (!selectionTransaction) return;
-		this.selection = selectionTransaction.previousSelection;
-		this.eventHandlers.onSelectionChange?.(selectionTransaction.previousSelection);
-	}
-
-	notifySelectionChange(selection: EventCalendarSelection): void {
-		this.eventHandlers.onSelectionChange?.(selection);
-	}
-
-	getVisibleRange(): EventCalendarRange {
-		return cloneRange(this.dateProfile.renderRange);
-	}
-
-	getActiveRange(): EventCalendarRange {
-		return cloneRange(this.dateProfile.activeRange);
-	}
-
-	getVisibleDays(): readonly EventCalendarDateOnly[] {
-		return [...this.dateProfile.visibleDays];
-	}
-
-	getOccurrence(key: string) {
-		return this.itemIndex.getOccurrence(key);
-	}
-
-	getOccurrences(range?: EventCalendarRange) {
+	getOccurrences = (range?: Range) => {
 		if (!range) return this.itemIndex.occurrences;
-		assertValidRange(range, 'occurrence query range');
-		return createEventCalendarItemIndex({
-			items: this.items,
-			range,
-			displayTimeZone: this.timeZone,
-			expandRecurrence: this.expandRecurrence
-		}).occurrences;
-	}
+		D.assertValidRange(range, 'occurrence query range');
+		return this.getCandidateOccurrences(this.items, range);
+	};
 
-	getOccurrencesForDay(day: EventCalendarDateOnly) {
-		assertDateOnly(day, 'day');
-		let endDay: EventCalendarDateOnly;
+	getOccurrencesForDay = (day: DateOnly) => {
+		D.assertDateOnly(day, 'day');
+		let endDay: DateOnly;
 		try {
-			endDay = addCivilDays(day, 1);
-		} catch (error) {
-			if (!isSupportedDateDomainError(error)) throw error;
-			throw new EventCalendarError(
+			endDay = D.addCivilDays(day, 1);
+		} catch (e) {
+			if (!D.isDomainError(e)) throw e;
+			fail(
 				'invalid-prop',
 				`Cannot query ${day} because its exclusive day boundary exceeds the supported civil-date domain.`,
-				{ ...error.details, method: 'getOccurrencesForDay', day }
+				{ ...e.details, method: 'getOccurrencesForDay', day }
 			);
 		}
-		const range = {
-			start: startOfZonedDay(day, this.timeZone),
-			end: startOfZonedDay(endDay, this.timeZone)
-		};
-		return this.getOccurrences(range);
+		return this.getOccurrences({
+			start: D.startOfZonedDay(day, this.timeZone),
+			end: D.startOfZonedDay(endDay, this.timeZone)
+		});
+	};
+
+	addItem = (item: Item<T>) => {
+		if (this.blockDis()) return;
+		const b = this.modelBoundary;
+		if (b.items.some((x) => x.id === item.id))
+			fail('duplicate-item-id', `Duplicate item id: ${item.id}.`);
+		const next = It.cloneItem(item);
+		this.commitCol({
+			b,
+			items: [...b.items, next],
+			source: 'api',
+			change: (revert) => ({ kind: 'add', source: 'api', item: next, revert })
+		});
+	};
+
+	updateItem = (item: Item<T>) => {
+		if (this.blockDis()) return;
+		const b = this.modelBoundary;
+		const prev = b.items.find((x) => x.id === item.id) ?? this.missing('item', item.id);
+		this.commitProposal(
+			{ kind: 'update', source: 'api', previousItem: prev, item: It.cloneItem(item) },
+			b
+		);
+	};
+
+	updateOccurrence = (
+		key: string,
+		adj: C.EventCalendarUpdateAdjustment,
+		opts?: { scope?: 'occurrence' | 'series' }
+	) => {
+		if (this.blockDis()) return;
+		const b = this.modelBoundary;
+		const occ = this.getOccurrence(key) ?? this.missing('occurrence', key);
+		this.commitProposal(
+			{
+				kind: 'update',
+				source: 'api',
+				occurrence: occ,
+				previousItem: occ.item,
+				item: this.applyAdj(this.getOccurrencePlacementItem(occ), adj)
+			},
+			b,
+			occ.isRecurring || occ.item.recurringItemId !== undefined ? opts?.scope : undefined
+		);
+	};
+
+	removeItem = (id: string) => {
+		if (this.blockDis()) return;
+		const b = this.modelBoundary;
+		const prev = b.items.find((x) => x.id === id) ?? this.missing('item', id);
+		const rem =
+			prev.recurrence === undefined
+				? [prev]
+				: b.items.filter((x) => x === prev || x.recurringItemId === id);
+		const ids = new Set(rem.map((i) => i.id));
+		this.commitCol({
+			b,
+			items: b.items.filter((x) => !ids.has(x.id)),
+			source: 'api',
+			change: (revert) => ({ kind: 'remove', source: 'api', previousItems: [...rem], revert }),
+			clearSeriesId: prev.recurrence === undefined ? undefined : prev.id
+		});
+	};
+
+	copySelection = () => {
+		if (!this.interactions.clipboard || this.selection.kind !== 'item') return false;
+		const occ = this.getOccurrence(this.selection.itemKey);
+		if (!occ || occ.item.display === 'background') return false;
+		const p = It.cloneItem(this.getOccurrencePlacementItem(occ));
+		this.clip = It.replaceSched(p, { allDay: p.allDay === true, start: p.start, end: p.end });
+		return true;
+	};
+
+	paste = () => {
+		if (!this.interactions.clipboard || this.blockDis() || !this.clip) return false;
+		const b = this.modelBoundary;
+		const item = this.makePaste(this.clip, b.items);
+		if (
+			!this.commitProposal(
+				{ kind: 'update', source: 'clipboard', previousItem: this.clip, item },
+				b
+			)
+		)
+			return false;
+		const occ = this.itemIndex.occurrences.find((x) => x.item.id === item.id);
+		if (occ) this.select({ kind: 'item', itemKey: occ.key, slot: null });
+		return true;
+	};
+
+	validateProposal(p: Prop<T>, ignoredSeries?: string, skipCustom = false): Reason | null {
+		if (this.disabled || this.loading) return 'disabled';
+		const it = p.item;
+		if (p.source === 'external-drop' && this.modelBoundary.items.some((x) => x.id === it.id))
+			return 'invalid-target';
+		const leafIds = this.resourceModel.resolveItemLeafIds(it);
+		if (
+			p.source !== 'api' &&
+			(it.display === 'background' ||
+				it.readOnly ||
+				leafIds.some((id) => this.resourceModel.isReadOnly(id)))
+		)
+			return 'read-only';
+		const pr = this.valPlace(it);
+		if (pr) return pr;
+		if (
+			it.display !== 'background' &&
+			this.hasConflict(
+				schedRng(it, this.timeZone),
+				leafIds,
+				(o) =>
+					o.key !== p.occurrence?.key && It.seriesIdOf(o) !== ignoredSeries && o.item.id !== it.id,
+				(o) => ({ kind: 'item', proposal: p, conflictingOccurrence: o })
+			)
+		)
+			return 'overlap';
+		return !skipCustom && this.canUpdateItem?.(p) === false ? 'custom-policy' : null;
 	}
 
-	private navigate(direction: -1 | 1): void {
-		if (this.disabled) return;
-		const hiddenWeekdays = getHiddenWeekdays(this);
-		const target = getNavigationDate(this.dateProfile, direction, hiddenWeekdays);
-		if (!target) return;
+	validateSlot(slot: Slot): Reason | null {
+		if (this.disabled || this.loading) return 'disabled';
+		if (this.resourceModel.isReadOnly(slot.resourceId)) return 'read-only';
+		const pr = this.valPlace(slot);
+		if (pr) return pr;
+		if (
+			this.hasConflict(
+				schedRng(slot, this.timeZone),
+				slot.view === 'resource' ? (slot.resourceId === undefined ? [] : [slot.resourceId]) : null,
+				() => true,
+				(o) => ({ kind: 'slot', slot, conflictingOccurrence: o })
+			)
+		)
+			return 'overlap';
+		return this.canSelectSlot?.(slot) === false ? 'custom-policy' : null;
+	}
+
+	commitProposal(
+		initial: Prop<T>,
+		b: EventCalendarModelBoundary<T> = this.modelBoundary,
+		scopeOverride?: 'occurrence' | 'series'
+	) {
+		const isRec =
+			initial.source !== 'external-drop' &&
+			(initial.occurrence?.isRecurring || initial.occurrence?.item.recurringItemId !== undefined);
+		const scope = isRec
+			? (scopeOverride ?? this.recurrenceOptions?.editScope ?? 'occurrence')
+			: undefined;
+		if (scope === 'disabled') return this.reject(initial, 'disabled');
+		if (!this.assertCur(b, initial.source, initial)) return false;
+		let batch = scope ? this.prepRec(b.items, initial, scope) : this.prepPlace(initial, b.items);
+		if (!batch) return this.reject(initial, 'stale');
+		void this.getCandidateOccurrences(batch.items);
+		const r0 = batch.rec ? this.valRec(batch.rec.mut) : this.validateProposal(batch.proposal);
+		if (r0) return this.reject(batch.proposal, r0);
+
+		const onUpd = this.onItemUpdate;
+		const res = onUpd?.(batch.proposal);
+		if (!this.assertCur(b, batch.proposal.source, batch.proposal)) return false;
+		if (res === false) return this.reject(batch.proposal, 'custom-policy');
+		if (res && typeof res === 'object') {
+			const adjIt = this.applyAdj(batch.proposal.item, res);
+			const r = batch.rec;
+			if (r) {
+				batch = this.prepRec(
+					b.items,
+					r.mut.scope === 'series' ? r.opts.proposal : { ...r.mut.proposal, item: adjIt },
+					r.opts.scope,
+					r.mut.scope === 'series'
+						? { adjustedSeriesItem: adjIt, operation: r.mut.operation }
+						: { exceptionId: r.mut.exceptionId },
+					adjIt.id
+				);
+			} else {
+				const adjusted = this.prepPlace(
+					{ ...batch.proposal, item: adjIt },
+					b.items,
+					'adjustment',
+					true
+				);
+				if (!adjusted) return false;
+				batch = adjusted;
+			}
+		} else if (!batch.rec) {
+			const next = this.prepPlace(batch.proposal, b.items, 'resolver', onUpd !== undefined);
+			if (!next) return false;
+			batch = next;
+		}
+		if (!this.assertCur(b, batch.proposal.source, batch.proposal)) return false;
+		const rec = batch.rec?.mut;
+		const p = batch.proposal;
+		return (
+			this.commitCol({
+				b,
+				items: batch.items,
+				source: initial.source,
+				change: (revert, pub) => this.mkChange(batch, revert, pub),
+				remap:
+					rec?.scope === 'series'
+						? { fwd: rec.remapOccurrenceKey, back: rec.restoreOccurrenceKey }
+						: undefined,
+				clearSeriesId:
+					!batch.rec &&
+					p.source !== 'external-drop' &&
+					p.source !== 'clipboard' &&
+					p.previousItem.recurrence !== undefined
+						? p.previousItem.id
+						: undefined
+			}) !== null
+		);
+	}
+
+	getOccurrencePlacementItem = (occ: Occ<T>) => It.occPlaceItem(occ, this.timeZone);
+
+	getConversionDurationTimeZone(occ: Occ<T>) {
+		const sid = It.seriesIdOf(occ);
+		if (!sid) return this.timeZone;
+		const s = this.modelBoundary.items.find((i) => i.id === sid);
+		if (!s || s.recurrence === undefined || s.recurringItemId !== undefined)
+			fail('invalid-recurrence', 'No recurring source.');
+		if (s.allDay) return this.timeZone;
+		if (typeof s.recurrenceTimeZone !== 'string')
+			fail('invalid-recurrence', 'Missing recurrenceTimeZone.');
+		return s.recurrenceTimeZone;
+	}
+
+	private prepPlace(
+		p: Prop<T>,
+		items: Item<T>[],
+		phase?: 'resolver' | 'adjustment',
+		valPol = false
+	): Batch<T> | null {
+		const next = It.cloneItem(p.item);
+		const idx =
+			p.source === 'external-drop' || p.source === 'clipboard'
+				? -2
+				: items.findIndex((i) => i.id === p.previousItem.id);
+		const cand =
+			idx === -2
+				? [...items, next]
+				: idx < 0 || items[idx] !== p.previousItem
+					? null
+					: items.map((it, i) => (i === idx ? next : it));
+		if (!cand) {
+			if (phase) this.reject(p, 'stale');
+			return null;
+		}
+		const batch: Batch<T> = { proposal: p, items: cand, rec: null };
+		if (!phase) return batch;
 		try {
-			this.commitDate(this.reconcileDateFor(target, this.view), true);
-		} catch (error) {
-			if (isSupportedDateDomainError(error)) return;
-			throw error;
+			void this.getCandidateOccurrences(cand);
+		} catch (e) {
+			throw phase === 'adjustment' ? this.invAdj(e, p.item.id) : e;
+		}
+		const reason = valPol ? this.validateProposal(p) : null;
+		if (!reason) return batch;
+		if (phase === 'adjustment')
+			fail('invalid-adjustment', 'resolveItemUpdate returned an invalid adjustment.', {
+				reason,
+				id: p.item.id
+			});
+		this.reject(p, reason);
+		return null;
+	}
+
+	private prepRec(
+		items: Item<T>[],
+		proposal: Prop<T>,
+		scope: 'occurrence' | 'series',
+		extra?: Partial<RecMutOpts<T>>,
+		adjId?: string
+	): Batch<T> {
+		const opts: RecMutOpts<T> = {
+			items,
+			proposal,
+			scope,
+			displayTimeZone: this.timeZone,
+			maintainDurationOnAllDayChange: this.interactions.maintainDurationOnAllDayChange,
+			defaultTimedItemDuration: this.defaultTimedItemDuration,
+			defaultAllDayItemDuration: this.defaultAllDayItemDuration,
+			getOccurrenceExceptionId: this.recurrenceOptions?.getExceptionId,
+			...extra
+		};
+		try {
+			const mut = createEventCalendarRecurrenceMutation(opts);
+			if (adjId) {
+				void this.getCandidateOccurrences(mut.committedItems);
+				const reason = this.valRec(mut);
+				if (reason)
+					fail('invalid-adjustment', 'Invalid recurring adjustment.', { reason, id: adjId });
+			}
+			return { proposal: mut.proposal, items: mut.committedItems, rec: { mut, opts } };
+		} catch (e) {
+			throw adjId ? this.invAdj(e, adjId) : e;
 		}
 	}
 
-	private synchronize(
-		notify: boolean,
-		projection: EventCalendarModel<TItemFields, TResourceFields>
-	): void {
-		const nextView = projection.dateProfile.view;
-		const nextDate = projection.dateProfile.date;
-		const didViewChange = nextView !== this.view;
-		const didDateChange = nextDate.getTime() !== this.date.getTime();
-		const didSelectionChange =
-			this.selection.kind === 'item' && !this.hasItemSelection(this.items, this.selection.itemKey);
-		if (!didViewChange && !didDateChange && !didSelectionChange) return;
-		const missingSelectionKey = didSelectionChange ? this.selection.itemKey : null;
-
-		if (didViewChange) this.view = nextView;
-		if (didDateChange) this.date = new Date(nextDate);
-		if (didSelectionChange) this.selection = EMPTY_EVENT_CALENDAR_SELECTION;
-		if (notify) {
-			if (didViewChange) this.eventHandlers.onViewChange?.(nextView);
-			if (didDateChange) this.eventHandlers.onDateChange?.(new Date(nextDate));
-			if (didSelectionChange)
-				this.eventHandlers.onSelectionChange?.(EMPTY_EVENT_CALENDAR_SELECTION);
-			if (missingSelectionKey) this.a11y.restoreFocusAfterOccurrenceRemoval(missingSelectionKey);
-			return;
+	private mkChange(batch: Batch<T>, revert: () => void, pub: Item<T>[]): C.EventCalendarChange<T> {
+		const rec = batch.rec?.mut;
+		const { proposal: p } = batch;
+		if (rec) {
+			if (rec.scope === 'series')
+				return {
+					kind: 'recurrence-series-update',
+					source: p.source,
+					operation: rec.operation,
+					seriesItem: rec.seriesItem,
+					previousSeriesItem: rec.previousSeriesItem,
+					exceptionItems: rec.exceptionItems,
+					previousExceptionItems: rec.previousExceptionItems,
+					revert
+				};
+			const base = { source: p.source, seriesItem: rec.seriesItem, item: rec.item, revert };
+			return rec.previousItem
+				? { kind: 'recurrence-exception-update', ...base, previousItem: rec.previousItem }
+				: { kind: 'recurrence-exception-add', ...base };
 		}
-		if (didViewChange) this.pendingViewChange = nextView;
-		if (didDateChange) this.pendingDateChange = new Date(nextDate);
-		if (didSelectionChange) this.pendingSelectionChange = EMPTY_EVENT_CALENDAR_SELECTION;
-		if (missingSelectionKey) this.pendingMissingSelectionKey = missingSelectionKey;
+		const item = pub.find((i) => i.id === p.item.id) ?? p.item;
+		const kind = p.kind === 'move' || p.kind === 'update' ? p.kind : 'resize';
+		return p.source === 'external-drop' || p.source === 'clipboard'
+			? { kind: 'add', source: p.source, item, revert }
+			: { kind, source: p.source, item, previousItem: p.previousItem, revert };
 	}
 
-	private hasItemSelection(items: EventCalendarItem<TItemFields>[], key: string): boolean {
+	private valRec(mut: RecMutation<T>): Reason | null {
+		if (mut.scope === 'occurrence') return this.validateProposal(mut.proposal);
+		const sid = mut.previousSeriesItem.id;
+		const r = this.validateProposal(mut.interactedProposal, sid, true);
+		if (r) return r;
+		const occs = this.getCandidateOccurrences(mut.committedItems);
+		for (const occ of occs) {
+			if (It.seriesIdOf(occ) !== sid) continue;
+			const item = this.getOccurrencePlacementItem(occ);
+			const pr = this.valPlace(item);
+			if (pr) return pr;
+			const prop: Prop<T> = { ...mut.proposal, occurrence: occ, item };
+			if (
+				item.display !== 'background' &&
+				this.hasConflict(
+					schedRng(item, this.timeZone),
+					this.resourceModel.resolveItemLeafIds(item),
+					(o) => o.key !== occ.key,
+					(o) => ({ kind: 'item', proposal: prop, conflictingOccurrence: o }),
+					occs
+				)
+			)
+				return 'overlap';
+		}
+		return this.canUpdateItem?.(mut.proposal) === false ? 'custom-policy' : null;
+	}
+
+	private valPlace(it: Sched): Reason | null {
+		if (
+			!(it.allDay === true
+				? it.start < it.end
+				: Number.isFinite((it.start as Date).getTime()) &&
+					(it.end as Date).getTime() - (it.start as Date).getTime() >= this.snapDuration * 60_000)
+		)
+			return 'invalid-target';
+		if (this.validRange) {
+			const r = schedRng(it, this.timeZone);
+			if (r.start < this.validRange.start || r.end > this.validRange.end) return 'valid-range';
+		}
+		return this.availabilityOptions?.constrainMutations && !this.inBiz(it)
+			? 'business-hours'
+			: null;
+	}
+
+	private applyAdj(it: Item<T>, adj: C.EventCalendarUpdateAdjustment) {
+		if (adj.resourceId !== undefined && adj.resourceIds !== undefined)
+			fail('invalid-adjustment', 'Cannot set both resourceId and resourceIds.');
+		const placed = It.replacePlace(it, {
+			allDay: adj.allDay ?? it.allDay === true,
+			start: adj.start ?? it.start,
+			end: adj.end ?? it.end
+		});
+		const ids =
+			adj.resourceIds !== undefined
+				? (adj.resourceIds ?? [])
+				: adj.resourceId === null
+					? []
+					: adj.resourceId !== undefined
+						? [adj.resourceId]
+						: undefined;
+		return ids === undefined ? placed : setResIds(placed, ids);
+	}
+
+	private commitCol(m: {
+		b: EventCalendarModelBoundary<T>;
+		items: readonly Item<T>[];
+		source: MutSource;
+		change: (revert: () => void, items: Item<T>[]) => C.EventCalendarChange<T>;
+		remap?: { fwd: (k: string) => string; back: (k: string) => string };
+		clearSeriesId?: string;
+		record?: boolean;
+		onRevert?: () => void;
+	}): EventCalendarModelBoundary<T> | null {
+		if (!this.assertCur(m.b, m.source)) return null;
+		const committed = [...m.items];
+		void this.getCandidateOccurrences(committed);
+		if (!this.assertCur(m.b, m.source)) return null;
+		this.items = committed;
+		const cb = this.modelBoundary;
+		const pub = cb.items;
+		let selTx = null as { prev: Sel; next: Sel } | null;
+		const setSel = (next: Sel) => {
+			selTx = { prev: this.selection, next: (this.selection = next) };
+		};
+		if (m.remap) {
+			this.a11y.remapKeys(m.remap.fwd);
+			if (this.selection.kind === 'item') {
+				const itemKey = m.remap.fwd(this.selection.itemKey);
+				if (itemKey !== this.selection.itemKey) setSel({ kind: 'item', itemKey, slot: null });
+			}
+		} else if (
+			m.clearSeriesId &&
+			this.selection.kind === 'item' &&
+			It.decodeRecurringOccurrenceKey(this.selection.itemKey)?.seriesId === m.clearSeriesId &&
+			!this.hasRecurringOccurrence(pub, this.selection.itemKey, m.clearSeriesId)
+		)
+			setSel(EMPTY_EVENT_CALENDAR_SELECTION);
+		let status: { source: MutSource; item?: Item<T> } | null = null;
+		let reverted = false;
+		let entry: HistEntry<T> | null = null;
+		const revert = () => {
+			if (reverted || this.modelBoundary !== cb || (selTx && !eqSel(this.selection, selTx.next)))
+				fail('stale-transaction', 'This EventCalendar transaction can no longer be reverted.');
+			if (!status) fail('stale-transaction', 'Transaction not published.');
+			reverted = true;
+			this.items = [...m.b.items];
+			if (m.remap) this.a11y.remapKeys(m.remap.back);
+			if (selTx) {
+				this.selection = selTx.prev;
+				this.eventHandlers.onSelectionChange?.(selTx.prev);
+			}
+			if (entry) this.hist.remove(entry);
+			m.onRevert?.();
+			this.syncHist();
+			this.hist.touch();
+			this.a11y.onStatus({ type: 'revert', ...status });
+		};
+		const change = m.change(revert, pub);
+		status = {
+			source: change.source,
+			item: 'item' in change ? change.item : 'seriesItem' in change ? change.seriesItem : undefined
+		};
+		this.eventHandlers.onItemsChange?.({ items: pub, change });
+		if (reverted || !this.assertCur(cb, m.source)) return null;
+		if (m.record !== false && this.historyLimit > 0 && m.b.items !== pub)
+			this.hist.push((entry = { before: m.b.items, after: pub, expected: cb }));
+		this.a11y.onStatus({ type: 'commit', ...status });
+		if (selTx && eqSel(this.selection, selTx.next))
+			this.eventHandlers.onSelectionChange?.(selTx.next);
+		return cb;
+	}
+
+	private applyHist(dir: 'undo' | 'redo') {
+		if (this.disabled) return false;
+		const isU = dir === 'undo';
+		const e = this.hist[isU ? 'peekPast' : 'peekFuture']();
+		if (!e) return false;
+		if (this.modelBoundary !== e.expected) {
+			this.blocked({ reason: 'stale', source: 'history' });
+			return false;
+		}
+		const nb = this.commitCol({
+			b: e.expected,
+			items: isU ? e.before : e.after,
+			source: 'history',
+			change: (revert) => ({ kind: 'history', source: 'history', direction: dir, revert }),
+			record: false,
+			onRevert: () => {
+				if (this.hist[isU ? 'peekFuture' : 'peekPast']() === e) this.hist[isU ? 'redo' : 'undo']();
+			}
+		});
+		if (!nb) return false;
+		this.hist[dir]();
+		this.syncHist(nb);
+		this.hist.touch();
+		return true;
+	}
+
+	private syncHist(b: EventCalendarModelBoundary<T> = this.modelBoundary) {
+		for (const e of [this.hist.peekPast(), this.hist.peekFuture()]) if (e) e.expected = b;
+	}
+
+	private makePaste(src: Item<T>, items: readonly Item<T>[]) {
+		const next = It.cloneItem(src);
+		const ids = new Set(items.map((i) => i.id));
+		let n = 1;
+		let id = `${src.id}-copy`;
+		while (ids.has(id)) id = `${src.id}-copy-${++n}`;
+		next.id = id;
+		const sel = this.selection;
+		if (sel.kind !== 'slot' || sel.slot.allDay !== (src.allDay === true)) return next;
+		const sl = sel.slot;
+		const placed = It.replacePlace(
+			next,
+			sl.allDay
+				? {
+						allDay: true,
+						start: sl.start,
+						end: D.addCivilDays(
+							sl.start,
+							D.civilDayDiff(src.start as DateOnly, src.end as DateOnly)
+						)
+					}
+				: {
+						allDay: false,
+						start: sl.start,
+						end: new Date(
+							sl.start.getTime() + (src.end as Date).getTime() - (src.start as Date).getTime()
+						)
+					}
+		);
+		return sl.view !== 'resource'
+			? placed
+			: setResIds(placed, sl.resourceId ? [sl.resourceId] : []);
+	}
+
+	private inBiz(s: Sched) {
+		const r = schedRng(s, this.timeZone);
+		const ids = this.resourceModel.resolveItemLeafIds(s);
+		const chk = (bh: readonly D.AdmittedBizHours[]) =>
+			rangeInBiz(r, s.allDay === true, this.timeZone, bh);
+		return ids.length
+			? ids.every((id) => chk(this.resourceModel.getBusinessHours(id) ?? this.businessHours))
+			: chk(this.businessHours);
+	}
+
+	private hasConflict(
+		r: Range,
+		a: readonly string[] | null,
+		keep: (o: Occ<T>) => boolean,
+		mkInfo: (o: Occ<T>) => Parameters<Exclude<typeof this.allowOverlap, boolean>>[0],
+		occs = this.itemIndex.occurrences
+	) {
+		for (const o of occs) {
+			if (o.item.display === 'background' || !keep(o)) continue;
+			if (a !== null) {
+				const b = this.resourceModel.resolveItemLeafIds(o.item);
+				if (a.length && b.length ? !a.some((id) => b.includes(id)) : a.length !== b.length)
+					continue;
+			}
+			if (
+				D.rangesIntersect(r, { start: o.start, end: o.end }) &&
+				!(typeof this.allowOverlap === 'boolean' ? this.allowOverlap : this.allowOverlap(mkInfo(o)))
+			)
+				return true;
+		}
+		return false;
+	}
+	private assertCur(b: EventCalendarModelBoundary<T>, source: MutSource, proposal?: Prop<T>) {
+		if (this.modelBoundary === b) return true;
+		this.blocked({ reason: 'stale', source, ...(proposal ? { proposal } : {}) });
+		return false;
+	}
+	private reject(proposal: Prop<T>, reason: Reason): false {
+		this.blocked({ reason, source: proposal.source, proposal });
+		return false;
+	}
+	private blocked(info: C.EventCalendarInteractionBlockedInfo<T>) {
+		this.eventHandlers.onInteractionBlocked?.(info);
+		this.a11y.onStatus({ type: 'invalid' });
+	}
+	private blockDis() {
+		if (!this.disabled) return false;
+		this.blocked({ reason: 'disabled', source: 'api' });
+		return true;
+	}
+	private invAdj = (e: unknown, id: string) =>
+		e instanceof EventCalendarError && e.code === 'invalid-adjustment'
+			? e
+			: new EventCalendarError('invalid-adjustment', 'Invalid adjustment.', { id });
+	private missing = (kind: string, val: string) =>
+		fail('missing-target', `Unknown EventCalendar ${kind}: ${val}.`);
+
+	private mkProfile = (v: View, d: Date, n = this.dayCount) => D.createDateProfile(this, v, d, n);
+
+	private nav(dir: -1 | 1) {
+		if (this.disabled) return;
+		const t = D.getNavigationDate(this, dir);
+		if (!t) return;
+		try {
+			this.commitDate(this.reconcileDate(t, this.view));
+		} catch (e) {
+			if (!D.isDomainError(e)) throw e;
+		}
+	}
+
+	private flushEvs(p: Pend) {
+		const h = this.eventHandlers;
+		if (p.v) h.onViewChange?.(p.v);
+		if (p.d) h.onDateChange?.(new Date(p.d));
+		if (p.s) h.onSelectionChange?.(p.s);
+		if (p.miss) this.a11y.onOccRemoved(p.miss);
+	}
+
+	private sync(notify: boolean, dp: D.DateProfile) {
+		const ev: Pend = {};
+		if (dp.view !== this.view) this.view = ev.v = dp.view;
+		if (dp.date.getTime() !== this.date.getTime()) this.date = ev.d = new Date(dp.date);
+		if (this.selection.kind === 'item' && !this.hasItemSel(this.items, this.selection.itemKey)) {
+			ev.miss = this.selection.itemKey;
+			this.selection = ev.s = EMPTY_EVENT_CALENDAR_SELECTION;
+		}
+		if (ev.v || ev.d || ev.s) {
+			if (notify) this.flushEvs(ev);
+			else Object.assign(this.pend, ev);
+		}
+	}
+
+	private hasItemSel(items: Item<T>[], key: string) {
 		if (
 			items.some(
-				(item) =>
-					item.id === key && item.recurrence === undefined && item.recurringItemId === undefined
+				(i) => i.id === key && i.recurrence === undefined && i.recurringItemId === undefined
 			)
-		) {
+		)
 			return true;
-		}
-		const recurring = decodeRecurringOccurrenceKey(key);
-		return recurring ? this.hasRecurringOccurrence(items, key, recurring.seriesId) : false;
+		const rec = It.decodeRecurringOccurrenceKey(key);
+		return rec ? this.hasRecurringOccurrence(items, key, rec.seriesId, rec) : false;
 	}
 
-	private reconcileDateFor(date: Date, view: EventCalendarView): Date {
-		assertValidInstant(date);
-		const shouldReconcileHiddenDay =
-			view === 'day' || view === 'days' || view === 'agenda' || view === 'resource';
-		if (!shouldReconcileHiddenDay && !this.validRange) return new Date(date);
-
-		const hiddenWeekdays = shouldReconcileHiddenDay
-			? getHiddenWeekdays(this)
-			: new Set<EventCalendarWeekday>();
-		const day = reconcileAnchorDay(
-			getZonedDay(date, this.timeZone),
+	private reconcileDate(date: Date, view: View) {
+		D.assertValidInstant(date);
+		const chk = view === 'day' || view === 'days' || view === 'agenda' || view === 'resource';
+		if (!chk && !this.validRange) return new Date(date);
+		const cur = D.getZonedDay(date, this.timeZone);
+		const day = D.reconcileAnchorDay(
+			cur,
 			this.timeZone,
-			hiddenWeekdays,
+			chk ? D.getHiddenWeekdays(this) : EMPTY_DAYS,
 			this.validRange
 		);
-		if (day === getZonedDay(date, this.timeZone)) return new Date(date);
-		return startOfZonedDay(day, this.timeZone);
+		return day === cur ? new Date(date) : D.startOfZonedDay(day, this.timeZone);
 	}
 
-	private commitDate(date: Date, notify: boolean): void {
+	private commitDate(date: Date) {
 		if (date.getTime() === this.date.getTime()) return;
-		this.createProfile(this.view, date, this.dayCount);
+		this.mkProfile(this.view, date);
 		this.date = new Date(date);
-		if (notify) this.eventHandlers.onDateChange?.(new Date(date));
+		this.eventHandlers.onDateChange?.(new Date(date));
 	}
 
-	private publishRange(profile: EventCalendarDateProfile): void {
-		const signature = getRangeSignature(profile);
-		if (signature === this.lastRangeSignature) return;
-		this.lastRangeSignature = signature;
-		this.eventHandlers.onRangeChange?.(cloneProfile(profile));
+	private pubRange(p: D.DateProfile) {
+		const sig = `${p.view}|${p.date.getTime()}|${p.timeZone}|${p.currentRange.start.getTime()}|${p.currentRange.end.getTime()}|${p.renderRange.start.getTime()}|${p.renderRange.end.getTime()}|${p.activeRange.start.getTime()}|${p.activeRange.end.getTime()}|${p.visibleDays.join(',')}`;
+		if (sig === this.rangeSig) return;
+		this.rangeSig = sig;
+		this.eventHandlers.onRangeChange?.({
+			view: p.view,
+			date: new Date(p.date),
+			timeZone: p.timeZone,
+			currentRange: cloneRng(p.currentRange),
+			renderRange: cloneRng(p.renderRange),
+			activeRange: cloneRng(p.activeRange),
+			fetchRange: cloneRng(p.fetchRange),
+			visibleDays: [...p.visibleDays]
+		});
 	}
 }
 
-function validateConfiguration<TItemFields extends object, TResourceFields extends object>(
-	state: EventCalendarState<TItemFields, TResourceFields>
-): void {
-	assertValidInstant(state.date);
-	assertValidTimeZone(state.timeZone);
-	normalizeLocale(state.locale);
-	assertView(state.view);
-	validateViews(state.views);
-	assertWeekday(state.weekStartsOn, 'weekStartsOn');
-	validateWeekdays(state.weekendDays, 'weekendDays');
-	assertPositiveInteger(state.dayCount, 'dayCount');
-	assertPositiveInteger(state.agendaDayCount, 'agendaDayCount');
-	assertPositiveInteger(state.interval, 'timeGrid.labelIntervalMinutes');
-	assertPositiveInteger(state.slotDuration, 'timeGrid.slotClickDurationMinutes');
-	assertPositiveInteger(state.snapDuration, 'timeGrid.snapDurationMinutes');
-	assertPositiveInteger(state.defaultTimedItemDuration, 'allDayConversion.timedDurationMinutes');
-	assertPositiveInteger(state.defaultAllDayItemDuration, 'allDayConversion.allDayDurationDays');
-	assertPositiveInteger(state.nowIndicatorInterval, 'timeGrid.nowIndicatorRefreshMs');
-	assertNonNegativeInteger(state.historyLimit, 'historyLimit');
-	validateHourRange(state.dayStartHour, state.dayEndHour, state.scrollToHour);
-	if (state.maxItemsPerCell !== 'auto') {
-		assertNonNegativeInteger(state.maxItemsPerCell, 'month.maxItemsPerCell');
+defineOptionAccessors<EventCalendarStateOptions<Record<never, never>, Record<never, never>>>(
+	EventCalendarState.prototype,
+	OPTION_KEYS,
+	WRITABLE_KEYS
+);
+
+function invProp(m: string): never {
+	fail('invalid-prop', m);
+}
+function invView(m: string, d?: Record<string, unknown>): never {
+	fail('invalid-view', m, d);
+}
+const assertView = (v: View) => {
+	if (!VIEW_SET.has(v)) invView(`Unsupported calendar view: ${String(v)}.`, { view: v });
+};
+const assertPosInt = (v: number, p = 'option') =>
+	ok(intIn(v, 1), `${p} must be a positive integer.`);
+const intIn = (v: number, lo: number, hi = Infinity) => Number.isInteger(v) && v >= lo && v <= hi;
+const ok = (c: unknown, m = 'Invalid option.') => {
+	if (!c) invProp(m);
+};
+const cloneRng = (r: Range): Range => ({ start: new Date(r.start), end: new Date(r.end) });
+const schedRng = (s: Sched, tz: string) =>
+	s.allDay === true
+		? {
+				start: D.startOfZonedDay(s.start as DateOnly, tz),
+				end: D.startOfZonedDay(s.end as DateOnly, tz)
+			}
+		: { start: s.start as Date, end: s.end as Date };
+
+function rangeInBiz(r: Range, allDay: boolean, tz: string, bh: readonly D.AdmittedBizHours[]) {
+	if (!bh.length) return false;
+	const sDay = D.getZonedDay(r.start, tz);
+	const eDay = D.getZonedDay(new Date(Math.max(r.start.getTime(), r.end.getTime() - 1)), tz);
+	if (!allDay) {
+		if (sDay !== eDay) return false;
+		const wd = D.getCivilWeekday(sDay);
+		return bh.some(
+			(w) =>
+				w.daysOfWeek.includes(wd) &&
+				r.start >= D.resolveZonedMinutes(sDay, w.startMinutes, tz) &&
+				r.end <= D.resolveZonedMinutes(sDay, w.endMinutes, tz)
+		);
 	}
-	validateCreateActivation(state.createActivation);
-	void state.businessHours;
-	validateOffDays(state.offDays);
-	if (state.validRange) assertValidRange(state.validRange, 'validRange');
-	if (!state.showWeekends && state.weekendDays.length === 7) {
-		throw new EventCalendarError('invalid-prop', 'At least one weekday must remain visible.');
+	for (let d = sDay; ; d = D.addCivilDays(d, 1)) {
+		if (!bh.some((w) => w.daysOfWeek.includes(D.getCivilWeekday(d)))) return false;
+		if (d === eDay) return true;
 	}
 }
 
-function validateViews(views: readonly EventCalendarView[]): void {
-	if (!Array.isArray(views) || views.length === 0) {
-		throw new EventCalendarError('invalid-view', 'views must be a non-empty array.');
+function validateConfig<T extends object, R extends object>(s: EventCalendarState<T, R>) {
+	D.assertValidInstant(s.date);
+	D.assertValidTimeZone(s.timeZone);
+	D.normalizeLocale(s.locale);
+	assertView(s.view);
+	validateViews(s.views);
+	ok(intIn(s.weekStartsOn, 0, 6));
+	D.validateWeekdays(s.weekendDays, 'weekendDays');
+	for (const v of [
+		s.dayCount,
+		s.agendaDayCount,
+		s.interval,
+		s.slotDuration,
+		s.snapDuration,
+		s.defaultTimedItemDuration,
+		s.defaultAllDayItemDuration,
+		s.timeGridOptions?.nowIndicatorRefreshMs ?? 30_000
+	])
+		assertPosInt(v);
+	ok(intIn(s.historyLimit, 0));
+	const [sh, eh, sc] = [s.dayStartHour, s.dayEndHour, s.timeGridOptions?.scrollToHour ?? 7];
+	for (const v of [sh, eh, sc]) ok(Number.isFinite(v) && Number.isInteger(v * 60));
+	ok(sh >= 0 && sh < eh && eh <= 24);
+	ok(sc >= sh && sc < eh, 'timeGrid.scrollToHour must fall inside displayed hours.');
+	ok(s.maxItemsPerCell === 'auto' || intIn(s.maxItemsPerCell, 0));
+	const a = s.createActivation;
+	ok([a.distancePx, a.touchDelayMs, a.touchTolerancePx].every((n) => Number.isFinite(n) && n > 0));
+	void s.businessHours;
+	const off = s.offDays;
+	if (typeof off !== 'boolean') {
+		ok(off && typeof off === 'object' && !Array.isArray(off));
+		if (off.weekdays !== undefined) D.validateWeekdays(off.weekdays, 'offDays.weekdays');
+		ok(off.isOffDay === undefined || typeof off.isOffDay === 'function');
+		if (off.dates !== undefined) {
+			ok(Array.isArray(off.dates));
+			for (const d of off.dates) D.assertDateOnly(d);
+			ok(new Set(off.dates).size === off.dates.length);
+		}
 	}
-	const seen = new Set<EventCalendarView>();
+	if (s.validRange) D.assertValidRange(s.validRange, 'validRange');
+	ok(s.showWeekends || s.weekendDays.length < 7);
+}
+
+function validateViews(views: readonly View[]) {
+	if (!Array.isArray(views) || !views.length) invView('views must be a non-empty array.');
+	const seen = new Set<View>();
 	for (const view of views) {
 		assertView(view);
-		if (seen.has(view)) {
-			throw new EventCalendarError('invalid-view', `views contains a duplicate: ${view}.`, {
-				view
-			});
-		}
+		if (seen.has(view)) invView(`views contains a duplicate: ${view}.`, { view });
 		seen.add(view);
 	}
 }
 
-function getEnabledViews(
-	views: readonly EventCalendarView[],
-	hasResourceLeaf: boolean
-): readonly EventCalendarView[] {
+function enabledViewsOf(views: readonly View[], hasLeaf: boolean) {
 	validateViews(views);
-	const enabled = views.filter((view) => view !== 'resource' || hasResourceLeaf);
-	if (enabled.length === 0) {
-		throw new EventCalendarError(
-			'invalid-view',
-			'No configured view is currently enabled. The resource view requires a resource leaf.'
-		);
-	}
-	return enabled;
+	const en = views.filter((v) => v !== 'resource' || hasLeaf);
+	if (!en.length)
+		invView('No configured view is currently enabled. The resource view requires a resource leaf.');
+	return en;
 }
 
-function validateSelection(selection: EventCalendarSelection): void {
-	if (!selection || typeof selection !== 'object')
-		throw new EventCalendarError('invalid-prop', 'selection must be a discriminated selection.');
-	if (selection.kind === null && selection.itemKey === null && selection.slot === null) return;
-	if (
-		selection.kind === 'item' &&
-		typeof selection.itemKey === 'string' &&
-		selection.itemKey.length > 0 &&
-		selection.slot === null
-	)
-		return;
-	if (selection.kind === 'slot' && selection.itemKey === null && selection.slot) {
-		validateSlot(selection.slot);
-		return;
-	}
-	throw new EventCalendarError('invalid-prop', 'selection has an invalid discriminated shape.');
-}
-
-function validateSlot(slot: EventCalendarSlot): void {
-	assertView(slot.view);
-	if (slot.allDay === true) {
-		assertDateOnly(slot.start, 'selection.slot.start');
-		assertDateOnly(slot.end, 'selection.slot.end');
-		if (slot.end <= slot.start)
-			throw new EventCalendarError('invalid-prop', 'An all-day slot must have positive length.');
-		return;
-	}
-	if (slot.allDay !== false)
-		throw new EventCalendarError('invalid-prop', 'A slot requires a boolean allDay discriminator.');
-	assertValidInstant(slot.start, 'selection.slot.start');
-	assertValidInstant(slot.end, 'selection.slot.end');
-	if (slot.end.getTime() < slot.start.getTime())
-		throw new EventCalendarError('invalid-prop', 'A timed slot cannot end before it starts.');
-}
-
-function validateHourRange(dayStartHour: number, dayEndHour: number, scrollToHour: number): void {
-	for (const [name, value] of [
-		['timeGrid.startHour', dayStartHour],
-		['timeGrid.endHour', dayEndHour],
-		['timeGrid.scrollToHour', scrollToHour]
-	] as const) {
-		if (!Number.isFinite(value) || !Number.isInteger(value * 60))
-			throw new EventCalendarError('invalid-prop', `${name} must resolve to whole minutes.`, {
-				prop: name,
-				value
-			});
-	}
-	if (dayStartHour < 0 || dayStartHour >= dayEndHour || dayEndHour > 24)
-		throw new EventCalendarError(
-			'invalid-prop',
-			'timeGrid.startHour and timeGrid.endHour must form a non-empty interval within 0..24.',
-			{ dayStartHour, dayEndHour }
-		);
-	if (scrollToHour < dayStartHour || scrollToHour >= dayEndHour)
-		throw new EventCalendarError(
-			'invalid-prop',
-			'timeGrid.scrollToHour must fall inside displayed hours.',
-			{
-				scrollToHour,
-				dayStartHour,
-				dayEndHour
-			}
-		);
-}
-
-function validateCreateActivation(activation: EventCalendarCreateActivation): void {
-	if (!activation || typeof activation !== 'object' || Array.isArray(activation))
-		throw new EventCalendarError(
-			'invalid-prop',
-			'interactions.createActivation must be a configuration object.',
-			{
-				prop: 'interactions.createActivation'
-			}
-		);
-	for (const name of ['distancePx', 'touchDelayMs', 'touchTolerancePx'] as const) {
-		const value = activation[name];
-		if (Number.isFinite(value) && value > 0) continue;
-		throw new EventCalendarError(
-			'invalid-prop',
-			`interactions.createActivation.${name} must be finite and positive.`,
-			{
-				prop: `interactions.createActivation.${name}`,
-				value
-			}
-		);
-	}
-}
-
-function admitBusinessHours(
-	entries: readonly EventCalendarBusinessHours[]
-): readonly EventCalendarAdmittedBusinessHours[] {
-	if (!Array.isArray(entries))
-		throw new EventCalendarError('invalid-prop', 'availability.businessHours must be an array.');
-	const windows = new Set<string>();
-	return entries.map((entry) => {
-		if (!entry || typeof entry !== 'object' || Array.isArray(entry))
-			throw new EventCalendarError(
-				'invalid-prop',
-				'Every availability.businessHours entry must be an object.',
-				{
-					prop: 'availability.businessHours'
-				}
-			);
-		const days = entry.daysOfWeek ?? EVENT_CALENDAR_ALL_WEEKDAYS;
-		validateWeekdays(days, 'availability.businessHours.daysOfWeek');
-		const startMinutes = admitBusinessClock(entry.start, false, 'availability.businessHours.start');
-		const endMinutes = admitBusinessClock(entry.end, true, 'availability.businessHours.end');
-		if (startMinutes >= endMinutes)
-			throw new EventCalendarError('invalid-prop', 'Business hours must be a same-day range.', {
-				start: entry.start,
-				end: entry.end
-			});
-		for (const day of days) {
-			const key = `${day}:${entry.start}-${entry.end}`;
-			if (windows.has(key))
-				throw new EventCalendarError(
-					'invalid-prop',
-					'availability.businessHours contains a duplicate window.',
-					{
-						day,
-						start: entry.start,
-						end: entry.end
-					}
-				);
-			windows.add(key);
+function validateSelection(s: Sel) {
+	ok(s && typeof s === 'object', 'selection must be a discriminated selection.');
+	if (s.kind === null && s.itemKey === null && s.slot === null) return;
+	if (s.kind === 'item' && typeof s.itemKey === 'string' && s.itemKey && s.slot === null) return;
+	if (s.kind === 'slot' && s.itemKey === null && s.slot) {
+		const sl = s.slot;
+		assertView(sl.view);
+		if (sl.allDay === true) {
+			D.assertDateOnly(sl.start, 'selection.slot.start');
+			D.assertDateOnly(sl.end, 'selection.slot.end');
+			return ok(sl.end > sl.start, 'An all-day slot must have positive length.');
 		}
-		return { daysOfWeek: days, startMinutes, endMinutes };
-	});
-}
-
-function admitBusinessClock(value: unknown, allowEnd: boolean, name: string): number {
-	const parsed = parseEventCalendarBusinessClock(value, allowEnd);
-	if (parsed === 'format')
-		throw new EventCalendarError('invalid-prop', `${name} must use strict HH:mm form.`, {
-			prop: name,
-			value
-		});
-	if (parsed === 'range')
-		throw new EventCalendarError('invalid-prop', `${name} is outside its valid wall-time range.`, {
-			prop: name,
-			value
-		});
-	return parsed;
-}
-
-function validateOffDays(offDays: boolean | EventCalendarOffDaysConfig): void {
-	if (typeof offDays === 'boolean') return;
-	if (!offDays || typeof offDays !== 'object' || Array.isArray(offDays))
-		throw new EventCalendarError(
-			'invalid-prop',
-			'availability.offDays must be a boolean or configuration.'
-		);
-	if (offDays.weekdays !== undefined)
-		validateWeekdays(offDays.weekdays, 'availability.offDays.weekdays');
-	if (offDays.dates !== undefined && !Array.isArray(offDays.dates))
-		throw new EventCalendarError('invalid-prop', 'availability.offDays.dates must be an array.', {
-			prop: 'availability.offDays.dates'
-		});
-	if (offDays.isOffDay !== undefined && typeof offDays.isOffDay !== 'function')
-		throw new EventCalendarError(
-			'invalid-prop',
-			'availability.offDays.isOffDay must be a function.',
-			{
-				prop: 'availability.offDays.isOffDay'
-			}
-		);
-	const dates = new Set<EventCalendarDateOnly>();
-	for (const date of offDays.dates ?? []) {
-		if (typeof date !== 'string')
-			throw new EventCalendarError(
-				'invalid-prop',
-				'availability.offDays.dates must contain date strings.',
-				{
-					prop: 'availability.offDays.dates',
-					date
-				}
-			);
-		parseDateOnly(date, 'availability.offDays.dates');
-		if (dates.has(date))
-			throw new EventCalendarError(
-				'invalid-prop',
-				'availability.offDays.dates must not contain duplicates.',
-				{
-					date
-				}
-			);
-		dates.add(date);
+		ok(sl.allDay === false, 'A slot requires a boolean allDay discriminator.');
+		D.assertValidInstant(sl.start, 'selection.slot.start');
+		D.assertValidInstant(sl.end, 'selection.slot.end');
+		return ok(sl.end.getTime() >= sl.start.getTime(), 'A timed slot cannot end before it starts.');
 	}
+	invProp('selection has an invalid discriminated shape.');
 }
 
-function validateWeekdays(weekdays: readonly number[], name: string): void {
-	if (!Array.isArray(weekdays))
-		throw new EventCalendarError('invalid-prop', `${name} must be an array.`, { prop: name });
-	const seen = new Set<number>();
-	for (const weekday of weekdays) {
-		assertWeekday(weekday, name);
-		if (seen.has(weekday))
-			throw new EventCalendarError('invalid-prop', `${name} must not contain duplicates.`, {
-				prop: name,
-				weekday
-			});
-		seen.add(weekday);
-	}
-}
-
-function assertView(value: EventCalendarView): void {
-	if (VIEW_SET.has(value)) return;
-	throw new EventCalendarError('invalid-view', `Unsupported calendar view: ${String(value)}.`, {
-		view: value
-	});
-}
-
-function assertWeekday(value: number, name: string): asserts value is EventCalendarWeekday {
-	if (Number.isInteger(value) && value >= 0 && value <= 6) return;
-	throw new EventCalendarError('invalid-prop', `${name} must contain values from 0 through 6.`, {
-		prop: name,
-		value
-	});
-}
-
-function assertPositiveInteger(value: number, name: string): void {
-	if (Number.isInteger(value) && value > 0) return;
-	throw new EventCalendarError('invalid-prop', `${name} must be a positive integer.`, {
-		prop: name,
-		value
-	});
-}
-
-function assertNonNegativeInteger(value: number, name: string): void {
-	if (Number.isInteger(value) && value >= 0) return;
-	throw new EventCalendarError('invalid-prop', `${name} must be a non-negative integer.`, {
-		prop: name,
-		value
-	});
-}
-
-function selectionsEqual(left: EventCalendarSelection, right: EventCalendarSelection): boolean {
-	if (left.kind !== right.kind) return false;
-	if (left.kind === null && right.kind === null) return true;
-	if (left.kind === 'item' && right.kind === 'item') return left.itemKey === right.itemKey;
-	if (left.kind !== 'slot' || right.kind !== 'slot') return false;
-	if (
-		left.slot.allDay !== right.slot.allDay ||
-		left.slot.view !== right.slot.view ||
-		left.slot.resourceId !== right.slot.resourceId
-	)
-		return false;
-	if (left.slot.allDay && right.slot.allDay) {
-		return left.slot.start === right.slot.start && left.slot.end === right.slot.end;
-	}
-	if (!left.slot.allDay && !right.slot.allDay) {
-		return (
-			left.slot.start.getTime() === right.slot.start.getTime() &&
-			left.slot.end.getTime() === right.slot.end.getTime()
-		);
-	}
-	return false;
-}
-
-function getRangeSignature(profile: EventCalendarDateProfile): string {
-	return JSON.stringify([
-		profile.view,
-		profile.date.getTime(),
-		profile.timeZone,
-		profile.currentRange.start.getTime(),
-		profile.currentRange.end.getTime(),
-		profile.renderRange.start.getTime(),
-		profile.renderRange.end.getTime(),
-		profile.activeRange.start.getTime(),
-		profile.activeRange.end.getTime(),
-		profile.visibleDays
-	]);
-}
-
-function cloneProfile(profile: EventCalendarDateProfile): EventCalendarRangeChangeInfo {
-	return {
-		view: profile.view,
-		date: new Date(profile.date),
-		timeZone: profile.timeZone,
-		currentRange: cloneRange(profile.currentRange),
-		renderRange: cloneRange(profile.renderRange),
-		activeRange: cloneRange(profile.activeRange),
-		fetchRange: cloneRange(profile.fetchRange),
-		visibleDays: [...profile.visibleDays]
-	};
-}
-
-function cloneRange(range: EventCalendarRange): EventCalendarRange {
-	return { start: new Date(range.start), end: new Date(range.end) };
+function eqSel(l: Sel, r: Sel) {
+	if (l.kind !== r.kind) return false;
+	if (l.kind === null) return true;
+	if (l.kind === 'item') return r.kind === 'item' && l.itemKey === r.itemKey;
+	const [a, b] = [l.slot, (r as Extract<Sel, { kind: 'slot' }>).slot];
+	return (
+		a.allDay === b.allDay &&
+		a.view === b.view &&
+		a.resourceId === b.resourceId &&
+		sameEndpoint(a.start, b.start) &&
+		sameEndpoint(a.end, b.end)
+	);
 }

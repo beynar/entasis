@@ -21,14 +21,15 @@
 			color="info"
 			title="Inbox preview"
 			description="This example does not send email or verify a real account."
-		/><Card
-			><Stack gap="lg" class="text-left">
+		/><Card>
+			<Stack gap="lg" class="text-left">
 				<h3 class="font-semibold">Can’t find the email?</h3>
 				<p class="text-neutral/65 text-sm">
 					Check your spam folder, or confirm you entered the right address.
 				</p>
-				<Button variant="outline" onclick={() => (editing = !editing)}>Change email address</Button
-				>{#if editing}<Form
+				<Button variant="outline" onclick={() => (editing = !editing)}>
+					Change email address
+				</Button>{#if editing}<Form
 						inputs={{ email: { type: 'email', label: 'Email address', required: true } }}
 						defaultValue={{ email: address }}
 						actions={[
@@ -45,14 +46,15 @@
 					/>{/if}<Button
 					variant="ghost"
 					onclick={() => (message = 'Resend requested in the preview. No email was sent.')}
-					>Resend verification email</Button
-				>{#if message}<Alert
+				>
+					Resend verification email
+				</Button>{#if message}<Alert
 						color="info"
 						variant="soft"
 						title="Demo result"
 						description={message}
 					/>{/if}
-			</Stack></Card
-		>
+			</Stack>
+		</Card>
 	</Stack>
 </Stack>

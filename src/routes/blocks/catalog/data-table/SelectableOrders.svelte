@@ -19,8 +19,8 @@
 		<h2 class="text-3xl font-semibold">Orders, ready to move.</h2>
 		<p class="mt-sm text-neutral/70 text-sm">Select sample orders and mark them fulfilled.</p>
 	</header>
-	<Card
-		><DataTable
+	<Card>
+		<DataTable
 			items={orders}
 			columns={[
 				{ id: 'id', accessor: 'id', header: 'Order', sortable: true },
@@ -33,7 +33,8 @@
 			search
 			pagination={{ pageSize: 6 }}
 			caption="Demo orders"
-			>{#snippet bulkActions({ selectedRows, clearSelection })}<Button
+		>
+			{#snippet bulkActions({ selectedRows, clearSelection })}<Button
 					size="small"
 					onclick={() => {
 						const ids = new Set(selectedRows.map((order) => order.id));
@@ -41,14 +42,17 @@
 							ids.has(order.id) ? { ...order, status: 'Fulfilled' } : order
 						);
 						clearSelection();
-					}}>Fulfill {selectedRows.length} orders</Button
-				>{/snippet}{#snippet cell(payload)}{#if payload.columnId === 'status'}<Chip
+					}}
+				>
+					Fulfill {selectedRows.length} orders
+				</Button>{/snippet}{#snippet cell(payload)}{#if payload.columnId === 'status'}<Chip
 						size="small"
 						color={payload.value === 'Fulfilled' ? 'success' : 'warning'}
-						>{String(payload.value)}</Chip
-					>{:else if payload.columnId === 'amount'}${Number(payload.value).toFixed(
+					>
+						{String(payload.value)}
+					</Chip>{:else if payload.columnId === 'amount'}${Number(payload.value).toFixed(
 						2
-					)}{:else}{@render payload.renderDefault()}{/if}{/snippet}</DataTable
-		></Card
-	>
+					)}{:else}{@render payload.renderDefault()}{/if}{/snippet}
+		</DataTable>
+	</Card>
 </Stack>

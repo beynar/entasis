@@ -36,8 +36,10 @@
 			<button
 				type="button"
 				{@attach () => onForm?.(form as FormState)}
-				onclick={() => form.submit()}>Submit</button
+				onclick={() => form.submit()}
 			>
+				Submit
+			</button>
 		{/snippet}
 	</Form>
 </Theme>

@@ -1,6 +1,7 @@
-import type { ThemeRegistration } from '@pierre/diffs';
+import type { DiffsTheme } from '@pierre/diffs';
 
-type RawThemeSetting = NonNullable<ThemeRegistration['settings']>[number];
+export type DiffSyntaxTheme = NonNullable<DiffsTheme['textmate']>;
+type RawThemeSetting = NonNullable<DiffSyntaxTheme['settings']>[number];
 
 /**
  * A single Shiki theme (consumed by `@pierre/diffs`, which highlights with Shiki
@@ -177,10 +178,10 @@ const settings: RawThemeSetting[] = [
 /** Theme name registered with the highlighter (referenced by `codeToHtml`). */
 export const CODE_SYNTAX_THEME_NAME = 'entasis-code-tokens';
 
-let cachedTheme: ThemeRegistration | undefined;
+let cachedTheme: DiffSyntaxTheme | undefined;
 
 /** Returns the singleton CSS-variable syntax theme registration. */
-export function getCodeSyntaxTheme(): ThemeRegistration {
+export function getCodeSyntaxTheme(): DiffSyntaxTheme {
 	cachedTheme ??= {
 		name: CODE_SYNTAX_THEME_NAME,
 		type: 'dark',

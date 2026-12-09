@@ -79,8 +79,9 @@
 	<span
 		aria-hidden="true"
 		class="border-neutral-muted text-neutral/70 group-hover:text-neutral group-hover/card:text-neutral grid size-9 shrink-0 place-items-center rounded-full border transition-colors"
-		>{@render arrowUpRightIcon()}</span
 	>
+		{@render arrowUpRightIcon()}
+	</span>
 {/snippet}
 
 {#snippet stamp(post: Post)}
@@ -97,8 +98,10 @@
 				size="small"
 				variant="outline"
 				color="neutral"
-				class={cards === 'soft' ? 'bg-surface' : ''}>{tag}</Chip
+				class={cards === 'soft' ? 'bg-surface' : ''}
 			>
+				{tag}
+			</Chip>
 		{/each}
 	</div>
 {/snippet}
@@ -145,9 +148,9 @@
 			/>
 		</div>
 		<div class="gap-sm flex min-w-0 flex-1 flex-col">
-			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase"
-				>{categoryLabel(post.category)} · <time datetime={post.date}>{post.dateLabel}</time></span
-			>
+			<span class="text-neutral/70 text-xs font-medium tracking-wide uppercase">
+				{categoryLabel(post.category)} · <time datetime={post.date}>{post.dateLabel}</time>
+			</span>
 			<!-- Beside a thumbnail the title is a list entry: the body step on a phone, where the column is
 			     narrow, one step up from 40rem. -->
 			<h3 class="text-base font-semibold tracking-tight text-balance @min-[40rem]/list:text-lg">
@@ -184,9 +187,9 @@
 		</div>
 		<div class="gap-md flex min-w-0 flex-col">
 			<div class="gap-sm flex flex-wrap items-center">
-				<Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent}
-					>{categoryLabel(post.category)}</Chip
-				>
+				<Chip size={kit.step(-1)} variant={kit.chip} color={kit.accent}>
+					{categoryLabel(post.category)}
+				</Chip>
 				{@render stamp(post)}
 			</div>
 			<h3 class="font-semibold tracking-tight text-balance {largeTitle}">{post.title}</h3>
@@ -236,11 +239,13 @@
 					>
 						<span
 							class="text-neutral/70 col-span-2 font-mono text-xs tracking-wide uppercase @min-[40rem]/list:col-span-1"
-							><time datetime={post.date}>{post.dateLabel.replace(/, \d{4}$/, '')}</time></span
 						>
+							<time datetime={post.date}>{post.dateLabel.replace(/, \d{4}$/, '')}</time>
+						</span>
 						<!-- A title in the archive is the post's headline: it takes the display face. -->
-						<span class="gen-display text-base font-medium group-hover:underline">{post.title}</span
-						>
+						<span class="gen-display text-base font-medium group-hover:underline">
+							{post.title}
+						</span>
 						<span class="text-neutral/70 text-xs">{categoryLabel(post.category)}</span>
 					</a>
 				</li>
@@ -299,8 +304,10 @@
 								size={kit.step(-1)}
 								variant="outline"
 								color="neutral"
-								class={panel === 'soft' ? 'bg-surface' : ''}>{tag}</Chip
+								class={panel === 'soft' ? 'bg-surface' : ''}
 							>
+								{tag}
+							</Chip>
 						{/each}
 					</div>
 				</div>
@@ -318,8 +325,10 @@
 					class="grid size-10 place-items-center rounded-md text-lg {panel === 'soft'
 						? 'bg-surface text-primary-readable'
 						: 'bg-primary-muted text-primary-muted-readable'}"
-					aria-hidden="true">{@render envelopeSimpleIcon()}</span
+					aria-hidden="true"
 				>
+					{@render envelopeSimpleIcon()}
+				</span>
 				<div class="gap-xs flex flex-col">
 					<h3 class="text-lg font-semibold tracking-tight">{blogNewsletter.title}</h3>
 					<p class="text-neutral/70 text-sm text-pretty">{blogNewsletter.body}</p>
@@ -351,9 +360,9 @@
 				title={blogListHeader.title}
 				body={blogListHeader.body}
 			/>
-			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}
-				>{blogListHeader.more}</Button
-			>
+			<Button {href} size={kit.step(0)} suffix={arrowRightIcon} {...kit.quiet()}>
+				{blogListHeader.more}
+			</Button>
 		</div>
 		<div class="gen-grid items-start">
 			<div class="gen-col @container/list" style:--gen-span={aside === 'none' ? 12 : 8}>

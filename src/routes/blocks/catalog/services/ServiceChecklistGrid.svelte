@@ -41,19 +41,23 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">The right care, at the right moment.</Heading
+			class="mt-xl"
 		>
+			The right care, at the right moment.
+		</Heading>
 		<p class="mt-lg text-neutral/70">
 			A small set of disciplines, connected by a shared focus on useful outcomes.
 		</p>
 	</div>
 	<div class="gap-lg grid md:grid-cols-3">
-		{#each services as service (service.title)}<Card variant="outline"
-				><Stack gap="lg"
-					><span class="text-primary-readable">{@render service.icon({ size: 32 })}</span><Heading
+		{#each services as service (service.title)}<Card variant="outline">
+				<Stack gap="lg">
+					<span class="text-primary-readable">{@render service.icon({ size: 32 })}</span><Heading
 						as="h3"
-						size="h4">{service.title}</Heading
+						size="h4"
 					>
+						{service.title}
+					</Heading>
 					<p class="text-neutral/70 text-sm">{service.description}</p>
 					<Separator />
 					<ul class="gap-md flex flex-col">
@@ -63,10 +67,10 @@
 								<span class="text-primary-readable">{@render checkIcon()}</span>{deliverable}
 							</li>{/each}
 					</ul>
-					<Button href={service.href} variant="link" class="self-start" suffix={arrowRightIcon}
-						>Explore the practice</Button
-					></Stack
-				></Card
-			>{/each}
+					<Button href={service.href} variant="link" class="self-start" suffix={arrowRightIcon}>
+						Explore the practice
+					</Button>
+				</Stack>
+			</Card>{/each}
 	</div>
 </section>

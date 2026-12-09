@@ -71,21 +71,22 @@
 		<p class="mt-md text-neutral/65">Find your footing, build your workflow, and keep moving.</p>
 	</header>
 	{#if selected}<Stack gap="lg">
-			<Button class="w-fit" variant="ghost" onclick={() => (selected = null)}
-				>← All categories</Button
-			>
+			<Button class="w-fit" variant="ghost" onclick={() => (selected = null)}>
+				← All categories
+			</Button>
 			<h3 class="text-2xl font-semibold">{selected.title}</h3>
 			<Accordion items={selected.articles} oneAtATime variant="outline" />
 		</Stack>{:else}<Grid columns={{ minWidth: 220, max: 3 }} gap="lg">
 			{#each categories as category (category)}<Card
 					title={category.title}
 					description={category.description}
-					><Stack gap="lg">
+				>
+					<Stack gap="lg">
 						<div class="text-primary-readable text-3xl">{@render category.icon()}</div>
-						<Button variant="outline" onclick={() => (selected = category)}
-							>Browse {category.articles.length} articles</Button
-						>
-					</Stack></Card
-				>{/each}
+						<Button variant="outline" onclick={() => (selected = category)}>
+							Browse {category.articles.length} articles
+						</Button>
+					</Stack>
+				</Card>{/each}
 		</Grid>{/if}
 </Stack>

@@ -26,5 +26,7 @@
 	class="grid shrink-0 place-items-center {sizes[size]} {on === 'raised'
 		? 'bg-surface-recessed'
 		: 'bg-surface ring-neutral-muted shadow-xs ring-1'} {className}"
-	aria-hidden="true">{@render icon()}</span
+	aria-hidden="true"
 >
+	{@render icon()}
+</span>

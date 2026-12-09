@@ -213,8 +213,10 @@
 								<div class={`h-12 rounded-md ${background}`}></div>
 								<code
 									class="text-neutral mt-2 block truncate text-center text-[0.65rem]"
-									title={name}>{name.replace(`${family.name}-`, '')}</code
+									title={name}
 								>
+									{name.replace(`${family.name}-`, '')}
+								</code>
 							</div>
 						{/each}
 					</div>
@@ -305,9 +307,9 @@
 			{#each elevationSteps as step (step.level)}
 				<div class="flex min-w-0 flex-col gap-2">
 					<div class="{step.className} bg-surface-raised h-14 rounded-lg sm:h-20"></div>
-					<code class="text-neutral block truncate text-center text-[0.65rem]" title={step.role}
-						>{step.className}</code
-					>
+					<code class="text-neutral block truncate text-center text-[0.65rem]" title={step.role}>
+						{step.className}
+					</code>
 				</div>
 			{/each}
 		</div>

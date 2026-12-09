@@ -47,18 +47,23 @@ export const setComponentTheme =
 type SlotOverride = Record<string, string | Record<string, string> | undefined>;
 
 // An override contributes its `base` plus one class per variant value actually
-// passed. Resolved lazily inside the final cx call — the merge engine caches the
-// merged string, so there is nothing to precompute or memoise.
-const pick = (o: SlotOverride | undefined, props: Record<string, unknown>) =>
-	o && [
-		o.base,
-		Object.keys(props).map((key) => {
-			const value = props[key];
-			return value === undefined
-				? undefined
-				: (o[key] as Record<string, string> | undefined)?.[`${value}`];
-		})
-	];
+// passed. Iterates the override's keys (usually just `base`) instead of `props`.
+const pick = (o: SlotOverride | undefined, props: Record<string, unknown> | undefined) => {
+	if (!o) return undefined;
+	const result: ClassValue = o.base;
+	if (!props) return result;
+	let list: ClassValue[] | null = null;
+	for (const key in o) {
+		if (key === 'base') continue;
+		const value = props[key];
+		if (value === undefined) continue;
+		const cls = (o[key] as Record<string, string> | undefined)?.[`${value}`];
+		if (!cls) continue;
+		if (!list) list = result ? [result, cls] : [cls];
+		else list.push(cls);
+	}
+	return list ?? result;
+};
 
 type ThemeSource = (Record<string, SlotOverride> & { override?: boolean }) | null | undefined;
 
@@ -86,25 +91,24 @@ export const useComponentTheme = <T extends ComponentTheme>(
 	component: string,
 	defaultTheme: T
 ): UseComponentTheme<T> => {
+	const ctxKey = `${component}Theme`;
+	const slotKeys = Object.keys(defaultTheme).filter((slot) => slot !== 'motion');
 	const resolve = (rawTheme?: InferComponentTheme<T>): T => {
-		const ctx = getContext<ThemeSource>(`${component}Theme`);
+		const ctx = getContext<ThemeSource>(ctxKey);
 		const registry = registryTheme(component);
-		const { override: localOverride, ...local } = rawTheme ?? {};
-		// `override` is read from whichever rung declares it first, top down, so the
-		// registry can drop a component's own classes app-wide the way an instance can.
-		const override = localOverride ?? ctx?.override ?? registry?.override ?? false;
-		if (!ctx && !registry && !Object.keys(local).length) return defaultTheme;
+		if (!ctx && !registry && !rawTheme) return defaultTheme;
 
-		const theme = { ...defaultTheme } as Record<string, unknown>;
-		let changed = false;
-		for (const slot in defaultTheme) {
-			// Motion is not a class slot; `useComponentMotion` resolves it from the same sources.
-			if (slot === 'motion') continue;
+		const localOverride = rawTheme?.override;
+		const override = localOverride ?? ctx?.override ?? registry?.override ?? false;
+
+		let theme: Record<string, unknown> | null = null;
+		for (let i = 0; i < slotKeys.length; i++) {
+			const slot = slotKeys[i];
 			const registrySlot = registry?.[slot];
 			const ctxSlot = ctx?.[slot];
-			const localSlot = (local as Record<string, SlotOverride | undefined>)[slot];
+			const localSlot = (rawTheme as Record<string, SlotOverride | undefined> | undefined)?.[slot];
 			if (!registrySlot && !ctxSlot && !localSlot) continue;
-			changed = true;
+			if (!theme) theme = { ...defaultTheme };
 			const defaultSlot = defaultTheme[slot] as ReturnType<typeof cva>;
 			theme[slot] = (props?: Record<string, unknown>) => {
 				// Instance class/className must land after theme overrides.
@@ -119,10 +123,19 @@ export const useComponentTheme = <T extends ComponentTheme>(
 				);
 			};
 		}
-		return changed ? (theme as T) : defaultTheme;
+		return theme ? (theme as T) : defaultTheme;
 	};
-	return ((rawTheme?: InferComponentTheme<T>, shared?: SharedThemeProps<T>) =>
-		shared ? bindTheme(resolve(rawTheme), shared) : resolve(rawTheme)) as UseComponentTheme<T>;
+	return ((rawTheme?: InferComponentTheme<T>, shared?: SharedThemeProps<T>) => {
+		const resolved = resolve(rawTheme);
+		if (!shared) return resolved;
+		const bound: Record<string, SlotFn> = {};
+		for (let i = 0; i < slotKeys.length; i++) {
+			const slot = slotKeys[i];
+			const fn = resolved[slot] as SlotFn;
+			bound[slot] = (props) => fn(props ? { ...shared, ...props } : shared);
+		}
+		return bound as BoundTheme<T>;
+	}) as UseComponentTheme<T>;
 };
 
 /**

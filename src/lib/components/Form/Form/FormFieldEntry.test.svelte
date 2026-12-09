@@ -42,8 +42,10 @@
 		onclick={() => {
 			field.setValue('First');
 			field.setValue('Second');
-		}}>Set twice</button
+		}}
 	>
+		Set twice
+	</button>
 {/snippet}
 
 {#snippet displayOnly()}

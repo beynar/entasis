@@ -45,9 +45,9 @@
 				alt="Mountain night"
 				loading="lazy"
 				class="aspect-video w-full rounded-lg object-cover"
-			/><Chip class="w-fit" variant="soft">Featured guide</Chip><Heading size="h3"
-				>Design system foundations</Heading
-			>
+			/><Chip class="w-fit" variant="soft">Featured guide</Chip><Heading size="h3">
+				Design system foundations
+			</Heading>
 			<p class="text-neutral/70">
 				A practical starting point for creating a shared language your team can use every day.
 			</p>
@@ -56,8 +56,9 @@
 		<div class="gap-xl flex flex-col">
 			<p class="text-neutral/65 text-xs tracking-widest uppercase">More useful reading</p>
 			{#each resources.slice(1) as resource (resource.title)}<article class="gap-lg flex flex-col">
-					<Chip variant="outline" color="neutral" size="small" class="w-fit">{resource.type}</Chip
-					><a href="/docs" class="text-xl font-semibold">{resource.title}</a>
+					<Chip variant="outline" color="neutral" size="small" class="w-fit">
+						{resource.type}
+					</Chip><a href="/docs" class="text-xl font-semibold">{resource.title}</a>
 					<p class="text-neutral/65">{resource.description}</p>
 					<p class="text-neutral/65 text-xs">{resource.duration}</p>
 				</article>

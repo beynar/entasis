@@ -465,35 +465,45 @@ ${'</' + 'script>'}
 						variant="outline"
 						prefix={arrowUpIcon}
 						disabled={historyStart === 0}
-						onclick={prependHistory}>Prepend</Button
+						onclick={prependHistory}
 					>
+						Prepend
+					</Button>
 					<Button
 						size="small"
 						variant="ghost"
 						prefix={arrowCounterClockwiseIcon}
-						onclick={resetHistory}>Reset</Button
+						onclick={resetHistory}
 					>
+						Reset
+					</Button>
 					<Button
 						size="small"
 						variant="outline"
 						prefix={arrowDownIcon}
 						disabled={historyEnd === completeHistory.length}
-						onclick={appendHistory}>Append</Button
+						onclick={appendHistory}
 					>
+						Append
+					</Button>
 				{:else if mode === 'live'}
 					<Button
 						size="small"
 						variant="outline"
 						prefix={arrowCounterClockwiseIcon}
-						onclick={startLiveReply}>Replay stream</Button
+						onclick={startLiveReply}
 					>
+						Replay stream
+					</Button>
 				{:else if mode === 'question'}
 					<Button
 						size="small"
 						variant="outline"
 						prefix={arrowCounterClockwiseIcon}
-						onclick={resetQuestion}>Reset question</Button
+						onclick={resetQuestion}
 					>
+						Reset question
+					</Button>
 					{#if questionResolution}
 						<span class="text-neutral/70 text-xs">{questionResolution}</span>
 					{/if}

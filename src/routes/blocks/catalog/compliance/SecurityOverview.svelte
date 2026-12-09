@@ -12,15 +12,17 @@
 		<span class="text-primary-readable">{@render shieldCheckIcon({ size: 42 })}</span><Heading
 			as="h2"
 			size="h1"
-			weight="bold">Trust should be easy to understand.</Heading
+			weight="bold"
 		>
+			Trust should be easy to understand.
+		</Heading>
 		<p class="text-neutral/70 text-lg">
 			Give your customers a clear view of your security practices, current reviews, and the work
 			still ahead.
 		</p>
-		<Button href="/docs" variant="outline" class="self-start" suffix={arrowRightIcon}
-			>Explore the documentation</Button
-		>
+		<Button href="/docs" variant="outline" class="self-start" suffix={arrowRightIcon}>
+			Explore the documentation
+		</Button>
 		<p class="text-neutral/65 text-xs">
 			Illustrative statuses; these are not certifications of Entasis.
 		</p>
@@ -28,7 +30,8 @@
 	<div class="gap-lg flex flex-col">
 		{#each [{ name: 'SOC 2 Type II', initials: 'SOC', status: 'In review', detail: 'Independent controls review in progress.' }, { name: 'ISO 27001', initials: 'ISO', status: 'Planned', detail: 'Information security framework assessment.' }, { name: 'Privacy program', initials: 'DPA', status: 'Documented', detail: 'Data handling, retention, and access policies.' }] as framework (framework.name)}<Card
 				variant="outline"
-				><div class="gap-lg flex items-start">
+			>
+				<div class="gap-lg flex items-start">
 					<div
 						class="border-neutral-muted flex size-16 shrink-0 items-center justify-center rounded-full border font-semibold"
 					>
@@ -36,13 +39,13 @@
 					</div>
 					<div class="gap-sm flex flex-1 flex-col">
 						<div class="gap-sm flex flex-wrap items-center justify-between">
-							<strong>{framework.name}</strong><Chip size="small" variant="soft" color="neutral"
-								>{framework.status}</Chip
-							>
+							<strong>{framework.name}</strong><Chip size="small" variant="soft" color="neutral">
+								{framework.status}
+							</Chip>
 						</div>
 						<p class="text-neutral/70 text-sm">{framework.detail}</p>
 					</div>
-				</div></Card
-			>{/each}
+				</div>
+			</Card>{/each}
 	</div>
 </section>

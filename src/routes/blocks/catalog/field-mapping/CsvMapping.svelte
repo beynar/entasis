@@ -40,11 +40,12 @@
 	<Card
 		title="Give your columns a home"
 		description="Map columns from contacts.csv to the fields in your workspace."
-		><Stack gap="lg">
+	>
+		<Stack gap="lg">
 			<div class="gap-md bg-surface-recessed p-md flex flex-wrap items-center rounded-lg">
-				<Chip color="primary">contacts.csv</Chip><span class="text-neutral/70 text-sm"
-					>3 sample rows · 3 columns</span
-				>
+				<Chip color="primary">contacts.csv</Chip><span class="text-neutral/70 text-sm">
+					3 sample rows · 3 columns
+				</span>
 			</div>
 			{#each mappings as mapping (mapping)}<div
 					class="gap-lg border-neutral-muted pb-lg grid items-center border-b sm:grid-cols-2"
@@ -60,11 +61,13 @@
 				description={valid
 					? 'The preview is ready to import.'
 					: 'Each destination can only be selected once.'}
-			/><Button disabled={!valid} onclick={() => (imported = true)}>Preview import</Button
-			>{#if imported && valid}<Card
+			/><Button disabled={!valid} onclick={() => (imported = true)}>
+				Preview import
+			</Button>{#if imported && valid}<Card
 					title="Import preview"
 					description="Three sample records mapped. No data was uploaded."
-					><Table
+				>
+					<Table
 						header={{ name: 'Name', email: 'Email', company: 'Company' }}
 						items={rows.map((row) => ({
 							cells: Object.fromEntries(
@@ -73,8 +76,8 @@
 									.map((mapping) => [mapping.target ?? '', row[mapping.source]])
 							)
 						}))}
-					/></Card
-				>{/if}
-		</Stack></Card
-	>
+					/>
+				</Card>{/if}
+		</Stack>
+	</Card>
 </Stack>

@@ -26,27 +26,31 @@
 		</div>
 		<div class="gap-xl grid grid-cols-2">
 			<nav aria-label="Product links" class="gap-lg flex flex-col items-start">
-				<strong>Build</strong><a href="/components" class="text-neutral/70 text-sm hover:underline"
-					>Components</a
-				><a href="/blocks" class="text-neutral/70 text-sm hover:underline">Blocks</a><a
+				<strong>Build</strong><a href="/components" class="text-neutral/70 text-sm hover:underline">
+					Components
+				</a><a href="/blocks" class="text-neutral/70 text-sm hover:underline">Blocks</a><a
 					href="/colors"
-					class="text-neutral/70 text-sm hover:underline">Color system</a
+					class="text-neutral/70 text-sm hover:underline"
 				>
+					Color system
+				</a>
 			</nav>
 			<nav aria-label="Learning links" class="gap-lg flex flex-col items-start">
-				<strong>Learn</strong><a href="/docs" class="text-neutral/70 text-sm hover:underline"
-					>Getting started</a
-				><a href="/components/form" class="text-neutral/70 text-sm hover:underline">Forms</a><a
+				<strong>Learn</strong><a href="/docs" class="text-neutral/70 text-sm hover:underline">
+					Getting started
+				</a><a href="/components/form" class="text-neutral/70 text-sm hover:underline">Forms</a><a
 					href="/docs"
-					class="text-neutral/70 text-sm hover:underline">Theming</a
+					class="text-neutral/70 text-sm hover:underline"
 				>
+					Theming
+				</a>
 			</nav>
 		</div>
 	</div>
 	<Separator />
 	<div class="gap-lg flex flex-wrap items-center justify-between">
-		<strong class="text-2xl">Northstar®</strong><span class="text-neutral/65 text-xs"
-			>Good ideas, made useful.</span
-		>
+		<strong class="text-2xl">Northstar®</strong><span class="text-neutral/65 text-xs">
+			Good ideas, made useful.
+		</span>
 	</div>
 </footer>

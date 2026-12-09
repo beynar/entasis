@@ -74,8 +74,9 @@
 				disabled={!selected.length}
 				onclick={() =>
 					(added = `${selected.length} pieces${selected.includes('tee') ? ' · Tee size ' + size : ''}`)}
-				>Add selected pieces</Button
 			>
+				Add selected pieces
+			</Button>
 			<p class="text-success text-sm" aria-live="polite">
 				{added ? `${added} added to sample bag.` : ''}
 			</p>

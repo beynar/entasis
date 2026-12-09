@@ -124,8 +124,9 @@ ${'</' + 'script>'}
 	>
 		<div class="grid h-[520px] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
 			<div class="flex items-center justify-between gap-3">
-				<span class="text-neutral/65 text-sm">Status: {conversation?.status ?? 'initializing'}</span
-				>
+				<span class="text-neutral/65 text-sm">
+					Status: {conversation?.status ?? 'initializing'}
+				</span>
 				<Button size="small" variant="outline" onclick={appendSystemMessage}>Append event</Button>
 			</div>
 			<AIConversation bind:api={conversation} bind:messages bind:status={controls.value.status}>
@@ -154,9 +155,9 @@ ${'</' + 'script>'}
 						<tbody class="divide-neutral-muted divide-y">
 							{#each group.methods as method (method[0])}
 								<tr>
-									<td class="w-[46%] px-4 py-3 align-top"
-										><code class="text-primary-readable text-xs">{method[0]}</code></td
-									>
+									<td class="w-[46%] px-4 py-3 align-top">
+										<code class="text-primary-readable text-xs">{method[0]}</code>
+									</td>
 									<td class="text-neutral/70 px-4 py-3">{method[1]}</td>
 								</tr>
 							{/each}

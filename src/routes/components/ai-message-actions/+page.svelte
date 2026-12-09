@@ -132,8 +132,10 @@ ${'</' + 'script>'}
 						variant="ghost"
 						size="small"
 						disabled={!canRetry}
-						onclick={() => void retry()}>Regenerate</Button
+						onclick={() => void retry()}
 					>
+						Regenerate
+					</Button>
 				{/snippet}
 			</AIMessageActions>
 		</ComponentCard>

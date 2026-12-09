@@ -81,13 +81,13 @@
 				<div class="gap-sm flex flex-col">
 					{#each tasks as task (task.title)}
 						<div class="gap-md bg-surface-recessed px-md py-sm flex items-center rounded-md">
-							<span class={task.done ? 'text-success-readable' : 'text-neutral/50'}
-								>{@render (task.done ? checkCircleIcon : circleIcon)()}</span
-							>
+							<span class={task.done ? 'text-success-readable' : 'text-neutral/50'}>
+								{@render (task.done ? checkCircleIcon : circleIcon)()}
+							</span>
 							<span class="min-w-0 flex-1 truncate text-sm">{task.title}</span>
-							<Chip size="small" variant="soft" color={task.done ? 'success' : 'warning'}
-								>{task.status}</Chip
-							>
+							<Chip size="small" variant="soft" color={task.done ? 'success' : 'warning'}>
+								{task.status}
+							</Chip>
 						</div>
 					{/each}
 				</div>

@@ -72,8 +72,10 @@
 							<span
 								data-slot="animated-number-numeral"
 								data-current={presence(digit === char.value)}
-								style:--_n={digit}>{glyph}</span
+								style:--_n={digit}
 							>
+								{glyph}
+							</span>
 						{/if}
 					{/each}
 				</span>
@@ -84,9 +86,9 @@
 					data-part={char.type}
 					class={char.kind === 'digit' ? classes.digit() : classes.symbol()}
 				>
-					<span data-layer="current"
-						>{char.kind === 'digit' ? view.glyphs[char.value] : char.value}</span
-					>{#if char.outgoing !== null}<span data-layer="outgoing">{char.outgoing}</span>{/if}
+					<span data-layer="current">
+						{char.kind === 'digit' ? view.glyphs[char.value] : char.value}
+					</span>{#if char.outgoing !== null}<span data-layer="outgoing">{char.outgoing}</span>{/if}
 				</span>
 			{/if}
 		{/each}
@@ -112,12 +114,13 @@
 	<span data-slot="animated-number-text" class="sr-only select-none">{parts.text}</span><span
 		data-slot="animated-number-visual"
 		aria-hidden="true"
-		>{@render run('pre')}<span data-slot="animated-number-number"
-			><span data-slot="animated-number-inner"
-				>{@render run('integer')}{@render run('fraction')}</span
-			></span
-		>{@render run('post')}</span
 	>
+		{@render run('pre')}<span data-slot="animated-number-number">
+			<span data-slot="animated-number-inner">
+				{@render run('integer')}{@render run('fraction')}
+			</span>
+		</span>{@render run('post')}
+	</span>
 </span>
 
 <style>

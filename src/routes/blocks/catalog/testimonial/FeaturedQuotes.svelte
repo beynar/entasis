@@ -12,8 +12,8 @@
 		<p class="text-neutral/65 text-xs">Illustrative customer stories</p>
 	</div>
 	<div class="gap-lg grid md:grid-cols-3">
-		<Card variant="soft" color="primary" class="md:col-span-2"
-			><div class="gap-xl flex min-h-80 flex-col justify-between">
+		<Card variant="soft" color="primary" class="md:col-span-2">
+			<div class="gap-xl flex min-h-80 flex-col justify-between">
 				<span class="text-2xl font-semibold">✳ Layers</span>
 				<blockquote class="text-2xl leading-relaxed">
 					“We finally had a shared place for the context. The decisions got clearer, the reviews got
@@ -26,24 +26,24 @@
 						<p class="text-neutral/70 text-sm">Design director · Layers</p>
 					</div>
 				</div>
-			</div></Card
-		>
+			</div>
+		</Card>
 		<div class="gap-lg flex flex-col">
-			<Card variant="outline"
-				><Stack gap="lg"
-					><Rating value={5} size="small" />
+			<Card variant="outline">
+				<Stack gap="lg">
+					<Rating value={5} size="small" />
 					<blockquote>
 						“A thoughtful foundation gave our small team room to be ambitious.”
 					</blockquote>
-					<p class="text-neutral/70 text-sm">Nora Ellis · Quotient</p></Stack
-				></Card
-			><Card variant="outline"
-				><Stack gap="lg"
-					><Rating value={5} size="small" />
+					<p class="text-neutral/70 text-sm">Nora Ellis · Quotient</p>
+				</Stack>
+			</Card><Card variant="outline">
+				<Stack gap="lg">
+					<Rating value={5} size="small" />
 					<blockquote>“The next step stopped being a guessing game.”</blockquote>
-					<p class="text-neutral/70 text-sm">Ari Costa · Capsule</p></Stack
-				></Card
-			>
+					<p class="text-neutral/70 text-sm">Ari Costa · Capsule</p>
+				</Stack>
+			</Card>
 		</div>
 	</div>
 </section>

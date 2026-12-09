@@ -59,16 +59,19 @@
 				{#each ['Milestone', 'Owner', 'Status', 'Due'] as head (head)}
 					<span
 						class="border-neutral-muted bg-surface-recessed px-sm py-xs border-e border-b font-semibold"
-						>{head}</span
 					>
+						{head}
+					</span>
 				{/each}
 				{#each sheet as row (row[0])}
 					{#each row as cell, index (index)}
 						<span
 							class="border-neutral-muted px-sm py-xs truncate border-e border-b {flagged.has(cell)
 								? 'bg-warning/15 text-neutral italic'
-								: ''}">{cell}</span
+								: ''}"
 						>
+							{cell}
+						</span>
 					{/each}
 				{/each}
 			</div>

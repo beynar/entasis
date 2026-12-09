@@ -34,11 +34,13 @@
 			as="h2"
 			size="h2"
 			weight="bold"
-			class="mt-xl">Everything your team needs to find its rhythm.</Heading
+			class="mt-xl"
 		>
+			Everything your team needs to find its rhythm.
+		</Heading>
 	</div>
-	<Card variant="outline"
-		><div class="gap-xl grid md:grid-cols-3">
+	<Card variant="outline">
+		<div class="gap-xl grid md:grid-cols-3">
 			<div class="gap-xl flex flex-col items-start">
 				<Heading as="h3" size="h3">The complete workspace</Heading>
 				<p class="text-neutral/70 text-sm">For a small team with big ideas.</p>
@@ -58,8 +60,8 @@
 						</ul>
 					</div>{/each}
 			</div>
-		</div></Card
-	>
+		</div>
+	</Card>
 	<p class="text-neutral/70 text-center text-sm">
 		A straightforward example plan. All the context before the commitment.
 	</p>

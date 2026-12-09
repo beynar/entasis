@@ -65,12 +65,13 @@
 					color="neutral"
 					class="w-full justify-between"
 					onclick={() => (filter = filter === row.stars ? 0 : row.stars)}
-					><span>{row.stars} ★</span><span class="flex-1"
-						><Meter value={row.count} color="primary" max={128} /></span
-					><span class="text-xs">{row.count}</span></Button
-				>{/each}<Button variant="link" size="small" onclick={() => (filter = 0)}
-				>Show all ratings</Button
-			>
+				>
+					<span>{row.stars} ★</span><span class="flex-1">
+						<Meter value={row.count} color="primary" max={128} />
+					</span><span class="text-xs">{row.count}</span>
+				</Button>{/each}<Button variant="link" size="small" onclick={() => (filter = 0)}>
+				Show all ratings
+			</Button>
 		</aside>
 		<div class="gap-xl flex flex-col">
 			{#each reviews.filter((review) => filter === 0 || review.rating === filter) as review (review.id)}<article
@@ -78,9 +79,9 @@
 				>
 					<div class="gap-lg flex items-center justify-between">
 						<div class="gap-md flex items-center">
-							<Avatar size="small" name={review.name} /><span class="font-medium"
-								>{review.name}</span
-							>
+							<Avatar size="small" name={review.name} /><span class="font-medium">
+								{review.name}
+							</span>
 						</div>
 						<Rating value={review.rating} size="small" />
 					</div>

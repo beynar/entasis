@@ -101,15 +101,19 @@
 			size={kit.step(1)}
 			suffix={arrowRightIcon}
 			class={block ? 'w-full' : ''}
-			{...kit.action(block ? false : onBrand)}>{heroCopy.primary}</Button
+			{...kit.action(block ? false : onBrand)}
 		>
+			{heroCopy.primary}
+		</Button>
 		{#if params.buttons === 2}
 			<Button
 				href={resolve('/blocks/generative')}
 				size={kit.step(1)}
 				class={block ? 'w-full' : ''}
-				{...block ? kit.quiet() : secondary}>{heroCopy.secondary}</Button
+				{...block ? kit.quiet() : secondary}
 			>
+				{heroCopy.secondary}
+			</Button>
 		{/if}
 	</div>
 	{#if params.buttons === 1}
@@ -142,8 +146,10 @@
 						: surface === 'tint' && row
 							? 'text-primary-muted-readable'
 							: 'text-primary-readable'}
-					aria-hidden="true">{@render checkCircleIcon()}</span
+					aria-hidden="true"
 				>
+					{@render checkCircleIcon()}
+				</span>
 				{point}
 			</li>
 		{/each}
@@ -188,8 +194,10 @@
 						<span class="{quiet} text-xs font-normal">{link.meta}</span>
 						<span
 							class="self-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-							aria-hidden="true">{@render arrowUpRightIcon()}</span
+							aria-hidden="true"
 						>
+							{@render arrowUpRightIcon()}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -209,15 +217,17 @@
 					>
 						<span class="font-mono text-xs tabular-nums {quiet}">0{index + 1}</span>
 						<span class="flex flex-col">
-							<span class="text-base font-semibold underline-offset-4 group-hover:underline"
-								>{link.title}</span
-							>
+							<span class="text-base font-semibold underline-offset-4 group-hover:underline">
+								{link.title}
+							</span>
 							<span class="text-sm {quiet}">{link.meta}</span>
 						</span>
 						<span
 							class="grid size-9 place-items-center rounded-full border transition-[translate] group-hover:translate-x-1 motion-reduce:transition-none {rule}"
-							aria-hidden="true">{@render arrowRightIcon()}</span
+							aria-hidden="true"
 						>
+							{@render arrowRightIcon()}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -230,8 +240,10 @@
 		class="grid size-11 shrink-0 place-items-center rounded-md text-xl {lead(index)
 			? 'bg-primary text-primary-contrast'
 			: 'bg-primary-muted text-primary-muted-readable'}"
-		aria-hidden="true">{@render pathIcons[index]()}</span
+		aria-hidden="true"
 	>
+		{@render pathIcons[index]()}
+	</span>
 {/snippet}
 
 {#snippet pathCard(index: number, wide: boolean)}
@@ -250,8 +262,9 @@
 					<div class="gap-sm flex flex-wrap items-center">
 						<h3 class="{itemTitle(false)} font-semibold">{path.title}</h3>
 						{#if lead(index)}
-							<Chip size="small" variant={chipVariant} color={chipColor}>Most teams start here</Chip
-							>
+							<Chip size="small" variant={chipVariant} color={chipColor}>
+								Most teams start here
+							</Chip>
 						{/if}
 					</div>
 					<p class="text-neutral/70 text-sm text-pretty">{path.body}</p>
@@ -260,8 +273,10 @@
 					href={resolve('/blocks/generative')}
 					size={kit.step(0)}
 					suffix={arrowRightIcon}
-					{...index === 0 ? kit.action() : kit.quiet()}>{path.action}</Button
+					{...index === 0 ? kit.action() : kit.quiet()}
 				>
+					{path.action}
+				</Button>
 			</div>
 		{:else}
 			<div class="gap-lg flex flex-1 flex-col {center ? 'items-center text-center' : ''}">
@@ -289,8 +304,10 @@
 						size={kit.step(0)}
 						suffix={arrowRightIcon}
 						class="w-full"
-						{...index === 0 ? kit.action() : kit.quiet()}>{path.action}</Button
+						{...index === 0 ? kit.action() : kit.quiet()}
 					>
+						{path.action}
+					</Button>
 					<span class="text-neutral/70 text-xs">{path.meta}</span>
 				</div>
 			</div>
@@ -336,10 +353,12 @@
 {#snippet band()}
 	{#if container === 'rule'}
 		<div class="mb-layout-md gap-md flex items-center justify-between">
-			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">{bandCopy.label}</span
-			>
-			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">{bandCopy.stamp}</span
-			>
+			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+				{bandCopy.label}
+			</span>
+			<span class="text-neutral/70 font-mono text-xs tracking-wide uppercase">
+				{bandCopy.stamp}
+			</span>
 		</div>
 	{/if}
 	{#if layout === 'split'}

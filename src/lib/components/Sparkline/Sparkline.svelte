@@ -353,9 +353,9 @@
 						{@render tooltipContent(point)}
 					{:else}
 						{#if point.label}
-							<span data-slot="sparkline-tooltip-label" class={classes.tooltipLabel()}
-								>{point.label}</span
-							>
+							<span data-slot="sparkline-tooltip-label" class={classes.tooltipLabel()}>
+								{point.label}
+							</span>
 						{/if}
 						{point.text}
 					{/if}
