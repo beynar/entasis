@@ -593,6 +593,18 @@ export const zh: Messages = {
 	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}，${lane}`,
 	kanbanSelectedCount: (count: string | number) =>
 		Number(count) === 0 ? '未选择卡片。' : `已选择 ${count} 张卡片。`,
+	// DndGrid
+	dndGridLabel: '网格布局',
+	dndGridInstructions:
+		'按空格键或回车键拿起。使用方向键移动，Shift 加方向键调整大小，空格键或回车键放下，Esc 取消。',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `第 ${column} 列，第 ${row} 行，${width} × ${height}。`,
+	dndGridNoRoom: '那里没有空间。',
+	dndGridCannotResize: (label: string | number) => `无法调整 ${label} 的大小。`,
 	diffFileContent: (file: string | number) => `${file} 的差异`,
 	taskComplete: '任务已完成',
 	taskIncomplete: '任务未完成',

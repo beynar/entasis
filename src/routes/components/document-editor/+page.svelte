@@ -141,8 +141,7 @@
 	];
 	const pages = [{ id: 'roadmap', title: 'Roadmap', icon: '🗺️' }];
 	const comments = createMemoryCommentsClient({ user: 'ada' });
-	const upload = async (file: File, report: { progress(fraction: number): void }) => {
-		report.progress(1);
+	const upload = async (file: File) => {
 		return URL.createObjectURL(file); // your storage's URL
 	};
 </scr${'ipt'}>
@@ -243,13 +242,14 @@
 		title="Version history"
 		description="Pass a history client (edytor's HistoryClient: list, read, restore, undo) and open the panel from the palette or the handle. Select a version to preview it with what changed since, then Restore it. Here the versions live in memory: Save a version adds one."
 		code={`<script lang="ts">
-	import type { HistoryClient, HistoryVersion, JSONDoc } from 'edytor';
+	import type { JsonDoc } from 'edytor/core';
+	import type { HistoryClient, HistoryVersion } from 'edytor';
 	import { DocumentEditor, type DocumentEditorApi } from 'entasis/document-editor';
 	import { Button } from 'entasis/button';
 
 	// Your store: here, versions kept in memory, newest first.
-	const saved: { version: HistoryVersion; doc: JSONDoc }[] = [];
-	const save = (doc: JSONDoc, editors: string[]) => {
+	const saved: { version: HistoryVersion; doc: JsonDoc }[] = [];
+	const save = (doc: JsonDoc, editors: string[]) => {
 		const at = Date.now();
 		saved.unshift({
 			doc: structuredClone(doc),

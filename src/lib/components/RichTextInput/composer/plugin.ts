@@ -1,17 +1,20 @@
-// The RichTextInput's own edytor plugin, listed before rich text so its keys win: the suggestion
-// menu's keys and the submit shortcut, the formats the input allows (shortcuts, native format
-// commands, markdown typed or pasted), and the token atom.
+// The RichTextInput's own edytor plugin, listed after rich text so its keymap wins (edytor runs
+// keymap handlers last-to-first): the suggestion menu's keys and the submit shortcut, the formats
+// the input allows (shortcuts, markdown typed), and the token atom.
 import {
-	withRulesAndTriggers,
-	type EdytorInstance as Edytor,
-	type InputRule,
-	type InputRuleContext,
-	type JSONDoc,
+	caret,
+	isCollapsed,
+	MARKDOWN_SHORTCUT_ORIGIN,
+	nextId,
+	type AtomRun,
+	type ContentRun,
+	type Editor,
+	type JsonDoc,
+	type KeyHandler,
 	type Plugin
-} from 'edytor';
+} from 'edytor/core';
 import type { RichTextInputFormat, RichTextInputSubmitShortcut } from '../richTextInput.props.js';
 import {
-	formatAIComposerTokenMarkdown,
 	parseInline,
 	readTokenTag,
 	TOKEN_TYPE,
@@ -19,7 +22,6 @@ import {
 	type AIComposerTokenData,
 	type Marks
 } from './markdown.js';
-import { tokenAtom as tokenAtomSnippet } from './TokenAtom.svelte';
 
 export type AIComposerSuggestionHandle = {
 	moveHighlight: (delta: number) => void;
@@ -35,14 +37,9 @@ export type RichTextInputPluginOptions = {
 	closeMenu: () => void;
 	/** Alt+F10: move focus into the selection toolbar; answers whether it took it. */
 	focusToolbar: () => boolean;
-	/** A paste of text, as markdown. */
-	paste: (markdown: string) => void;
-	onChange: (value: JSONDoc) => void;
+	onChange: (value: JsonDoc) => void;
 	onSelectionChange: () => void;
-	onAttached: (node: HTMLElement) => (() => void) | void;
 };
-
-type Prevent = (callback?: () => void) => void;
 
 /** The rich text plugin's mark chords, each with the format that allows it (none: never). */
 const MARK_CHORDS = {
@@ -56,7 +53,7 @@ const MARK_CHORDS = {
 } as const satisfies Record<string, RichTextInputFormat | null>;
 
 /** Native formatting commands (a phone's format menu), each with the format that allows it. */
-const NATIVE_FORMATS: Record<string, RichTextInputFormat | null> = {
+export const RICH_TEXT_NATIVE_FORMATS: Record<string, RichTextInputFormat | null> = {
 	formatBold: 'bold',
 	formatItalic: 'italic',
 	formatStrikeThrough: 'strikethrough',
@@ -76,214 +73,325 @@ const NATIVE_FORMATS: Record<string, RichTextInputFormat | null> = {
 	formatOutdent: null
 };
 
-const ENTER = () => new KeyboardEvent('keydown', { key: 'Enter' });
+const TOKEN_ATOM_CLASS =
+	'cn-ai-composer-token border-neutral-muted bg-neutral-muted text-neutral-muted-readable inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 align-baseline text-xs font-medium select-none';
 
-export function createRichTextInputPlugin(options: RichTextInputPluginOptions): Plugin {
-	return (edytor) => {
-		const allows = (format: RichTextInputFormat) => options.getFormats().includes(format);
-
-		const pick = (prevent: Prevent) => {
-			if (!options.getMenuOpen()) return false;
-			prevent(() => options.getSuggestions()?.selectHighlighted());
-			return true;
-		};
-		const submit = (
-			shortcut: RichTextInputSubmitShortcut,
-			event: KeyboardEvent | undefined,
-			prevent: Prevent
-		) => {
-			const onSubmit = options.getOnSubmitShortcut();
-			if (!onSubmit || options.getSubmitShortcut() !== shortcut || event?.altKey) return;
-			prevent(() => onSubmit(event ?? ENTER()));
-		};
-		const moveHighlight =
-			(delta: number) =>
-			({ prevent }: { prevent: Prevent }) => {
-				if (options.getMenuOpen()) prevent(() => options.getSuggestions()?.moveHighlight(delta));
-			};
-		const gate =
-			(format: RichTextInputFormat | null) =>
-			({ prevent }: { prevent: Prevent }) => {
-				if (!format || !allows(format)) prevent();
-			};
-
-		const definitions: ReturnType<Plugin> = {
-			hotkeys: {
-				arrowdown: moveHighlight(1),
-				arrowup: moveHighlight(-1),
-				tab: ({ prevent }) => void pick(prevent),
-				escape: ({ prevent }) => {
-					if (options.getMenuOpen()) prevent(options.closeMenu);
-				},
-				enter: ({ event, prevent }) => {
-					if (event?.isComposing || pick(prevent)) return;
-					submit('enter', event, prevent);
-				},
-				'shift+enter': ({ event, prevent }) => {
-					if (event?.isComposing || pick(prevent)) return;
-					submit('shift-enter', event, prevent);
-				},
-				'mod+enter': ({ event, prevent }) => {
-					if (event?.isComposing || pick(prevent)) return;
-					submit('command-enter', event, prevent);
-				},
-				'alt+f10': ({ prevent }) => {
-					if (options.focusToolbar()) prevent();
-				},
-				...Object.fromEntries(
-					Object.entries(MARK_CHORDS).map(([chord, format]) => [chord, gate(format)])
-				)
-			},
-			inlineBlocks: {
-				[TOKEN_TYPE]: {
-					snippet: tokenAtomSnippet,
-					plain: (data) => (data as AIComposerTokenData).label,
-					markdown: (data) => formatAIComposerTokenMarkdown(data as AIComposerTokenData)
-				}
-			},
-			onBeforeInput: ({ prevent, e }) => {
-				const format = NATIVE_FORMATS[e.inputType];
-				if (format !== undefined && (format === null || !allows(format))) prevent();
-			},
-			onPaste: ({ prevent, e }) => {
-				const data = e.clipboardData;
-				if (!data || data.types.includes('Files')) return;
-				// A copy from an edytor keeps its tokens and marks: edytor pastes it.
-				if (
-					data.types.includes('application/x-edytor-fragment') ||
-					data.getData('text/html').includes('data-edytor-fragment')
-				) {
-					return;
-				}
-				const markdown =
-					data.getData('text/markdown') ||
-					data.getData('text/x-markdown') ||
-					data.getData('text/plain');
-				if (markdown) prevent(() => options.paste(markdown));
-			},
-			onChange: options.onChange,
-			onSelectionChange: () => options.onSelectionChange(),
-			onEdytorAttached: ({ node }) => options.onAttached(node)
-		};
-
-		return withRulesAndTriggers(edytor, definitions, {
-			inputRules: [
-				...blockRules(edytor, allows),
-				...inlineRules(edytor, allows, options.getFormats)
-			]
-		});
+function mountTokenAtom(host: HTMLElement, atom: AtomRun) {
+	const element = host.ownerDocument.createElement('span');
+	element.className = TOKEN_ATOM_CLASS;
+	const sync = (next: AtomRun) => {
+		const data = (next.data ?? {}) as Partial<AIComposerTokenData>;
+		if (data.kind) element.setAttribute('data-ai-token', data.kind);
+		else element.removeAttribute('data-ai-token');
+		if (data.id) element.setAttribute('data-ai-token-id', data.id);
+		else element.removeAttribute('data-ai-token-id');
+		element.textContent = data.label ?? '';
 	};
+	sync(atom);
+	host.appendChild(element);
+	return { update: sync };
 }
 
 type Allows = (format: RichTextInputFormat) => boolean;
 
-/** Markdown typed at a paragraph's start turns it into a heading, a quote or a list item. */
-function blockRules(edytor: Edytor, allows: Allows): InputRule[] {
-	const rule = (
-		find: RegExp,
-		kind: (match: RegExpExecArray) => {
-			format: RichTextInputFormat;
-			block: Record<string, unknown>;
+type BlockRuleMatch = {
+	blockId: string;
+	length: number;
+	type: string;
+	data?: Record<string, unknown>;
+};
+
+type InlineRuleMatch = {
+	blockId: string;
+	from: number;
+	length: number;
+	runs: readonly ContentRun[];
+};
+
+const BLOCK_PATTERNS: {
+	find: RegExp;
+	match: (result: RegExpExecArray) => {
+		format: RichTextInputFormat;
+		type: string;
+		data?: Record<string, unknown>;
+	};
+}[] = [
+	{
+		find: /^(#{1,3}) $/,
+		match: (result) => ({
+			format: `heading${result[1].length}` as RichTextInputFormat,
+			type: 'heading',
+			data: { level: result[1].length }
+		})
+	},
+	{ find: /^> $/, match: () => ({ format: 'quote', type: 'quote' }) },
+	{ find: /^[-*+] $/, match: () => ({ format: 'bulletList', type: 'bullet' }) },
+	{ find: /^\d+[.)] $/, match: () => ({ format: 'orderedList', type: 'ordered' }) }
+];
+
+const INLINE_MARKED_RULES: {
+	find: RegExp;
+	formats: RichTextInputFormat[];
+	marks: Marks;
+}[] = [
+	{
+		find: /(?<!\*)\*\*\*([^*\s](?:[^*]*[^*\s])?)\*\*\*$/,
+		formats: ['bold', 'italic'],
+		marks: { bold: true, italic: true }
+	},
+	{
+		find: /(?<!\*)\*\*([^*\s](?:(?:[^*]|\*(?!\*))*[^*\s])?)\*\*$/,
+		formats: ['bold'],
+		marks: { bold: true }
+	},
+	{
+		find: /(?<![_\w])__([^_\s](?:[^_]*[^_\s])?)__$/,
+		formats: ['bold'],
+		marks: { bold: true }
+	},
+	{
+		find: /(?<!=)==([^=\s](?:[^=]*[^=\s])?)==$/,
+		formats: ['highlight'],
+		marks: { highlight: true }
+	},
+	{
+		find: /(?<!~)~~([^~\s](?:[^~]*[^~\s])?)~~$/,
+		formats: ['strikethrough'],
+		marks: { strike: true }
+	},
+	{
+		find: /(?<![*\w])\*([^*\s](?:[^*]*[^*\s])?)\*$/,
+		formats: ['italic'],
+		marks: { italic: true }
+	},
+	{
+		find: /(?<![_\w])_([^_\s](?:[^_]*[^_\s])?)_$/,
+		formats: ['italic'],
+		marks: { italic: true }
+	}
+];
+
+const TOKEN_TAG_END_RE = /<(?:File|Reference|Mention|Skill|Command)\s+[^>]*?\/>$/;
+const INLINE_CODE_END_RE = /(?<!`)`([^`\n]+)`$/;
+const INLINE_LINK_END_RE = /\[([^\]\n]+)\]\(([^)\s]+)\)$/;
+
+/** Text between the last inline atom (or block start) and `offset`, plus its starting offset. */
+function plainSegmentBefore(editor: Editor, blockId: string, offset: number) {
+	let position = 0;
+	let start = 0;
+	let text = '';
+	for (const part of editor.doc.block(blockId)?.runs ?? []) {
+		if (position >= offset) break;
+		if ('atom' in part) {
+			position += 1;
+			start = position;
+			text = '';
+		} else {
+			text += part.text.slice(0, offset - position);
+			position += part.text.length;
 		}
-	): InputRule => ({
-		find,
-		replace: (match, { block, from, remove }) => {
-			if (from !== 0 || block.type !== 'paragraph') return false;
-			const target = kind(match);
-			if (!allows(target.format)) return false;
-			let written = false;
-			remove(() => {
-				written = edytor.setBlock(block.id, target.block).status === 'applied';
-			});
-			return written;
-		}
-	});
-	return [
-		rule(/^(#{1,3}) $/, (match) => ({
-			format: `heading${match[1].length}` as RichTextInputFormat,
-			block: { type: 'heading', data: { level: `h${match[1].length}` } }
-		})),
-		rule(/^> $/, () => ({ format: 'quote', block: { type: 'quote' } })),
-		rule(/^[-*+] $/, () => ({ format: 'bulletList', block: { type: 'bulleted-list-item' } })),
-		rule(/^\d+[.)] $/, () => ({ format: 'orderedList', block: { type: 'numbered-list-item' } }))
-	];
+	}
+	return { text, start };
 }
 
-/**
- * A closing marker typed after marked-up text formats it (`**bold**`, `[text](url)`), and a typed
- * token tag becomes a token. Each only where the input allows its format.
- */
-function inlineRules(
-	edytor: Edytor,
+function matchBlockRule(editor: Editor, allows: Allows): BlockRuleMatch | null {
+	const sel = editor.selection;
+	if (!sel || sel.kind !== 'range' || !isCollapsed(sel)) return null;
+	const { block: blockId, offset } = sel.anchor;
+	const block = editor.doc.block(blockId);
+	if (!block || block.type !== 'paragraph' || offset === 0) return null;
+	const { text, start } = plainSegmentBefore(editor, blockId, offset);
+	if (start !== 0) return null;
+	for (const pattern of BLOCK_PATTERNS) {
+		const result = pattern.find.exec(text);
+		if (!result) continue;
+		const target = pattern.match(result);
+		if (!allows(target.format)) return null;
+		return { blockId, length: result[0].length, type: target.type, data: target.data };
+	}
+	return null;
+}
+
+function matchInlineRule(
+	editor: Editor,
 	allows: Allows,
 	getFormats: () => readonly RichTextInputFormat[]
-): InputRule[] {
-	const write = (
-		{ block, to, remove, caret }: InputRuleContext,
-		length: number,
-		content: ReturnType<typeof parseInline>
-	) => {
-		const from = to - length;
-		let offset = from;
-		let written = false;
-		remove(() => {
-			for (const part of content) {
-				const result =
-					'text' in part
-						? edytor.insertText(block.id, offset, part.text, part.marks)
-						: edytor.insertInline(block.id, offset, part);
-				if (result.status !== 'applied') return;
-				offset += 'text' in part ? part.text.length : 1;
-			}
-			written = true;
-		});
-		if (!written) return false;
-		caret(offset);
-		// Typing on after the shortcut is unmarked.
-		edytor.selection.stage({});
-		return true;
-	};
-	const marked = (find: RegExp, formats: RichTextInputFormat[], marks: Marks): InputRule => ({
-		find,
-		replace: (match, context) => {
-			if (!formats.every(allows)) return false;
-			return write(context, match[0].length, parseInline(match[1], marks, getFormats()));
+): InlineRuleMatch | null {
+	const sel = editor.selection;
+	if (!sel || sel.kind !== 'range' || !isCollapsed(sel)) return null;
+	const { block: blockId, offset } = sel.anchor;
+	if (offset === 0) return null;
+	const { text } = plainSegmentBefore(editor, blockId, offset);
+	if (!text) return null;
+
+	const tokenMatch = TOKEN_TAG_END_RE.exec(text);
+	if (tokenMatch) {
+		const token = readTokenTag(tokenMatch[0]);
+		if (token) {
+			return {
+				blockId,
+				from: offset - tokenMatch[0].length,
+				length: tokenMatch[0].length,
+				runs: [tokenAtom(token.data), { text: ' ' }]
+			};
 		}
-	});
-	return [
-		{
-			find: /<(?:File|Reference|Mention|Skill|Command)\s+[^>]*?\/>$/,
-			replace: (match, context) => {
-				const token = readTokenTag(match[0]);
-				if (!token) return false;
-				return write(context, match[0].length, [tokenAtom(token.data), { text: ' ' }]);
+	}
+
+	const codeMatch = INLINE_CODE_END_RE.exec(text);
+	if (codeMatch && allows('code')) {
+		return {
+			blockId,
+			from: offset - codeMatch[0].length,
+			length: codeMatch[0].length,
+			runs: [{ text: codeMatch[1], marks: { code: true } }]
+		};
+	}
+
+	const linkMatch = INLINE_LINK_END_RE.exec(text);
+	if (linkMatch && allows('link')) {
+		return {
+			blockId,
+			from: offset - linkMatch[0].length,
+			length: linkMatch[0].length,
+			runs: parseInline(linkMatch[1], { link: linkMatch[2] }, getFormats())
+		};
+	}
+
+	for (const rule of INLINE_MARKED_RULES) {
+		if (!rule.formats.every(allows)) continue;
+		const match = rule.find.exec(text);
+		if (!match) continue;
+		return {
+			blockId,
+			from: offset - match[0].length,
+			length: match[0].length,
+			runs: parseInline(match[1], rule.marks, getFormats())
+		};
+	}
+	return null;
+}
+
+export function createRichTextInputPlugin(options: RichTextInputPluginOptions): Plugin {
+	return (editor) => {
+		const allows: Allows = (format) => options.getFormats().includes(format);
+
+		const pick = () => {
+			if (!options.getMenuOpen()) return false;
+			options.getSuggestions()?.selectHighlighted();
+			return true;
+		};
+		const submit = (shortcut: RichTextInputSubmitShortcut, event: KeyboardEvent) => {
+			const onSubmit = options.getOnSubmitShortcut();
+			if (!onSubmit || options.getSubmitShortcut() !== shortcut || event.altKey) return false;
+			onSubmit(event);
+			return true;
+		};
+		const moveHighlight =
+			(delta: number): KeyHandler =>
+			() => {
+				if (!options.getMenuOpen()) return false;
+				options.getSuggestions()?.moveHighlight(delta);
+				return true;
+			};
+		const gate =
+			(format: RichTextInputFormat | null): KeyHandler =>
+			() =>
+				!format || !allows(format);
+
+		const keymap: Record<string, KeyHandler> = {
+			arrowdown: moveHighlight(1),
+			arrowup: moveHighlight(-1),
+			tab: () => pick(),
+			escape: () => {
+				if (!options.getMenuOpen()) return false;
+				options.closeMenu();
+				return true;
+			},
+			enter: (_ed, event) => {
+				if (event.isComposing) return false;
+				if (pick()) return true;
+				return submit('enter', event);
+			},
+			'shift+enter': (_ed, event) => {
+				if (event.isComposing) return false;
+				if (pick()) return true;
+				return submit('shift-enter', event);
+			},
+			'mod+enter': (_ed, event) => {
+				if (event.isComposing) return false;
+				if (pick()) return true;
+				return submit('command-enter', event);
+			},
+			'alt+f10': () => options.focusToolbar(),
+			...Object.fromEntries(
+				Object.entries(MARK_CHORDS).map(([chord, format]) => [chord, gate(format)])
+			)
+		};
+
+		const offSelection = editor.onSelection(() => options.onSelectionChange());
+
+		const applyShortcutIfMatched = (expectedDocVersion: number) => {
+			if (editor.readonly || editor.doc.version !== expectedDocVersion) return;
+			const blockRule = matchBlockRule(editor, allows);
+			if (blockRule) {
+				editor.backend.stopCapturing();
+				editor.transact((tx) => {
+					tx.splice(blockRule.blockId, 0, blockRule.length);
+					tx.patch(blockRule.blockId, {
+						type: blockRule.type,
+						...(blockRule.data ? { data: blockRule.data } : {})
+					});
+					tx.select(caret(blockRule.blockId, 0, {}));
+				}, MARKDOWN_SHORTCUT_ORIGIN);
+				editor.backend.stopCapturing();
+				return;
 			}
-		},
-		{
-			find: /(?<!`)`([^`\n]+)`$/,
-			replace: (match, context) =>
-				allows('code') &&
-				write(context, match[0].length, [{ text: match[1], marks: { code: true } }])
-		},
-		{
-			find: /\[([^\]\n]+)\]\(([^)\s]+)\)$/,
-			replace: (match, context) =>
-				allows('link') &&
-				write(
-					context,
-					match[0].length,
-					parseInline(match[1], { link: { href: match[2] } }, getFormats())
-				)
-		},
-		marked(/(?<!\*)\*\*\*([^*\s](?:[^*]*[^*\s])?)\*\*\*$/, ['bold', 'italic'], {
-			bold: true,
-			italic: true
-		}),
-		marked(/(?<!\*)\*\*([^*\s](?:(?:[^*]|\*(?!\*))*[^*\s])?)\*\*$/, ['bold'], { bold: true }),
-		marked(/(?<![_\w])__([^_\s](?:[^_]*[^_\s])?)__$/, ['bold'], { bold: true }),
-		marked(/(?<!=)==([^=\s](?:[^=]*[^=\s])?)==$/, ['highlight'], { highlight: true }),
-		marked(/(?<!~)~~([^~\s](?:[^~]*[^~\s])?)~~$/, ['strikethrough'], { strike: true }),
-		marked(/(?<![*\w])\*([^*\s](?:[^*]*[^*\s])?)\*$/, ['italic'], { italic: true }),
-		marked(/(?<![_\w])_([^_\s](?:[^_]*[^_\s])?)_$/, ['italic'], { italic: true })
-	];
+			const inlineRule = matchInlineRule(editor, allows, options.getFormats);
+			if (inlineRule) {
+				editor.backend.stopCapturing();
+				editor.transact((tx) => {
+					tx.splice(inlineRule.blockId, inlineRule.from, inlineRule.length);
+					let offset = inlineRule.from;
+					for (const part of inlineRule.runs) {
+						if ('atom' in part) {
+							tx.splice(inlineRule.blockId, offset, 0, {
+								id: part.id || nextId('a'),
+								type: part.type,
+								...(part.data ? { data: part.data } : {})
+							});
+							offset += 1;
+						} else {
+							tx.splice(inlineRule.blockId, offset, 0, part.text, part.marks);
+							offset += part.text.length;
+						}
+					}
+					// Typing on after the shortcut is unmarked.
+					tx.select(caret(inlineRule.blockId, offset, {}));
+				}, MARKDOWN_SHORTCUT_ORIGIN);
+				editor.backend.stopCapturing();
+			}
+		};
+
+		return {
+			keymap,
+			atoms: {
+				[TOKEN_TYPE]: {
+					tag: 'span',
+					mount: (host, { atom }) => mountTokenAtom(host, atom)
+				}
+			},
+			onChange: (change) => {
+				options.onChange(editor.doc.toJSON());
+				if (change.local && !change.history && change.origin === 'local') {
+					// Run after the outer transaction finishes recording its undo entry so Cmd/Ctrl+Z
+					// restores the raw typed markdown markers.
+					const docVersion = change.version;
+					queueMicrotask(() => applyShortcutIfMatched(docVersion));
+				}
+			},
+			onDestroy: () => {
+				offSelection();
+			}
+		};
+	};
 }

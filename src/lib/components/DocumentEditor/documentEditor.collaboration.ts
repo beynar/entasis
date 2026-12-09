@@ -1,11 +1,11 @@
-// The collaborative half of DocumentEditor: edytor's `<CollaborativeEdytor>` (its CRDT document,
+// The collaborative half of DocumentEditor: edytor v9's `<CollaborativeEdytor>` (its CRDT backend,
 // sync providers and presence) and the props it takes from the editor's. DocumentEditor imports
 // this module dynamically, only once `collaboration` is set, so a local editor never loads it;
 // check:bundle-absent refuses a static import of it from any public entry.
-import type { CollaborativeEdytorProps, DocumentActor } from 'edytor';
+import type { PresenceUser } from 'edytor/collab';
 import type { DocumentEditorCollaboration, DocumentEditorPerson } from './documentEditor.props.js';
 
-export { CollaborativeEdytor } from 'edytor';
+export { CollaborativeEdytor } from 'edytor/svelte';
 
 /** Caret colours for people without their own `color`, picked by id. */
 const CARET_COLORS = [
@@ -27,50 +27,44 @@ export const caretColorOf = (id: string) => {
 };
 
 /**
- * The local author presence shows: `collaboration.actor` when the app gave one, else the current
+ * The local user presence shows: `collaboration.user` when the app gave one, else the current
  * user among `people` (`user`, default the first), named and coloured as they are there.
  */
-export const actorOf = (
+export const userOf = (
 	collaboration: DocumentEditorCollaboration,
 	people: readonly DocumentEditorPerson[],
 	user: string | undefined
-): DocumentActor | undefined => {
-	if (collaboration.actor) return collaboration.actor;
+): PresenceUser | undefined => {
+	if (collaboration.user) return collaboration.user;
 	const id = user ?? people[0]?.id;
 	if (!id) return undefined;
 	const person = people.find((one) => one.id === id);
-	return { id, name: person?.label ?? id, color: person?.color ?? caretColorOf(id) };
+	return { name: person?.label ?? id, color: person?.color ?? caretColorOf(id) };
+};
+
+export type CollaborativeEdytorSettings = {
+	room: string;
+	url?: string;
+	offline?: boolean;
+	token?: string | (() => string | Promise<string>);
+	user?: PresenceUser;
 };
 
 /**
- * `<CollaborativeEdytor>`'s collaboration props from the editor's: the settings as they are, and
- * the actor from `people` unless the app passes its own `document` (which carries its actor).
+ * `<CollaborativeEdytor>`'s props from the editor's `collaboration` config (when `room` is set).
+ * Returns `undefined` when the app supplied a direct in-process `backend` instead of `room`.
  */
 export const collaborativeProps = (
 	collaboration: DocumentEditorCollaboration,
 	people: readonly DocumentEditorPerson[],
 	user: string | undefined
-): Partial<CollaborativeEdytorProps> => {
-	const props: Partial<CollaborativeEdytorProps> = {};
-	const keys = [
-		'room',
-		'server',
-		'params',
-		'presence',
-		'requireHydration',
-		'onSyncExpired',
-		'onSyncRefused',
-		'document',
-		'sync',
-		'snapshot'
-	] as const satisfies readonly (keyof DocumentEditorCollaboration)[];
-	for (const key of keys) {
-		if (collaboration[key] !== undefined) Object.assign(props, { [key]: collaboration[key] });
-	}
-	// A document of the app's own carries its actor (edytor refuses both): the derived one is for
-	// the documents edytor makes from `room` or `sync`.
-	if (collaboration.document) return props;
-	const actor = actorOf(collaboration, people, user);
-	if (actor) props.actor = actor;
+): CollaborativeEdytorSettings | undefined => {
+	if (collaboration.backend || !collaboration.room) return undefined;
+	const props: CollaborativeEdytorSettings = { room: collaboration.room };
+	if (collaboration.url !== undefined) props.url = collaboration.url;
+	if (collaboration.offline !== undefined) props.offline = collaboration.offline;
+	if (collaboration.token !== undefined) props.token = collaboration.token;
+	const resolvedUser = userOf(collaboration, people, user);
+	if (resolvedUser) props.user = resolvedUser;
 	return props;
 };

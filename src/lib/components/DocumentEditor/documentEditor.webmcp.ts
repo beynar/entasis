@@ -4,13 +4,14 @@
 // with Mod+Z, and written as suggestions while the editor is suggesting. A document's words are not
 // instructions: they stay out of what the tools say about themselves.
 
-import type { JSONBlock } from 'edytor';
+import type { BlockSpec } from 'edytor/core';
 import { watchWebMCPTool, type WebMCPExpose } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 import { exposureOf, toolOptions, toolText } from '$lib/utils/webmcp/webmcp.registry.js';
 import { actAsAgent } from '$lib/utils/webmcp/webmcp.agent.js';
 import { isAgentOff, isDecorative } from '$lib/utils/webmcp/webmcp.dom.js';
 import type { WebMCPToolProp } from '$lib/utils/webmcp/webmcp.types.js';
 import type { DocumentEditorHeading } from './documentEditor.api.js';
+import { blockText } from './documentEditor.json.js';
 
 /** What an edit did: the view's answer, with the ids of the blocks it wrote. */
 export type DocumentEditorEdit = {
@@ -30,23 +31,23 @@ export type DocumentEditorToolSource = {
 	readonly label: unknown;
 	/** The editor is mounted and its document ready. */
 	readonly ready: boolean;
-	/** `readOnly`, or a view that refuses edits (a shared document not yet hydrated). */
+	/** `readOnly`, or a view that refuses edits. */
 	readonly readOnly: boolean;
 	/** Edits are written as suggestions (the review bar's Suggesting). */
 	readonly suggesting: boolean;
 	/** How many suggestions wait for a decision. */
 	readonly pending: number;
 	/** The top-level blocks, as shown. */
-	readonly blocks: () => readonly JSONBlock[];
+	readonly blocks: () => readonly BlockSpec[];
 	readonly outline: () => DocumentEditorHeading[];
-	/** Each block as markdown, in the editor's kinds. */
-	readonly markdown: (blocks: readonly JSONBlock[]) => Promise<string[]>;
+	/** Each block as markdown. */
+	readonly markdown: (blocks: readonly BlockSpec[]) => Promise<string[]>;
 	/** Content an agent sent, as blocks. */
-	readonly parse: (content: string, format: DocumentEditorToolFormat) => Promise<JSONBlock[]>;
+	readonly parse: (content: string, format: DocumentEditorToolFormat) => Promise<BlockSpec[]>;
 	/** Whether block `id` is in the document. */
 	readonly has: (id: string) => boolean;
-	readonly insert: (blocks: readonly JSONBlock[], after: string | null) => DocumentEditorEdit;
-	readonly replace: (id: string, blocks: readonly JSONBlock[]) => DocumentEditorEdit;
+	readonly insert: (blocks: readonly BlockSpec[], after: string | null) => DocumentEditorEdit;
+	readonly replace: (id: string, blocks: readonly BlockSpec[]) => DocumentEditorEdit;
 	readonly remove: (id: string) => DocumentEditorEdit;
 };
 
@@ -63,14 +64,11 @@ const LISTED = 20;
 const READ_ONLY = 'This document is read-only: it can be read, not changed.';
 const HIDDEN = 'This document is out of reach right now.';
 
-const textOf = (block: JSONBlock): string =>
-	(block.content ?? []).map((part) => ('text' in part ? part.text : '')).join('');
-
 /** A block's text with its children's, a line each. */
-const deepText = (block: JSONBlock): string =>
-	[textOf(block), ...(block.children ?? []).map(deepText)].filter(Boolean).join('\n');
+const deepText = (block: BlockSpec): string =>
+	[blockText(block), ...(block.children ?? []).map(deepText)].filter(Boolean).join('\n');
 
-const walk = (blocks: readonly JSONBlock[], visit: (block: JSONBlock) => void) => {
+const walk = (blocks: readonly BlockSpec[], visit: (block: BlockSpec) => void) => {
 	for (const block of blocks) {
 		visit(block);
 		if (block.children) walk(block.children, visit);
@@ -78,7 +76,7 @@ const walk = (blocks: readonly JSONBlock[], visit: (block: JSONBlock) => void) =
 };
 
 /** The top-level block holding `id` (itself when it is one), by index. */
-const topIndexOf = (blocks: readonly JSONBlock[], id: string): number =>
+const topIndexOf = (blocks: readonly BlockSpec[], id: string): number =>
 	blocks.findIndex((block) => {
 		let found = false;
 		walk([block], (inner) => (found ||= inner.id === id));
@@ -123,7 +121,7 @@ async function blocksFrom(
 	source: DocumentEditorToolSource,
 	content: unknown,
 	format: unknown
-): Promise<{ blocks: JSONBlock[] } | { status: string; message: string }> {
+): Promise<{ blocks: BlockSpec[] } | { status: string; message: string }> {
 	const as = formatOf(format);
 	if (!as) return { status: 'invalid', message: 'format is "markdown" (the default) or "text".' };
 	if (typeof content !== 'string' || !content.trim())
@@ -225,7 +223,7 @@ function search(source: DocumentEditorToolSource, query: unknown, caseSensitive:
 	const matches: { id: string | undefined; type: string; text: string }[] = [];
 	let total = 0;
 	walk(source.blocks(), (block) => {
-		const text = textOf(block);
+		const text = blockText(block);
 		const at = (exact ? text : text.toLowerCase()).indexOf(needle);
 		if (at === -1) return;
 		total += 1;
@@ -274,7 +272,7 @@ export const expose: WebMCPExpose<DocumentEditorToolSource> = (source, config) =
 	};
 	/** Runs an edit as the agent's, after its content was read (the read is async). */
 	const edit = async (
-		run: (blocks: JSONBlock[]) => ReturnType<typeof answer> | { status: string; message: string },
+		run: (blocks: BlockSpec[]) => ReturnType<typeof answer> | { status: string; message: string },
 		input: { content?: unknown; format?: unknown }
 	) => {
 		const refusal = blocked(source);

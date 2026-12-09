@@ -203,3 +203,33 @@
 	:is(.th-variable, .th-operator) {
 	color: #e0b97a;
 }
+
+/* When DocumentEditorChrome mounts Entasis islands, hide edytor v9's built-in fallbacks. */
+:root
+	[data-entasis-document-editor]
+	[data-edytor][data-edytor-chrome-active='true']
+	[data-edytor-code-header]
+	> .edytor-code-lang-select,
+:root
+	[data-entasis-document-editor]
+	[data-edytor][data-edytor-chrome-active='true']
+	[data-edytor-code-header]
+	> .edytor-code-copy-btn,
+:root
+	[data-entasis-document-editor]
+	[data-edytor][data-edytor-chrome-active='true']
+	.v9-upload-input {
+	display: none;
+}
+
+:root [data-entasis-document-editor] .edytor-code-header-slot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	gap: var(--space-sm, 0.5rem);
+}
+
+:root [data-entasis-document-editor] .edytor-media-empty-slot {
+	width: 100%;
+}

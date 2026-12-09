@@ -624,6 +624,18 @@ export const en = {
 			: Number(count) === 1
 				? '1 card selected.'
 				: `${count} cards selected.`,
+	// DndGrid
+	dndGridLabel: 'Grid layout',
+	dndGridInstructions:
+		'Press Space or Enter to pick up. Use the arrow keys to move, Shift and the arrow keys to resize, Space or Enter to drop, and Escape to cancel.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `Column ${column}, row ${row}, ${width} by ${height}.`,
+	dndGridNoRoom: 'There is no room there.',
+	dndGridCannotResize: (label: string | number) => `${label} cannot be resized.`,
 	diffFileContent: (file: string | number) => `Diff of ${file}`,
 	taskComplete: 'Task complete',
 	taskIncomplete: 'Task incomplete',

@@ -1,28 +1,79 @@
 <!--
-	An empty image or media block (Notion's), for an image or media plugin's `empty`: an "Add …"
-	button, then a link field (and Upload with the kind's `upload`); a pasted or dropped file's
-	upload and its progress (an image's preview); a read-only view's placeholder. Its marks are
-	`data-edytor-image-*` for an image, `data-edytor-media-*` for the others.
+	An empty image or media block (Notion's), wired to a v9 `Editor` and `blockId`: an "Add …"
+	button, then a link field (and Upload when an uploader is provided); upload progress and image
+	preview; or a read-only placeholder.
 -->
+<script module lang="ts">
+	export type MediaEmptyKind = 'image' | 'video' | 'audio' | 'file' | 'embed' | 'bookmark';
+</script>
+
 <script lang="ts">
 	import { createAttachmentKey } from 'svelte/attachments';
-	import { MAX_INLINE_IMAGE_BYTES, type MediaEmptyController } from 'edytor';
+	import {
+		embedSourceOf,
+		safeImageSrc,
+		safeMediaSrc,
+		safeWebUrl,
+		setBlockData,
+		type BlockId,
+		type Editor,
+		type MediaPluginOptions
+	} from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import Progress from '../Progress/Progress.svelte';
 	import { uploadSimpleIcon } from '../Icons/uploadSimple.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
-	let { panel }: { panel: MediaEmptyController } = $props();
+	const ICONS: Record<MediaEmptyKind, string> = {
+		image: '🖼️',
+		video: '🎬',
+		audio: '🎵',
+		file: '📎',
+		embed: '🔗',
+		bookmark: '🔖'
+	};
+
+	const ACCEPTS: Partial<Record<MediaEmptyKind, string>> = {
+		image: 'image/*',
+		video: 'video/*',
+		audio: 'audio/*',
+		file: '*/*'
+	};
+
+	let {
+		editor,
+		blockId,
+		kind,
+		upload,
+		readonly
+	}: {
+		editor: Editor;
+		blockId: BlockId;
+		kind: MediaEmptyKind;
+		upload?: MediaPluginOptions['upload'];
+		readonly?: boolean;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const fieldKey = createAttachmentKey();
-	const image = $derived(panel.kind === 'image');
+	const focusKey = createAttachmentKey();
 
-	/** The kind's words: its button, field, submit and refusal. */
+	let open = $state(false);
+	let draft = $state('');
+	let uploading = $state(false);
+	let preview = $state<string | null>(null);
+	let failed = $state<'invalid' | 'upload' | null>(null);
+
+	const isReadonly = $derived(readonly ?? editor.readonly);
+	const image = $derived(kind === 'image');
+	const icon = $derived(ICONS[kind]);
+	const accept = $derived(ACCEPTS[kind]);
+	const canUpload = $derived(Boolean(upload && accept));
+
 	const own = $derived.by(() => {
-		switch (panel.kind) {
+		switch (kind) {
 			case 'image':
 				return {
 					add: t.documentEditorAddImage,
@@ -65,7 +116,7 @@
 				};
 			default:
 				return {
-					add: panel.canUpload ? t.documentEditorFileAddOrUpload : t.documentEditorFileAdd,
+					add: canUpload ? t.documentEditorFileAddOrUpload : t.documentEditorFileAdd,
 					field: t.documentEditorFilePlaceholder,
 					placeholder: t.documentEditorFilePlaceholder,
 					submit: t.documentEditorEmbedLink,
@@ -73,38 +124,96 @@
 				};
 		}
 	});
-	const pending = $derived(panel.pending);
-	/** The kind's mark on a part: `data-edytor-image-<part>`, else `data-edytor-media-<part>`. */
+
 	const mark = (part: string, value = '') => ({
 		[`data-edytor-${image ? 'image' : 'media'}-${part}`]: value
 	});
-	const failure = (failed: NonNullable<MediaEmptyController['failed']>) =>
-		failed === 'upload'
-			? t.documentEditorUploadFailed
-			: failed === 'inline'
-				? t.documentEditorImageTooLarge(
-						`${MAX_INLINE_IMAGE_BYTES / (1024 * 1024)} MB`,
-						panel.canUpload
-					)
-				: own.invalid;
+
+	const submitUrl = () => {
+		failed = null;
+		const raw = draft.trim();
+		if (!raw) {
+			failed = 'invalid';
+			return;
+		}
+		if (kind === 'image') {
+			const src = safeImageSrc(raw);
+			if (!src) {
+				failed = 'invalid';
+				return;
+			}
+			setBlockData(editor, blockId, { src });
+			open = false;
+			return;
+		}
+		if (kind === 'embed') {
+			const resolved = embedSourceOf(raw);
+			const url = safeWebUrl(raw);
+			if (!resolved || !url) {
+				failed = 'invalid';
+				return;
+			}
+			setBlockData(editor, blockId, { url, provider: resolved.provider.name });
+			open = false;
+			return;
+		}
+		if (kind === 'bookmark') {
+			const url = safeWebUrl(raw);
+			if (!url) {
+				failed = 'invalid';
+				return;
+			}
+			setBlockData(editor, blockId, { url });
+			open = false;
+			return;
+		}
+		const src = safeMediaSrc(raw);
+		if (!src) {
+			failed = 'invalid';
+			return;
+		}
+		setBlockData(editor, blockId, { src });
+		open = false;
+	};
+
+	const pickFile = async (file: File) => {
+		if (!upload) return;
+		failed = null;
+		uploading = true;
+		if (image && typeof URL !== 'undefined') {
+			preview = URL.createObjectURL(file);
+		}
+		try {
+			const url = await upload(file);
+			const safe = image ? safeImageSrc(url) : safeMediaSrc(url);
+			if (!safe) {
+				failed = 'invalid';
+				return;
+			}
+			const extra = kind === 'file' ? { name: file.name, size: file.size } : {};
+			setBlockData(editor, blockId, { src: safe, ...extra });
+			open = false;
+		} catch {
+			failed = 'upload';
+		} finally {
+			if (preview && typeof URL !== 'undefined') URL.revokeObjectURL(preview);
+			preview = null;
+			uploading = false;
+		}
+	};
 </script>
 
-{#if pending?.status === 'uploading'}
+{#if uploading}
 	<div class={classes.mediaEmpty({ class: 'flex-wrap' })} {...mark('uploading')} role="status">
-		{#if pending.preview}
-			<img class="max-h-40 rounded-md" src={pending.preview} alt="" draggable="false" />
+		{#if preview}
+			<img class="max-h-40 rounded-md" src={preview} alt="" draggable="false" />
 		{/if}
-		<span aria-hidden="true">{panel.icon}</span>
-		<Progress
-			class="min-w-24 flex-1"
-			size="small"
-			value={typeof pending.progress === 'number' ? pending.progress * 100 : null}
-			label={t.documentEditorUploading}
-		/>
+		<span aria-hidden="true">{icon}</span>
+		<Progress class="min-w-24 flex-1" size="small" value={null} label={t.documentEditorUploading} />
 	</div>
-{:else if panel.readonly}
+{:else if isReadonly}
 	<div class={classes.mediaEmpty()} {...mark('placeholder')}>
-		<span aria-hidden="true">{panel.icon}</span>
+		<span aria-hidden="true">{icon}</span>
 		{own.add}
 	</div>
 {:else}
@@ -112,27 +221,39 @@
 		type="button"
 		class={classes.mediaEmpty({ class: 'state-layer cursor-pointer' })}
 		{...mark('add')}
-		aria-expanded={panel.open}
+		aria-expanded={open}
 		onmousedown={(event) => event.preventDefault()}
-		onclick={() => (panel.open = !panel.open)}
+		onclick={() => (open = !open)}
 	>
-		<span aria-hidden="true">{panel.icon}</span>
+		<span aria-hidden="true">{icon}</span>
 		{own.add}
 	</button>
-	{#if panel.open}
+	{#if open}
 		<div class={classes.mediaForm()} {...mark('form')}>
 			<TextInput
 				size="small"
 				class="min-w-48 flex-1"
 				placeholder={own.placeholder}
-				value={panel.draft}
-				onValueChange={(value) => (panel.draft = value ?? '')}
-				inputAttrs={{ 'aria-label': own.field, [fieldKey]: panel.field }}
+				value={draft}
+				onValueChange={(value) => (draft = value ?? '')}
+				inputAttrs={{
+					'aria-label': own.field,
+					onkeydown: (event: KeyboardEvent) => {
+						if (event.key === 'Enter') {
+							event.preventDefault();
+							submitUrl();
+						} else if (event.key === 'Escape') {
+							event.preventDefault();
+							open = false;
+						}
+					},
+					[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+				}}
 			/>
-			<Button variant="soft" color="primary" size="small" tool={false} onclick={() => panel.embed()}
+			<Button variant="soft" color="primary" size="small" tool={false} onclick={submitUrl}
 				>{own.submit}</Button
 			>
-			{#if panel.canUpload}
+			{#if canUpload}
 				<label
 					class="state-layer h-control-sm gap-xs border-neutral-muted px-md focus-within:ring-focus/50 inline-flex cursor-pointer items-center rounded-md border text-xs font-medium focus-within:ring-2"
 					{...mark('upload')}
@@ -142,17 +263,18 @@
 					<input
 						class="sr-only"
 						type="file"
-						accept={panel.accept}
+						{accept}
 						onchange={(event) => {
 							const picked = event.currentTarget.files?.[0];
-							if (picked) void panel.upload(picked);
+							event.currentTarget.value = '';
+							if (picked) void pickFile(picked);
 						}}
 					/>
 				</label>
 			{/if}
-			{#if panel.failed}
-				<small class={classes.error({ class: 'basis-full' })} {...mark('error', panel.failed)}
-					>{failure(panel.failed)}</small
+			{#if failed}
+				<small class={classes.error({ class: 'basis-full' })} {...mark('error', failed)}
+					>{failed === 'upload' ? t.documentEditorUploadFailed : own.invalid}</small
 				>
 			{/if}
 		</div>

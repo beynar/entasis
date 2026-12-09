@@ -1,4 +1,4 @@
-import type { EdytorInstance as Edytor } from 'edytor';
+import { isCollapsed, type Editor } from 'edytor/core';
 import type { AnchoredReference } from '../anchored-reference.js';
 
 export type TriggerKind = 'command' | 'mention' | 'skill' | (string & {});
@@ -31,33 +31,34 @@ export function createCaretAnchor(rootElement: HTMLElement | null): AnchoredRefe
 }
 
 /** The text between the last inline atom (or the block's start) and `offset`, and where it starts. */
-function textSegmentBefore(edytor: Edytor, blockId: string, offset: number) {
+function textSegmentBefore(editor: Editor, blockId: string, offset: number) {
 	let position = 0;
 	let segmentStart = 0;
 	let text = '';
-	for (const part of edytor.document.blockJSON(blockId).content ?? []) {
+	for (const part of editor.doc.block(blockId)?.runs ?? []) {
 		if (position >= offset) break;
-		if ('text' in part) {
-			text += part.text.slice(0, offset - position);
-			position += part.text.length;
-		} else {
+		if ('atom' in part) {
 			position += 1;
 			segmentStart = position;
 			text = '';
+		} else {
+			text += part.text.slice(0, offset - position);
+			position += part.text.length;
 		}
 	}
 	return { text, start: segmentStart };
 }
 
 export function readTriggerState(
-	edytor: Edytor | null,
+	editor: Editor | null,
 	triggerCharacters: string[] = ['@', '/', '$']
 ): TriggerState | null {
-	const caret = edytor?.selection.caret;
-	if (!edytor || !caret) return null;
+	const sel = editor?.selection;
+	if (!editor || sel?.kind !== 'range' || !isCollapsed(sel)) return null;
 	const triggers = normalizeTriggerCharacters(triggerCharacters);
 	if (triggers.length === 0) return null;
-	const { text, start } = textSegmentBefore(edytor, caret.block.id, caret.offset);
+	const point = sel.anchor;
+	const { text, start } = textSegmentBefore(editor, point.block, point.offset);
 	const triggerPattern = triggers.map(escapeRegexCharacter).join('');
 	const match = text.match(new RegExp(`(^|\\s)([${triggerPattern}])([^\\s${triggerPattern}]*)$`));
 	if (!match || match.index === undefined) return null;
@@ -67,9 +68,9 @@ export function readTriggerState(
 		kind: getTriggerKind(trigger),
 		trigger,
 		query: match[3] ?? '',
-		blockId: caret.block.id,
+		blockId: point.block,
 		startOffset: start + match.index + leading.length,
-		endOffset: caret.offset
+		endOffset: point.offset
 	};
 }
 

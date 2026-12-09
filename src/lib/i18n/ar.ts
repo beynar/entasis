@@ -603,6 +603,18 @@ export const ar: Messages = {
 			: Number(count) === 1
 				? 'بطاقة واحدة محددة.'
 				: `${count} بطاقات محددة.`,
+	// DndGrid
+	dndGridLabel: 'تخطيط شبكي',
+	dndGridInstructions:
+		'اضغط على مسافة أو Enter للالتقاط. استخدم مفاتيح الأسهم للتحريك، وShift مع الأسهم لتغيير الحجم، ومسافة أو Enter للإفلات، وEscape للإلغاء.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `العمود ${column}، الصف ${row}، ${width} في ${height}.`,
+	dndGridNoRoom: 'لا توجد مساحة هناك.',
+	dndGridCannotResize: (label: string | number) => `لا يمكن تغيير حجم ${label}.`,
 	diffFileContent: (file: string | number) => `فروق ${file}`,
 	taskComplete: 'مهمة مكتملة',
 	taskIncomplete: 'مهمة غير مكتملة',

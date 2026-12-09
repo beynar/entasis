@@ -8,13 +8,32 @@ Unreleased section under the new version.
 
 ### Added
 
+- DndGrid (`entasis/dnd-grid`): a dashboard grid whose items people drag and resize. The others
+  make room (`collision`: push, block or overlap) and the layout packs (`compact`: vertical,
+  horizontal or none). `value`/`defaultValue`/`onValueChange` hold `{ id, x, y, w, h }` cells plus
+  your own fields, and `onItemChange` says which item changed and why. Items take min/max sizes,
+  `static`, `draggable`, `resizable` and any of eight resize handles. `constraints` take
+  `dndGridSnap`, `dndGridRegion`, `dndGridAspectRatio` or your own rules; pointer and keyboard
+  resizes stay within the grid, min/max bounds, blocking items and active `size` constraints
+  (stepping between discrete sizes and sizing down live when required). `guides` and `guideVariant`
+  (`cells`, `lines`, `dots`) style the grid overlay, and `color` tints the drop indicator and
+  grabbed outline. `columns` can be a responsive map, with each narrower layout kept in the item's
+  `at`. Grids sharing a `group` trade items, and `acceptDrop`/`onDrop` take native drags (a palette,
+  files). Snippets cover the item (with a ready grip, `handle`-only dragging, live `dragging` /
+  `resizing` / `grabbed` flags and `remove`), the placeholder, the resize handles and the empty
+  state. `bind:api` adds, removes, updates, focuses and optimizes (`api.optimize` with `score`,
+  `minimal`, `balanced`, `pack`, `compact` strategies, plus `dndGridScore`) items and finds free
+  space. Drag, resize, keyboard pick-up and drop callbacks are included. The keyboard lets people
+  move between items with the arrows, pick one up with Space, move or resize it (Shift), and drop
+  or cancel it, with announcements in the 8 locales. Under `<Theme webmcp>`, agents get
+  `read_grid_layout` and `place_grid_item`, held to the same rules. It works in RTL and is SSR-correct.
 - DocumentEditor version history: a `history` prop (any edytor `HistoryClient`: a room's
   `createHistoryClient`, or your own store) adds "Version history" to the command palette and
   `DocumentEditorApi.openHistory()`. The dialog lists the versions with who edited them, when and
   how many blocks they hold, previews the selected one read-only with what changed since
   (highlighted, with counts), and restores it after a confirmation, with Undo restore. On a local
   document the editor writes the restored version into the page; in a room the room does. The list
-  follows the listbox keyboard pattern. Off by default; its code (and edytor's `VersionHistory`)
+  follows the listbox keyboard pattern. Off by default; its code (and edytor's history diff)
   loads the first time the panel opens. Every string comes from the catalog in the 8 locales.
 - DocumentEditor under `<Theme webmcp>`: agents read the document (`read_editor_document`: outline and
   blocks with their ids, as markdown or text, a range at a time, capped with what was left out),
@@ -31,7 +50,12 @@ Unreleased section under the new version.
 
 ### Changed
 
-- entasis now requires the optional peer `edytor@^8.1.0` (was ^8.0.1).
+- **Breaking:** entasis now requires the optional peer `edytor@^9.0.0` (was ^8.0.1).
+  DocumentEditor and RichTextInput run on edytor 9's dual-backend architecture (`edytor/core` and
+  `edytor/svelte` for local editing with zero CRDT code; `edytor/collab` loaded on demand when
+  `DocumentEditor` uses `collaboration`). Legacy v8 `JSONDoc` inputs are normalized automatically.
+  `DocumentEditor`'s `collaboration` prop takes edytor 9's `{ room, url, offline, token, user }` or
+  a shared `backend` (`createCrdtBackend()` from `edytor/collab`).
 - DocumentEditor's block menu follows the WAI-ARIA menu pattern: its Turn into and Color flyouts
   take focus when opened from the keyboard, and Escape (or an action that leaves the caret alone)
   gives focus back to the grip that opened it. `plugins.blockMenu.focusReturn: 'document'` keeps

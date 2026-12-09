@@ -1,13 +1,12 @@
 <!--
-	A comment card (Notion's), for `createCommentsPlugin({ card })`: the comment being written (its
-	quote, a field, Cancel and Comment), or a thread (its quote, Resolve or Re-open, its comments,
-	a reply field while it is the active one). Enter posts, Shift+Enter is a new line, Escape gives
-	up a draft.
+	A comment card (Notion's), wired to edytor v9's headless `CommentsController`: either a draft
+	composer (when `thread` is omitted) or an existing thread with Resolve / Re-open, Delete, and a
+	reply composer while active. Enter posts, Shift+Enter inserts a newline, Escape cancels a draft.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
-	import type { CommentCardPayload } from 'edytor';
+	import type { CommentAuthor, CommentThread, CommentsController, Selection } from 'edytor/core';
 	import Avatar from '../Avatar/Avatar.svelte';
 	import Button from '../Button/Button.svelte';
 	import TextArea from '../Form/TextArea/TextArea.svelte';
@@ -18,40 +17,70 @@
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { commentTime } from './documentEditor.words.js';
 
-	let { card }: { card: CommentCardPayload } = $props();
+	let {
+		controller,
+		thread,
+		quote = '',
+		active = false,
+		readonly = false,
+		author,
+		selection,
+		onCancel,
+		onSubmit
+	}: {
+		controller: CommentsController;
+		thread?: CommentThread;
+		quote?: string;
+		active?: boolean;
+		readonly?: boolean;
+		author?: CommentAuthor;
+		selection?: Selection;
+		onCancel?: () => void;
+		onSubmit?: (thread: CommentThread) => void;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const thread = $derived(card.thread);
-	const comments = $derived(card.comments);
 	const focusKey = createAttachmentKey();
 
-	/** A user's name: theirs, else the current user is You and another their id. */
-	const nameOf = (id: string) =>
-		id === comments.user.id && !comments.user.name
-			? t.documentEditorYou
-			: (comments.userOf(id).name ?? id);
-
-	/** The composer's text: it empties once posted. */
 	let body = $state('');
+	let failed = $state(false);
 
-	/** Posts the composer's text: the draft's as a new thread, else a reply. */
-	const post = async () => {
-		const text = body;
-		if (!text.trim()) return false;
-		const posted = await (thread ? comments.reply(thread.id, text) : comments.submit(text));
-		if (posted) body = '';
-		return posted;
+	const post = () => {
+		const trimmed = body.trim();
+		if (!trimmed) return false;
+		failed = false;
+		if (thread) {
+			const msg = controller.reply(thread.id, trimmed, author);
+			if (!msg) {
+				failed = true;
+				return false;
+			}
+			body = '';
+			return true;
+		}
+		const created = controller.addThread(trimmed, {
+			...(author ? { author } : {}),
+			...(selection ? { selection } : {})
+		});
+		if (!created) {
+			failed = true;
+			return false;
+		}
+		body = '';
+		onSubmit?.(created);
+		return true;
 	};
 
 	const keydown = (event: KeyboardEvent) => {
 		if (event.isComposing) return;
 		if (event.key === 'Escape' && !thread) {
 			event.preventDefault();
-			comments.cancel();
+			onCancel?.();
 		} else if (event.key === 'Enter' && !event.shiftKey) {
 			event.preventDefault();
-			void post();
+			post();
 		}
 	};
 </script>
@@ -71,7 +100,6 @@
 				'data-edytor-comment-reply': thread ? '' : undefined,
 				'data-testid': thread ? 'comment-reply' : 'comment-field',
 				onkeydown: keydown,
-				// The draft's field takes the focus as it mounts.
 				[focusKey]: thread
 					? undefined
 					: (node: HTMLElement) => void tick().then(() => node.focus({ preventScroll: true }))
@@ -79,12 +107,12 @@
 		/>
 		{#if !thread || body.trim()}
 			<div class="gap-xs flex justify-end" data-edytor-comment-actions>
-				{#if !thread}
+				{#if !thread && onCancel}
 					<Button
 						variant="ghost"
 						size="small"
 						tool={false}
-						onclick={comments.cancel}
+						onclick={onCancel}
 						{@attach dom({ 'data-edytor-comment-cancel': '' })}>{t.documentEditorCancel}</Button
 					>
 				{/if}
@@ -103,20 +131,25 @@
 	</div>
 {/snippet}
 
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
 	class={classes.commentCard()}
+	data-edytor-comment-card
+	data-edytor-comment-new={thread ? undefined : ''}
 	data-comment-card
 	data-testid="comment-card"
+	data-active={active ? '' : undefined}
 	data-resolved={thread?.resolved ? '' : undefined}
+	onclick={() => thread && controller.selectThread(thread.id)}
 >
 	{#if !thread}
-		{#if comments.draft?.quote}
+		{#if quote}
 			<blockquote class={classes.commentQuote()} data-edytor-comment-quote>
-				{comments.draft.quote}
+				{quote}
 			</blockquote>
 		{/if}
 		{@render composer()}
-		{#if comments.error}
+		{#if failed}
 			<p class={classes.error()} data-edytor-comment-error role="alert">
 				{t.documentEditorCommentFailed}
 			</p>
@@ -130,13 +163,16 @@
 			{:else}
 				<span class="flex-1"></span>
 			{/if}
-			{#if comments.canComment}
+			{#if !readonly}
 				{#if thread.resolved}
 					<Button
 						variant="ghost"
 						size="small"
 						tool={false}
-						onclick={() => comments.reopen(thread.id)}
+						onclick={(e) => {
+							e.stopPropagation();
+							controller.resolve(thread.id, false);
+						}}
 						{@attach dom({ 'data-edytor-comment-reopen': '', 'data-testid': 'comment-reopen' })}
 					>
 						{@render arrowCounterClockwiseIcon({ size: '0.875rem' })}
@@ -149,7 +185,10 @@
 						squared
 						tool={false}
 						label={t.documentEditorResolve}
-						onclick={() => comments.resolve(thread.id)}
+						onclick={(e) => {
+							e.stopPropagation();
+							controller.resolve(thread.id, true);
+						}}
 						{@attach dom({
 							'data-edytor-comment-resolve': '',
 							'data-testid': 'comment-resolve',
@@ -159,27 +198,31 @@
 						{@render checkIcon({ size: '1rem' })}
 					</Button>
 				{/if}
+				<Button
+					variant="ghost"
+					size="small"
+					squared
+					tool={false}
+					label={t.documentEditorDelete}
+					onclick={(e) => {
+						e.stopPropagation();
+						controller.removeThread(thread.id);
+					}}
+					{@attach dom({ 'data-edytor-comment-delete': '', title: t.documentEditorDelete })}
+				>
+					{@render trashIcon({ size: '0.875rem' })}
+				</Button>
 			{/if}
 		</div>
-		{#if thread.resolved}
-			<p class="text-neutral/70 text-xs" data-edytor-comment-resolved>
-				{t.documentEditorResolvedBy(nameOf(thread.resolved.by))}
-			</p>
-		{/if}
 		<ol class="gap-sm flex flex-col" data-edytor-comment-list>
 			{#each thread.comments as comment (comment.id)}
-				{@const author = comments.userOf(comment.author)}
-				{@const name = nameOf(comment.author)}
+				{@const person = ui.person(comment.author.id)}
+				{@const name = comment.author.name || person?.label || t.documentEditorYou}
+				{@const avatar = avatarOf(person?.avatar)}
 				<li class="gap-micro flex flex-col" data-edytor-comment={comment.id}>
 					<div class={classes.commentMeta()} data-edytor-comment-meta>
 						<span class="inline-flex shrink-0" aria-hidden="true">
-							<Avatar
-								size="small"
-								src={avatarOf(author.avatar)}
-								{name}
-								alt=""
-								class="size-5 shrink-0"
-							/>
+							<Avatar size="small" src={avatar} {name} alt="" class="size-5 shrink-0" />
 						</span>
 						<span class="truncate font-medium" data-edytor-comment-author>{name}</span>
 						<time
@@ -189,30 +232,12 @@
 								? new Date(comment.createdAt).toISOString()
 								: undefined}>{commentTime(t, comment.createdAt)}</time
 						>
-						{#if comments.mayDelete(thread, comment)}
-							<Button
-								variant="ghost"
-								size="small"
-								squared
-								tool={false}
-								class="ms-auto"
-								label={t.documentEditorDelete}
-								onclick={() =>
-									comments.remove(
-										thread.id,
-										comment.id === thread.comments[0]?.id ? undefined : comment.id
-									)}
-								{@attach dom({ 'data-edytor-comment-delete': '', title: t.documentEditorDelete })}
-							>
-								{@render trashIcon({ size: '0.875rem' })}
-							</Button>
-						{/if}
 					</div>
 					<p class={classes.commentBody()} data-edytor-comment-body>{comment.body}</p>
 				</li>
 			{/each}
 		</ol>
-		{#if card.active && comments.canComment && !thread.resolved}
+		{#if active && !readonly && !thread.resolved}
 			{@render composer()}
 		{/if}
 	{/if}

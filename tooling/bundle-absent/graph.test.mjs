@@ -76,9 +76,10 @@ test("RichTextInput reaches edytor's local editor only, never its CRDT", async (
 	const entry = 'components/RichTextInput/index.js';
 	await fixture(
 		viewport([
-			"\timport { Edytor, createRichTextPlugin } from 'edytor';",
-			"\timport { type CollaborativeEdytorProps } from 'edytor';",
-			"\timport type { JSONDoc } from 'edytor/crdt/edytor';"
+			"\timport { Edytor } from 'edytor/svelte';",
+			"\timport { richTextPlugin } from 'edytor/core';",
+			"\timport type { CrdtBackend } from 'edytor/collab';",
+			"\timport type { JsonDoc } from 'edytor/core';"
 		]),
 		async (root) => {
 			const local = await checkEntry(path.join(root, entry), root);
@@ -88,17 +89,19 @@ test("RichTextInput reaches edytor's local editor only, never its CRDT", async (
 	await fixture(
 		viewport([
 			"\timport { Edytor as Local, CollaborativeEdytor as Shared } from 'edytor';",
-			"\timport { toBlockSpec } from 'edytor/crdt/edytor';",
+			"\timport { createCrdtBackend } from 'edytor/collab';",
+			"\timport { migrateV8Json } from 'edytor/migrate';",
 			"\texport * from 'edytor';"
 		]),
 		async (root) => {
 			const { problems } = await checkEntry(path.join(root, entry), root);
 			const crdt = problems.filter((problem) => problem.includes('CRDT'));
-			assert.equal(crdt.length, 2);
+			assert.equal(crdt.length, 3);
 			assert.match(crdt[0], /CRDT .* imports \{ CollaborativeEdytor, \* \} from 'edytor'$/);
-			assert.match(crdt[1], /CRDT .* imports 'edytor\/crdt\/edytor'$/);
+			assert.match(crdt[1], /CRDT .* imports \{ createCrdtBackend \} from 'edytor\/collab'$/);
+			assert.match(crdt[2], /CRDT .* imports 'edytor\/migrate'$/);
 			// The star export also reaches edytor's version history client.
-			assert.equal(problems.length, 3);
+			assert.equal(problems.length, 4);
 			assert.match(problems.join(), /version history client: .* imports \{ \* \} from 'edytor'/);
 		}
 	);

@@ -1,9 +1,17 @@
 // Markdown <-> edytor document, for the formats a RichTextInput allows. The editor stores a
-// `JSONDoc`; the component's value is markdown. Both directions are written here, not taken from
+// `JsonDoc`; the component's value is markdown. Both directions are written here, not taken from
 // `edytor/export`, so the markdown stays what a prompt needs: one block per line, newlines kept,
 // nothing escaped, tokens as `<File id label path />` tags, `==highlight==`, and the syntax of a
 // format the input does not allow left as typed.
-import type { JSONBlock, JSONDoc, JSONInlineBlock, JSONText } from 'edytor';
+import {
+	nextId,
+	type AtomRun,
+	type BlockSpec,
+	type ContentRun,
+	type JsonDoc,
+	type Marks,
+	type TextRun
+} from 'edytor/core';
 import type { RichTextInputFormat, RichTextInputTokenKind } from '../richTextInput.props.js';
 
 export type AIComposerTokenKind = RichTextInputTokenKind;
@@ -20,8 +28,16 @@ export type AIComposerTokenData = {
 /** The inline atom a token is in the editor's document. */
 export const TOKEN_TYPE = 'ai-token';
 
-export type Marks = NonNullable<JSONText['marks']>;
-type Content = JSONText | JSONInlineBlock;
+export type { Marks };
+type MutableTextRun = { text: string; marks?: Marks };
+type MutableRun = MutableTextRun | AtomRun;
+type MutableBlockSpec = {
+	id?: string;
+	type: string;
+	data?: Record<string, unknown>;
+	runs: MutableRun[];
+	children?: MutableBlockSpec[];
+};
 
 const TOKEN_RE = /^<(File|Reference|Mention|Skill|Command)\s+([^>]*?)\s*\/>/;
 const ATTR_RE = /(\w+)="([^"]*)"/g;
@@ -81,13 +97,13 @@ export function readTokenTag(input: string): { data: AIComposerTokenData; length
 	};
 }
 
-export function tokenAtom(data: AIComposerTokenData): JSONInlineBlock {
+export function tokenAtom(data: AIComposerTokenData): AtomRun {
 	const clean = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
-	return { type: TOKEN_TYPE, data: clean };
+	return { atom: true, id: nextId('a'), type: TOKEN_TYPE, data: clean };
 }
 
-export const isTokenAtom = (part: Content): part is JSONInlineBlock =>
-	'type' in part && part.type === TOKEN_TYPE;
+export const isTokenAtom = (part: ContentRun): part is AtomRun =>
+	'atom' in part && part.type === TOKEN_TYPE;
 
 const allows = (formats: readonly RichTextInputFormat[] | undefined, format: RichTextInputFormat) =>
 	!formats || formats.includes(format);
@@ -126,11 +142,11 @@ function findClosing(text: string, from: number, open: string) {
 	return -1;
 }
 
-function pushText(parts: Content[], text: string, marks: Marks) {
+function pushText(parts: MutableRun[], text: string, marks: Marks) {
 	if (!text) return;
 	const last = parts[parts.length - 1];
-	if (last && !isTokenAtom(last) && sameMarks((last as JSONText).marks ?? {}, marks)) {
-		(last as JSONText).text += text;
+	if (last && !('atom' in last) && sameMarks(last.marks ?? {}, marks)) {
+		last.text += text;
 		return;
 	}
 	parts.push(Object.keys(marks).length > 0 ? { text, marks: { ...marks } } : { text });
@@ -141,8 +157,8 @@ export function parseInline(
 	text: string,
 	marks: Marks,
 	formats: readonly RichTextInputFormat[] | undefined,
-	parts: Content[] = []
-): Content[] {
+	parts: MutableRun[] = []
+): ContentRun[] {
 	let literal = '';
 	const flush = () => {
 		pushText(parts, literal, marks);
@@ -177,7 +193,7 @@ export function parseInline(
 			const link = LINK_RE.exec(rest);
 			if (link) {
 				flush();
-				parseInline(link[1], { ...marks, link: { href: link[2] } }, formats, parts);
+				parseInline(link[1], { ...marks, link: link[2] }, formats, parts);
 				index += link[0].length;
 				continue;
 			}
@@ -214,21 +230,24 @@ const QUOTE_RE = /^> ?(.*)$/;
 const BULLET_RE = /^(\s*)[-*+] (.*)$/;
 const NUMBER_RE = /^(\s*)\d+[.)] (.*)$/;
 
-const block = (type: string, content: Content[], data?: JSONBlock['data']): JSONBlock =>
-	data ? { type, data, content } : { type, content };
+const block = (
+	type: string,
+	runs: MutableRun[],
+	data?: Record<string, unknown>
+): MutableBlockSpec => (data ? { type, data, runs } : { type, runs });
 
 /** Markdown as the editor's document: one block per line, the allowed formats read. */
-export function markdownToDoc(markdown: string, formats?: readonly RichTextInputFormat[]): JSONDoc {
-	const children: JSONBlock[] = [];
+export function markdownToDoc(markdown: string, formats?: readonly RichTextInputFormat[]): JsonDoc {
+	const children: MutableBlockSpec[] = [];
 	// The open list items by depth, so an indented line nests under the one before it.
-	let listStack: JSONBlock[] = [];
-	const inline = (text: string) => parseInline(text, {}, formats);
+	let listStack: MutableBlockSpec[] = [];
+	const inline = (text: string) => parseInline(text, {}, formats) as MutableRun[];
 
 	for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
 		const heading = HEADING_RE.exec(line);
 		if (heading && allows(formats, `heading${heading[1].length}` as RichTextInputFormat)) {
 			listStack = [];
-			children.push(block('heading', inline(heading[2]), { level: `h${heading[1].length}` }));
+			children.push(block('heading', inline(heading[2]), { level: heading[1].length }));
 			continue;
 		}
 
@@ -237,8 +256,8 @@ export function markdownToDoc(markdown: string, formats?: readonly RichTextInput
 			listStack = [];
 			const previous = children[children.length - 1];
 			if (previous?.type === 'quote') {
-				pushText(previous.content!, '\n', {});
-				previous.content!.push(...inline(quote[1]));
+				pushText(previous.runs, '\n', {});
+				previous.runs.push(...inline(quote[1]));
 			} else {
 				children.push(block('quote', inline(quote[1])));
 			}
@@ -248,9 +267,9 @@ export function markdownToDoc(markdown: string, formats?: readonly RichTextInput
 		const bullet = BULLET_RE.exec(line);
 		const numbered = bullet ? null : NUMBER_RE.exec(line);
 		const list = bullet
-			? { match: bullet, type: 'bulleted-list-item', format: 'bulletList' as const }
+			? { match: bullet, type: 'bullet', format: 'bulletList' as const }
 			: numbered
-				? { match: numbered, type: 'numbered-list-item', format: 'orderedList' as const }
+				? { match: numbered, type: 'ordered', format: 'orderedList' as const }
 				: null;
 		if (list && allows(formats, list.format)) {
 			const indent = list.match[1].replace(/\t/g, '    ').length;
@@ -269,10 +288,10 @@ export function markdownToDoc(markdown: string, formats?: readonly RichTextInput
 
 	// A trailing newline is no extra empty line (markdown files end with one).
 	const last = children[children.length - 1];
-	if (children.length > 1 && last.type === 'paragraph' && last.content!.length === 0) {
+	if (children.length > 1 && last.type === 'paragraph' && last.runs.length === 0) {
 		children.pop();
 	}
-	if (children.length === 1 && children[0].type === 'paragraph' && !children[0].content!.length) {
+	if (children.length === 1 && children[0].type === 'paragraph' && !children[0].runs.length) {
 		return { children: [] };
 	}
 	return { children };
@@ -290,19 +309,28 @@ const MARKERS: Record<Exclude<MarkName, 'link'>, string> = {
 	code: '`'
 };
 
+function linkHrefOf(value: unknown): string {
+	if (typeof value === 'string') return value;
+	if (value && typeof value === 'object' && 'href' in value) {
+		const href = (value as { href?: unknown }).href;
+		return typeof href === 'string' ? href : '';
+	}
+	return '';
+}
+
 const markKey = (name: MarkName, marks: Marks) => {
 	const value = marks[name];
 	if (value === undefined || value === null || value === false) return null;
-	return name === 'link' ? `link:${(value as { href?: string }).href ?? ''}` : name;
+	return name === 'link' ? `link:${linkHrefOf(value)}` : name;
 };
 
 function sameMarks(a: Marks, b: Marks) {
 	return MARK_ORDER.every((name) => markKey(name, a) === markKey(name, b));
 }
 
-type Segment = { text: string; marks: Marks; atom?: JSONInlineBlock };
+type Segment = { text: string; marks: Marks; atom?: AtomRun };
 
-function inlineToMarkdown(content: readonly Content[] | undefined) {
+function inlineToMarkdown(runs: readonly ContentRun[] | undefined) {
 	let output = '';
 	let pendingSpace = '';
 	const open: { key: string; name: MarkName; href?: string }[] = [];
@@ -326,8 +354,7 @@ function inlineToMarkdown(content: readonly Content[] | undefined) {
 		pendingSpace = '';
 		for (const mark of wanted) {
 			if (open.some((current) => current.key === mark.key)) continue;
-			const href =
-				mark.name === 'link' ? (segment.marks.link as { href?: string }).href : undefined;
+			const href = mark.name === 'link' ? linkHrefOf(segment.marks.link) : undefined;
 			open.push({ key: mark.key, name: mark.name, href });
 			output += mark.name === 'link' ? '[' : MARKERS[mark.name];
 		}
@@ -336,20 +363,21 @@ function inlineToMarkdown(content: readonly Content[] | undefined) {
 			: segment.text;
 	};
 
-	for (const part of content ?? []) {
-		if ('type' in part) {
+	for (const part of runs ?? []) {
+		if ('atom' in part) {
 			if (isTokenAtom(part)) write({ text: '', marks: {}, atom: part });
 			continue;
 		}
-		const marks = part.marks ?? {};
+		const textRun = part as TextRun;
+		const marks = textRun.marks ?? {};
 		if (Object.keys(marks).length === 0 || marks.code) {
-			write({ text: part.text, marks });
+			write({ text: textRun.text, marks });
 			continue;
 		}
 		// Spaces at a marked run's edges sit outside its markers (`**bold** `, never `**bold **`).
-		const [, leading, core, trailing] = /^(\s*)([\s\S]*?)(\s*)$/.exec(part.text)!;
+		const [, leading, core, trailing] = /^(\s*)([\s\S]*?)(\s*)$/.exec(textRun.text)!;
 		if (!core) {
-			pendingSpace += part.text;
+			pendingSpace += textRun.text;
 			continue;
 		}
 		pendingSpace += leading;
@@ -360,19 +388,27 @@ function inlineToMarkdown(content: readonly Content[] | undefined) {
 	return output + pendingSpace;
 }
 
-function blockToLines(block: JSONBlock, depth: number, number: number): string[] {
-	const text = inlineToMarkdown(block.content);
+function headingLevelOf(value: unknown): number {
+	if (typeof value === 'number' && value >= 1 && value <= 3) return value;
+	const parsed = Number(String(value ?? '1').replace(/^h/i, ''));
+	return parsed >= 1 && parsed <= 3 ? parsed : 1;
+}
+
+function blockToLines(spec: BlockSpec, depth: number, number: number): string[] {
+	const text = inlineToMarkdown(spec.runs);
 	const indent = '    '.repeat(depth);
-	const nested = listItemsToLines(block.children ?? [], depth + 1);
-	switch (block.type) {
+	const nested = listItemsToLines(spec.children ?? [], depth + 1);
+	switch (spec.type) {
 		case 'heading': {
-			const level = Number(String(block.data?.level ?? 'h1').slice(1)) || 1;
+			const level = headingLevelOf(spec.data?.level);
 			return [`${'#'.repeat(level)} ${text}`, ...nested];
 		}
 		case 'quote':
 			return [...text.split('\n').map((line) => `> ${line}`), ...nested];
+		case 'bullet':
 		case 'bulleted-list-item':
 			return [`${indent}- ${text}`, ...nested];
+		case 'ordered':
 		case 'numbered-list-item':
 			return [`${indent}${number}. ${text}`, ...nested];
 		default:
@@ -380,18 +416,18 @@ function blockToLines(block: JSONBlock, depth: number, number: number): string[]
 	}
 }
 
-function listItemsToLines(blocks: readonly JSONBlock[], depth: number) {
+function listItemsToLines(blocks: readonly BlockSpec[], depth: number) {
 	const lines: string[] = [];
 	let number = 0;
 	for (const child of blocks) {
-		number = child.type === 'numbered-list-item' ? number + 1 : 0;
+		number = child.type === 'ordered' || child.type === 'numbered-list-item' ? number + 1 : 0;
 		lines.push(...blockToLines(child, depth, number));
 	}
 	return lines;
 }
 
 /** The editor's document as markdown: blocks one per line, as the input reads them back. */
-export function docToMarkdown(doc: JSONDoc | null | undefined): string {
+export function docToMarkdown(doc: JsonDoc | null | undefined): string {
 	return listItemsToLines(doc?.children ?? [], 0)
 		.join('\n')
 		.trimEnd();
@@ -399,28 +435,28 @@ export function docToMarkdown(doc: JSONDoc | null | undefined): string {
 
 // --- Reads ----------------------------------------------------------------------------------
 
-function* contentParts(blocks: readonly JSONBlock[]): Generator<Content> {
-	for (const block of blocks) {
-		yield* block.content ?? [];
-		yield* contentParts(block.children ?? []);
+function* contentRuns(blocks: readonly BlockSpec[]): Generator<ContentRun> {
+	for (const spec of blocks) {
+		yield* spec.runs ?? [];
+		yield* contentRuns(spec.children ?? []);
 	}
 }
 
 /** The tokens a document holds, in order. */
-export function readDocTokens(doc: JSONDoc | null | undefined): AIComposerTokenData[] {
+export function readDocTokens(doc: JsonDoc | null | undefined): AIComposerTokenData[] {
 	const tokens: AIComposerTokenData[] = [];
-	for (const part of contentParts(doc?.children ?? [])) {
+	for (const part of contentRuns(doc?.children ?? [])) {
 		if (isTokenAtom(part)) tokens.push(part.data as AIComposerTokenData);
 	}
 	return tokens;
 }
 
 /** No text and no token: no block, or one paragraph holding only spaces. */
-export function isDocEmpty(doc: JSONDoc | null | undefined) {
+export function isDocEmpty(doc: JsonDoc | null | undefined) {
 	const blocks = doc?.children ?? [];
 	if (blocks.length === 0) return true;
 	if (blocks.length > 1) return false;
 	const [only] = blocks;
 	if (only.type !== 'paragraph' || (only.children?.length ?? 0) > 0) return false;
-	return (only.content ?? []).every((part) => !('type' in part) && part.text.trim() === '');
+	return (only.runs ?? []).every((part) => !('atom' in part) && part.text.trim() === '');
 }

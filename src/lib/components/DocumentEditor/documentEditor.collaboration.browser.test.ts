@@ -23,7 +23,7 @@ describe('DocumentEditor collaboration', () => {
 		let api: DocumentEditorApi | undefined;
 		render(Harness, {
 			props: {
-				defaultValue: { children: [{ type: 'paragraph', content: [{ text: 'Local' }] }] },
+				defaultValue: { children: [{ type: 'paragraph', runs: [{ text: 'Local' }] }] },
 				onApi: (handle: DocumentEditorApi) => (api = handle)
 			}
 		});

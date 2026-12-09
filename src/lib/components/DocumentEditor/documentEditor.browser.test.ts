@@ -4,13 +4,14 @@
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { createMemoryCommentsClient, type JSONDoc } from 'edytor';
+import { createMemoryCommentsClient } from 'edytor';
+import type { JsonDoc } from 'edytor/core';
 import Harness from './DocumentEditorHarness.test.svelte';
 import type { DocumentEditorApi } from './documentEditor.api.js';
 import type { DocumentEditorProps } from './documentEditor.props.js';
 
-const paragraph = (text: string) => ({ type: 'paragraph', content: [{ text }] });
-const doc = (...texts: string[]): JSONDoc => ({ children: texts.map(paragraph) });
+const paragraph = (text: string) => ({ type: 'paragraph', runs: [{ text }] });
+const doc = (...texts: string[]): JsonDoc => ({ children: texts.map(paragraph) });
 
 const editor = () => document.querySelector<HTMLElement>('[data-edytor]')!;
 const blocks = () => [...document.querySelectorAll<HTMLElement>('[data-edytor-block]')];
@@ -44,7 +45,10 @@ const mount = async (props: Partial<DocumentEditorProps> = {}): Promise<Mounted>
 /** Puts the caret at the end of the block holding `text`. */
 const caretAtEnd = async (text: string) => {
 	const block = blockOf(text);
-	const leaf = [...block.querySelectorAll('[data-edytor-text], p, h1, h2, h3, div')].at(0) ?? block;
+	const leaf =
+		[...block.querySelectorAll('[data-edytor-content], [data-edytor-text], p, h1, h2, h3, div')].at(
+			0
+		) ?? block;
 	await userEvent.click(leaf);
 	const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
 	let last: Text | null = null;
@@ -187,7 +191,7 @@ describe('DocumentEditor', () => {
 			.not.toBeNull();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
-		await expect.poll(() => json(mounted)).toMatch(/"level":"h2"/);
+		await expect.poll(() => json(mounted)).toMatch(/"level":2/);
 		await expect
 			.poll(() => editor().contains(document.activeElement) || document.activeElement === editor())
 			.toBe(true);
@@ -300,9 +304,9 @@ describe('DocumentEditor', () => {
 		const mounted = await mount({
 			defaultValue: {
 				children: [
-					{ type: 'heading', id: 'intro', data: { level: 'h1' }, content: [{ text: 'Intro' }] },
+					{ type: 'heading', id: 'intro', data: { level: 1 }, runs: [{ text: 'Intro' }] },
 					paragraph('Body'),
-					{ type: 'heading', id: 'next', data: { level: 'h2' }, content: [{ text: 'Next' }] }
+					{ type: 'heading', id: 'next', data: { level: 2 }, runs: [{ text: 'Next' }] }
 				]
 			}
 		});

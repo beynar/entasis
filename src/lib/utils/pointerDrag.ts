@@ -26,7 +26,8 @@ export type PointerDragOptions<Node extends HTMLElement = HTMLElement> = {
 	disabled?: () => boolean;
 	canStart?: (event: PointerEvent) => boolean;
 	moveTolerance?: number;
-	activation?: () => PointerDragActivation;
+	/** Return `undefined` to activate this press at once, as without `activation`. */
+	activation?: () => PointerDragActivation | undefined;
 	/** When the node should capture the pointer. `immediate` (default) captures on pointerdown,
 	 *  which is right for a dedicated handle. `on-activate` defers the capture to the moment the
 	 *  session activates: a press that never becomes a drag leaves the pointer — and so the

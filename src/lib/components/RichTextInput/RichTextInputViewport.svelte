@@ -2,20 +2,23 @@
 	import { on } from 'svelte/events';
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Edytor, type JSONDoc, type Plugin } from 'edytor';
+	import { Edytor } from 'edytor/svelte';
+	import { EDYTOR_FRAGMENT_MIME, type Editor, type JsonDoc, type Plugin } from 'edytor/core';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import type { Sizes } from '$lib/types/theme.js';
-	import type { RichTextInputMaxHeight } from './richTextInput.props.js';
+	import type { RichTextInputFormat, RichTextInputMaxHeight } from './richTextInput.props.js';
 	import type { RichTextInputThemeProps } from './richTextInput.theme.js';
 	import { useRichTextInputTheme } from './richTextInput.theme.js';
+	import { RICH_TEXT_NATIVE_FORMATS } from './composer/plugin.js';
 
 	type Props = {
 		id?: string;
 		/** The editable root, once edytor attached it. */
 		rootElement?: HTMLElement | null;
 		/** The document edytor mounts with (read once). */
-		value: JSONDoc;
+		value: JsonDoc;
 		plugins: Plugin[];
+		formats: readonly RichTextInputFormat[];
 		size: Sizes;
 		theme?: RichTextInputThemeProps;
 		disabled?: boolean;
@@ -24,6 +27,9 @@
 		standalone?: boolean;
 		maxHeight?: RichTextInputMaxHeight;
 		isEmpty: boolean;
+		menuOpen?: boolean;
+		onAttach?: (editor: Editor, node: HTMLElement) => (() => void) | void;
+		onPaste?: (markdown: string) => void;
 		onFocus?: (event: FocusEvent) => void;
 		onBlur?: (event: FocusEvent) => void;
 		/** A press below the last line: the caret goes to the end of the text. */
@@ -35,6 +41,7 @@
 		rootElement = null,
 		value,
 		plugins,
+		formats,
 		size,
 		theme,
 		disabled = false,
@@ -43,6 +50,9 @@
 		standalone = false,
 		maxHeight = false,
 		isEmpty,
+		menuOpen = false,
+		onAttach,
+		onPaste,
 		onFocus,
 		onBlur,
 		onPressBelowContent
@@ -55,6 +65,7 @@
 	const height = $derived(
 		maxHeight === false ? 'uncapped' : maxHeight == null ? 'default' : 'custom'
 	);
+	let editor = $state<Editor | undefined>(undefined);
 	let editorShellElement = $state<HTMLDivElement | null>(null);
 	let showScrollComfortSpacer = $state(false);
 	let scheduleRefresh = $state<(() => void) | null>(null);
@@ -136,6 +147,16 @@
 			scheduleRefresh = schedule;
 
 			$effect(() => {
+				const ed = editor;
+				const host = node.querySelector<HTMLElement>('[data-edytor]');
+				if (!ed || !host) return;
+				const detach = untrack(() => onAttach?.(ed, host));
+				return () => {
+					untrack(() => detach?.());
+				};
+			});
+
+			$effect(() => {
 				const editorElement = rootElement;
 				const viewport = node.closest<HTMLElement>('[data-scroll-area-viewport]');
 				schedule();
@@ -174,8 +195,9 @@
 	});
 
 	// edytor starts a new paragraph for a press under its last block (Notion's page). In an input
-	// that press means "write at the end", as a textarea does.
-	const pressBelowContent: Attachment<HTMLDivElement> = (node) => {
+	// that press means "write at the end", as a textarea does. Also gate disallowed native format
+	// commands and route plain/markdown pastes through the input's own parser before edytor's view.
+	const interceptShellEvents: Attachment<HTMLDivElement> = (node) => {
 		const onPointerDown = (event: PointerEvent) => {
 			const root = rootElement;
 			if (event.button !== 0 || !root || event.target !== root || disabled || readOnly) return;
@@ -186,14 +208,73 @@
 			event.stopPropagation();
 			onPressBelowContent?.();
 		};
+		const onBeforeInput = (event: InputEvent) => {
+			const format = RICH_TEXT_NATIVE_FORMATS[event.inputType];
+			if (format !== undefined && (format === null || !formats.includes(format))) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		};
+		const handlePaste = (event: ClipboardEvent) => {
+			if (disabled || readOnly) return;
+			const data = event.clipboardData;
+			if (!data || data.types.includes('Files')) return;
+			// A copy from an edytor keeps its tokens and marks: edytor pastes it.
+			if (
+				data.types.includes(EDYTOR_FRAGMENT_MIME) ||
+				data.getData('text/html').includes('data-edytor-fragment')
+			) {
+				return;
+			}
+			const markdown =
+				data.getData('text/markdown') ||
+				data.getData('text/x-markdown') ||
+				data.getData('text/plain');
+			if (markdown && onPaste) {
+				event.preventDefault();
+				event.stopPropagation();
+				onPaste(markdown);
+			}
+		};
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+			if (menuOpen || editor?.selection?.kind === 'blocks') return;
+			// edytor v9's default Escape handler blurs the editor and calls preventDefault().
+			// In a form/chat input, let an unprevented Escape bubble to parents (AIComposer, Dialog)
+			// while keeping focus in the editor.
+			event.stopPropagation();
+			node.parentElement?.dispatchEvent(
+				new KeyboardEvent('keydown', {
+					key: event.key,
+					code: event.code,
+					altKey: event.altKey,
+					ctrlKey: event.ctrlKey,
+					metaKey: event.metaKey,
+					shiftKey: event.shiftKey,
+					repeat: event.repeat,
+					bubbles: true,
+					cancelable: true
+				})
+			);
+		};
 		node.addEventListener('pointerdown', onPointerDown, { capture: true });
-		return () => node.removeEventListener('pointerdown', onPointerDown, { capture: true });
+		node.addEventListener('beforeinput', onBeforeInput, { capture: true });
+		node.addEventListener('paste', handlePaste, { capture: true });
+		node.addEventListener('keydown', onKeyDown, { capture: true });
+		return () => {
+			node.removeEventListener('pointerdown', onPointerDown, { capture: true });
+			node.removeEventListener('beforeinput', onBeforeInput, { capture: true });
+			node.removeEventListener('paste', handlePaste, { capture: true });
+			node.removeEventListener('keydown', onKeyDown, { capture: true });
+		};
 	};
 
 	// edytor renders the editable root; the input names it and states what it may do.
 	$effect(() => {
 		const root = rootElement;
 		if (!root) return;
+		if (id) root.id = id;
+		else root.removeAttribute('id');
 		root.setAttribute('data-slot', 'ai-composer-editor');
 		root.setAttribute('data-rich-text-input-editor', 'true');
 		if (disabled) root.setAttribute('aria-disabled', 'true');
@@ -226,18 +307,18 @@
 	>
 		<div
 			{@attach observeViewport}
-			{@attach pressBelowContent}
+			{@attach interceptShellEvents}
 			data-slot="rich-text-input-shell"
 			class={classes.editorShell({ size })}
 		>
-			<!-- edytor 8's local-first editor: no CRDT document, sync or presence is bundled. -->
+			<!-- edytor 9's local-first editor: no CRDT document, sync or presence is bundled. -->
 			<Edytor
-				{id}
-				{value}
+				initial={value}
 				{plugins}
 				readonly={disabled || readOnly}
 				aria-label={placeholder}
 				class={classes.editor({ size, disabled })}
+				bind:editor
 			/>
 			{#if isEmpty}
 				<div data-slot="rich-text-input-placeholder" class={classes.placeholder({ size })}>

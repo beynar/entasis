@@ -617,6 +617,18 @@ export const pt: Messages = {
 			: Number(count) === 1
 				? '1 cartão selecionado.'
 				: `${count} cartões selecionados.`,
+	// DndGrid
+	dndGridLabel: 'Layout em grade',
+	dndGridInstructions:
+		'Pressione Espaço ou Enter para pegar. Use as setas para mover, Shift e as setas para redimensionar, Espaço ou Enter para soltar e Esc para cancelar.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `Coluna ${column}, linha ${row}, ${width} por ${height}.`,
+	dndGridNoRoom: 'Não há espaço aí.',
+	dndGridCannotResize: (label: string | number) => `Não é possível redimensionar ${label}.`,
 	diffFileContent: (file: string | number) => `Diferenças de ${file}`,
 	taskComplete: 'Tarefa concluída',
 	taskIncomplete: 'Tarefa pendente',

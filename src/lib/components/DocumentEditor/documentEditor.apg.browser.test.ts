@@ -23,8 +23,8 @@ const mount = async (dir: 'ltr' | 'rtl') => {
 			dir,
 			defaultValue: {
 				children: [
-					{ type: 'paragraph', content: [{ text: 'First block' }] },
-					{ type: 'paragraph', content: [{ text: 'Second block' }] }
+					{ type: 'paragraph', runs: [{ text: 'First block' }] },
+					{ type: 'paragraph', runs: [{ text: 'Second block' }] }
 				]
 			},
 			onApi: (handle: DocumentEditorApi) => (api = handle)
@@ -39,7 +39,7 @@ const caretAtEndOf = async (text: string) => {
 		one.textContent?.includes(text)
 	)!;
 	await userEvent.click(block);
-	const leaf = block.querySelector('[data-edytor-text]')!.firstChild as Text;
+	const leaf = block.querySelector('[data-edytor-content], [data-edytor-text]')!.firstChild as Text;
 	const range = document.createRange();
 	range.setStart(leaf, leaf.length);
 	getSelection()!.removeAllRanges();
@@ -84,7 +84,8 @@ describe.each(['ltr', 'rtl'] as const)('a11y:document-editor.apg (%s)', (dir) =>
 	test('the selection toolbar follows the toolbar pattern', async () => {
 		await mount(dir);
 		await userEvent.click(document.querySelector('[data-edytor]')!);
-		const leaf = document.querySelector('[data-edytor-text]')!.firstChild as Text;
+		const leaf = document.querySelector('[data-edytor-content], [data-edytor-text]')!
+			.firstChild as Text;
 		const range = document.createRange();
 		range.setStart(leaf, 0);
 		range.setEnd(leaf, 5);

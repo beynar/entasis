@@ -54,19 +54,19 @@ describe('formats', () => {
 		);
 		const doc = markdownToDoc('# Title\n**strong**', formats);
 		expect(doc.children.map((block) => block.type)).toEqual(['paragraph', 'paragraph']);
-		expect(doc.children[1].content).toEqual([{ text: 'strong', marks: { bold: true } }]);
+		expect(doc.children[1].runs).toEqual([{ text: 'strong', marks: { bold: true } }]);
 	});
 
 	test('reads marks and blocks into the editor kinds', () => {
 		const doc = markdownToDoc('## Hi **there**\n- [x](https://x.y)', all);
-		expect(doc.children[0]).toMatchObject({ type: 'heading', data: { level: 'h2' } });
-		expect(doc.children[0].content).toEqual([
+		expect(doc.children[0]).toMatchObject({ type: 'heading', data: { level: 2 } });
+		expect(doc.children[0].runs).toEqual([
 			{ text: 'Hi ' },
 			{ text: 'there', marks: { bold: true } }
 		]);
 		expect(doc.children[1]).toMatchObject({
-			type: 'bulleted-list-item',
-			content: [{ text: 'x', marks: { link: { href: 'https://x.y' } } }]
+			type: 'bullet',
+			runs: [{ text: 'x', marks: { link: 'https://x.y' } }]
 		});
 	});
 });
@@ -75,8 +75,12 @@ describe('tokens', () => {
 	test('a token tag is an atom with its data, and writes back as the same tag', () => {
 		const markdown = 'See <Reference id="r1" label="Launch brief" path="docs/brief.md" />';
 		const doc = markdownToDoc(markdown);
-		const atom = doc.children[0].content![1];
-		expect(atom).toMatchObject({ type: TOKEN_TYPE, data: { kind: 'reference', id: 'r1' } });
+		const atom = doc.children[0].runs![1];
+		expect(atom).toMatchObject({
+			atom: true,
+			type: TOKEN_TYPE,
+			data: { kind: 'reference', id: 'r1' }
+		});
 		expect(readDocTokens(doc)).toEqual([
 			{
 				kind: 'reference',
@@ -107,7 +111,7 @@ describe('document to markdown', () => {
 				children: [
 					{
 						type: 'paragraph',
-						content: [{ text: 'bold ', marks: { bold: true } }, { text: 'plain' }]
+						runs: [{ text: 'bold ', marks: { bold: true } }, { text: 'plain' }]
 					}
 				]
 			})
@@ -115,14 +119,12 @@ describe('document to markdown', () => {
 	});
 
 	test('a soft line break inside a paragraph stays a newline', () => {
-		expect(
-			docToMarkdown({ children: [{ type: 'paragraph', content: [{ text: 'one\ntwo' }] }] })
-		).toBe('one\ntwo');
+		expect(docToMarkdown({ children: [{ type: 'paragraph', runs: [{ text: 'one\ntwo' }] }] })).toBe(
+			'one\ntwo'
+		);
 	});
 
 	test('a kind the input does not write reads as its text', () => {
-		expect(docToMarkdown({ children: [{ type: 'todo-item', content: [{ text: 'task' }] }] })).toBe(
-			'task'
-		);
+		expect(docToMarkdown({ children: [{ type: 'todo', runs: [{ text: 'task' }] }] })).toBe('task');
 	});
 });

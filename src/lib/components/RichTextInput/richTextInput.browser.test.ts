@@ -97,7 +97,9 @@ describe('value', () => {
 		});
 		expect(editor().querySelector('strong')?.textContent).toBe('world');
 		await userEvent.click(button('Set value'));
-		await expect.poll(() => editor().querySelectorAll('li').length).toBe(2);
+		await expect
+			.poll(() => editor().querySelectorAll('[data-edytor-type="bullet"]').length)
+			.toBe(2);
 		expect(editor().querySelector('[data-ai-token="file"]')?.textContent).toBe('brief.md');
 		expect(onValueChange).not.toHaveBeenCalled();
 

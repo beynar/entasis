@@ -617,6 +617,18 @@ export const es: Messages = {
 			: Number(count) === 1
 				? '1 tarjeta seleccionada.'
 				: `${count} tarjetas seleccionadas.`,
+	// DndGrid
+	dndGridLabel: 'Diseño en cuadrícula',
+	dndGridInstructions:
+		'Pulsa Espacio o Intro para levantar. Usa las flechas para mover, Mayús y las flechas para cambiar el tamaño, Espacio o Intro para soltar y Escape para cancelar.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `Columna ${column}, fila ${row}, ${width} por ${height}.`,
+	dndGridNoRoom: 'No hay espacio ahí.',
+	dndGridCannotResize: (label: string | number) => `No se puede cambiar el tamaño de ${label}.`,
 	diffFileContent: (file: string | number) => `Diferencias de ${file}`,
 	taskComplete: 'Tarea completada',
 	taskIncomplete: 'Tarea pendiente',

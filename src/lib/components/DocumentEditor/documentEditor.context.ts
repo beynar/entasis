@@ -1,6 +1,6 @@
-// What the document editor hands its menus. edytor mounts each menu in its overlay with Svelte's
-// `mount()`, outside the component tree, so the editor passes every context it sees (the Theme,
-// the i18n catalog, its own) through `DocumentEditorContext`, and the menus read this one.
+// What the document editor hands its chrome menus and islands. `DocumentEditorChrome` renders
+// inside the tree and forwards all contexts (Theme, i18n, and this one) to dynamically mounted
+// islands (`DocumentEditorCodeHeader`, `DocumentEditorMediaEmpty`) via `getAllContexts()`.
 import { getContext, setContext } from 'svelte';
 import type { Messages } from '$lib/i18n/en.js';
 import type { Sizes } from '$lib/types/theme.js';

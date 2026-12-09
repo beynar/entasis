@@ -1,9 +1,9 @@
 export const documentEditorDescription = `
 # DocumentEditor Component
 
-A Notion-style document editor on edytor 8: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmarks, mentions, page links, a table of contents, find and replace, comments and suggestions, all drawn with entasis menus (their floating panels are entasis Popovers, shown in the browser's top layer from inside the editor's overlay, so no sticky header or stacking context covers them), plus a Mod+K command palette. Local by default: edytor's local-first \`<Edytor>\`, with no CRDT, sync or presence code loaded. \`collaboration\` switches to edytor's \`<CollaborativeEdytor>\` (shared document, sync, carets of the other people), loaded on demand. \`history\` adds a version history panel (edytor's \`VersionHistory\`: versions, a read-only preview with what changed since, restore and undo), and under \`<Theme webmcp>\` agents read and edit the document as a person does.
+A Notion-style document editor on edytor 9: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmarks, mentions, page links, a table of contents, find and replace, comments and suggestions, all drawn with entasis menus (their floating panels are entasis Popovers, shown in the browser's top layer, so no sticky header or stacking context covers them), plus a Mod+K command palette. Local by default: edytor's local-first \`<Edytor>\` (\`edytor/svelte\` + \`edytor/core\`), with zero CRDT, sync or presence code loaded. \`collaboration\` switches to edytor's \`<CollaborativeEdytor>\` or a shared \`CrdtBackend\`, loaded on demand. \`history\` adds a version history panel (versions, a read-only preview with what changed since, restore and undo), and under \`<Theme webmcp>\` agents read and edit the document as a person does.
 
-Requires the optional peer \`edytor\` (^8.1.0). Equations load KaTeX from a CDN by default.
+Requires the optional peer \`edytor\` (^9.0.0). Equations load KaTeX from a CDN by default.
 
 ## Basic Usage
 
@@ -12,7 +12,7 @@ Requires the optional peer \`edytor\` (^8.1.0). Equations load KaTeX from a CDN 
 	import { DocumentEditor, type DocumentEditorValue } from 'entasis/document-editor';
 
 	let value = $state<DocumentEditorValue>({
-		children: [{ type: 'paragraph', content: [{ text: 'Hello' }] }]
+		children: [{ type: 'paragraph', runs: [{ text: 'Hello' }] }]
 	});
 </script>
 
@@ -28,25 +28,25 @@ Requires the optional peer \`edytor\` (^8.1.0). Equations load KaTeX from a CDN 
 With \`format="markdown"\`, \`value\`, \`defaultValue\` and \`onValueChange\` use markdown strings. The converter (edytor's \`edytor/export\`) loads on demand, so a markdown value renders in the browser; markdown keeps what it can say (no colours, comments or columns).
 
 ## Props
-- **value**: \`JSONDoc | string | null\` (bindable) - The document: edytor's document JSON, or markdown with \`format="markdown"\`. A value the parent passes replaces the document (edits are lost, undo restarts); the value the editor reported does not. With \`collaboration\`, the shared document is the source of truth and \`value\` only seeds an empty room
-- **defaultValue**: \`JSONDoc | string | null\` - The document it starts with when \`value\` is omitted
+- **value**: \`JsonDoc | JSONDoc | string | null\` (bindable) - The document: edytor v9's \`JsonDoc\` (legacy v8 \`JSONDoc\` inputs are normalized automatically), or markdown with \`format="markdown"\`. A value the parent passes replaces the document (edits are lost, undo restarts); the value the editor reported does not. With \`collaboration\`, the shared document is the source of truth and \`value\` only seeds an empty room
+- **defaultValue**: \`JsonDoc | JSONDoc | string | null\` - The document it starts with when \`value\` is omitted
 - **onValueChange**: \`(value) => void\` - After every change of the document (remote ones included), in \`format\`
 - **format**: \`'json' | 'markdown'\` (default: \`'json'\`)
 - **readOnly**: boolean (default: false) - Shows the document without letting anyone change it: no handles, menus, toolbar or palette
 - **placeholder**: string - The hint an empty paragraph shows (default: the catalog's "Type '/' for commands")
 - **label**: string - The accessible name of the document (default: the catalog's "Document")
-- **plugins**: \`DocumentEditorPlugins\` - Each bundled plugin on or off and its options: \`false\` leaves one out, \`true\` or absent lists it with the editor's menus, an object passes options (a menu snippet of your own among them: \`{ slashMenu: { menu } }\`). Keys: \`richText\`, \`code\`, \`table\`, \`columns\`, \`image\`, \`file\`, \`video\`, \`audio\`, \`embed\`, \`bookmark\`, \`equation\`, \`mention\`, \`pageLink\`, \`toc\`, \`markdownShortcuts\`, \`find\`, \`marquee\`, \`arrowMove\`, \`placeholder\`, \`blockHandles\`, \`blockMenu\`, \`slashMenu\`, \`toolbar\`, \`comments\`, \`calloutIcons\`, \`imageToolbar\`, \`mediaEmpty\`, \`suggestions\`, \`suggestionBar\`, \`sharedSuggestions\`. Read once
-- **extraPlugins**: \`Plugin[]\` - Your own edytor plugins, listed before the bundled ones. Read once
-- **upload**: edytor \`Uploader\` - Stores an image, file, video or audio a user adds (\`(file, { progress }) => Promise<string>\`, the stored file's URL; call \`progress(fraction)\` as it goes); without it those accept links only
+- **plugins**: \`DocumentEditorPlugins\` - Each bundled plugin on or off and its options: \`false\` leaves one out, \`true\` or absent lists it with the editor's chrome, an object passes options. Keys: \`richText\`, \`code\`, \`table\`, \`columns\`, \`image\`, \`file\`, \`video\`, \`audio\`, \`embed\`, \`bookmark\`, \`page\`, \`equation\`, \`mention\`, \`pageLink\`, \`toc\`, \`markdownShortcuts\`, \`find\`, \`dnd\`, \`marquee\`, \`blockHandles\`, \`blockMenu\`, \`slashMenu\`, \`toolbar\`, \`comments\`, \`calloutIcons\`, \`imageToolbar\`, \`mediaEmpty\`, \`suggestions\`. Read once
+- **extraPlugins**: \`Plugin[]\` - Your own edytor plugins, listed after the bundled ones (in v9 keymaps run last-to-first, so yours take precedence). Read once
+- **upload**: \`(file: File) => Promise<string>\` - Stores an image, file, video or audio a user adds and returns its URL; without it those accept links only
 - **people**: \`{ id, label, description?, avatar?, color? }[]\` - The \`@\` mentions, the comment authors and the collaborators (their name and caret colour)
 - **user**: string - The current user's id among \`people\` (comments' author, presence; default the first person)
 - **pages**: \`{ id, title, href?, icon? }[]\` - The pages \`[[\` links to; the page link plugin is listed only with them
-- **comments**: edytor \`CommentsClient\` | false - The comment threads' store: \`createMemoryCommentsClient({ user })\` in memory, or a room's \`createCommentsClient\`. None: no comments
-- **history**: edytor \`HistoryClient\` | false - The versions of the document for the version history panel: an object with \`list()\`, \`read(key)\`, \`restore(key)\` and \`undo()\` (\`createHistoryClient({ server, room, params })\` for a room's history, or your own store). Opened by the palette's "Version history" and \`api.openHistory()\`. With \`collaboration\` the room writes a restore and every view receives it; on a local document the editor writes the restored version itself once \`restore\` answers \`applied\` (the view remounts on it, every block keeping its id; Mod+Z history starts over, Undo restore takes it back while the panel is open). The panel's code (and edytor's history client) loads the first time it opens
+- **comments**: edytor \`CommentsClient\` | boolean - Pass \`true\` for in-memory threads, or edytor's \`CommentsClient\` (\`createMemoryCommentsClient({ user })\` / \`createCommentsClient\`) for persistence. Omit or \`false\`: no comments
+- **history**: edytor \`HistoryClient\` | false - The versions of the document for the version history panel: an object with \`list()\`, \`read(key)\`, \`restore(key)\` and \`undo()\` (\`createHistoryClient({ server, room, params })\` for a room's history, or your own store). Opened by the palette's "Version history" and \`api.openHistory()\`. With \`collaboration\` the room writes a restore and every view receives it; on a local document the editor writes the restored version itself once \`restore\` answers \`applied\` (the view remounts on it, every block keeping its id; Mod+Z history starts over, Undo restore takes it back while the panel is open). The panel's code (and edytor's history diff) loads the first time it opens
 - **tool**: \`WebMCPToolProp\` - How the document appears to AI agents under \`<Theme webmcp>\` (below); \`name\`, \`title\` and \`description\` apply to \`read_editor_document\`, \`consequential\` to the edits; \`false\` keeps it from agents
-- **collaboration**: \`DocumentEditorCollaboration\` - Edit a shared document with others: edytor's \`room\`, \`server\`, \`params\`, \`actor\`, \`presence\`, \`requireHydration\`, \`onSyncExpired\`, \`onSyncRefused\`, \`document\`, \`sync\` and \`snapshot\`, passed as they are and read once. The actor defaults to the current user among \`people\` (name, colour); a \`document\` of your own carries its actor (\`createDocument({ actor })\`), so \`actor\` and \`requireHydration\` go there. Until its code loads (and on the server) the editor shows \`snapshot\` (else the seed) read-only
+- **collaboration**: \`DocumentEditorCollaboration\` - Edit a shared document with others: edytor v9's \`room\`, \`url\`, \`offline\`, \`token\`, \`user\`, or an in-process shared \`backend\` (\`createCrdtBackend()\` from \`edytor/collab\`), plus optional \`snapshot\`, read once. The presence user defaults to the current user among \`people\` (name, colour). Until its code loads (and on the server) the editor shows \`snapshot\` (else the seed) read-only
 - **commandPalette**: boolean (default: true) - The Mod+K palette: insert a block, turn the block into another kind, go to a heading, find, comment, show or hide resolved comments, start or stop suggesting, accept or reject all, version history (with \`history\`), undo, redo
-- **review**: boolean (default: true) - The bar above the document while shared suggestions are on: Editing / Suggesting, Accept all and Reject all
+- **review**: boolean (default: true) - The bar above the document while suggestions are on: Editing / Suggesting, Accept all and Reject all
 - **nesting**: boolean (default: true) - Users may nest blocks (Tab, drops). Read once
 - **size**: \`'small' | 'normal' | 'large'\` (default: \`'normal'\`) - The document's text (14, 16, 18px) and its menus
 - **density**: \`'compact' | 'normal' | 'comfortable'\` (default: \`'normal'\`) - The room around the document: gutters (where the handles sit), the space above the first and under the last block
@@ -65,11 +65,11 @@ With \`format="markdown"\`, \`value\`, \`defaultValue\` and \`onValueChange\` us
 <DocumentEditor
 	{people}
 	user="ada"
-	collaboration={{ room: 'doc-42', server: 'wss://sync.example.com/rooms', params: { token } }}
+	collaboration={{ room: 'doc-42', url: 'wss://sync.example.com/rooms', token }}
 />
 \`\`\`
 
-The collaborative module (CRDT document, sync providers, presence) is a separate chunk imported only when \`collaboration\` is set; a local editor never loads it.
+The collaborative module (CRDT backend, sync providers, presence) is a separate chunk imported only when \`collaboration\` is set; a local editor never loads it.
 
 ## Version history
 
@@ -86,7 +86,7 @@ The collaborative module (CRDT document, sync providers, presence) is a separate
 <DocumentEditor
 	bind:api
 	{history}
-	collaboration={{ room: 'doc-42', server: 'wss://sync.example.com/rooms' }}
+	collaboration={{ room: 'doc-42', url: 'wss://sync.example.com/rooms' }}
 />
 \`\`\`
 
@@ -105,7 +105,7 @@ Edits go through the view as a person's do: one undo step each (Mod+Z), \`onValu
 ## Keyboard
 - \`/\` opens the slash menu; \`@\` mentions; \`[[\` links a page; Markdown shortcuts (\`#\`, \`-\`, \`1.\`, \`[]\`, \`>\`, \`\`\`\`\`\`) turn a line into a block
 - Mod+K opens the command palette (with a selection, the toolbar's link field takes it first); Mod+F the find bar (Enter next, Shift+Enter previous, Escape closes)
-- Alt+F10 reaches the selection toolbar (arrows move, Escape returns); a block's grip opens its menu (its Turn into and Color flyouts take focus; Escape gives focus back to the grip, or set \`plugins.blockMenu.focusReturn: 'document'\` for Notion's return to the text), Alt+arrows move the block; Mod+Shift+M comments the selection
+- Alt+F10 reaches the selection toolbar (arrows move, Escape returns); a block's grip opens its menu (its Turn into and Color flyouts take focus; Escape gives focus back to the grip, or set \`plugins.blockMenu.focusReturn: 'document'\` for Notion's return to the text), Mod+Shift+ArrowUp/Down move the block
 - Menus keep the editor's caret: arrows move, Enter picks, Escape closes and restores the caret
 
 ## Styling hooks

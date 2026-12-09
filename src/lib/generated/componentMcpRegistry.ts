@@ -17,6 +17,7 @@ import { aiFilePreviewDescription } from '$lib/components/AIFilePreview/aiFilePr
 import { aspectRatioDescription } from '$lib/components/AspectRatio/aspectRatio.mcp.js';
 import { cardDescription } from '$lib/components/Card/card.mcp.js';
 import { gridDescription } from '$lib/components/Grid/grid.mcp.js';
+import { dndGridDescription } from '$lib/components/DndGrid/dndGrid.mcp.js';
 import { headingDescription } from '$lib/components/Heading/heading.mcp.js';
 import { resizableDescription } from '$lib/components/Resizable/resizable.mcp.js';
 import { scrollAreaDescription } from '$lib/components/ScrollArea/scrollArea.mcp.js';
@@ -177,6 +178,7 @@ export const componentMcpRegistry = {
 	card: cardDescription,
 	grid: gridDescription,
 	'grid-span': gridDescription,
+	'dnd-grid': dndGridDescription,
 	heading: headingDescription,
 	resizable: resizableDescription,
 	'scroll-area': scrollAreaDescription,

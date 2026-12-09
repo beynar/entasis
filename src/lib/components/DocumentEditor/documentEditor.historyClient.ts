@@ -2,16 +2,18 @@
 // writes its own restore into every view). Part of DocumentEditor's version history: only the
 // panel, which loads on demand, imports it.
 import { versionDiff, type HistoryClient, type JSONDoc } from 'edytor';
+import type { JsonDoc } from 'edytor/core';
+import { toLegacyDoc, toV9Doc } from './documentEditor.json.js';
 
 /** A copy of a document (JSON through and through, whatever proxy holds it). */
-const clone = (doc: JSONDoc): JSONDoc => JSON.parse(JSON.stringify(doc));
+const clone = <T>(doc: T): T => JSON.parse(JSON.stringify(doc));
 
 /** The page a local history restores into. */
 export type DocumentEditorHistoryPage = {
 	/** The document as it is now. */
-	read: () => JSONDoc | undefined;
+	read: () => JsonDoc | undefined;
 	/** Replaces the document (the restored version, or the page as it was before a restore). */
-	write: (doc: JSONDoc) => void;
+	write: (doc: JsonDoc) => void;
 };
 
 /**
@@ -27,7 +29,7 @@ export const localHistoryClient = (
 	/** The versions read, by key: the one restored is the one previewed. */
 	const read = new Map<string, JSONDoc>();
 	/** The page before the last restore, for `undo`. */
-	let before: JSONDoc | null = null;
+	let before: JsonDoc | null = null;
 	return {
 		list: () => client.list(),
 		read: async (key) => {
@@ -39,15 +41,16 @@ export const localHistoryClient = (
 		restore: async (key) => {
 			const version = read.get(key) ?? (await client.read(key));
 			if (!version) return { status: 'refused', key };
+			const normalizedVersion = toV9Doc(version);
 			const current = page.read();
 			if (current) {
-				const diff = versionDiff(version, current);
+				const diff = versionDiff(toLegacyDoc(normalizedVersion), toLegacyDoc(current));
 				if (diff.added + diff.removed + diff.changed === 0) return { status: 'noop', key };
 			}
 			const result = await client.restore(key);
 			if (result.status !== 'applied') return result;
 			before = current ? clone(current) : null;
-			page.write(clone(version));
+			page.write(clone(normalizedVersion));
 			return result;
 		},
 		undo: async () => {

@@ -1,4 +1,4 @@
-import type { EdytorInstance } from 'edytor';
+import type { Editor } from 'edytor/core';
 import {
 	applyAIComposerSelectionBlock,
 	applyAIComposerSelectionFormat,
@@ -13,7 +13,7 @@ import {
 } from './composer/selection-formatting.js';
 
 type RichTextInputFixedToolbarOptions = {
-	editor: EdytorInstance | null;
+	editor: Editor | null;
 	rootElement: HTMLElement | null;
 	enabled: boolean;
 };
@@ -91,12 +91,10 @@ export class RichTextInputFixedToolbarController {
 		return this.optionsSource();
 	}
 
-	private withSelection(
-		callback: (editor: EdytorInstance, selection: AIComposerSelectionState) => void
-	) {
-		const { editor } = this.options;
+	private withSelection(callback: (editor: Editor, selection: AIComposerSelectionState) => void) {
+		const { editor, rootElement } = this.options;
 		if (!editor || !this.selection) return;
 		callback(editor, this.selection);
-		editor.focus();
+		rootElement?.focus({ preventScroll: true });
 	}
 }

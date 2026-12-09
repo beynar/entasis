@@ -219,6 +219,8 @@
 		{standalone}
 		{maxHeight}
 		isEmpty={state.isEmpty}
+		onAttach={state.attachEditor}
+		onPaste={state.paste}
 		onFocus={() => (field.focused = true)}
 		onBlur={() => (field.focused = false)}
 		onPressBelowContent={state.focusEnd}

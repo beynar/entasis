@@ -38,8 +38,7 @@
 		<button
 			type="button"
 			data-testid="replace"
-			onclick={() =>
-				(value = { children: [{ type: 'paragraph', content: [{ text: 'Replaced' }] }] })}
+			onclick={() => (value = { children: [{ type: 'paragraph', runs: [{ text: 'Replaced' }] }] })}
 			>Replace</button
 		>
 		<button type="button" data-testid="lock" onclick={() => (locked = true)}>Lock</button>

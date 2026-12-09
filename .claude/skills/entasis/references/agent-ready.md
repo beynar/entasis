@@ -57,6 +57,7 @@ buttons a person could press, so the model is not handed hundreds of tools.
 
 Components that take a `tool` prop (generated from their props files):
 
+- Drag and drop grid: `entasis/dnd-grid`
 - Sidebar: `entasis/sidebar`
 - Button: `entasis/button`
 - `entasis/ask`

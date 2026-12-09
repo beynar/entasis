@@ -1,6 +1,8 @@
 // The documentation's sample document, people and pages for DocumentEditor, and the in-memory
 // version store of its history example.
-import type { HistoryClient, HistoryVersion, JSONBlock, JSONDoc } from 'edytor';
+import type { BlockSpec, JsonDoc } from 'edytor/core';
+import type { HistoryClient, HistoryVersion, JSONDoc } from 'edytor';
+import { toLegacyDoc } from '$lib/components/DocumentEditor/documentEditor.json.js';
 import type {
 	DocumentEditorPage,
 	DocumentEditorPerson,
@@ -19,16 +21,16 @@ export const pages: DocumentEditorPage[] = [
 	{ id: 'design-system', title: 'Design system', icon: '🎨' }
 ];
 
-export const sampleDocument = (): DocumentEditorValue => ({
+export const sampleDocument = (): JsonDoc => ({
 	children: [
 		{
 			type: 'heading',
-			data: { level: 'h1' },
-			content: [{ text: 'Project brief' }]
+			data: { level: 1 },
+			runs: [{ text: 'Project brief' }]
 		},
 		{
 			type: 'paragraph',
-			content: [
+			runs: [
 				{ text: 'Type ' },
 				{ text: '/', marks: { code: true } },
 				{ text: ' for blocks, select text for the toolbar, or press ' },
@@ -39,51 +41,46 @@ export const sampleDocument = (): DocumentEditorValue => ({
 		{
 			type: 'callout',
 			data: { icon: '💡' },
-			content: [{ text: 'Drag the ⋮⋮ handle to move a block.' }],
+			runs: [{ text: 'Drag the ⋮⋮ handle to move a block.' }],
 			children: [
 				{
 					type: 'paragraph',
-					content: [
-						{ text: 'Click it for the block menu, or move a block with Alt and the arrows.' }
-					]
+					runs: [{ text: 'Click it for the block menu, or move a block with ⌘⇧↑ / ⌘⇧↓.' }]
 				}
 			]
 		},
-		{ type: 'heading', data: { level: 'h2' }, content: [{ text: 'Goals' }] },
-		{ type: 'todo-item', data: { checked: true }, content: [{ text: 'Ship the first draft' }] },
-		{ type: 'todo-item', content: [{ text: 'Review with the team' }] },
-		{ type: 'heading', data: { level: 'h2' }, content: [{ text: 'Notes' }] },
+		{ type: 'heading', data: { level: 2 }, runs: [{ text: 'Goals' }] },
+		{ type: 'todo', data: { checked: true }, runs: [{ text: 'Ship the first draft' }] },
+		{ type: 'todo', runs: [{ text: 'Review with the team' }] },
+		{ type: 'heading', data: { level: 2 }, runs: [{ text: 'Notes' }] },
 		{
-			type: 'bulleted-list-item',
-			content: [{ text: 'Mention someone with ' }, { text: '@', marks: { code: true } }]
+			type: 'bullet',
+			runs: [{ text: 'Mention someone with ' }, { text: '@', marks: { code: true } }]
 		},
 		{
-			type: 'bulleted-list-item',
-			content: [{ text: 'Link a page with ' }, { text: '[[', marks: { code: true } }]
+			type: 'bullet',
+			runs: [{ text: 'Link a page with ' }, { text: '[[', marks: { code: true } }]
 		},
 		{
 			type: 'quote',
-			content: [{ text: 'Simplicity is prerequisite for reliability.' }]
+			runs: [{ text: 'Simplicity is prerequisite for reliability.' }]
 		}
 	]
 });
 
-/** An upload that keeps the file in the page (an object URL), reporting its progress. */
-export const localUpload = async (file: File, report: { progress(fraction: number): void }) => {
-	for (const step of [0.25, 0.5, 0.75, 1]) {
-		await new Promise((resolve) => setTimeout(resolve, 120));
-		report.progress(step);
-	}
+/** An upload that keeps the file in the page (an object URL). */
+export const localUpload = async (file: File) => {
+	await new Promise((resolve) => setTimeout(resolve, 160));
 	return URL.createObjectURL(file);
 };
 
 /** A saved version of the history example: the document and who wrote it. */
 type Saved = { version: HistoryVersion; doc: JSONDoc };
 
-const countBlocks = (blocks: readonly JSONBlock[]): number =>
+const countBlocks = (blocks: readonly BlockSpec[]): number =>
 	blocks.reduce((total, block) => total + 1 + countBlocks(block.children ?? []), 0);
 
-const copy = (doc: JSONDoc): JSONDoc => JSON.parse(JSON.stringify(doc));
+const copy = <T>(doc: T): T => JSON.parse(JSON.stringify(doc));
 
 /**
  * The history example's store: edytor's `HistoryClient` over versions kept in memory, newest
@@ -92,13 +89,14 @@ const copy = (doc: JSONDoc): JSONDoc => JSON.parse(JSON.stringify(doc));
 export const createMemoryHistory = () => {
 	const saved: Saved[] = [];
 	let restores = 0;
-	const save = (doc: JSONDoc, editors: string[], at = Date.now()) => {
+	const save = (doc: JsonDoc, editors: string[], at = Date.now()) => {
 		const day = new Date(at);
 		const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
 			.map((part) => String(part).padStart(2, '0'))
 			.join('-');
+		const legacy = toLegacyDoc(copy(doc));
 		saved.unshift({
-			doc: copy(doc),
+			doc: legacy,
 			version: {
 				key: `version-${at}-${saved.length}`,
 				date,
@@ -135,24 +133,28 @@ export const createMemoryHistory = () => {
 
 /** The history example's page and two earlier versions of it, by Ada and Grace. */
 export const historySample = () => {
-	// Every block, nested ones too, keeps one id across versions, so the comparison matches them.
-	const named = (blocks: JSONBlock[], prefix: string): JSONBlock[] =>
+	const named = (blocks: readonly BlockSpec[], prefix: string): BlockSpec[] =>
 		blocks.map((block, index) => ({
 			...block,
 			id: `${prefix}-${index}`,
 			...(block.children ? { children: named(block.children, `${prefix}-${index}`) } : {})
 		}));
-	const page: JSONDoc = {
-		children: named((sampleDocument() as JSONDoc).children.slice(0, 6), 'brief')
+	const page: JsonDoc = {
+		children: named(sampleDocument().children.slice(0, 6), 'brief')
 	};
 	const store = createMemoryHistory();
 	const day = 24 * 60 * 60 * 1000;
-	const first = copy(page);
-	first.children = first.children.slice(0, 3);
-	first.children[0] = { ...first.children[0]!, content: [{ text: 'Brief' }] };
+	const first: JsonDoc = {
+		...copy(page),
+		children: copy(page)
+			.children.slice(0, 3)
+			.map((b, i) => (i === 0 ? { ...b, runs: [{ text: 'Brief' }] } : b))
+	};
 	store.save(first, ['ada'], Date.now() - 2 * day - 3 * 60 * 60 * 1000);
-	const second = copy(page);
-	second.children = second.children.filter((block) => block.type !== 'callout');
+	const second: JsonDoc = {
+		...copy(page),
+		children: copy(page).children.filter((block) => block.type !== 'callout')
+	};
 	store.save(second, ['ada', 'grace'], Date.now() - day);
-	return { page, ...store };
+	return { page: page as DocumentEditorValue, ...store };
 };

@@ -601,6 +601,18 @@ export const ja: Messages = {
 	kanbanCellLabel: (column: string | number, lane: string | number) => `${column}、${lane}`,
 	kanbanSelectedCount: (count: string | number) =>
 		Number(count) === 0 ? 'カードは選択されていません。' : `${count}枚のカードを選択中。`,
+	// DndGrid
+	dndGridLabel: 'グリッドレイアウト',
+	dndGridInstructions:
+		'Space または Enter で持ち上げます。矢印キーで移動、Shift と矢印キーでサイズ変更、Space または Enter で配置、Escape でキャンセルします。',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `${column} 列目、${row} 行目、${width} × ${height}。`,
+	dndGridNoRoom: 'そこには空きがありません。',
+	dndGridCannotResize: (label: string | number) => `${label} はサイズを変更できません。`,
 	diffFileContent: (file: string | number) => `${file} の差分`,
 	taskComplete: '完了したタスク',
 	taskIncomplete: '未完了のタスク',

@@ -1,79 +1,69 @@
 // Edits the input makes itself, outside typing: a new value from the parent, text or a token placed
 // at the selection, a suggestion's token over its trigger, the caret at the end.
-import type { BlockSpec, ContentItem, EdytorInstance as Edytor, JSONBlock, JSONDoc } from 'edytor';
+import {
+	caret,
+	deleteRangeInTx,
+	isCollapsed,
+	nextId,
+	orderedRange,
+	type BlockSpec,
+	type ContentRun,
+	type Editor,
+	type JsonDoc,
+	type Op
+} from 'edytor/core';
 import { tokenAtom, type AIComposerTokenData } from './markdown.js';
 import type { TriggerState } from './trigger.js';
 
-const contentLength = (content: JSONBlock['content']) =>
-	(content ?? []).reduce((length, part) => length + ('text' in part ? part.text.length : 1), 0);
+const runsLength = (runs: readonly ContentRun[] | undefined) =>
+	(runs ?? []).reduce((length, part) => length + ('atom' in part ? 1 : part.text.length), 0);
 
-const ID_ALPHABET = 'useandom26T198340PX75pxJACKVERYMINDBUSHWOLFGQZbfghjklqvwyzrict';
+type IdentifiedBlockSpec = BlockSpec & {
+	readonly id: string;
+	readonly children?: readonly IdentifiedBlockSpec[];
+};
 
-/** A fresh block (`b`) or inline atom (`i`) id, minted as edytor mints its own. */
-function mintId(prefix: 'b' | 'i') {
-	let suffix = '';
-	for (const byte of crypto.getRandomValues(new Uint8Array(10))) suffix += ID_ALPHABET[61 & byte];
-	return `${prefix}_${suffix}`;
-}
-
-/**
- * A JSON block as the spec edytor's `insertFlow` places: ids kept, minted where missing, so the
- * caret can follow the last placed block. edytor's own `toBlockSpec` sits behind
- * `edytor/crdt/edytor`, the CRDT document API, which RichTextInput must not import.
- * Payloads are not cloned here: `insertFlow` sanitizes and clones every spec it admits.
- */
-function toBlockSpec(block: JSONBlock): BlockSpec {
-	const content = block.content?.map((part): ContentItem =>
-		'text' in part
-			? { kind: 'text', text: part.text, ...(part.marks && { marks: part.marks }) }
-			: {
-					kind: 'inline',
-					id: part.id ?? mintId('i'),
-					type: part.type,
-					...(part.data && { data: part.data })
-				}
+function withIds(block: BlockSpec): IdentifiedBlockSpec {
+	const { children, ...rest } = block;
+	const runs = block.runs?.map((part) =>
+		'atom' in part ? { ...part, id: part.id || nextId('a') } : part
 	);
 	return {
-		id: block.id ?? mintId('b'),
-		type: block.type,
-		...(block.data && { data: block.data }),
-		...(content && { content }),
-		...(block.children && { children: block.children.map(toBlockSpec) })
+		...rest,
+		id: block.id ?? nextId('b'),
+		...(runs && { runs }),
+		...(children && { children: children.map(withIds) })
 	};
 }
 
-/** The last block in document order (a list's last nested item). */
-function lastBlock(doc: JSONDoc): JSONBlock | null {
-	let last: JSONBlock | null = null;
-	let blocks: JSONBlock[] | undefined = doc.children;
-	while (blocks?.length) {
-		last = blocks[blocks.length - 1];
-		blocks = last.children;
+function lastNestedSpec(blocks: readonly IdentifiedBlockSpec[]): IdentifiedBlockSpec | null {
+	let last: IdentifiedBlockSpec | null = null;
+	let current: readonly IdentifiedBlockSpec[] | undefined = blocks;
+	while (current?.length) {
+		last = current[current.length - 1];
+		current = last.children;
 	}
 	return last;
 }
 
-function setCaret(edytor: Edytor, blockId: string | undefined, offset: number) {
-	const block = blockId ? edytor.idToBlock.get(blockId) : undefined;
-	if (block) edytor.selection.setCaret({ block, offset });
-}
-
-export function placeCaretAtEnd(edytor: Edytor) {
-	const block = lastBlock(edytor.value);
-	setCaret(edytor, block?.id, contentLength(block?.content));
+export function placeCaretAtEnd(editor: Editor) {
+	const id = editor.doc.order().at(-1);
+	if (id) editor.setSelection(caret(id, editor.doc.lengthOf(id)));
 }
 
 /**
- * Replace the whole document, as a parent's new value. Written on the document itself, so it
+ * Replace the whole document, as a parent's new value. Written on the backend itself, so it
  * also lands while the input is read-only or disabled, and runs no typing rule.
  */
-export function replaceDocument(edytor: Edytor, doc: JSONDoc) {
-	const { document } = edytor;
-	const blocks = doc.children.length ? doc.children : [{ type: 'paragraph', content: [] }];
-	document.transact(() => {
-		for (const id of document.childrenIds(null)) document.deleteBlock(id, { keepChildren: false });
-		document.insertBlocks({ parent: null, index: 0 }, blocks);
-	});
+export function replaceDocument(editor: Editor, doc: JsonDoc) {
+	const blocks: readonly BlockSpec[] = doc.children.length
+		? doc.children
+		: [{ type: 'paragraph', runs: [] }];
+	const existing = [...editor.doc.children(null)];
+	const ops: Op[] = [];
+	if (existing.length) ops.push({ op: 'remove', ids: existing, promote: false });
+	ops.push({ op: 'insert', parent: null, index: 0, blocks });
+	editor.backend.commit(ops, 'replace');
 }
 
 /**
@@ -81,68 +71,98 @@ export function replaceDocument(edytor: Edytor, doc: JSONDoc) {
  * the caret, more as blocks. With no selection yet, at the document's end. Returns whether it
  * was written.
  */
-export function insertDocAtSelection(edytor: Edytor, doc: JSONDoc) {
+export function insertDocAtSelection(editor: Editor, doc: JsonDoc) {
 	if (doc.children.length === 0) return false;
-	if (edytor.selection.value.kind === 'none') placeCaretAtEnd(edytor);
-	const { start, end, isCollapsed, kind } = edytor.selection.projection;
-	if (kind !== 'text' || !start || !end) return false;
+	if (!editor.selection) placeCaretAtEnd(editor);
+	const sel = editor.selection;
+	if (!sel || sel.kind !== 'range') return false;
+	const range = orderedRange(editor.doc, sel);
+	if (!range) return false;
 
 	const [first] = doc.children;
 	const inline = doc.children.length === 1 && first.type === 'paragraph' && !first.children?.length;
-	const specs = doc.children.map((block) => toBlockSpec(block));
-	// A line without a kind is an inline run: it joins the block at the caret.
-	const lines = inline ? specs.map(({ id, content }) => ({ id, content })) : specs;
-	// Blocks pasted into an empty paragraph take its place, rather than following it.
-	const caretBlock = edytor.document.blockJSON(start.block);
-	const fillsEmptyParagraph =
-		!inline &&
-		isCollapsed &&
-		caretBlock.type === 'paragraph' &&
-		!caretBlock.content?.length &&
-		!caretBlock.children?.length;
-	const written = edytor.transact(() => {
-		if (!isCollapsed) edytor.deleteRange(start, end);
-		const target = fillsEmptyParagraph ? { replace: [start.block] } : start;
-		return edytor.insertFlow(target, { lines }).status === 'applied';
-	});
-	if (!written) return false;
-	if (inline) setCaret(edytor, start.block, start.offset + contentLength(first.content));
-	else {
-		const last = specs[specs.length - 1];
-		setCaret(edytor, last.id, contentLength(doc.children[doc.children.length - 1].content));
-	}
-	return true;
+	const specs = doc.children.map(withIds);
+
+	const written = editor.transact((tx) => {
+		const at = isCollapsed(sel) ? range.start : deleteRangeInTx(tx, range.start, range.end, editor);
+		if (inline) {
+			let offset = at.offset;
+			for (const run of first.runs ?? []) {
+				if ('atom' in run) {
+					tx.splice(at.block, offset, 0, {
+						id: run.id || nextId('a'),
+						type: run.type,
+						...(run.data ? { data: run.data } : {})
+					});
+					offset += 1;
+				} else {
+					tx.splice(at.block, offset, 0, run.text, run.marks);
+					offset += run.text.length;
+				}
+			}
+			tx.select(caret(at.block, offset));
+			return true;
+		}
+
+		const caretBlock = tx.doc.block(at.block);
+		const blockLen = tx.doc.lengthOf(at.block);
+		const pos = tx.doc.positionOf(at.block);
+		if (!caretBlock || !pos) return false;
+
+		const fillsEmptyParagraph =
+			caretBlock.type === 'paragraph' && blockLen === 0 && tx.doc.children(at.block).length === 0;
+
+		if (fillsEmptyParagraph) {
+			tx.insert(pos.parent, pos.index, specs);
+			tx.remove([at.block], false);
+		} else if (at.offset === 0 && blockLen > 0) {
+			tx.insert(pos.parent, pos.index, specs);
+		} else {
+			if (at.offset < blockLen) tx.split(at.block, at.offset);
+			tx.insert(pos.parent, pos.index + 1, specs);
+		}
+
+		const last = lastNestedSpec(specs);
+		if (last) tx.select(caret(last.id, runsLength(last.runs)));
+		return true;
+	}, 'paste');
+
+	return Boolean(written);
 }
 
 /** Text at the selection, as typed: no markdown read. */
-export function insertTextAtSelection(edytor: Edytor, text: string) {
+export function insertTextAtSelection(editor: Editor, text: string) {
 	if (!text) return false;
-	return insertDocAtSelection(edytor, {
-		children: [{ type: 'paragraph', content: [{ text }] }]
+	return insertDocAtSelection(editor, {
+		children: [{ type: 'paragraph', runs: [{ text }] }]
 	});
 }
 
 /** A token at the selection, a space after it so typing goes on beside it. */
-export function insertTokenAtSelection(edytor: Edytor, data: AIComposerTokenData) {
-	return insertDocAtSelection(edytor, {
-		children: [{ type: 'paragraph', content: [tokenAtom(data), { text: ' ' }] }]
+export function insertTokenAtSelection(editor: Editor, data: AIComposerTokenData) {
+	return insertDocAtSelection(editor, {
+		children: [{ type: 'paragraph', runs: [tokenAtom(data), { text: ' ' }] }]
 	});
 }
 
 /** A suggestion's token over its trigger and query, one undo step, the caret after its space. */
 export function insertTokenForTrigger(
-	edytor: Edytor,
+	editor: Editor,
 	menu: TriggerState,
 	data: AIComposerTokenData
 ) {
 	const { blockId, startOffset, endOffset } = menu;
-	const written = edytor.transact(() => {
-		if (endOffset > startOffset) edytor.deleteText(blockId, startOffset, endOffset - startOffset);
-		if (edytor.insertInline(blockId, startOffset, tokenAtom(data)).status !== 'applied')
-			return false;
-		edytor.insertText(blockId, startOffset + 1, ' ');
+	const atom = tokenAtom(data);
+	const written = editor.transact((tx) => {
+		if (endOffset > startOffset) tx.splice(blockId, startOffset, endOffset - startOffset);
+		tx.splice(blockId, startOffset, 0, {
+			id: atom.id,
+			type: atom.type,
+			...(atom.data ? { data: atom.data } : {})
+		});
+		tx.splice(blockId, startOffset + 1, 0, ' ');
+		tx.select(caret(blockId, startOffset + 2));
 		return true;
 	});
-	if (written) setCaret(edytor, blockId, startOffset + 2);
-	return written;
+	return Boolean(written);
 }

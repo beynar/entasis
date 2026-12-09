@@ -621,6 +621,18 @@ export const fr: Messages = {
 			: Number(count) === 1
 				? '1 carte sélectionnée.'
 				: `${count} cartes sélectionnées.`,
+	// DndGrid
+	dndGridLabel: 'Grille de disposition',
+	dndGridInstructions:
+		'Appuyez sur Espace ou Entrée pour saisir. Utilisez les flèches pour déplacer, Maj et les flèches pour redimensionner, Espace ou Entrée pour déposer, et Échap pour annuler.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `Colonne ${column}, ligne ${row}, ${width} sur ${height}.`,
+	dndGridNoRoom: 'Il n’y a pas de place ici.',
+	dndGridCannotResize: (label: string | number) => `${label} ne peut pas être redimensionné.`,
 	diffFileContent: (file: string | number) => `Différences de ${file}`,
 	taskComplete: 'Tâche terminée',
 	taskIncomplete: 'Tâche à faire',

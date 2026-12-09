@@ -33,6 +33,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Card](https://entasis.beynar.workers.dev/components/card.md) `entasis/card` — The Card component is a flexible container component used to display content in a structured, visually distinct card format.
 - [Grid](https://entasis.beynar.workers.dev/components/grid.md) `entasis/grid` — Grid creates fixed, intrinsically responsive, or per-breakpoint CSS grid layouts.
 - [Grid span](https://entasis.beynar.workers.dev/components/grid-span.md) `entasis/grid` — Grid creates fixed, intrinsically responsive, or per-breakpoint CSS grid layouts.
+- [Drag and drop grid](https://entasis.beynar.workers.dev/components/dnd-grid.md) `entasis/dnd-grid` — A draggable, resizable grid layout for dashboards and boards of widgets.
 - [Heading](https://entasis.beynar.workers.dev/components/heading.md) `entasis/heading` — The Heading component renders semantic heading elements (h1-h6) with consistent styling and additional visual options.
 - [Resizable](https://entasis.beynar.workers.dev/components/resizable.md) `entasis/resizable` — Resizable creates adjustable split-pane layouts from a typed panel configuration.
 - [Scroll area](https://entasis.beynar.workers.dev/components/scroll-area.md) `entasis/scroll-area` — The ScrollArea component provides a native scroll viewport with custom overlay scrollbars.
@@ -182,7 +183,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Annotation](https://entasis.beynar.workers.dev/components/annotation.md) `entasis/annotation` — Calls attention to a piece of content the way a pen would: a marker tint on the target, and a handwritten note beside it with a hand-drawn arrow back to it.
 - [Code](https://entasis.beynar.workers.dev/components/code.md) `entasis/code` — Displays a syntax-highlighted code block with an optional header (language label + copy button), line numbers, and header/footer slots.
 - [Diff](https://entasis.beynar.workers.dev/components/diff.md) `entasis/diff` — Renders rich, syntax-highlighted code diffs — split (side-by-side) or unified (inline) — for one or more files.
-- [Document editor](https://entasis.beynar.workers.dev/components/document-editor.md) `entasis/document-editor` — A Notion-style document editor on edytor 8: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmark…
+- [Document editor](https://entasis.beynar.workers.dev/components/document-editor.md) `entasis/document-editor` — A Notion-style document editor on edytor 9: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmark…
 - [Globe](https://entasis.beynar.workers.dev/components/globe.md) `entasis/globe` — An interactive, auto-rotating WebGL globe (powered by cobe).
 - [Map](https://entasis.beynar.workers.dev/components/map.md) `entasis/map` — An interactive vector map (pan, zoom, markers, clustering, shapes, geolocation) built on [MapLibre GL](https://maplibre.org/).
 - [Markdown](https://entasis.beynar.workers.dev/components/markdown.md) `entasis/markdown` — Renders Markdown as themed HTML, built for streaming LLM output.

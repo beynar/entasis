@@ -1,33 +1,19 @@
 import type { Snippet } from 'svelte';
 import type {
-	AudioPluginOptions,
-	BlockHandlesOptions,
 	BlockMenuOptions,
-	BookmarkPluginOptions,
-	CalloutIconsOptions,
-	CodePluginOptions,
-	CollaborativeEdytorProps,
-	CommentsClient,
-	CommentsPluginOptions,
-	EmbedPluginOptions,
 	EquationPluginOptions,
-	FilePluginOptions,
-	FindPluginOptions,
-	HistoryClient,
-	ImagePluginOptions,
-	JSONDoc,
-	MarqueePluginOptions,
-	MentionPluginOptions,
+	JsonDoc,
+	MarqueeOptions,
+	MediaPluginOptions,
+	MentionItem,
+	pageLinkPlugin,
 	PageLinkItem,
-	PageLinkPluginOptions,
+	pagePlugin,
 	Plugin,
-	RichTextPluginOptions,
-	SlashMenuOptions,
-	TablePluginOptions,
-	ToolbarOptions,
-	Uploader,
-	VideoPluginOptions
-} from 'edytor';
+	SlashItem
+} from 'edytor/core';
+import type { CrdtBackend } from 'edytor/collab';
+import type { CommentsClient, HistoryClient, JSONDoc } from 'edytor';
 import type { Density, Sizes } from '$lib/types/theme.js';
 import type { WithAttachments } from '$lib/types/props.js';
 import type { WebMCPToolProp } from '$lib/utils/webmcp/webmcp.types.js';
@@ -55,38 +41,42 @@ export type DocumentEditorPerson = {
 /** A page `[[` links to: `{ id, title, href?, icon? }`. */
 export type DocumentEditorPage = PageLinkItem;
 
+/** Upload callback for image, file, video, and audio blocks. */
+export type DocumentEditorUploader = NonNullable<MediaPluginOptions['upload']>;
+
 /** Each bundled plugin's options, by its key in `plugins`. */
 export type DocumentEditorPluginOptions = {
-	richText: RichTextPluginOptions;
-	code: CodePluginOptions;
-	table: TablePluginOptions;
+	richText: true;
+	code: true;
+	table: true;
 	columns: true;
-	image: ImagePluginOptions;
-	file: FilePluginOptions;
-	video: VideoPluginOptions;
-	audio: AudioPluginOptions;
-	embed: EmbedPluginOptions;
-	bookmark: BookmarkPluginOptions;
+	image: { upload?: DocumentEditorUploader };
+	file: { upload?: DocumentEditorUploader };
+	video: { upload?: DocumentEditorUploader };
+	audio: { upload?: DocumentEditorUploader };
+	embed: true;
+	bookmark: true;
+	page: NonNullable<Parameters<typeof pagePlugin>[0]>;
 	equation: EquationPluginOptions;
-	mention: Partial<MentionPluginOptions>;
-	pageLink: Partial<PageLinkPluginOptions>;
+	mention: {
+		search?: (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
+		trigger?: string;
+	};
+	pageLink: NonNullable<Parameters<typeof pageLinkPlugin>[0]>;
 	toc: true;
 	markdownShortcuts: true;
-	find: FindPluginOptions;
-	marquee: MarqueePluginOptions;
-	arrowMove: true;
-	placeholder: true;
-	blockHandles: BlockHandlesOptions;
-	blockMenu: BlockMenuOptions;
-	slashMenu: SlashMenuOptions;
-	toolbar: ToolbarOptions;
-	comments: Partial<Omit<CommentsPluginOptions, 'client'>>;
-	calloutIcons: CalloutIconsOptions;
+	find: true;
+	dnd: true;
+	marquee: MarqueeOptions;
+	blockHandles: true;
+	blockMenu: Pick<BlockMenuOptions, 'focusReturn' | 'items'>;
+	slashMenu: { items?: readonly SlashItem[] };
+	toolbar: true;
+	comments: true;
+	calloutIcons: { icons?: readonly string[]; columns?: number };
 	imageToolbar: true;
 	mediaEmpty: true;
 	suggestions: true;
-	suggestionBar: true;
-	sharedSuggestions: true;
 };
 
 /** A bundled plugin's key in `plugins`. */
@@ -94,49 +84,50 @@ export type DocumentEditorPluginKey = keyof DocumentEditorPluginOptions;
 
 /**
  * Which bundled plugins the editor lists, and their options: `false` leaves one out, `true` (or
- * absent) lists it with the editor's own menus, an object lists it with these options over them (a
- * menu snippet of your own among them: `{ slashMenu: { menu } }`).
+ * absent) lists it with the editor's defaults, an object overrides its options.
  */
 export type DocumentEditorPlugins = {
 	[K in DocumentEditorPluginKey]?: boolean | DocumentEditorPluginOptions[K];
 };
 
 /**
- * Edit the document together: the settings of edytor's `<CollaborativeEdytor>`, passed as they are
- * and read once, when the editor mounts. `room` alone keeps a copy in the browser (IndexedDB) and
- * syncs the open tabs; with `server` people edit the room together, with presence. `document`
- * shares one CRDT document between views (edytor's `createDocument()`), `sync` is a custom
- * provider and `snapshot` paints the room's JSON until the document is ready.
+ * Edit the document together: edytor v9's `<CollaborativeEdytor>` settings (`room`, optional
+ * `url`, `offline`, `token`, `user`), OR a shared in-process `CrdtBackend` (`backend`) created
+ * with `createCrdtBackend()` from `edytor/collab`, read once when the editor mounts. `snapshot`
+ * paints a read-only preview until the collaborative chunk loads.
  *
- * Its code (Yjs, the sync providers and presence) loads only once this prop is set.
+ * Its code (Yjs, sync providers, and presence) loads only once this prop is set.
  */
-export type DocumentEditorCollaboration = Pick<
-	CollaborativeEdytorProps,
-	| 'room'
-	| 'server'
-	| 'params'
-	| 'actor'
-	| 'presence'
-	| 'requireHydration'
-	| 'onSyncExpired'
-	| 'onSyncRefused'
-	| 'document'
-	| 'sync'
-	| 'snapshot'
->;
+export type DocumentEditorCollaboration = {
+	/** The collaborative room name (used with `<CollaborativeEdytor>`). */
+	room?: string;
+	/** WebSocket sync URL (omit for offline IndexedDB-only collaboration). */
+	url?: string;
+	/** Persist updates locally in IndexedDB (default `true`). */
+	offline?: boolean;
+	/** Auth token or async token factory for WebSocket sync. */
+	token?: string | (() => string | Promise<string>);
+	/** Local presence user (`name`, optional `color`); defaults to `user` among `people`. */
+	user?: { name: string; color?: string };
+	/** Shared in-process CRDT backend (`createCrdtBackend()` from `edytor/collab`). */
+	backend?: CrdtBackend;
+	/** Read-only snapshot rendered until the collaborative module finishes loading. */
+	snapshot?: JsonDoc | JSONDoc;
+};
 
-/** What `value` holds: edytor's document JSON, or markdown with `format="markdown"`. */
-export type DocumentEditorValue = JSONDoc | string;
+/** What `value` holds: edytor's document JSON (`JsonDoc`, or legacy v8 `JSONDoc`), or markdown with `format="markdown"`. */
+export type DocumentEditorValue = JsonDoc | JSONDoc | string;
 
 /** The form `value`, `defaultValue` and `onValueChange` use. */
 export type DocumentEditorFormat = 'json' | 'markdown';
 
 export type DocumentEditorProps = WithAttachments<{
 	/**
-	 * The document. `json` (the default `format`) is edytor's document JSON; with
-	 * `format="markdown"` a markdown string. A value the parent passes replaces the document (edits
-	 * are lost, undo restarts); the value the editor reported does not. Bindable. With
-	 * `collaboration` the shared document is the source of truth: `value` only seeds an empty room.
+	 * The document. `json` (the default `format`) is edytor v9's `JsonDoc` (legacy v8 `JSONDoc`
+	 * inputs are also accepted and normalized); with `format="markdown"` a markdown string. A value
+	 * the parent passes replaces the document (edits are lost, undo restarts); the value the editor
+	 * reported does not. Bindable. With `collaboration` the shared document is the source of truth:
+	 * `value` only seeds an empty room.
 	 */
 	value?: DocumentEditorValue | null;
 	/** The document the editor starts with when `value` is omitted. */
@@ -144,7 +135,7 @@ export type DocumentEditorProps = WithAttachments<{
 	/** Called after every change of the document, remote ones included, in `format`. */
 	onValueChange?: (value: DocumentEditorValue) => void;
 	/**
-	 * The form of `value`: `json` (edytor's `JSONDoc`) or `markdown`. Markdown loads edytor's
+	 * The form of `value`: `json` (edytor's `JsonDoc`) or `markdown`. Markdown loads edytor's
 	 * converter on demand and keeps what markdown can say (no colours, comments or columns).
 	 * @default 'json'
 	 */
@@ -157,10 +148,10 @@ export type DocumentEditorProps = WithAttachments<{
 	label?: string;
 	/** The bundled plugins on or off, and their options. */
 	plugins?: DocumentEditorPlugins;
-	/** Your own edytor plugins, listed before the bundled ones (their kinds and keys win). */
+	/** Your own edytor plugins, listed after the bundled ones (in v9 keymaps run last-to-first, so yours win). */
 	extraPlugins?: Plugin[];
 	/** Stores an image, file, video or audio a user adds; without it those accept links only. */
-	upload?: Uploader;
+	upload?: DocumentEditorUploader;
 	/** The people of `@` mentions, comment authors and collaborators. */
 	people?: readonly DocumentEditorPerson[];
 	/** The current user's id among `people` (comments' author, presence; default the first). */
@@ -168,22 +159,20 @@ export type DocumentEditorProps = WithAttachments<{
 	/** The pages `[[` links to; the page link plugin is listed only with them. */
 	pages?: readonly DocumentEditorPage[];
 	/**
-	 * The comment threads' store: edytor's `createMemoryCommentsClient({ user })` in memory, or a
-	 * room's `createCommentsClient`. None (or `false`): no comments.
+	 * Comment threads: pass `true` for in-memory threads, edytor's `CommentsClient`
+	 * (`createMemoryCommentsClient` / `createCommentsClient`) for persistence, or `false` / omit to
+	 * leave comments out.
 	 */
-	comments?: CommentsClient | false;
+	comments?: CommentsClient | boolean;
 	/**
-	 * Edit a shared document with others: edytor's `<CollaborativeEdytor>` settings, read once. The
-	 * actor defaults to `user` among `people`; a `document` of your own carries its actor. Absent:
-	 * a local document, with no CRDT, sync or presence code loaded.
+	 * Edit a shared document with others: edytor v9's `<CollaborativeEdytor>` settings or a shared
+	 * `CrdtBackend`, read once. Absent: a local document, with no CRDT, sync or presence code loaded.
 	 */
 	collaboration?: DocumentEditorCollaboration;
 	/**
 	 * The versions of the document, for the version history panel (the palette's "Version history"
 	 * and `api.openHistory()`): edytor's `HistoryClient`, an object with `list`, `read`, `restore`
 	 * and `undo` (`createHistoryClient({ server, room })` for a room's history, or your own store).
-	 * With `collaboration`, the room writes a restore and every view receives it; on a local
-	 * document the editor writes the restored version itself once `restore` answers `applied`.
 	 * The panel's code loads only once it opens. None (or `false`): no history.
 	 */
 	history?: HistoryClient | false;
@@ -201,7 +190,7 @@ export type DocumentEditorProps = WithAttachments<{
 	 */
 	commandPalette?: boolean;
 	/**
-	 * The review bar above the document while shared suggestions are on: the Editing / Suggesting
+	 * The review bar above the document while suggestions are on: the Editing / Suggesting
 	 * switch, and Accept all and Reject all while suggestions are pending.
 	 * @default true
 	 */

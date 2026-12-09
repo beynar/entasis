@@ -20,6 +20,7 @@ export const componentAliases = {
 	'entasis/aspect-ratio': './src/lib/components/AspectRatio/index.ts',
 	'entasis/card': './src/lib/components/Card/index.ts',
 	'entasis/grid': './src/lib/components/Grid/index.ts',
+	'entasis/dnd-grid': './src/lib/components/DndGrid/index.ts',
 	'entasis/heading': './src/lib/components/Heading/index.ts',
 	'entasis/resizable': './src/lib/components/Resizable/index.ts',
 	'entasis/scroll-area': './src/lib/components/ScrollArea/index.ts',

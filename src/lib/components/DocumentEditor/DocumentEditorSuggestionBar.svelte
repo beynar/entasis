@@ -1,42 +1,45 @@
 <!--
-	The bar under a block suggestion (Notion AI's), for `createSuggestionBarPlugin({ bar })`: its
-	label, Accept, Discard, and Try again when the app passed `onRetry`. Under a shared suggestion:
-	its author ("Ada (AI)"), Accept and Reject for a view that may decide, Withdraw for its author,
-	and "Suggested" for a view that only reads. No press on it takes the editor's focus.
+	The bar under a suggestion (Notion AI's / tracked review), wired to edytor v9's headless
+	`SuggestionsController`. No press on it takes the editor's focus.
 -->
 <script lang="ts">
-	import type { SuggestionBarPayload } from 'edytor';
+	import type { Suggestion, SuggestionsController } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
 	import { dom } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
-	let { bar }: { bar: SuggestionBarPayload } = $props();
+	let {
+		controller,
+		suggestion,
+		readonly = false,
+		onRetry
+	}: {
+		controller: SuggestionsController;
+		suggestion: Suggestion;
+		readonly?: boolean;
+		onRetry?: () => void;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const suggestion = $derived(bar.suggestion);
-	const author = $derived(bar.author);
 	const keep = (event: MouseEvent) => event.preventDefault();
-	const via = $derived(
-		suggestion.shared && suggestion.via
-			? suggestion.via.toLowerCase() === 'ai'
-				? t.documentEditorAI
-				: suggestion.via
-			: undefined
+	const isMac =
+		typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
+	const isTracked = $derived(suggestion.mode === 'tracked');
+	const metaLabel = $derived(
+		typeof suggestion.meta?.label === 'string' ? suggestion.meta.label : undefined
 	);
-	const name = $derived(
-		author &&
-			(via
-				? t.documentEditorSuggestionAuthor(author.name ?? author.id, via)
-				: (author.name ?? author.id))
+	const authorName = $derived(
+		suggestion.author ? suggestion.author.name || suggestion.author.id : undefined
 	);
 	const label = $derived(
-		suggestion.status === 'streaming'
-			? t.documentEditorWriting(suggestion.label ?? t.documentEditorAI)
-			: suggestion.shared
-				? name
-				: (suggestion.label ?? t.documentEditorSuggestion)
+		suggestion.streaming
+			? t.documentEditorWriting(metaLabel ?? t.documentEditorAI)
+			: isTracked && authorName
+				? authorName
+				: (metaLabel ?? t.documentEditorSuggestion)
 	);
 </script>
 
@@ -48,53 +51,48 @@
 	<span
 		class={classes.suggestionLabel()}
 		data-edytor-suggestion-label
-		style:--edytor-range-color={author?.color}>{label}</span
+		style:--edytor-range-color={suggestion.author?.color}>{label}</span
 	>
-	{#if bar.canDecide}
+	{#if !readonly}
 		<Button
 			variant="ghost"
 			size="small"
 			tool={false}
-			onclick={bar.accept}
+			onclick={() => controller.accept(suggestion.id)}
 			{@attach dom({ 'data-edytor-suggestion-accept': '' }, { mousedown: keep })}
 		>
 			{t.documentEditorAccept}
-			{#if !suggestion.shared}
-				<Kbd size="small">{bar.mac ? '⌘↵' : `${t.documentEditorCtrl}+↵`}</Kbd>
+			{#if !isTracked}
+				<Kbd size="small">{isMac ? '⌘↵' : `${t.documentEditorCtrl}+↵`}</Kbd>
 			{/if}
 		</Button>
-	{/if}
-	{#if suggestion.shared && bar.canDecide && !suggestion.mine}
 		<Button
 			variant="ghost"
 			size="small"
 			tool={false}
-			onclick={bar.reject}
-			{@attach dom({ 'data-edytor-suggestion-reject': '' }, { mousedown: keep })}
-			>{t.documentEditorReject}</Button
+			onclick={() => controller.reject(suggestion.id)}
+			{@attach dom(
+				{
+					'data-edytor-suggestion-reject': isTracked ? '' : undefined,
+					'data-edytor-suggestion-discard': isTracked ? undefined : ''
+				},
+				{ mousedown: keep }
+			)}
 		>
-	{:else if !suggestion.shared || !bar.readonly}
-		<Button
-			variant="ghost"
-			size="small"
-			tool={false}
-			onclick={bar.discard}
-			{@attach dom({ 'data-edytor-suggestion-discard': '' }, { mousedown: keep })}
-		>
-			{suggestion.shared ? t.documentEditorWithdraw : t.documentEditorDiscard}
-			{#if !suggestion.shared}<Kbd size="small">{t.documentEditorEscape}</Kbd>{/if}
+			{isTracked ? t.documentEditorReject : t.documentEditorDiscard}
+			{#if !isTracked}<Kbd size="small">{t.documentEditorEscape}</Kbd>{/if}
 		</Button>
 	{:else}
 		<span class="px-sm text-neutral/70" data-edytor-suggestion-pending
 			>{t.documentEditorSuggested}</span
 		>
 	{/if}
-	{#if bar.retry && !bar.readonly}
+	{#if onRetry && !readonly}
 		<Button
 			variant="ghost"
 			size="small"
 			tool={false}
-			onclick={bar.retry}
+			onclick={onRetry}
 			{@attach dom({ 'data-edytor-suggestion-retry': '' }, { mousedown: keep })}
 			>{t.documentEditorRetry}</Button
 		>

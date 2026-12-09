@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { createDocument, type JSONBlock, type JSONDoc } from 'edytor';
+import { createCrdtBackend } from 'edytor/collab';
+import type { BlockSpec, JsonDoc } from 'edytor/core';
 import { isAgentAction } from '$lib/utils/webmcp/webmcp.agent.js';
 import Harness from './DocumentEditorHarness.test.svelte';
 import type { DocumentEditorApi } from './documentEditor.api.js';
@@ -47,22 +48,22 @@ const tool = async (name: string): Promise<Tool> => {
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
 
-const heading = (id: string, text: string, level = 'h1'): JSONBlock => ({
+const heading = (id: string, text: string, level: 1 | 2 | 3 = 1): BlockSpec => ({
 	id,
 	type: 'heading',
 	data: { level },
-	content: [{ text }]
+	runs: [{ text }]
 });
-const paragraph = (id: string, text: string): JSONBlock => ({
+const paragraph = (id: string, text: string): BlockSpec => ({
 	id,
 	type: 'paragraph',
-	content: [{ text }]
+	runs: [{ text }]
 });
-const sample = (): JSONDoc => ({
+const sample = (): JsonDoc => ({
 	children: [
 		heading('title', 'Launch plan'),
 		paragraph('intro', 'We ship in March.'),
-		heading('risks', 'Risks', 'h2'),
+		heading('risks', 'Risks', 2),
 		paragraph('risk-1', 'The venue may be late.')
 	]
 });
@@ -277,9 +278,8 @@ describe('DocumentEditor WebMCP', () => {
 
 describe('DocumentEditor WebMCP with suggestions', () => {
 	test('webmcp:document-editor.suggestions while suggesting, an edit is written as a suggestion a person decides on', async () => {
-		const shared = createDocument({
-			actor: { id: 'ada', name: 'Ada' },
-			value: sample()
+		const backend = createCrdtBackend({
+			initial: sample()
 		});
 		try {
 			let api: DocumentEditorApi | undefined;
@@ -289,7 +289,7 @@ describe('DocumentEditor WebMCP with suggestions', () => {
 					people: [{ id: 'ada', label: 'Ada Lovelace' }],
 					user: 'ada',
 					commandPalette: false,
-					collaboration: { document: shared },
+					collaboration: { backend },
 					onApi: (handle: DocumentEditorApi) => (api = handle)
 				}
 			});
@@ -315,7 +315,7 @@ describe('DocumentEditor WebMCP with suggestions', () => {
 				.poll(() => document.querySelectorAll('[data-slot="document-editor-review"] button').length)
 				.toBe(3);
 		} finally {
-			shared.destroy();
+			backend.destroy();
 		}
 	});
 });

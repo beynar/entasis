@@ -7,8 +7,8 @@ import DocumentEditor from './DocumentEditor.svelte';
 
 const doc = {
 	children: [
-		{ type: 'heading', data: { level: 'h1' }, content: [{ text: 'Launch plan' }] },
-		{ type: 'paragraph', content: [{ text: 'Ship small, ship often.' }] }
+		{ type: 'heading', data: { level: 1 }, runs: [{ text: 'Launch plan' }] },
+		{ type: 'paragraph', runs: [{ text: 'Ship small, ship often.' }] }
 	]
 };
 
@@ -26,7 +26,7 @@ describe('DocumentEditor server rendering', () => {
 	test('a collaborative editor shows its snapshot read-only until its code loads', () => {
 		const { body } = renderInThemeServer(DocumentEditor, {
 			defaultValue: doc,
-			collaboration: { room: 'doc-42', server: 'wss://sync.example.com/rooms' }
+			collaboration: { room: 'doc-42', url: 'wss://sync.example.com/rooms' }
 		});
 
 		expect(body).toContain('data-collaborative');

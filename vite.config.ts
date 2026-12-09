@@ -85,6 +85,10 @@ export default defineConfig(async ({ mode }) => ({
 		entasisStructureDocs()
 	],
 
+	optimizeDeps: {
+		include: ['edytor/core', 'edytor/collab', 'edytor/export']
+	},
+
 	test: {
 		// CI only: tests that pass on a retry are listed in the job summary as flaky warnings.
 		// Naming reporters drops Vitest's automatic `github-actions` one, so it is listed too.

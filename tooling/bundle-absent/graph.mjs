@@ -65,21 +65,26 @@ export const absentRules = [
 	},
 	{
 		name: "No entry bundles edytor's version history client",
-		// `VersionHistory` and `createHistoryClient` reach edytor's room provider (its protocol and
-		// admission code): only the dynamic history module above may import them.
+		// `VersionHistory`, `createHistoryClient` and `versionDiff` belong in the dynamic history
+		// module only, never in a public entry's static graph.
 		package: 'edytor',
-		names: ['VersionHistory', 'createHistoryClient']
+		names: ['VersionHistory', 'createHistoryClient', 'versionDiff']
 	},
 	{
 		name: "No entry bundles edytor's CRDT document, sync or presence",
-		// edytor 8 is local-first: `<Edytor>` bundles none of them, RichTextInput (with AIComposer
-		// and AIThread on it) edits a local document only, and DocumentEditor reaches
-		// CollaborativeEdytor only through the dynamic module above. edytor's document API
-		// subpaths and the main entry's collaborative names would put Yjs back in all of them.
+		// edytor 9 is dual-backend: `edytor/core` + `<Edytor>` from `edytor/svelte` bundle zero
+		// CRDT/Yjs code; RichTextInput (with AIComposer and AIThread on it) edits a local document
+		// only, and DocumentEditor reaches CollaborativeEdytor only through the dynamic module
+		// above. Collaborative/CRDT/migration subpaths and root collaborative names would pull Yjs
+		// back in.
 		package: 'edytor',
-		subpaths: /^edytor\/(?:crdt|protocol|cloudflare)(?:\/|$)/,
+		subpaths: /^edytor\/(?:collab|crdt|migrate|protocol|cloudflare)(?:\/|$)/,
 		names: [
 			'CollaborativeEdytor',
+			'createCrdtBackend',
+			'connectSync',
+			'createPresence',
+			'mountRemoteCarets',
 			'createDocument',
 			'loadDocument',
 			'attachDocument',

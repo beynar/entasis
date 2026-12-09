@@ -7,7 +7,7 @@ RichTextInput is a markdown rich text editor for AI-style composition. It suppor
 
 RichTextInput is built on edytor, an optional peer dependency of entasis, so install it alongside it:
 
-\`pnpm add edytor@^8.1.0\`
+\`pnpm add edytor@^9.0.0\`
 
 ## Basic Usage
 

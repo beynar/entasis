@@ -1,25 +1,41 @@
 <!--
-	The card under a hovered link (Notion's), for `createToolbarPlugin({ card })`: the link's URL
-	with Open, Edit and Remove, just below the link. Its host cancels each press, so none takes the
-	editor's focus, and its top padding bridges the link and the card for the pointer.
+	The card under a hovered link (Notion's): the link's URL with Open, Edit and Remove, just below
+	the link.
 -->
 <script lang="ts">
-	import type { ToolbarController } from 'edytor';
+	import type { VirtualElement } from '@floating-ui/dom';
 	import Button from '../Button/Button.svelte';
 	import { linkIcon } from '../Icons/link.js';
 	import { arrowSquareOutIcon } from '../Icons/arrowSquareOut.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { dom } from './documentEditor.chrome.js';
+	import { dom, keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
-	let { controller }: { controller: ToolbarController } = $props();
+	let {
+		href,
+		anchor,
+		onEdit,
+		onRemove
+	}: {
+		href: string;
+		anchor: Element | VirtualElement | null;
+		onEdit?: () => void;
+		onRemove?: () => void;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
+
+	const openLink = () => {
+		if (href && typeof window !== 'undefined') {
+			window.open(href, '_blank', 'noopener,noreferrer');
+		}
+	};
 </script>
 
 <DocumentEditorFloating
-	anchor={() => controller.cardAnchor}
+	anchor={() => anchor}
 	offset={0}
 	surface={classes.surface({ size: ui.size })}
 >
@@ -33,10 +49,11 @@
 			data-edytor-link-card
 			role="toolbar"
 			aria-label={t.documentEditorLink}
+			onmousedown={keepFocus}
 		>
-			<span class={classes.linkUrl()} title={controller.hoveredHref}>
+			<span class={classes.linkUrl()} title={href}>
 				<span class="shrink-0" aria-hidden="true">{@render linkIcon({ size: '1rem' })}</span>
-				<span class="truncate">{controller.hoveredHref}</span>
+				<span class="truncate">{href}</span>
 			</span>
 			<Button
 				variant="ghost"
@@ -44,27 +61,31 @@
 				squared
 				tool={false}
 				label={t.documentEditorOpenLink}
-				onclick={() => controller.openHovered()}
+				onclick={openLink}
 				{@attach dom({ 'data-testid': 'link-card-open', title: t.documentEditorOpenLink })}
 			>
 				{@render arrowSquareOutIcon({ size: '1rem' })}
 			</Button>
-			<Button
-				variant="ghost"
-				size="small"
-				tool={false}
-				onclick={() => controller.editHovered()}
-				{@attach dom({ 'data-testid': 'link-card-edit', title: t.documentEditorEditLink })}
-				>{t.documentEditorEdit}</Button
-			>
-			<Button
-				variant="ghost"
-				size="small"
-				tool={false}
-				onclick={() => controller.removeHovered()}
-				{@attach dom({ 'data-testid': 'link-card-remove', title: t.documentEditorRemoveLink })}
-				>{t.documentEditorRemove}</Button
-			>
+			{#if onEdit}
+				<Button
+					variant="ghost"
+					size="small"
+					tool={false}
+					onclick={onEdit}
+					{@attach dom({ 'data-testid': 'link-card-edit', title: t.documentEditorEditLink })}
+					>{t.documentEditorEdit}</Button
+				>
+			{/if}
+			{#if onRemove}
+				<Button
+					variant="ghost"
+					size="small"
+					tool={false}
+					onclick={onRemove}
+					{@attach dom({ 'data-testid': 'link-card-remove', title: t.documentEditorRemoveLink })}
+					>{t.documentEditorRemove}</Button
+				>
+			{/if}
 		</div>
 	{/snippet}
 </DocumentEditorFloating>

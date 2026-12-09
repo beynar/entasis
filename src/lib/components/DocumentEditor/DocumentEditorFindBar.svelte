@@ -1,11 +1,11 @@
 <!--
-	The find bar (Notion's), for `createFindPlugin({ bar })`: the query, the count, Match case, the
-	steps and Close, then Replace and Replace all where the editor may change. The fields' Enter,
-	Shift+Enter, Escape and focus are edytor's `field` and `replaceField` attachments.
+	The find & replace bar (Notion's), wired to edytor v9's headless `FindController`: the query,
+	the count, Match case, Previous/Next and Close, plus Replace and Replace all when editable.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
-	import type { FindController } from 'edytor';
+	import type { FindController, FindState } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import { textAaIcon } from '../Icons/textAa.js';
@@ -14,20 +14,46 @@
 	import { xIcon } from '../Icons/x.js';
 	import type { DocumentEditorIcon } from './documentEditor.icons.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { dom, insetAnchor } from './documentEditor.chrome.js';
+	import { dom, insetAnchor, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
-	let { find }: { find: FindController } = $props();
+	let {
+		controller,
+		anchor = null,
+		host = null,
+		canReplace = true
+	}: {
+		controller: FindController;
+		anchor?: ChromeAnchor | null;
+		host?: HTMLElement | null;
+		canReplace?: boolean;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const fieldKey = createAttachmentKey();
-	const anchor = insetAnchor(() => find.anchor, { top: 8, inline: 0 });
-	const replaceKey = createAttachmentKey();
-	const none = $derived(!find.matches.length);
+	const focusKey = createAttachmentKey();
+	const pinnedAnchor = insetAnchor(() => anchor, { top: 8, inline: 0 });
+
+	let ctrlState = $state<FindState>(untrack(() => controller.state()));
+	let replacement = $state('');
+
+	$effect(() => {
+		ctrlState = controller.state();
+		return controller.subscribe((next) => {
+			ctrlState = next;
+		});
+	});
+
+	const closeAndFocus = () => {
+		controller.close();
+		host?.focus({ preventScroll: true });
+	};
+
+	const none = $derived(!ctrlState.matches.length);
 	const count = $derived(
-		find.matches.length
-			? t.documentEditorFindCount(find.current + 1, find.matches.length)
+		ctrlState.matches.length
+			? t.documentEditorFindCount(Math.max(0, ctrlState.activeIndex) + 1, ctrlState.matches.length)
 			: t.documentEditorNoResults
 	);
 
@@ -46,15 +72,18 @@
 			label: t.documentEditorMatchCase,
 			hint: t.documentEditorMatchCase,
 			icon: textAaIcon,
-			run: () => (find.caseSensitive = !find.caseSensitive),
-			pressed: find.caseSensitive
+			run: () =>
+				controller.setQuery(ctrlState.query, {
+					caseSensitive: !ctrlState.options.caseSensitive
+				}),
+			pressed: ctrlState.options.caseSensitive
 		},
 		{
 			name: 'previous',
 			label: t.documentEditorPreviousMatch,
 			hint: t.documentEditorPreviousMatchHint,
 			icon: caretUpIcon,
-			run: find.previous,
+			run: () => controller.prev(),
 			disabled: none
 		},
 		{
@@ -62,7 +91,7 @@
 			label: t.documentEditorNextMatch,
 			hint: t.documentEditorNextMatchHint,
 			icon: caretDownIcon,
-			run: find.next,
+			run: () => controller.next(),
 			disabled: none
 		},
 		{
@@ -70,104 +99,128 @@
 			label: t.close,
 			hint: t.documentEditorCloseHint,
 			icon: xIcon,
-			run: () => find.close()
+			run: () => closeAndFocus()
 		}
 	]);
+
+	const onQueryKeyDown = (event: KeyboardEvent) => {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			closeAndFocus();
+		} else if (event.key === 'Enter') {
+			event.preventDefault();
+			if (event.shiftKey) controller.prev();
+			else controller.next();
+		}
+	};
+
+	const onReplaceKeyDown = (event: KeyboardEvent) => {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			closeAndFocus();
+		} else if (event.key === 'Enter') {
+			event.preventDefault();
+			controller.replace(replacement);
+		}
+	};
 </script>
 
-<!-- Inside the editor's top corner, 8px down; kept in the viewport over a long document. -->
-<DocumentEditorFloating
-	anchor={() => anchor}
-	position="bottom-end"
-	offset={0}
-	hideWithAnchor={false}
-	surface={classes.surface({ size: ui.size })}
->
-	{#snippet children(floating)}
-		<div
-			{...floating}
-			class={classes.bar({ class: 'w-[min(26rem,calc(100vw-1rem))]' })}
-			data-edytor-find
-			data-document-editor-find
-			data-open=""
-			data-testid="find-bar"
-			role="search"
-			aria-label={t.documentEditorFind}
-		>
-			<div class={classes.barRow()}>
-				<TextInput
-					size="small"
-					class="min-w-0 flex-1"
-					placeholder={t.documentEditorFind}
-					value={find.query}
-					onValueChange={(value) => (find.query = value ?? '')}
-					inputAttrs={{
-						'aria-label': t.documentEditorFindQuery,
-						'data-edytor-find-query': '',
-						'data-testid': 'find-query',
-						autocomplete: 'off',
-						spellcheck: 'false',
-						[fieldKey]: find.field
-					}}
-				/>
-				<span
-					class={classes.count()}
-					data-edytor-find-count
-					data-testid="find-count"
-					aria-live="polite">{find.query ? count : ''}</span
-				>
-				{#each searching as control (control.name)}
-					<Button
-						variant="ghost"
-						size="small"
-						squared
-						tool={false}
-						color={control.pressed ? 'primary' : undefined}
-						label={control.label}
-						pressed={control.pressed}
-						disabled={control.disabled}
-						onclick={() => control.run()}
-						{@attach dom({ [`data-edytor-find-${control.name}`]: '', title: control.hint })}
-					>
-						{@render control.icon({ size: '1rem' })}
-					</Button>
-				{/each}
-			</div>
-			{#if find.canReplace}
+{#if ctrlState.open}
+	<!-- Inside the editor's top corner, 8px down; kept in the viewport over a long document. -->
+	<DocumentEditorFloating
+		anchor={() => pinnedAnchor}
+		position="bottom-end"
+		offset={0}
+		hideWithAnchor={false}
+		surface={classes.surface({ size: ui.size })}
+	>
+		{#snippet children(floating)}
+			<div
+				{...floating}
+				class={classes.bar({ class: 'w-[min(26rem,calc(100vw-1rem))]' })}
+				data-edytor-find
+				data-document-editor-find
+				data-open=""
+				data-testid="find-bar"
+				role="search"
+				aria-label={t.documentEditorFind}
+			>
 				<div class={classes.barRow()}>
 					<TextInput
 						size="small"
 						class="min-w-0 flex-1"
-						placeholder={t.documentEditorReplaceWith}
-						value={find.replacement}
-						onValueChange={(value) => (find.replacement = value ?? '')}
+						placeholder={t.documentEditorFind}
+						value={ctrlState.query}
+						onValueChange={(value) => controller.setQuery(value ?? '')}
 						inputAttrs={{
-							'aria-label': t.documentEditorReplaceWith,
-							'data-edytor-find-replacement': '',
+							'aria-label': t.documentEditorFindQuery,
+							'data-edytor-find-query': '',
+							'data-testid': 'find-query',
 							autocomplete: 'off',
 							spellcheck: 'false',
-							[replaceKey]: find.replaceField
+							onkeydown: onQueryKeyDown,
+							[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
 						}}
 					/>
-					<Button
-						variant="ghost"
-						size="small"
-						tool={false}
-						disabled={none}
-						onclick={() => find.replace()}
-						{@attach dom({ 'data-edytor-find-replace': '' })}>{t.documentEditorReplace}</Button
+					<span
+						class={classes.count()}
+						data-edytor-find-count
+						data-testid="find-count"
+						aria-live="polite">{ctrlState.query ? count : ''}</span
 					>
-					<Button
-						variant="ghost"
-						size="small"
-						tool={false}
-						disabled={none}
-						onclick={() => find.replaceAll()}
-						{@attach dom({ 'data-edytor-find-replace-all': '' })}
-						>{t.documentEditorReplaceAll}</Button
-					>
+					{#each searching as control (control.name)}
+						<Button
+							variant="ghost"
+							size="small"
+							squared
+							tool={false}
+							color={control.pressed ? 'primary' : undefined}
+							label={control.label}
+							pressed={control.pressed}
+							disabled={control.disabled}
+							onclick={() => control.run()}
+							{@attach dom({ [`data-edytor-find-${control.name}`]: '', title: control.hint })}
+						>
+							{@render control.icon({ size: '1rem' })}
+						</Button>
+					{/each}
 				</div>
-			{/if}
-		</div>
-	{/snippet}
-</DocumentEditorFloating>
+				{#if canReplace}
+					<div class={classes.barRow()}>
+						<TextInput
+							size="small"
+							class="min-w-0 flex-1"
+							placeholder={t.documentEditorReplaceWith}
+							value={replacement}
+							onValueChange={(value) => (replacement = value ?? '')}
+							inputAttrs={{
+								'aria-label': t.documentEditorReplaceWith,
+								'data-edytor-find-replacement': '',
+								autocomplete: 'off',
+								spellcheck: 'false',
+								onkeydown: onReplaceKeyDown
+							}}
+						/>
+						<Button
+							variant="ghost"
+							size="small"
+							tool={false}
+							disabled={none}
+							onclick={() => controller.replace(replacement)}
+							{@attach dom({ 'data-edytor-find-replace': '' })}>{t.documentEditorReplace}</Button
+						>
+						<Button
+							variant="ghost"
+							size="small"
+							tool={false}
+							disabled={none}
+							onclick={() => controller.replaceAll(replacement)}
+							{@attach dom({ 'data-edytor-find-replace-all': '' })}
+							>{t.documentEditorReplaceAll}</Button
+						>
+					</div>
+				{/if}
+			</div>
+		{/snippet}
+	</DocumentEditorFloating>
+{/if}

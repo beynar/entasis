@@ -1,7 +1,8 @@
 // The narrow handle a DocumentEditor gives `bind:api` and its `header` and `footer` snippets. The
 // edytor view behind it (its blocks, selection, plugins and document) is not public, so it can
 // change without breaking a consumer.
-import type { JSONBlock, JSONDoc } from 'edytor';
+import type { BlockSpec, JsonDoc } from 'edytor/core';
+import type { JSONBlock } from 'edytor';
 
 /** A heading of the document, as the outline and the palette's "Go to heading" list it. */
 export type DocumentEditorHeading = {
@@ -22,14 +23,14 @@ export type DocumentEditorInsertPosition = 'caret' | 'end' | { after: string };
 export interface DocumentEditorApi {
 	/** Whether the editor is mounted and its document ready to read and edit. */
 	readonly ready: boolean;
-	/** Whether the document refuses edits (`readOnly`, or a collaborative view not yet hydrated). */
+	/** Whether the document refuses edits (`readOnly`). */
 	readonly readOnly: boolean;
 	/** Whether the document is a shared one (`collaboration`). */
 	readonly collaborative: boolean;
 	/** Moves the focus into the document, its caret at the `start` or `end` (default: where it was). */
 	readonly focus: (position?: 'start' | 'end') => void;
-	/** The document as edytor's JSON. */
-	readonly getJSON: () => JSONDoc | undefined;
+	/** The document as edytor v9's `JsonDoc`. */
+	readonly getJSON: () => JsonDoc | undefined;
 	/** The document's plain text, a block per line. */
 	readonly getText: () => string;
 	/** The document as markdown (loads edytor's converter on first use). */
@@ -45,9 +46,9 @@ export interface DocumentEditorApi {
 	 * block; `false` when the document is read-only or not ready, or the block is gone.
 	 */
 	readonly insertText: (text: string, position?: DocumentEditorInsertPosition) => boolean;
-	/** Inserts blocks (edytor's `JSONBlock`) after the caret's block, at the end or after a block. */
+	/** Inserts blocks (`BlockSpec` or legacy `JSONBlock`) after the caret's block, at the end or after a block. */
 	readonly insertBlocks: (
-		blocks: readonly JSONBlock[],
+		blocks: readonly (BlockSpec | JSONBlock)[],
 		position?: DocumentEditorInsertPosition
 	) => boolean;
 	/** Opens the find bar (with `query` typed in); `false` without the `find` plugin. */

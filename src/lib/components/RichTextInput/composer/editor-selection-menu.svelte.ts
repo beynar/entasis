@@ -1,4 +1,4 @@
-import type { EdytorInstance } from 'edytor';
+import type { Editor } from 'edytor/core';
 import {
 	applyAIComposerSelectionFormat,
 	applyAIComposerSelectionBlock,
@@ -12,7 +12,7 @@ import {
 } from './selection-formatting.js';
 
 type AIComposerSelectionMenuOptions = {
-	editor: EdytorInstance | null;
+	editor: Editor | null;
 	rootElement: HTMLElement | null;
 	suggestionMenuOpen: boolean;
 	disabled: boolean;
@@ -101,35 +101,35 @@ export class AIComposerSelectionMenuController {
 
 	format(format: AIComposerSelectionFormat) {
 		const selection = this.currentSelection?.selection;
-		const editor = this.optionsSource().editor;
+		const { editor, rootElement } = this.optionsSource();
 		if (!editor || !selection) return;
 		applyAIComposerSelectionFormat(editor, selection, format);
-		editor.focus();
+		rootElement?.focus({ preventScroll: true });
 	}
 
 	list(listType: AIComposerSelectionListType) {
 		const selection = this.currentSelection?.selection;
-		const editor = this.optionsSource().editor;
+		const { editor, rootElement } = this.optionsSource();
 		if (!editor || !selection) return;
 		applyAIComposerSelectionList(editor, selection, listType);
-		editor.focus();
+		rootElement?.focus({ preventScroll: true });
 	}
 
 	block(blockType: AIComposerSelectionBlockType) {
 		const selection = this.currentSelection?.selection;
-		const editor = this.optionsSource().editor;
+		const { editor, rootElement } = this.optionsSource();
 		if (!editor || !selection) return;
 		applyAIComposerSelectionBlock(editor, selection, blockType);
-		editor.focus();
+		rootElement?.focus({ preventScroll: true });
 	}
 
 	link(url: string | null) {
 		const selection = this.currentSelection?.selection;
-		const editor = this.optionsSource().editor;
+		const { editor, rootElement } = this.optionsSource();
 		if (!editor || !selection) return;
 		this.linkEditing = false;
 		applyAIComposerSelectionLink(editor, selection, url);
-		editor.focus();
+		rootElement?.focus({ preventScroll: true });
 	}
 
 	private clear() {

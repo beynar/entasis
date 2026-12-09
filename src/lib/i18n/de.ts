@@ -619,6 +619,19 @@ export const de: Messages = {
 			: Number(count) === 1
 				? '1 Karte ausgewählt.'
 				: `${count} Karten ausgewählt.`,
+	// DndGrid
+	dndGridLabel: 'Rasterlayout',
+	dndGridInstructions:
+		'Drücken Sie die Leertaste oder die Eingabetaste zum Aufnehmen. Verschieben Sie mit den Pfeiltasten, ändern Sie die Größe mit Umschalt und den Pfeiltasten, legen Sie mit Leertaste oder Eingabetaste ab und brechen Sie mit Escape ab.',
+	dndGridPlace: (
+		column: string | number,
+		row: string | number,
+		width: string | number,
+		height: string | number
+	) => `Spalte ${column}, Zeile ${row}, ${width} mal ${height}.`,
+	dndGridNoRoom: 'Dort ist kein Platz.',
+	dndGridCannotResize: (label: string | number) =>
+		`Die Größe von ${label} lässt sich nicht ändern.`,
 	diffFileContent: (file: string | number) => `Diff von ${file}`,
 	taskComplete: 'Aufgabe erledigt',
 	taskIncomplete: 'Aufgabe offen',

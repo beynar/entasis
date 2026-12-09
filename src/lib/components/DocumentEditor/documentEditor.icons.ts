@@ -1,6 +1,6 @@
-// The icons of the document editor's menus: entasis icon snippets by edytor command or row id (a
-// slash command `block.heading1`, a block menu action `action.duplicate`, a table menu row), and
-// the chrome's own controls. A menu row without one shows its command's text icon.
+// The icons of the document editor's menus: entasis icon snippets by edytor command or row id
+// (v9 slash/block menu ids such as `heading1`, `bullet`, `turnInto`, `duplicate`, as well as
+// legacy prefixed ids and table menu rows).
 import { arrowDownIcon } from '../Icons/arrowDown.js';
 import { arrowLeftIcon } from '../Icons/arrowLeft.js';
 import { arrowRightIcon } from '../Icons/arrowRight.js';
@@ -44,13 +44,43 @@ import { videoCameraIcon } from '../Icons/videoCamera.js';
 export type DocumentEditorIcon = typeof textTIcon;
 
 const ICONS: Record<string, DocumentEditorIcon> = {
+	paragraph: textTIcon,
+	heading1: textHOneIcon,
+	heading2: textHTwoIcon,
+	heading3: textHThreeIcon,
+	bullet: listBulletsIcon,
+	ordered: listNumbersIcon,
+	todo: checkSquareIcon,
+	toggle: caretRightIcon,
+	toc: listDashesIcon,
+	page: fileTextIcon,
+	quote: quotesIcon,
+	callout: lightbulbIcon,
+	divider: minusIcon,
+	code: codeBlockIcon,
+	embed: browserIcon,
+	bookmark: bookmarkSimpleIcon,
+	file: fileIcon,
+	video: videoCameraIcon,
+	audio: musicNoteIcon,
+	image: imageIcon,
+	table: tableIcon,
+	equation: sigmaIcon,
+	inlineEquation: sigmaIcon,
+	columns2: columnsIcon,
+	columns3: columnsIcon,
+	turnInto: arrowsClockwiseIcon,
+	color: paletteIcon,
+	duplicate: copyIcon,
+	copyLink: linkIcon,
+	moveUp: arrowUpIcon,
+	moveDown: arrowDownIcon,
+	delete: trashIcon,
+	'callout.icon': lightbulbIcon,
 	'block.paragraph': textTIcon,
 	'block.heading1': textHOneIcon,
 	'block.heading2': textHTwoIcon,
 	'block.heading3': textHThreeIcon,
-	'block.toggle-heading1': textHOneIcon,
-	'block.toggle-heading2': textHTwoIcon,
-	'block.toggle-heading3': textHThreeIcon,
 	'block.bulleted-list-item': listBulletsIcon,
 	'block.numbered-list-item': listNumbersIcon,
 	'block.todo-item': checkSquareIcon,
@@ -69,20 +99,11 @@ const ICONS: Record<string, DocumentEditorIcon> = {
 	'block.image': imageIcon,
 	'block.table': tableIcon,
 	'block.equation': sigmaIcon,
-	'block.block-equation': sigmaIcon,
-	'equation.block': sigmaIcon,
-	'equation.inline': sigmaIcon,
-	'inline.equation': sigmaIcon,
 	'inline.mention': atIcon,
-	'mention.person': atIcon,
 	'table.header-row': rowsPlusTopIcon,
 	'table.header-column': columnsPlusLeftIcon,
 	'table.full-width': frameCornersIcon,
 	'table.distribute-columns': columnsIcon,
-	'columns.2': columnsIcon,
-	'columns.3': columnsIcon,
-	'columns.4': columnsIcon,
-	'columns.5': columnsIcon,
 	'action.duplicate': copyIcon,
 	'action.delete': trashIcon,
 	'action.turn': arrowsClockwiseIcon,
@@ -102,12 +123,22 @@ const ICONS: Record<string, DocumentEditorIcon> = {
 	'delete-column': trashIcon
 };
 
-/** The icon of a command or row id, if it has one (a command's group falls back to a half square). */
+/** The icon of a command or row id, if it has one (colours fall back to a half square). */
 export const iconOf = (id: string | undefined): DocumentEditorIcon | undefined => {
 	if (!id) return undefined;
-	if (ICONS[id]) return ICONS[id];
-	if (id.startsWith('block.heading')) return textHOneIcon;
-	if (id.startsWith('columns.')) return columnsIcon;
-	if (id.startsWith('color.') || id.startsWith('background.')) return squareHalfIcon;
+	const stripped = id.startsWith('turnInto:') ? id.slice('turnInto:'.length) : id;
+	if (ICONS[stripped]) return ICONS[stripped];
+	if (stripped.startsWith('heading') || stripped.startsWith('block.heading')) return textHOneIcon;
+	if (stripped.startsWith('columns')) return columnsIcon;
+	if (
+		stripped.startsWith('color.') ||
+		stripped.startsWith('color-') ||
+		stripped.startsWith('color:') ||
+		stripped.startsWith('background.') ||
+		stripped.startsWith('bg-') ||
+		stripped.startsWith('bg:')
+	) {
+		return squareHalfIcon;
+	}
 	return undefined;
 };

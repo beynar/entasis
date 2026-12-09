@@ -8,7 +8,7 @@
 	import RichTextInputSuggestions from './RichTextInputSuggestions.svelte';
 	import type { AIComposerSelectionMenuController } from './composer/editor-selection-menu.svelte.js';
 	import type { AIComposerSuggestionHandle } from './composer/plugin.js';
-	import type { JSONDoc, Plugin } from 'edytor';
+	import type { Editor, JsonDoc, Plugin } from 'edytor/core';
 	import type { RichTextInputSearchStatus } from './search.svelte.js';
 	import type { TriggerState } from './composer/trigger.js';
 	import type { RichTextInputFixedToolbarController } from './fixed-toolbar-controller.svelte.js';
@@ -19,7 +19,7 @@
 	type Props = WithAttachments<{
 		id?: string;
 		rootElement: HTMLElement | null;
-		value: JSONDoc;
+		value: JsonDoc;
 		plugins: Plugin[];
 		suggestions: AIComposerSuggestionHandle | undefined;
 		selectionMenuHandle: { focusFirst: () => void } | undefined;
@@ -46,6 +46,8 @@
 		suggestionStatus: RichTextInputSearchStatus;
 		suggestionError: unknown | null;
 		suggestionEmpty: string;
+		onAttach?: (editor: Editor, node: HTMLElement) => (() => void) | void;
+		onPaste?: (markdown: string) => void;
 		onFocus?: (event: FocusEvent) => void;
 		onBlur?: (event: FocusEvent) => void;
 		onPressBelowContent?: () => void;
@@ -83,6 +85,8 @@
 		suggestionStatus,
 		suggestionError,
 		suggestionEmpty,
+		onAttach,
+		onPaste,
 		onFocus,
 		onBlur,
 		onPressBelowContent,
@@ -127,6 +131,7 @@
 		{rootElement}
 		{value}
 		{plugins}
+		{formats}
 		{size}
 		{theme}
 		{disabled}
@@ -135,6 +140,9 @@
 		{standalone}
 		{maxHeight}
 		{isEmpty}
+		menuOpen={Boolean(menu)}
+		{onAttach}
+		{onPaste}
 		{onFocus}
 		{onBlur}
 		{onPressBelowContent}

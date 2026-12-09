@@ -1,4 +1,4 @@
-import { createRichTextPlugin, type EdytorInstance, type JSONDoc, type Plugin } from 'edytor';
+import { richTextPlugin, type Editor, type JsonDoc, type Plugin } from 'edytor/core';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import type { AnchoredReference } from './anchored-reference.js';
 import {
@@ -12,7 +12,7 @@ import {
 import { AIComposerSelectionMenuController } from './composer/editor-selection-menu.svelte.js';
 import { docToMarkdown, isDocEmpty, markdownToDoc, readDocTokens } from './composer/markdown.js';
 import { createRichTextInputPlugin, type AIComposerSuggestionHandle } from './composer/plugin.js';
-import { applyAIComposerSelectionLink } from './composer/selection-formatting.js';
+import { applyAIComposerSelectionLink, readSelectedText } from './composer/selection-formatting.js';
 import {
 	createCaretAnchor,
 	isSameTriggerState,
@@ -57,15 +57,15 @@ const URL_RE = /^https?:\/\/\S+$/;
 
 export class RichTextInputState extends createBindableStateClass<RichTextInputStateOptions>() {
 	rootElement = $state<HTMLElement | null>(null);
-	editor = $state<EdytorInstance | null>(null);
+	editor = $state<Editor | null>(null);
 	isEmpty = $state(true);
 	menu = $state<TriggerState | null>(null);
 	caretAnchor = $state<AnchoredReference | null>(null);
 	suggestions = $state<AIComposerSuggestionHandle | undefined>();
 	selectionMenuHandle = $state<{ focusFirst: () => void } | undefined>();
 	highlightedSuggestionValue = $state<string | null>(null);
-	/** The document the editor mounts with; edytor reads its `value` once. */
-	readonly initialDoc: JSONDoc;
+	/** The document the editor mounts with; edytor reads `initial` once. */
+	readonly initialDoc: JsonDoc;
 	/** The editor's content as markdown, as last published or loaded. */
 	private lastMarkdown: string;
 	/** The `value` the editor last loaded or published, so a parent echo loads nothing. */
@@ -116,7 +116,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		enabled: this.showFixedToolbar
 	}));
 
-	/** The plugins the editor mounts with: the input's own, then rich text. */
+	/** The plugins the editor mounts with: rich text first, then the input's own so its keymap wins. */
 	readonly plugins: Plugin[];
 
 	constructor(options: RichTextInputStateOptions) {
@@ -126,8 +126,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		this.syncedValue = this.value;
 		this.isEmpty = isDocEmpty(this.initialDoc);
 
-		let instance: EdytorInstance | null = null;
-		const plugin = createRichTextInputPlugin({
+		const inputPlugin = createRichTextInputPlugin({
 			getFormats: () => this.formats,
 			getMenuOpen: () => this.menu !== null,
 			getSuggestions: () => this.suggestions,
@@ -135,31 +134,26 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 			getOnSubmitShortcut: () => this.onSubmitShortcut,
 			closeMenu: this.closeMenu,
 			focusToolbar: this.focusToolbar,
-			paste: this.paste,
 			onChange: this.emitChange,
-			onSelectionChange: this.updateMenuFromSelection,
-			onAttached: (node) => {
-				this.editor = instance;
-				this.rootElement = node;
-				// The mounted document may differ from the value it was read from (edytor normalizes
-				// it) without a change announcing it: publish what the editor actually shows.
-				if (instance) this.emitChange(instance.value);
-				return () => {
-					this.closeMenu();
-					this.fixedToolbar.reset();
-					this.selectionMenu.reset();
-					if (this.editor === instance) this.editor = null;
-					if (this.rootElement === node) this.rootElement = null;
-				};
-			}
+			onSelectionChange: this.updateMenuFromSelection
 		});
-		// The plugin factory is where edytor hands over its view; it is published once attached.
-		const capture: Plugin = (edytor) => {
-			if (edytor) instance = edytor;
-			return plugin(edytor);
-		};
-		this.plugins = [capture, createRichTextPlugin()];
+		this.plugins = [richTextPlugin(), inputPlugin];
 	}
+
+	attachEditor = (instance: Editor, node: HTMLElement) => {
+		this.editor = instance;
+		this.rootElement = node;
+		// The mounted document may differ from the value it was read from (edytor normalizes it)
+		// without a change announcing it: publish what the editor actually shows.
+		this.emitChange(instance.doc.toJSON());
+		return () => {
+			this.closeMenu();
+			this.fixedToolbar.reset();
+			this.selectionMenu.reset();
+			if (this.editor === instance) this.editor = null;
+			if (this.rootElement === node) this.rootElement = null;
+		};
+	};
 
 	updateMenuFromSelection = () => {
 		const nextMenu = this.disabled ? null : readTriggerState(this.editor, this.triggerCharacters);
@@ -171,7 +165,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		this.selectionMenu.update();
 	};
 
-	emitChange = (doc: JSONDoc) => {
+	emitChange = (doc: JsonDoc) => {
 		const markdown = docToMarkdown(doc);
 		this.isEmpty = isDocEmpty(doc);
 		if (markdown !== this.lastMarkdown) {
@@ -206,7 +200,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 			context: { trigger: selection.trigger, query: menu.query }
 		});
 		this.closeMenu();
-		editor.focus();
+		this.focusRoot();
 	};
 
 	focusToolbar = () => {
@@ -220,31 +214,36 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		if (!editor) return;
 		this.closeMenu();
 		const url = markdown.trim();
-		const projection = editor.selection.projection;
+		const selected = readSelectedText(editor);
 		if (
 			this.formats.includes('link') &&
 			URL_RE.test(url) &&
-			!projection.isCollapsed &&
-			projection.content.trim().length > 0
+			selected &&
+			!selected.collapsed &&
+			selected.content.trim().length > 0
 		) {
-			applyAIComposerSelectionLink(editor, editor.selection.value, url);
+			applyAIComposerSelectionLink(editor, editor.selection, url);
 			return;
 		}
 		insertDocAtSelection(editor, markdownToDoc(markdown, this.formats));
 	};
 
+	private focusRoot() {
+		this.rootElement?.focus({ preventScroll: true });
+	}
+
 	focus = () => {
 		const editor = this.editor;
 		if (!editor) return;
-		if (!editor.selection.projection.start) placeCaretAtEnd(editor);
-		editor.focus();
+		if (!editor.selection) placeCaretAtEnd(editor);
+		this.focusRoot();
 	};
 
 	focusEnd = () => {
 		const editor = this.editor;
 		if (!editor) return;
 		placeCaretAtEnd(editor);
-		editor.focus();
+		this.focusRoot();
 	};
 
 	clear = () => {
@@ -258,7 +257,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		if (!this.editor) return;
 		this.closeMenu();
 		insertTextAtSelection(this.editor, text);
-		this.editor.focus();
+		this.focusRoot();
 	};
 
 	insertItem = (trigger: string, item: RichTextInputItem) => {
@@ -277,7 +276,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		if (!this.editor) return false;
 		this.closeMenu();
 		insertTokenAtSelection(this.editor, token);
-		this.editor.focus();
+		this.focusRoot();
 		return true;
 	};
 
@@ -287,7 +286,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		const root = this.rootElement;
 		if (!editor) return;
 		if (root?.contains(document.activeElement)) placeCaretAtEnd(editor);
-		else editor.selection.select({ kind: 'none' });
+		else editor.setSelection(null);
 	}
 
 	syncValue = () => {

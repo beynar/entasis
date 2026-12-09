@@ -1,27 +1,91 @@
 <!--
-	The code language list, for `createCodePlugin({ menu })`: a search field holding the keys (a
-	combobox naming the highlighted row) over the listbox of languages. The field keeps the focus;
-	a row is pressed, never focused. Its role and ARIA are the `option` attachment's.
+	The code language list, wired to v9's `CODE_LANGUAGES` and `setCodeLanguage`: a search field
+	holding the keys over the listbox of languages.
 -->
+<script module lang="ts">
+	import { CODE_LANGUAGES } from 'edytor/core';
+
+	export type CodeLanguageOption = {
+		readonly id: string;
+		readonly label: string;
+	};
+
+	export const DEFAULT_CODE_LANGUAGES: readonly CodeLanguageOption[] = CODE_LANGUAGES.map(
+		({ id, label }) => ({ id, label })
+	);
+</script>
+
 <script lang="ts">
 	import { createAttachmentKey } from 'svelte/attachments';
-	import type { LanguageMenu } from 'edytor';
+	import { setCodeLanguage, type BlockId, type Editor } from 'edytor/core';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import { checkIcon } from '../Icons/check.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { keepFocus } from './documentEditor.chrome.js';
+	import { keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
-	let { menu }: { menu: LanguageMenu } = $props();
+	let {
+		editor,
+		blockId,
+		current = '',
+		languages = DEFAULT_CODE_LANGUAGES,
+		anchor = null,
+		onClose
+	}: {
+		editor: Editor;
+		blockId: BlockId;
+		current?: string;
+		languages?: readonly CodeLanguageOption[];
+		anchor?: ChromeAnchor | null;
+		onClose?: () => void;
+	} = $props();
+
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const keysKey = createAttachmentKey();
+	const focusKey = createAttachmentKey();
+
+	let query = $state('');
+	let selectedIndex = $state(0);
+
+	const filtered = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		if (!q) return languages;
+		return languages.filter(
+			(l) => l.label.toLowerCase().includes(q) || l.id.toLowerCase().includes(q)
+		);
+	});
+
+	$effect(() => {
+		if (selectedIndex >= filtered.length) selectedIndex = Math.max(0, filtered.length - 1);
+	});
+
+	const pick = (item: CodeLanguageOption) => {
+		setCodeLanguage(editor, blockId, item.id);
+		onClose?.();
+	};
+
+	const onkeydown = (event: KeyboardEvent) => {
+		if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			if (filtered.length) selectedIndex = (selectedIndex + 1) % filtered.length;
+		} else if (event.key === 'ArrowUp') {
+			event.preventDefault();
+			if (filtered.length) selectedIndex = (selectedIndex - 1 + filtered.length) % filtered.length;
+		} else if (event.key === 'Enter') {
+			event.preventDefault();
+			const item = filtered[selectedIndex];
+			if (item) pick(item);
+		} else if (event.key === 'Escape') {
+			event.preventDefault();
+			onClose?.();
+		}
+	};
 </script>
 
 <DocumentEditorFloating
-	anchor={() => menu.anchor}
+	anchor={() => anchor}
 	offset={4}
 	haspopup="listbox"
 	surface={classes.surface({ size: ui.size })}
@@ -40,46 +104,46 @@
 				<TextInput
 					size="small"
 					placeholder={t.documentEditorCodeSearch}
-					value={menu.query}
-					onValueChange={(value) => menu.search(value ?? '')}
+					value={query}
+					onValueChange={(value) => (query = value ?? '')}
 					inputAttrs={{
 						'aria-label': t.documentEditorCodeLanguage,
 						spellcheck: 'false',
 						autocomplete: 'off',
 						autocapitalize: 'off',
-						[keysKey]: menu.keys
+						onkeydown,
+						[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
 					}}
 				/>
 			</div>
 			<div
 				class={classes.menuList()}
+				role="listbox"
 				data-edytor-code-language-list
 				aria-label={t.documentEditorCodeLanguage}
-				{@attach menu.popup}
 			>
-				{#each menu.items as item, index (item.item.id)}
+				{#each filtered as item, index (item.id)}
 					<MenuOption
 						role="option"
 						size={ui.size}
 						density="compact"
-						highlighted={item.selected}
+						highlighted={selectedIndex === index}
 						attrs={{
-							'data-edytor-code-language-option': item.item.id,
-							'data-current': item.current ? '' : undefined,
-							onmousemove: item.select
+							'data-edytor-code-language-option': item.id,
+							'data-current': item.id === current ? '' : undefined,
+							onmousemove: () => (selectedIndex = index)
 						}}
-						onclick={item.run}
-						{@attach menu.option(index)}
+						onclick={() => pick(item)}
 					>
-						<span class="truncate">{item.item.label}</span>
-						{#if item.current}
+						<span class="truncate">{item.label}</span>
+						{#if item.id === current}
 							<span class={classes.rowHint({ class: 'text-neutral' })} aria-hidden="true"
 								>{@render checkIcon({ size: '1em' })}</span
 							>
 						{/if}
 					</MenuOption>
 				{/each}
-				{#if menu.rows.length === 0}
+				{#if filtered.length === 0}
 					<div class={classes.menuEmpty()} data-edytor-code-language-empty role="status">
 						{t.documentEditorNoResults}
 					</div>

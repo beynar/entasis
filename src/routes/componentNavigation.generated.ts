@@ -81,6 +81,10 @@ export const componentNavigationSections = [
 				text: 'Grid span'
 			},
 			{
+				href: '/components/dnd-grid',
+				text: 'Drag and drop grid'
+			},
+			{
 				href: '/components/heading',
 				text: 'Heading'
 			},
