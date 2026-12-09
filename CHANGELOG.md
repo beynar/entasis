@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.2 — 2026-12-09
+
 ### Fixed
 
 - Fixed a reactive loop (`effect_update_depth_exceeded`) in `FormState.getActiveFieldDefinitions()`
