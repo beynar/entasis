@@ -32,28 +32,52 @@
 	import Popover from '$lib/components/Popover/Popover.svelte';
 	import { fileIcon } from '$lib/components/Icons/file.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
-	import type { SidebarDensity, SidebarSide, SidebarSize } from './sidebar.props.js';
+	import type {
+		SidebarApi,
+		SidebarDensity,
+		SidebarMenuActionDescriptor,
+		SidebarSide,
+		SidebarSize
+	} from './sidebar.props.js';
 	import { sidebarInwardSide } from './sidebar-position.js';
+	import SidebarAction from './SidebarAction.svelte';
+	import { useSidebarTheme, type SidebarThemeProps } from './sidebar.theme.js';
 
 	let {
 		label,
 		links,
+		action,
+		api,
 		side,
 		size,
 		density,
+		theme,
 		trigger
 	}: {
 		/** Names the flyout and its nav: the collapsed row's label. */
 		label: string;
 		links: SidebarFlyoutLink[];
+		/** Optional group action (e.g. a `⋯` menu) rendered on the right of the flyout header. */
+		action?: SidebarMenuActionDescriptor | Snippet<[SidebarApi]>;
+		api?: SidebarApi;
 		side: SidebarSide;
 		size: SidebarSize;
 		density: SidebarDensity;
+		theme?: SidebarThemeProps;
 		trigger: Snippet<[SidebarFlyoutTrigger]>;
 	} = $props();
 
 	let open = $state(false);
+	const classes = $derived(useSidebarTheme(theme));
 	const position = $derived(`${sidebarInwardSide(side)}-start` as const);
+	const actionSize = $derived(typeof action === 'function' ? 'small' : (action?.size ?? 'small'));
+	const iconSizeClass = $derived(
+		size === 'small'
+			? '[--sidebar-icon-size:var(--icon-size-sm)]'
+			: size === 'large'
+				? '[--sidebar-icon-size:var(--icon-size-lg)]'
+				: '[--sidebar-icon-size:var(--icon-size-md)]'
+	);
 </script>
 
 {#snippet level(rows: SidebarFlyoutLink[], group?: string)}
@@ -91,7 +115,20 @@
 {/snippet}
 
 <Popover bind:open {position} fitTrigger={false} size="small" {label} {trigger}>
-	<nav aria-label={label} data-slot="sidebar-flyout" class="min-w-48">
+	<nav aria-label={label} data-slot="sidebar-flyout" class={['min-w-48', iconSizeClass]}>
+		<div
+			data-slot="sidebar-flyout-header"
+			class="border-neutral-muted gap-sm px-md py-xs mb-xs flex items-center justify-between border-b"
+		>
+			<span class="text-neutral/70 min-w-0 flex-1 truncate text-xs font-medium">
+				{label}
+			</span>
+			{#if action && api}
+				<div data-slot="sidebar-flyout-action" class={classes.actionSlot({ size: actionSize })}>
+					<SidebarAction {action} {api} size={actionSize} {density} {theme} />
+				</div>
+			{/if}
+		</div>
 		{@render level(links)}
 	</nav>
 </Popover>

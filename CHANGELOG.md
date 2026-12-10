@@ -6,6 +6,19 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Sidebar (`collapsible="icon"`)**: `SidebarFlyout` now renders a compact header row displaying
+  the group `label` and, when `item.action` is provided, its `SidebarAction` trigger/menu above the
+  flyout links list.
+
+### Fixed
+
+- **Sidebar**: added `group-data-[collapsible=icon]:pointer-events-none` to `defaultGroupLabel` so
+  hidden group labels in icon-collapsed mode do not overlap or block clicks on controls above them.
+- Fixed test compatibility with `jsdom` 31 (`Toast` `style.translate` serialization), WebKit 27.2
+  (`Tour` open-animation settling), and slow CI runners (`generative/engine` timeout).
+
 ## 0.30.2 — 2026-12-09
 
 ### Fixed

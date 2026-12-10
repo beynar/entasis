@@ -541,7 +541,14 @@ describe('Tour', () => {
 		const content = (index: number) =>
 			dialog.querySelector<HTMLElement>(`[data-tour-content="${index}"]`);
 		// A tour created open still animates in: measure once that has finished.
-		await Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished));
+		await expect
+			.poll(
+				() =>
+					dialog
+						.getAnimations({ subtree: true })
+						.filter((a) => a.playState === 'running' || a.playState === 'pending').length
+			)
+			.toBe(0);
 		await frames(4);
 		const start = panel();
 		const samples: {

@@ -2,7 +2,7 @@
 // tooltips open toward the page from either screen edge and in either reading direction, and a
 // collapsed row's flyout of links takes Tab like NavigationMenu's panels: in from the open
 // trigger, out past the last link (closing it), back with Shift+Tab.
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { animationsSettled, tab } from '$lib/testing/browser.test-helper.js';
@@ -160,5 +160,75 @@ describe('collapsed flyout keyboard', () => {
 		await tab({ shift: true });
 		expect(document.activeElement).toBe(row);
 		expect(row.getAttribute('aria-expanded')).toBe('true');
+	});
+
+	test('flyout shows a header with the group label and renders item.action menu above the links', async () => {
+		const onRename = vi.fn();
+		const groups: SidebarGroup[] = [
+			{
+				label: 'Workspace',
+				items: [
+					{
+						label: 'Projects',
+						icon: 'P',
+						action: {
+							label: 'Project actions',
+							menu: [{ type: 'option', title: 'Rename project', onclick: onRename }]
+						},
+						items: [
+							{ label: 'Alpha', href: '#alpha' },
+							{ label: 'Beta', href: '#beta' }
+						]
+					}
+				]
+			}
+		];
+		render(SidebarRowsHarness, { props: { items: groups, displayState: 'collapsed' } });
+		await openMenu(/Projects/);
+
+		const header = document.querySelector<HTMLElement>('[data-slot="sidebar-flyout-header"]');
+		expect(header).not.toBeNull();
+		expect(header!.textContent).toContain('Projects');
+
+		const actionBtn = page
+			.getByRole('button', { name: 'Project actions' })
+			.element() as HTMLElement;
+		expect(header!.contains(actionBtn)).toBe(true);
+		// Header sits above the links list.
+		const alphaLink = link(/Alpha/);
+		expect(rect(header!).bottom).toBeLessThanOrEqual(rect(alphaLink).top + 1);
+
+		await userEvent.click(actionBtn);
+		const renameOpt = page.getByRole('menuitem', { name: 'Rename project' });
+		await expect.element(renameOpt).toBeVisible();
+		await userEvent.click(renameOpt);
+		expect(onRename).toHaveBeenCalledTimes(1);
+	});
+
+	test('collapsed static group labels have pointer-events: none and do not block clicks on the button above them', async () => {
+		const onTopClick = vi.fn();
+		const groups: SidebarGroup[] = [
+			{
+				items: [{ label: 'Back', icon: 'B', onclick: onTopClick }]
+			},
+			{
+				label: 'Section',
+				items: [{ label: 'Home', icon: 'H', href: '#home' }]
+			}
+		];
+		render(SidebarRowsHarness, { props: { items: groups, displayState: 'collapsed' } });
+		await animationsSettled();
+
+		const groupLabel = document.querySelector<HTMLElement>('[data-sidebar="group-label"]')!;
+		expect(groupLabel).not.toBeNull();
+		expect(getComputedStyle(groupLabel).pointerEvents).toBe('none');
+
+		const topBtn = button(/Back/);
+		const box = rect(topBtn);
+		const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+		expect(hit && topBtn.contains(hit)).toBe(true);
+
+		await userEvent.click(topBtn);
+		expect(onTopClick).toHaveBeenCalledTimes(1);
 	});
 });

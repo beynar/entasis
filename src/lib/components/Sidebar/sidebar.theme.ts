@@ -191,7 +191,7 @@ const defaultGroup = cva({
 // (`--sidebar-group-actions-width`, published by the group) it stops before them. A static label
 // pads its end; a collapsible one keeps its chevron at the end and spaces the text off the actions.
 const defaultGroupLabel = cva({
-	base: 'text-[color:var(--sidebar-label-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] flex shrink-0 items-center rounded-sm text-start text-[length:var(--sidebar-label-size,inherit)] font-[number:var(--sidebar-label-weight,var(--font-weight-medium))] outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:opacity-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
+	base: 'text-[color:var(--sidebar-label-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] flex shrink-0 items-center rounded-sm text-start text-[length:var(--sidebar-label-size,inherit)] font-[number:var(--sidebar-label-weight,var(--font-weight-medium))] outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
 	variants: {
 		interactive: {
 			true: 'state-layer hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50',

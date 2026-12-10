@@ -369,7 +369,16 @@
 {/snippet}
 
 {#snippet flyoutButton()}
-	<SidebarFlyout label={item.label} links={item.items ?? []} side={api.side} {size} {density}>
+	<SidebarFlyout
+		label={item.label}
+		links={item.items ?? []}
+		action={item.action}
+		{api}
+		side={api.side}
+		{size}
+		{density}
+		{theme}
+	>
 		{#snippet trigger(popover)}
 			<button
 				bind:this={submenuTriggerRef}

@@ -227,13 +227,13 @@ describe('toast upsert by id', () => {
 		await fireEvent.pointerMove(li, { clientX: 200, clientY: 100 });
 		await fireEvent.pointerUp(li, { clientX: 200, clientY: 100 });
 		expect(toaster().toasts).toEqual([]);
-		expect(li.style.translate).toBe('100px 0px');
+		expect(li.style.translate).toMatch(/^100px(?: 0px)?$/);
 
 		const second = toast.success({ id: 'swipe', title: 'Again', duration: false });
 		await tick();
 		expect(toaster().toasts).toEqual([second]);
 		expect(items()[0]).toBe(li);
-		expect(li.style.translate).toBe('0px 0px');
+		expect(li.style.translate).toMatch(/^0px(?: 0px)?$/);
 	});
 
 	test('toast() and remove() called from an effect do not subscribe it to the Toaster', async () => {

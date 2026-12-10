@@ -174,7 +174,7 @@ describe('the catalogue', () => {
 				expect(directed.indices.length).toBeGreaterThan(0);
 			}
 		}
-	});
+	}, 30_000);
 
 	it('samples distinct variants deterministically', () => {
 		for (const type of sectionTypes) {
@@ -186,7 +186,7 @@ describe('the catalogue', () => {
 			expect(keys.size).toBe(Math.min(6, directed.indices.length));
 			for (const variant of left) expect(variantIndex(directed, variant)).toBeGreaterThanOrEqual(0);
 		}
-	});
+	}, 30_000);
 });
 
 describe('pages', () => {
