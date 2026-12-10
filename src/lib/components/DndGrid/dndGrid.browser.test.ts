@@ -731,4 +731,79 @@ describe('DndGrid drops, transfers and api', () => {
 		);
 		expect(handles).toEqual(['bottom', 'bottom-end']);
 	});
+
+	test('resizing within the same responsive band skips clientWidth reads and reactive churn', async () => {
+		const onColumnsChange = vi.fn();
+		render(DndGridHarness, {
+			props: {
+				initial: items(),
+				columns: { 0: 2, 500: 6 },
+				onColumnsChange
+			}
+		});
+		const el = grid();
+		const parent = el.parentElement as HTMLElement;
+		expect(el.dataset.columns).toBe('6');
+		// Let the initial ResizeObserver delivery settle before measuring resize-time work.
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+		const protoDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+		let clientWidthReads = 0;
+		Object.defineProperty(el, 'clientWidth', {
+			configurable: true,
+			get() {
+				clientWidthReads += 1;
+				return protoDesc.get!.call(this);
+			}
+		});
+		let attrMutations = 0;
+		const mo = new MutationObserver(() => {
+			attrMutations += 1;
+		});
+		mo.observe(el, { attributes: true, attributeFilter: ['style', 'data-columns'] });
+
+		try {
+			for (const w of ['680px', '760px', '540px']) {
+				parent.style.width = w;
+				await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			}
+			expect(clientWidthReads).toBe(0);
+			expect(attrMutations).toBe(0);
+			expect(onColumnsChange).not.toHaveBeenCalled();
+
+			// Hysteresis (8px) holds at 496px; crossing below 492px switches to 2 columns.
+			parent.style.width = '496px';
+			await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			expect(el.dataset.columns).toBe('6');
+
+			parent.style.width = '480px';
+			await expect.poll(() => el.dataset.columns).toBe('2');
+			expect(onColumnsChange).toHaveBeenCalledWith(2);
+			expect(clientWidthReads).toBe(0);
+		} finally {
+			mo.disconnect();
+			delete (el as unknown as Record<string, unknown>).clientWidth;
+		}
+	});
+
+	test('switching from fixed to responsive columns after a resize uses the measured width', async () => {
+		const { rerender } = await render(DndGridHarness, {
+			props: {
+				initial: items(),
+				columns: 6
+			}
+		});
+		const el = grid();
+		const parent = el.parentElement as HTMLElement;
+		expect(el.dataset.columns).toBe('6');
+
+		parent.style.width = '300px';
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+		await rerender({
+			initial: items(),
+			columns: { 0: 2, 500: 6 }
+		});
+		await expect.poll(() => el.dataset.columns).toBe('2');
+	});
 });

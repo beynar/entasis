@@ -6,6 +6,12 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **DndGrid**: read `ResizeObserverEntry.contentBoxSize`/`contentRect` instead of forcing
+  `node.clientWidth` layout inside `requestAnimationFrame`, and skip reactive `width` updates on
+  resize when non-responsive or staying inside the same responsive breakpoint band.
+
 ## 0.30.6 — 2026-12-10
 
 ### Fixed

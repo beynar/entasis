@@ -134,6 +134,7 @@
 	let retained = $state.raw<I[]>(untrack(() => value ?? props.defaultValue ?? []));
 	let session = $state.raw<Session<I> | null>(null);
 	let width = $state(0);
+	let measuredW = 0;
 	let focusId = $state<string | null>(null);
 	let allowAnim = $state(false);
 	let animTimer: ReturnType<typeof setTimeout> | undefined;
@@ -253,6 +254,13 @@
 			);
 		}
 		return { bps, vars, css: rules.join('') };
+	});
+
+	const bpKey = $derived(responsiveData ? responsiveData.bps.join(',') : '');
+	$effect(() => {
+		if (!bpKey) return;
+		const w = measuredW || (ref?.clientWidth ?? 0);
+		if (w > 0) width = w;
 	});
 
 	const ordered = $derived(sortByRow(current));
@@ -766,8 +774,10 @@
 		offs.push(on(node, 'drop', onDrop));
 
 		const applyWidth = (nextW: number, initial = false) => {
+			measuredW = nextW;
+			if (!responsiveData) return;
 			if (nextW === width) return;
-			if (!initial && width > 0 && responsiveData) {
+			if (!initial && width > 0) {
 				const bps = responsiveData.bps;
 				let curIdx = 0,
 					nextIdx = 0;
@@ -775,17 +785,33 @@
 					if (bps[k] <= width) curIdx = k;
 					if (bps[k] <= nextW) nextIdx = k;
 				}
+				// While staying inside the same responsive breakpoint band (e.g. sidebar collapse),
+				// CSS container queries own the geometry; skip reactive width churn unless a breakpoint changed.
+				if (nextIdx === curIdx) return;
 				if (nextIdx > curIdx && nextW < bps[nextIdx] + HYST) return;
 				if (nextIdx < curIdx && nextW > bps[curIdx] - HYST) return;
 			}
 			width = nextW;
 		};
-		applyWidth(node.clientWidth, true);
+		untrack(() => applyWidth(node.clientWidth, true));
 		if (typeof ResizeObserver !== 'undefined') {
 			let f = 0;
-			const ro = new ResizeObserver(() => {
+			let pendingW = measuredW;
+			const ro = new ResizeObserver((entries) => {
+				const last = entries[entries.length - 1];
+				const box = last
+					? Array.isArray(last.contentBoxSize)
+						? last.contentBoxSize[0]
+						: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+					: undefined;
+				const nextW = last
+					? round(box ? box.inlineSize : last.contentRect.width)
+					: node.clientWidth;
+				measuredW = nextW;
+				if (!responsiveData) return;
+				pendingW = nextW;
 				cancelAnimationFrame(f);
-				f = requestAnimationFrame(() => applyWidth(node.clientWidth));
+				f = requestAnimationFrame(() => applyWidth(pendingW));
 			});
 			ro.observe(node);
 			offs.push(() => {
