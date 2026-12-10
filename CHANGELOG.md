@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.5 — 2026-12-10
+
 ### Fixed
 
 - Hardened `Markdown` security resource-timing probe test against headless Chromium paint
