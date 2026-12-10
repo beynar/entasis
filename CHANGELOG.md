@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.4 — 2026-12-10
+
 ### Fixed
 
 - Fixed a TypeScript check error in `Tour` browser tests (`Animation.pending` boolean check).
