@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.3 — 2026-12-10
+
 ### Changed
 
 - **Sidebar (`collapsible="icon"`)**: `SidebarFlyout` now renders a compact header row displaying
