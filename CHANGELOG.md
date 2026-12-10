@@ -6,6 +6,11 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- Raised CI test timeouts in `DocumentEditor` command-palette dialog close polling (WebKit exit
+  transition) and `boundDefault.ssr.test.ts` dynamic SSR imports.
+
 ## 0.30.5 — 2026-12-10
 
 ### Fixed

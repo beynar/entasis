@@ -80,7 +80,8 @@ describe('bound defaults on the server', () => {
 			const empty = await serverRender(component, props, null);
 			expect(unset.passes).toBe(1);
 			expect(unset.body).toBe(empty.body);
-		}
+		},
+		15_000
 	);
 
 	test('a default with meaning is still written, so the parent renders with it', async () => {
@@ -105,7 +106,8 @@ describe('bound defaults on the server', () => {
 			const closed = await serverRender(component, props, false, 'open');
 			expect(unset.passes).toBe(1);
 			expect(unset.body).toBe(closed.body);
-		}
+		},
+		15_000
 	);
 
 	test.each([
@@ -130,6 +132,7 @@ describe('bound defaults on the server', () => {
 			const component = await load(path);
 			const { passes } = await serverRender(component, props, undefined, 'api');
 			expect(passes).toBe(1);
-		}
+		},
+		15_000
 	);
 });

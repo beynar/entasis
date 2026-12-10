@@ -190,7 +190,7 @@ describe('DocumentEditor', () => {
 			.poll(() => document.querySelector('[role="dialog"] [role="option"][data-highlighted]'))
 			.not.toBeNull();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+		await expect.poll(() => page.getByRole('dialog').query(), { timeout: 5_000 }).toBeNull();
 		await expect.poll(() => json(mounted)).toMatch(/"level":2/);
 		await expect
 			.poll(() => editor().contains(document.activeElement) || document.activeElement === editor())
