@@ -194,7 +194,10 @@ describe('the value of an attribute', () => {
 	});
 
 	// The browser stops recording at 250 entries, and the test modules alone fill that.
-	beforeEach(() => performance.clearResourceTimings());
+	beforeEach(() => {
+		performance.setResourceTimingBufferSize?.(1000);
+		performance.clearResourceTimings();
+	});
 
 	const requestsFor = async (address: string) => {
 		for (let attempt = 0; attempt < 20; attempt++) {
@@ -207,18 +210,23 @@ describe('the value of an attribute', () => {
 		return [];
 	};
 
+	let controlProbe = 0;
+
 	test('this check would see a request', async () => {
-		const address = '/__markdown-leak-control.png';
+		// Unique URL per attempt so retries never hit a cached failure in Chromium's MemoryCache.
+		const address = `/__markdown-leak-control-${++controlProbe}.png`;
 		const image = document.createElement('div');
-		image.style.cssText = `width:10px;height:10px;background:url(${address})`;
+		image.style.cssText = `position:fixed;top:0;left:0;width:10px;height:10px;background:url(${address})`;
 		document.body.append(image);
+		// Force style + layout so headless Chromium resolves the background URL immediately.
+		void image.getBoundingClientRect();
 		try {
 			// The first style pass of a page can take a while on a loaded machine.
 			await expect
 				.poll(
 					() => performance.getEntriesByType('resource').some((e) => e.name.endsWith(address)),
 					{
-						timeout: 10_000
+						timeout: 15_000
 					}
 				)
 				.toBe(true);

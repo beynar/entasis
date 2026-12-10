@@ -6,6 +6,11 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- Hardened `Markdown` security resource-timing probe test against headless Chromium paint
+  throttling and retry `MemoryCache` hits.
+
 ## 0.30.4 — 2026-12-10
 
 ### Fixed
