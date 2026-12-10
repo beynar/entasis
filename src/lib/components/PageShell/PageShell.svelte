@@ -117,7 +117,18 @@
 			headerHeight = header.offsetHeight;
 		};
 		measure();
-		const observer = new ResizeObserver(measure);
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.borderBoxSize)
+					? last.borderBoxSize[0]
+					: (last.borderBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const nextH = box ? Math.round(box.blockSize) : header.offsetHeight;
+			if (nextH === headerHeight) return;
+			headerHeight = nextH;
+			headerSticky = getComputedStyle(header).position === 'sticky';
+		});
 		observer.observe(header);
 		return () => observer.disconnect();
 	};

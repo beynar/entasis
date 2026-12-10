@@ -120,10 +120,43 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		this.groupNode = node;
 		this.syncDirection(node, this.dir);
 		queueMicrotask(() => this.groupNode === node && this.syncLayout());
+		let resizeFrame = 0;
+		let lastAxisSize = -1;
 		this.resizeObserver =
-			typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.syncLayout());
+			typeof ResizeObserver === 'undefined'
+				? null
+				: new ResizeObserver((entries) => {
+						if (!this.panels.some((panel) => typeof panel.collapsedSize === 'string')) return;
+						const last = entries[entries.length - 1];
+						if (last) {
+							const box = Array.isArray(last.borderBoxSize)
+								? last.borderBoxSize[0]
+								: (last.borderBoxSize as unknown as ResizeObserverSize | undefined);
+							const axis = Math.round(
+								this.orientation === 'horizontal'
+									? box
+										? box.inlineSize
+										: last.contentRect.width
+									: box
+										? box.blockSize
+										: last.contentRect.height
+							);
+							if (axis === lastAxisSize) return;
+							lastAxisSize = axis;
+						}
+						if (typeof requestAnimationFrame !== 'function') {
+							this.syncLayout();
+							return;
+						}
+						if (resizeFrame) return;
+						resizeFrame = requestAnimationFrame(() => {
+							resizeFrame = 0;
+							if (this.groupNode === node) this.syncLayout();
+						});
+					});
 		this.resizeObserver?.observe(node);
 		return () => {
+			if (resizeFrame) cancelAnimationFrame(resizeFrame);
 			this.resizeObserver?.disconnect();
 			this.animation.destroy();
 			this.resizeObserver = null;

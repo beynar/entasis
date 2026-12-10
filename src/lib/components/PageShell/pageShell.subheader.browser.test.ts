@@ -89,3 +89,39 @@ test('without a subheader nothing is drawn, and a page can bring its own', async
 	await screen.rerender({ page: false });
 	await expect.poll(() => slot('page-shell-subheader')).toBeNull();
 });
+
+test('horizontal resize without header height change skips offsetHeight and getComputedStyle reads', async () => {
+	await render(Harness, { props: { title: 'Projects' } });
+	await expect.poll(() => slot('page-shell-subheader')?.dataset.sticky).toBe('true');
+	const header = slot('page-shell-header')!;
+	const host = scroller();
+	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+	const ohDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
+	const origGetComputedStyle = window.getComputedStyle.bind(window);
+	let offsetHeightReads = 0;
+	let computedStyleReads = 0;
+	Object.defineProperty(header, 'offsetHeight', {
+		configurable: true,
+		get() {
+			offsetHeightReads += 1;
+			return ohDesc.get!.call(this);
+		}
+	});
+	window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+		if (el === header) computedStyleReads += 1;
+		return origGetComputedStyle(el, pseudo);
+	}) as typeof window.getComputedStyle;
+
+	try {
+		for (const w of [640, 720, 800, 880]) {
+			host.style.width = `${w}px`;
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		}
+		expect(offsetHeightReads).toBe(0);
+		expect(computedStyleReads).toBe(0);
+	} finally {
+		window.getComputedStyle = origGetComputedStyle;
+		delete (header as unknown as Record<string, unknown>).offsetHeight;
+	}
+});

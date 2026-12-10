@@ -288,4 +288,69 @@ describe('Sparkline', () => {
 			'M0,0 L33.333,33.333 L66.667,66.667 L100,100'
 		);
 	});
+
+	test('line skips plot resize reads; area updates via contentBoxSize without clientWidth reads', async () => {
+		const lineView = await render(Harness, {
+			props: { data: DATA, variant: 'line', animated: false, class: 'h-16 w-40' }
+		});
+		const linePlot = root().querySelector<HTMLElement>('[data-slot="sparkline-plot"]')!;
+		const cwDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+		const chDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!;
+		let lineReads = 0;
+		Object.defineProperty(linePlot, 'clientWidth', {
+			configurable: true,
+			get() {
+				lineReads += 1;
+				return cwDesc.get!.call(this);
+			}
+		});
+		Object.defineProperty(linePlot, 'clientHeight', {
+			configurable: true,
+			get() {
+				lineReads += 1;
+				return chDesc.get!.call(this);
+			}
+		});
+		try {
+			root().style.width = '320px';
+			await frame();
+			await frame();
+			expect(lineReads).toBe(0);
+		} finally {
+			delete (linePlot as unknown as Record<string, unknown>).clientWidth;
+			delete (linePlot as unknown as Record<string, unknown>).clientHeight;
+		}
+		lineView.unmount();
+
+		await render(Harness, {
+			props: { data: DATA, variant: 'area', animated: false, class: 'h-16 w-40' }
+		});
+		const areaPlot = root().querySelector<HTMLElement>('[data-slot="sparkline-plot"]')!;
+		await frame();
+		await frame();
+		const beforeD = part('sparkline-area').getAttribute('d');
+		let areaReads = 0;
+		Object.defineProperty(areaPlot, 'clientWidth', {
+			configurable: true,
+			get() {
+				areaReads += 1;
+				return cwDesc.get!.call(this);
+			}
+		});
+		Object.defineProperty(areaPlot, 'clientHeight', {
+			configurable: true,
+			get() {
+				areaReads += 1;
+				return chDesc.get!.call(this);
+			}
+		});
+		try {
+			root().style.width = '360px';
+			await expect.poll(() => part('sparkline-area').getAttribute('d')).not.toBe(beforeD);
+			expect(areaReads).toBe(0);
+		} finally {
+			delete (areaPlot as unknown as Record<string, unknown>).clientWidth;
+			delete (areaPlot as unknown as Record<string, unknown>).clientHeight;
+		}
+	});
 });

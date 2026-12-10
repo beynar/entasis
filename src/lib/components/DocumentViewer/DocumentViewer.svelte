@@ -168,17 +168,26 @@
 	let narrow = $state(false);
 	const trackWidth = (node: HTMLElement) => {
 		const view = node.ownerDocument.defaultView;
-		const isNarrow = () => {
-			const rootFontSize =
-				parseFloat(view?.getComputedStyle(node.ownerDocument.documentElement).fontSize ?? '') || 16;
-			return node.clientWidth > 0 && node.clientWidth < OVERLAY_SIDEBAR_REM * rootFontSize;
-		};
+		const rootFontSize =
+			parseFloat(view?.getComputedStyle(node.ownerDocument.documentElement).fontSize ?? '') || 16;
+		const threshold = OVERLAY_SIDEBAR_REM * rootFontSize;
+		const isNarrowAt = (w: number) => w > 0 && w < threshold;
 		untrack(() => {
-			narrow = isNarrow();
+			narrow = isNarrowAt(node.clientWidth);
 			if (narrow) isSidebarOpen = false;
 		});
 		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver(() => (narrow = isNarrow()));
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const w = last ? Math.round(box ? box.inlineSize : last.contentRect.width) : node.clientWidth;
+			const next = isNarrowAt(w);
+			if (narrow !== next) narrow = next;
+		});
 		observer.observe(node);
 		return () => observer.disconnect();
 	};

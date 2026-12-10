@@ -17,6 +17,10 @@ Unreleased section under the new version.
   `containerW`/`scrollCtx`/`measuredHdr` churn during desktop horizontal resize, overscanned
   shades and dependencies, and settled scrollable timeline viewport width updates after continuous
   resize transitions.
+- **Resize performance across core & layout components**: eliminated `ResizeObserver` forced
+  synchronous layouts and per-pixel reactive churn across `ScrollArea`, `PDFViewer`, `Sparkline`,
+  `AIThread`, `AIThreadToc`, `PageShell`, `Diff`, `DocumentViewer`, `CalendarPrimitive`,
+  `useSlidingIndicator`, `Pagination`, and `Resizable`.
 
 ## 0.30.6 — 2026-12-10
 

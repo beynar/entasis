@@ -136,7 +136,7 @@
 	let generatedKeyId = 0;
 	let viewport = $state<HTMLDivElement>();
 	let viewportHeight = $state(0);
-	let viewportWidth = $state(0);
+	let viewportWideForToc = $state(false);
 	let viewportScrollTop = $state(0);
 	let isPinned = $state(true);
 	let hasInitializedEnd = $state(false);
@@ -216,10 +216,42 @@
 	const isSettlingInitialEnd = $derived(
 		renderItems.length > 0 && (!hasInitializedEnd || isInitializingEnd)
 	);
+	const observeViewportRect = (
+		instance: { scrollElement: HTMLDivElement | null },
+		cb: (rect: { width: number; height: number }) => void
+	) => {
+		const element = instance.scrollElement;
+		if (!element) return;
+		let lastW = element.clientWidth;
+		let lastH = element.clientHeight;
+		cb({ width: lastW, height: lastH });
+		if (typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const w = last
+				? Math.round(box ? box.inlineSize : last.contentRect.width)
+				: element.clientWidth;
+			const h = last
+				? Math.round(box ? box.blockSize : last.contentRect.height)
+				: element.clientHeight;
+			if (w === lastW && h === lastH) return;
+			lastW = w;
+			lastH = h;
+			cb({ width: w, height: h });
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	};
 	const virtualizerStore = createVirtualizer<HTMLDivElement, HTMLElement>(
 		untrack(() => ({
 			count: initialThreadCount(),
 			getScrollElement: () => viewport ?? null,
+			observeElementRect: observeViewportRect,
 			estimateSize: () => resolvedEstimateSize,
 			overscan: Math.max(0, overscan),
 			paddingStart: resolvedPaddingStart,
@@ -300,22 +332,12 @@
 		showToc &&
 			tocState.entries.length > 1 &&
 			viewportHeight > 0 &&
-			viewportWidth >= TOC_MIN_VIEWPORT_WIDTH &&
+			viewportWideForToc &&
 			totalSize > viewportHeight + 1
 	);
 
 	$effect(() => {
 		questionPublisher.sync(conversation, detectedQuestion, activeAskUserQuestion !== undefined);
-	});
-
-	$effect(() => {
-		const currentViewport = viewport;
-		if (!currentViewport) return;
-		const sync = () => syncThreadPosition();
-		sync();
-		const observer = new ResizeObserver(sync);
-		observer.observe(currentViewport);
-		return () => observer.disconnect();
 	});
 
 	$effect.pre(() => {
@@ -336,6 +358,7 @@
 		get(virtualizerStore).setOptions({
 			count,
 			getScrollElement: () => currentViewport ?? null,
+			observeElementRect: observeViewportRect,
 			estimateSize: () => resolvedEstimateSize,
 			overscan: Math.max(0, overscan),
 			paddingStart: resolvedPaddingStart,
@@ -510,11 +533,19 @@
 		syncThreadPosition();
 	}
 
-	function syncThreadPosition(): void {
-		if (!viewport) return;
-		viewportHeight = viewport.clientHeight;
-		viewportWidth = viewport.clientWidth;
-		viewportScrollTop = viewport.scrollTop;
+	function syncThreadPosition(
+		measuredW?: number,
+		measuredH?: number,
+		el: HTMLDivElement | undefined = viewport
+	): void {
+		if (!el) return;
+		const nextH = measuredH ?? el.clientHeight;
+		if (viewportHeight !== nextH) viewportHeight = nextH;
+		if (measuredW !== undefined) {
+			const wide = measuredW >= TOC_MIN_VIEWPORT_WIDTH;
+			if (viewportWideForToc !== wide) viewportWideForToc = wide;
+		}
+		viewportScrollTop = el.scrollTop;
 		if (isInitializingEnd) {
 			isPinned = true;
 			return;
@@ -621,20 +652,36 @@
 		if (scrollUpKeys.has(event.key) || (event.key === ' ' && event.shiftKey)) unpin();
 	}
 
-	// When the viewport itself changes height while the thread follows the end (the suggestions bar
-	// appearing as a reply ends, a question docked in place of the composer), land on the end before
-	// the frame is painted. A resize observer runs after layout and before paint; the virtualizer's
-	// change callback would only stick a frame later, showing the end below the fold for a frame.
+	// Single ResizeObserver on the viewport: tracks the TOC width threshold without per-pixel
+	// reactive churn, and keeps the transcript pinned to the end when viewport height changes.
 	const keepEndOnResize: Attachment<HTMLDivElement> = (node) => {
+		let lastHeight = 0;
+		untrack(() => {
+			syncThreadPosition(node.clientWidth, node.clientHeight, node);
+			lastHeight = viewportHeight;
+		});
 		if (typeof ResizeObserver === 'undefined') return;
-		let lastHeight = node.clientHeight;
-		const observer = new ResizeObserver(() => {
-			const height = node.clientHeight;
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const width = last
+				? Math.round(box ? box.inlineSize : last.contentRect.width)
+				: node.clientWidth;
+			const height = last
+				? Math.round(box ? box.blockSize : last.contentRect.height)
+				: node.clientHeight;
+			const wide = width >= TOC_MIN_VIEWPORT_WIDTH;
+			if (viewportWideForToc !== wide) viewportWideForToc = wide;
 			if (height === lastHeight) return;
 			lastHeight = height;
-			if (!isPinned || !followOutput || isInitializingEnd || isFollowingAppendedItem) return;
-			node.scrollTop = node.scrollHeight;
-			syncThreadPosition();
+			if (isPinned && followOutput && !isInitializingEnd && !isFollowingAppendedItem) {
+				node.scrollTop = node.scrollHeight;
+			}
+			syncThreadPosition(width, height, node);
 		});
 		observer.observe(node);
 		return () => observer.disconnect();

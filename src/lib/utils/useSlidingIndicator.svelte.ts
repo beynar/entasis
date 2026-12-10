@@ -36,6 +36,7 @@ type SlidingIndicatorOptions = {
 export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	const items: Array<HTMLElement | undefined> = [];
 	let ro: ResizeObserver | undefined;
+	let resizeFrame: number | undefined;
 	let f1: number | undefined;
 	let f2: number | undefined;
 	let style = $state('');
@@ -49,16 +50,36 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		f1 = f2 = undefined;
 	};
 
+	const cancelResizeFrame = () => {
+		if (resizeFrame !== undefined) {
+			cancelAnimationFrame(resizeFrame);
+			resizeFrame = undefined;
+		}
+	};
+
+	const schedulePlace = () => {
+		if (typeof requestAnimationFrame !== 'function') {
+			place();
+			return;
+		}
+		if (resizeFrame !== undefined) return;
+		resizeFrame = requestAnimationFrame(() => {
+			resizeFrame = undefined;
+			place();
+		});
+	};
+
 	const place = (index = options.activeIndex()) => {
 		if (index < 0) {
-			style = '';
+			if (style !== '') style = '';
 			isVisible = isReady = false;
 			cancelFrames();
 			return;
 		}
 		const el = items[index];
 		if (!el) return;
-		style = options.getStyle(el);
+		const nextStyle = options.getStyle(el);
+		if (style !== nextStyle) style = nextStyle;
 		isVisible = isHydrated = true;
 		if (!isReady && f1 === undefined && f2 === undefined) {
 			f1 = requestAnimationFrame(() => {
@@ -80,13 +101,14 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	return {
 		containerReference: (node: HTMLElement) =>
 			untrack(() => {
-				ro = new ResizeObserver(() => place());
+				ro = new ResizeObserver(schedulePlace);
 				ro.observe(node);
 				for (const el of items) if (el) ro.observe(el);
 				place();
 				return () => {
 					ro?.disconnect();
 					ro = undefined;
+					cancelResizeFrame();
 					cancelFrames();
 				};
 			}),

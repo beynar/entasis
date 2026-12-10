@@ -181,3 +181,37 @@ test('the scroll fade follows the hidden content without animating the viewport'
 	expect(getComputedStyle(content).getPropertyValue('--scroll-area-fade-start').trim()).toBe('0');
 	expect(content.style.cssText).not.toContain('--');
 });
+
+test('horizontal resize avoids synchronous layout reads in ResizeObserver and skips getComputedStyle', async () => {
+	await render(ScrollAreaHarness, {
+		props: { style: 'width: 400px; height: 120px' }
+	});
+	const root = document.querySelector<HTMLElement>('[data-scroll-area]')!;
+	const viewport = root.querySelector<HTMLElement>('[data-scroll-area-viewport]')!;
+	const content = viewport.querySelector('p')!;
+	content.style.height = '600px';
+	await expect.poll(() => viewport.getAttribute('tabindex')).toBe('0');
+	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+	const origGetComputedStyle = window.getComputedStyle.bind(window);
+	let computedStyleOnViewport = 0;
+	window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+		if (el === viewport) computedStyleOnViewport += 1;
+		return origGetComputedStyle(el, pseudo);
+	}) as typeof window.getComputedStyle;
+
+	try {
+		for (const w of [440, 480, 520, 560]) {
+			root.style.width = `${w}px`;
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		}
+		expect(computedStyleOnViewport).toBe(0);
+		expect(viewport.getAttribute('tabindex')).toBe('0');
+
+		// A real `dir` change still triggers direction re-read via MutationObserver.
+		root.setAttribute('dir', 'rtl');
+		await expect.poll(() => computedStyleOnViewport).toBeGreaterThan(0);
+	} finally {
+		window.getComputedStyle = origGetComputedStyle;
+	}
+});

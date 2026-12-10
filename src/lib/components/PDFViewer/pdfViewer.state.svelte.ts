@@ -137,6 +137,16 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 	private content: HTMLElement | null = null;
 	private io: IntersectionObserver | null = null;
 	private resizeObserver: ResizeObserver | null = null;
+	private fitTimer: ReturnType<typeof setTimeout> | null = null;
+	private lastFitW = 0;
+	private lastFitH = 0;
+
+	private clearFitTimer() {
+		if (this.fitTimer !== null) {
+			clearTimeout(this.fitTimer);
+			this.fitTimer = null;
+		}
+	}
 	private pageEls = new SvelteMap<number, HTMLElement>();
 	/** Per-page text items, keyed by page number. Plain object: never read reactively. */
 	private textCache: Record<number, string[]> = {};
@@ -363,7 +373,30 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 			scroller.addEventListener('scroll', onScroll, { passive: true });
 
 			if (typeof ResizeObserver !== 'undefined') {
-				this.resizeObserver = new ResizeObserver(() => this.applyFit());
+				this.resizeObserver = new ResizeObserver((entries) => {
+					if (!this.fit || !this.baseWidth || !this.baseHeight) return;
+					const last = entries[entries.length - 1];
+					const box = last
+						? Array.isArray(last.contentBoxSize)
+							? last.contentBoxSize[0]
+							: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+						: undefined;
+					const w = last
+						? Math.round(box ? box.inlineSize : last.contentRect.width)
+						: scroller.clientWidth;
+					const h = last
+						? Math.round(box ? box.blockSize : last.contentRect.height)
+						: scroller.clientHeight;
+					const needsHeight = this.fit !== 'width' || this.mode === 'single';
+					if (w <= 0 || (w === this.lastFitW && (!needsHeight || h === this.lastFitH))) return;
+					this.lastFitW = w;
+					this.lastFitH = h;
+					this.clearFitTimer();
+					this.fitTimer = setTimeout(() => {
+						this.fitTimer = null;
+						this.applyFit();
+					}, 120);
+				});
 				this.resizeObserver.observe(scroller);
 			}
 
@@ -374,6 +407,7 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 				scroller.removeEventListener('scroll', onScroll);
 				this.io?.disconnect();
 				this.io = null;
+				this.clearFitTimer();
 				this.resizeObserver?.disconnect();
 				this.resizeObserver = null;
 				this.viewport = null;
@@ -511,31 +545,38 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 	};
 
 	zoomIn = () => {
+		this.clearFitTimer();
 		this.fit = null;
 		this.setScale(this.scale + ZOOM_STEP);
 	};
 	zoomOut = () => {
+		this.clearFitTimer();
 		this.fit = null;
 		this.setScale(this.scale - ZOOM_STEP);
 	};
 	/** Set an absolute zoom (clears fit mode). Used by pinch / ctrl-wheel. */
 	setZoom = (value: number) => {
+		this.clearFitTimer();
 		this.fit = null;
 		this.setScale(value);
 	};
 	zoomBy = (factor: number) => this.setZoom(this.scale * factor);
 
 	setFit = (mode: FitMode) => {
+		this.clearFitTimer();
 		this.fit = mode;
 		this.applyFit();
 	};
 
 	applyFit = () => {
+		this.clearFitTimer();
 		const vp = this.viewport;
 		const content = this.content;
 		if (!vp || !content || !this.fit || !this.baseWidth || !this.baseHeight) {
 			return;
 		}
+		this.lastFitW = Math.round(vp.clientWidth);
+		this.lastFitH = Math.round(vp.clientHeight);
 		// Account for a 90°/270° rotation swapping the rendered width and height.
 		const rotated = ((this.rotation % 180) + 180) % 180 === 90;
 		const bw = rotated ? this.baseHeight : this.baseWidth;

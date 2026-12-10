@@ -51,38 +51,27 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	scrollY = $state(0);
 	scrollX = $state(0);
 	dragOffset = $state(0);
-	// Force recalculation when resize happens
+	// Cached live box numbers updated by the rAF-coalesced `measure()` pass.
+	private vpW = $state(0);
+	private vpH = $state(0);
+	private scW = $state(0);
+	private scH = $state(0);
+
+	// Retained for backwards compatibility; updated alongside the per-axis scalars in `measure()`.
 	viewportDimensions = $state<{ width: number; height: number }>({ width: 0, height: 0 });
 	contentDimensions = $state<{ width: number; height: number }>({ width: 0, height: 0 });
 
-	// Bumped by every measurement pass (ResizeObserver, MutationObserver, post-mount rAF). The
-	// overflow deriveds read it so they re-run even when the observed box sizes happen to be
-	// unchanged but the scroll extent moved (e.g. content replaced with equally-sized content).
+	// Bumped when the scroll extent moves.
 	measureVersion = $state(0);
 
-	// Measured from the viewport itself (the scroll container): with `overflow: scroll` its
-	// scrollWidth/scrollHeight are always defined and reflect overflow. Live reads, re-evaluated
-	// whenever the observed dimensions change — the ResizeObservers bump
-	// `viewportDimensions`/`contentDimensions` (the display:table content wrapper makes horizontal
-	// content changes observable), which invalidates these deriveds.
-	maxScrollY = $derived.by(() => {
-		if (!this.viewportElement) return 0;
-		void this.viewportDimensions;
-		void this.contentDimensions;
-		void this.measureVersion;
-		return Math.max(0, this.viewportElement.scrollHeight - this.viewportElement.clientHeight);
-	});
+	// Derived from the rAF-measured scalars so a pure horizontal resize of a vertically-scrolling
+	// container does not re-read live DOM layout or invalidate Y-axis scrollbar state.
+	maxScrollY = $derived(this.viewportElement ? Math.max(0, this.scH - this.vpH) : 0);
 	// 1px tolerance: sub-pixel layout (fractional line boxes, borders, zoom) routinely leaves a
 	// 1px scroll extent that is not real overflow, and must not create a tab stop or a scrollbar.
 	scrollbarYEnabled = $derived(this.maxScrollY > OVERFLOW_TOLERANCE);
 
-	maxScrollX = $derived.by(() => {
-		if (!this.viewportElement) return 0;
-		void this.viewportDimensions;
-		void this.contentDimensions;
-		void this.measureVersion;
-		return Math.max(0, this.viewportElement.scrollWidth - this.viewportElement.clientWidth);
-	});
+	maxScrollX = $derived(this.viewportElement ? Math.max(0, this.scW - this.vpW) : 0);
 	scrollbarXEnabled = $derived(this.maxScrollX > OVERFLOW_TOLERANCE);
 
 	visible = $derived(this.scrollbarYEnabled);
@@ -127,18 +116,16 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	trackRect = useBoundingClientRect();
 	trackRectX = useBoundingClientRect();
 
-	// Track lengths and thumb sizes read the live DOM, so they also depend on everything that
-	// moves those numbers: the observed boxes, the scroll extent (`measureVersion`) and the track
-	// boxes themselves (which also change when the other bar's corner inset appears). Without them
-	// the thumb keeps the size it had when the content last crossed the overflow threshold.
 	private trackYLength = $derived.by(() => {
-		void this.viewportDimensions;
+		if (!this.scrollbarYEnabled) return 0;
+		void this.vpH;
 		void this.measureVersion;
 		void this.trackRect.current;
 		return this.scrollbarYElement?.clientHeight ?? 0;
 	});
 	private trackXLength = $derived.by(() => {
-		void this.viewportDimensions;
+		if (!this.scrollbarXEnabled) return 0;
+		void this.vpW;
 		void this.measureVersion;
 		void this.trackRectX.current;
 		return this.scrollbarXElement?.clientWidth ?? 0;
@@ -146,7 +133,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 
 	/** Thumb length the content ratio asks for, before any overscroll shrinks it. */
 	thumbYBaseSize = $derived.by(() => {
-		void this.contentDimensions;
 		if (
 			!this.scrollbarYEnabled ||
 			!this.scrollbarYElement ||
@@ -155,12 +141,11 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		) {
 			return 0;
 		}
-		const ratio = this.viewportElement.clientHeight / (this.viewportElement.scrollHeight || 1);
+		const ratio = this.vpH / (this.scH || 1);
 		return Math.max(ratio * this.trackYLength, MIN_THUMB_SIZE);
 	});
 
 	thumbXBaseSize = $derived.by(() => {
-		void this.contentDimensions;
 		if (
 			!this.scrollbarXEnabled ||
 			!this.scrollbarXElement ||
@@ -169,7 +154,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		) {
 			return 0;
 		}
-		const ratio = this.viewportElement.clientWidth / (this.viewportElement.scrollWidth || 1);
+		const ratio = this.vpW / (this.scW || 1);
 		return Math.max(ratio * this.trackXLength, MIN_THUMB_SIZE);
 	});
 
@@ -410,6 +395,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	// ---------------------------------------------------------------------------------------
 
 	private measureFrame: number | null = null;
+	private pendingDirCheck = false;
 	private lastExtentY = -1;
 	private lastExtentX = -1;
 
@@ -417,15 +403,19 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	 * Read the live boxes and publish them. Idempotent: state is only written when a number
 	 * actually moved, so a chatty MutationObserver cannot start a re-render loop.
 	 */
-	measure = () => {
+	measure = (checkDirection = true) => {
 		const viewport = this.viewportElement;
 		if (!viewport) return;
-		// The direction decides how the horizontal offset reads (negative in RTL), so it is
-		// re-read with every measurement, and the offsets are published again when it flips.
-		this.syncDirection();
+		if (checkDirection) this.syncDirection();
 		this.readScrollOffsets();
 		const viewportWidth = viewport.clientWidth;
 		const viewportHeight = viewport.clientHeight;
+		const scrollWidth = viewport.scrollWidth;
+		const scrollHeight = viewport.scrollHeight;
+		if (viewportWidth !== this.vpW) this.vpW = viewportWidth;
+		if (viewportHeight !== this.vpH) this.vpH = viewportHeight;
+		if (scrollWidth !== this.scW) this.scW = scrollWidth;
+		if (scrollHeight !== this.scH) this.scH = scrollHeight;
 		if (
 			viewportWidth !== this.viewportDimensions.width ||
 			viewportHeight !== this.viewportDimensions.height
@@ -433,8 +423,8 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 			this.viewportDimensions = { width: viewportWidth, height: viewportHeight };
 		}
 		const content = this.contentElement;
-		const contentWidth = content ? content.scrollWidth : viewport.scrollWidth;
-		const contentHeight = content ? content.scrollHeight : viewport.scrollHeight;
+		const contentWidth = content ? content.scrollWidth : scrollWidth;
+		const contentHeight = content ? content.scrollHeight : scrollHeight;
 		if (
 			contentWidth !== this.contentDimensions.width ||
 			contentHeight !== this.contentDimensions.height
@@ -443,8 +433,8 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		}
 		// The scroll extent is what `overflowing` and the scrollbars are derived from, and it
 		// can change while both observed border-boxes stay identical. Bump only when it moves.
-		const extentY = viewport.scrollHeight - viewportHeight;
-		const extentX = viewport.scrollWidth - viewportWidth;
+		const extentY = scrollHeight - viewportHeight;
+		const extentX = scrollWidth - viewportWidth;
 		if (extentY !== this.lastExtentY || extentX !== this.lastExtentX) {
 			this.lastExtentY = extentY;
 			this.lastExtentX = extentX;
@@ -453,23 +443,32 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	};
 
 	/** Coalesce bursts of observer callbacks into one post-layout measurement. */
-	private scheduleMeasure = () => {
+	private scheduleMeasure = (checkDirection = false) => {
+		if (checkDirection) this.pendingDirCheck = true;
 		if (typeof requestAnimationFrame !== 'function') {
-			this.measure();
+			const dir = this.pendingDirCheck;
+			this.pendingDirCheck = false;
+			this.measure(dir);
 			return;
 		}
 		if (this.measureFrame !== null) return;
 		this.measureFrame = requestAnimationFrame(() => {
 			this.measureFrame = null;
-			this.measure();
+			const dir = this.pendingDirCheck;
+			this.pendingDirCheck = false;
+			this.measure(dir);
 		});
 	};
+
+	private scheduleMeasureOnly = () => this.scheduleMeasure(false);
+	private scheduleMeasureWithDir = () => this.scheduleMeasure(true);
 
 	private cancelScheduledMeasure() {
 		if (this.measureFrame !== null) {
 			cancelAnimationFrame(this.measureFrame);
 			this.measureFrame = null;
 		}
+		this.pendingDirCheck = false;
 	}
 
 	viewportAttachment = (element: HTMLElement) => {
@@ -484,13 +483,11 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		element.style.scrollbarWidth = 'none'; // Firefox + standard
 		element.style.setProperty('-ms-overflow-style', 'none'); // old Edge/IE
 
-		// Observe viewport resize; bumping the dimension state invalidates the live-read deriveds.
+		// Observe viewport resize without forcing synchronous layout in the observer callback;
+		// `scheduleMeasure` coalesces viewport + content resize bursts into one rAF read pass.
 		const resizeObserver = useResizeObserver({
 			isActive: () => true,
-			callback: () => {
-				this.viewportDimensions = { width: element.clientWidth, height: element.clientHeight };
-				this.scheduleMeasure();
-			}
+			callback: this.scheduleMeasureOnly
 		});
 		const offResize = resizeObserver.reference?.(element);
 
@@ -498,14 +495,14 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		// scroll anything; watch the attribute on the way up so the direction is re-read.
 		let dirObserver: MutationObserver | null = null;
 		if (typeof MutationObserver === 'function') {
-			dirObserver = new MutationObserver(this.scheduleMeasure);
+			dirObserver = new MutationObserver(this.scheduleMeasureWithDir);
 			for (let node: Element | null = element; node; node = node.parentElement) {
 				dirObserver.observe(node, { attributes: true, attributeFilter: ['dir'] });
 			}
 		}
 
 		// The observer's first callback can land before layout has settled; re-read next frame.
-		this.scheduleMeasure();
+		this.scheduleMeasure(true);
 
 		return () => {
 			offScroll();
@@ -520,15 +517,10 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	contentAttachment = (element: HTMLElement) => {
 		this.contentElement = element;
 
-		// Observe content resize (thumb sizing + overflow detection). With the content wrapper's
-		// display:table, its border-box tracks the true content width, so this fires on horizontal
-		// content changes too.
+		// Observe content resize (thumb sizing + overflow detection), coalesced with viewport resize.
 		const resizeObserver = useResizeObserver({
 			isActive: () => true,
-			callback: () => {
-				this.contentDimensions = { width: element.scrollWidth, height: element.scrollHeight };
-				this.scheduleMeasure();
-			}
+			callback: this.scheduleMeasureOnly
 		});
 		const offResize = resizeObserver.reference?.(element);
 
@@ -537,7 +529,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		// subtree too and re-measure after the resulting layout.
 		let mutationObserver: MutationObserver | null = null;
 		if (typeof MutationObserver === 'function') {
-			mutationObserver = new MutationObserver(this.scheduleMeasure);
+			mutationObserver = new MutationObserver(this.scheduleMeasureOnly);
 			mutationObserver.observe(element, {
 				childList: true,
 				subtree: true,
@@ -547,9 +539,9 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 
 		// Projected content (a <slot> in any custom element rendered inside) swaps without a
 		// mutation on this subtree.
-		const offSlotChange = on(element, 'slotchange', this.scheduleMeasure);
+		const offSlotChange = on(element, 'slotchange', this.scheduleMeasureOnly);
 
-		this.scheduleMeasure();
+		this.scheduleMeasure(false);
 
 		return () => {
 			offResize?.();

@@ -122,15 +122,30 @@
 	const SPLIT_MIN_WIDTH_REM = 36;
 	let narrow = $state(false);
 	const measureWidth: Attachment<HTMLDivElement> = (node) => {
+		if (!responsive) {
+			narrow = false;
+			return;
+		}
 		const view = node.ownerDocument.defaultView;
-		const measure = () => {
-			const rootFontSize =
-				parseFloat(view?.getComputedStyle(node.ownerDocument.documentElement).fontSize ?? '') || 16;
-			narrow = node.clientWidth > 0 && node.clientWidth < SPLIT_MIN_WIDTH_REM * rootFontSize;
+		const rootFontSize =
+			parseFloat(view?.getComputedStyle(node.ownerDocument.documentElement).fontSize ?? '') || 16;
+		const threshold = SPLIT_MIN_WIDTH_REM * rootFontSize;
+		const update = (w: number) => {
+			const next = w > 0 && w < threshold;
+			if (narrow !== next) narrow = next;
 		};
-		measure();
+		untrack(() => update(node.clientWidth));
 		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver(measure);
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const w = last ? Math.round(box ? box.inlineSize : last.contentRect.width) : node.clientWidth;
+			update(w);
+		});
 		observer.observe(node);
 		return () => observer.disconnect();
 	};

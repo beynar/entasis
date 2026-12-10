@@ -2,7 +2,7 @@
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { aiThreadTocPopoverTheme } from './aiThreadToc.popover.theme.js';
 	import { aiThreadTocScrollAreaTheme } from './aiThreadToc.scrollArea.theme.js';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
@@ -69,10 +69,13 @@
 	// the rail moves on to the active pin instead (see `handlePinFocus`).
 	let rovingKey = $state<string>();
 	// Width of the surrounding container, measured while the rail is mounted.
-	let containerWidth = $state<number>();
-	const narrow = $derived(
-		minContainerWidth > 0 && containerWidth !== undefined && containerWidth < minContainerWidth
-	);
+	let measuredContainerW: number | undefined;
+	let narrow = $state(false);
+	$effect(() => {
+		const minW = minContainerWidth;
+		const next = minW > 0 && measuredContainerW !== undefined && measuredContainerW < minW;
+		if (untrack(() => narrow) !== next) narrow = next;
+	});
 	// A touch tap previews a pin first; a second tap on the same pin navigates.
 	let lastPointerType: string | undefined;
 	let touchPreviewKey = $state<string>();
@@ -264,17 +267,30 @@
 		}
 		if (!container) return;
 		const measured = container;
-		// Only the width is stored; `narrow` derives from it, so a new `minContainerWidth` applies
-		// at once instead of waiting for the next resize.
-		const measure = () => {
-			containerWidth = measured.clientWidth;
+		const updateWidth = (w: number) => {
+			measuredContainerW = w;
+			const minW = minContainerWidth;
+			const next = minW > 0 && w < minW;
+			if (narrow !== next) narrow = next;
 		};
-		const observer = new ResizeObserver(measure);
+		untrack(() => updateWidth(measured.clientWidth));
+		const observer = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const w = last
+				? Math.round(box ? box.inlineSize : last.contentRect.width)
+				: measured.clientWidth;
+			updateWidth(w);
+		});
 		observer.observe(measured);
-		measure();
 		return () => {
 			observer.disconnect();
-			containerWidth = undefined;
+			measuredContainerW = undefined;
+			narrow = false;
 		};
 	};
 

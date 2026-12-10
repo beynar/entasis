@@ -406,4 +406,39 @@ describe('turn layout', () => {
 		const assistant = document.querySelector<HTMLElement>('[data-from="assistant"]')!;
 		expect(assistant.dataset.actionsVisibility).toBe('always');
 	});
+
+	test('horizontal resize above TOC threshold avoids clientWidth/clientHeight reads and still toggles TOC across threshold', async () => {
+		await render(Harness, {
+			props: { messages: history(8), width: 900, height: 320, showToc: true }
+		});
+		const container = document.querySelector<HTMLElement>('[data-testid="container"]')!;
+		const viewport = document.querySelector<HTMLElement>('[data-slot="ai-thread-viewport"]')!;
+		await expect.poll(() => document.querySelector('[data-slot="ai-thread-toc"]')).not.toBeNull();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+		const cwDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+		let clientWidthReads = 0;
+		Object.defineProperty(viewport, 'clientWidth', {
+			configurable: true,
+			get() {
+				clientWidthReads += 1;
+				return cwDesc.get!.call(this);
+			}
+		});
+		try {
+			for (const w of [940, 980, 1020, 1060]) {
+				container.style.width = `${w}px`;
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			}
+			expect(clientWidthReads).toBe(0);
+			expect(document.querySelector('[data-slot="ai-thread-toc"]')).not.toBeNull();
+
+			// Crossing below TOC_MIN_VIEWPORT_WIDTH (480px) hides the TOC without clientWidth reads.
+			container.style.width = '400px';
+			await expect.poll(() => document.querySelector('[data-slot="ai-thread-toc"]')).toBeNull();
+			expect(clientWidthReads).toBe(0);
+		} finally {
+			delete (viewport as unknown as Record<string, unknown>).clientWidth;
+		}
+	});
 });

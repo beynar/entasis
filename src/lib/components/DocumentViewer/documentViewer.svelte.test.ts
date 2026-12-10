@@ -150,4 +150,65 @@ describe('DocumentViewer', () => {
 
 		expect(downloadedNames).toEqual(['book.xlsx']);
 	});
+
+	test('resize tracks narrow breakpoint via contentBoxSize without clientWidth or root font-size re-reads', async () => {
+		const observers: { cb: ResizeObserverCallback; target?: Element }[] = [];
+		const OrigRO = window.ResizeObserver;
+		window.ResizeObserver = class {
+			cb: ResizeObserverCallback;
+			target?: Element;
+			constructor(cb: ResizeObserverCallback) {
+				this.cb = cb;
+				observers.push(this);
+			}
+			observe(el: Element) {
+				this.target = el;
+			}
+			unobserve() {}
+			disconnect() {}
+		} as unknown as typeof ResizeObserver;
+
+		vi.stubGlobal('Worker', SpreadsheetWorker);
+		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:document-viewer');
+		vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+		try {
+			const { container } = render(DocumentViewer, {
+				props: { src: new Uint8Array([1]), format: 'xlsx' }
+			});
+			const root = container.firstElementChild as HTMLElement;
+			const rootObs = observers.find((o) => o.target === root);
+			expect(rootObs).toBeDefined();
+
+			const cwSpy = vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(900);
+			const origGetComputedStyle = window.getComputedStyle.bind(window);
+			let docStyleReads = 0;
+			window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+				if (el === document.documentElement) docStyleReads += 1;
+				return origGetComputedStyle(el, pseudo);
+			}) as typeof window.getComputedStyle;
+
+			try {
+				for (const w of [720, 800, 880, 960]) {
+					rootObs!.cb(
+						[
+							{
+								target: root,
+								contentBoxSize: [{ inlineSize: w, blockSize: 600 }],
+								contentRect: { width: w, height: 600 }
+							} as unknown as ResizeObserverEntry
+						],
+						{} as ResizeObserver
+					);
+				}
+				expect(cwSpy).not.toHaveBeenCalled();
+				expect(docStyleReads).toBe(0);
+			} finally {
+				window.getComputedStyle = origGetComputedStyle;
+				cwSpy.mockRestore();
+			}
+		} finally {
+			window.ResizeObserver = OrigRO;
+		}
+	});
 });

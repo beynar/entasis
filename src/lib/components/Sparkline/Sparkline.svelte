@@ -164,6 +164,46 @@
 	// the edges of the root: the line stops short of them by half its stroke, a fill should not.
 	let plotWidth = $state(0);
 	let plotHeight = $state(0);
+	const needsPlotSize = $derived(inset > 0 && (variant === 'area' || variant === 'bar'));
+	const observePlot = (node: HTMLSpanElement) => {
+		if (!needsPlotSize) return;
+		const needsWidth = variant === 'area';
+		untrack(() => {
+			if (needsWidth) plotWidth = node.clientWidth;
+			plotHeight = node.clientHeight;
+		});
+		if (typeof ResizeObserver === 'undefined') return;
+		let frame = 0;
+		let pw = untrack(() => plotWidth);
+		let ph = untrack(() => plotHeight);
+		const ro = new ResizeObserver((entries) => {
+			const last = entries[entries.length - 1];
+			const box = last
+				? Array.isArray(last.contentBoxSize)
+					? last.contentBoxSize[0]
+					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
+				: undefined;
+			const nw = last
+				? Math.round(box ? box.inlineSize : last.contentRect.width)
+				: node.clientWidth;
+			const nh = last
+				? Math.round(box ? box.blockSize : last.contentRect.height)
+				: node.clientHeight;
+			if ((!needsWidth || nw === pw) && nh === ph) return;
+			pw = nw;
+			ph = nh;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				if (needsWidth && plotWidth !== pw) plotWidth = pw;
+				if (plotHeight !== ph) plotHeight = ph;
+			});
+		});
+		ro.observe(node);
+		return () => {
+			cancelAnimationFrame(frame);
+			ro.disconnect();
+		};
+	};
 	const reachUnits = (side: number) =>
 		side > inset * 2 ? (inset * SPARKLINE_BOX) / (side - inset * 2) : 0;
 	const reach = $derived({ x: reachUnits(plotWidth), y: reachUnits(plotHeight) });
@@ -229,8 +269,7 @@
 	<span
 		data-slot="sparkline-plot"
 		role="presentation"
-		bind:clientWidth={plotWidth}
-		bind:clientHeight={plotHeight}
+		{@attach observePlot}
 		class={classes.plot()}
 		onpointermove={hasTooltip ? follow : undefined}
 		onpointerdown={hasTooltip ? follow : undefined}

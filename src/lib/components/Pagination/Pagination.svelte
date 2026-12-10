@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { transitionSize } from '$lib/attachments/transitionSize.js';
+	import { untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { scale } from 'svelte/transition';
 	import Hitbox from '../Hitbox/Hitbox.svelte';
@@ -93,25 +94,64 @@
 	let tightenedAt = 0;
 	const fitPages = (list: HTMLElement) => {
 		const host = list.closest('nav')?.parentElement ?? list.parentElement;
-		const fit = () => {
-			const available = host?.clientWidth ?? 0;
+		const fit = (hostW?: number) => {
+			if (siblingCount <= 0) {
+				if (tight) tight = false;
+				return;
+			}
+			const available = hostW ?? host?.clientWidth ?? 0;
 			if (tight) {
 				if (available > tightenedAt) tight = false;
 				return;
 			}
-			const rows = [...list.children] as HTMLElement[];
-			const wraps = rows.length > 1 && rows.at(-1)!.offsetTop > rows[0].offsetTop;
-			if (wraps && siblingCount > 0) {
+			const children = list.children;
+			const count = children.length;
+			const wraps =
+				count > 1 &&
+				(children[count - 1] as HTMLElement).offsetTop > (children[0] as HTMLElement).offsetTop;
+			if (wraps) {
 				tightenedAt = available;
 				tight = true;
 			}
 		};
-		fit();
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver(fit);
+		untrack(() => fit());
+		if (typeof ResizeObserver === 'undefined' || siblingCount <= 0) return;
+		let frame = 0;
+		let lastHostW = host?.clientWidth ?? 0;
+		let prevHostW = lastHostW;
+		let listResized = false;
+		const observer = new ResizeObserver((entries) => {
+			for (const entry of entries) {
+				if (entry.target === list) {
+					listResized = true;
+				} else if (entry.target === host) {
+					const box = Array.isArray(entry.contentBoxSize)
+						? entry.contentBoxSize[0]
+						: (entry.contentBoxSize as unknown as ResizeObserverSize | undefined);
+					lastHostW = Math.round(box ? box.inlineSize : entry.contentRect.width);
+				}
+			}
+			if (!tight && !listResized && lastHostW >= prevHostW) {
+				prevHostW = lastHostW;
+				return;
+			}
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				const grew = lastHostW > prevHostW;
+				const checkList = listResized;
+				prevHostW = lastHostW;
+				listResized = false;
+				if (!tight && !checkList && grew) return;
+				fit(lastHostW);
+			});
+		});
 		observer.observe(list);
 		if (host) observer.observe(host);
-		return () => observer.disconnect();
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
 	};
 	const resolvedColor = $derived(useDefaultColor(color));
 	const t = $derived(useI18n(i18n));
