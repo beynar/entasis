@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.6 — 2026-12-10
+
 ### Fixed
 
 - Raised CI test timeouts in `DocumentEditor` command-palette dialog close polling (WebKit exit
