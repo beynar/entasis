@@ -546,7 +546,7 @@ describe('Tour', () => {
 				() =>
 					dialog
 						.getAnimations({ subtree: true })
-						.filter((a) => a.playState === 'running' || a.playState === 'pending').length
+						.filter((a) => a.playState === 'running' || a.pending).length
 			)
 			.toBe(0);
 		await frames(4);
