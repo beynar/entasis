@@ -11,6 +11,12 @@ Unreleased section under the new version.
 - **DndGrid**: read `ResizeObserverEntry.contentBoxSize`/`contentRect` instead of forcing
   `node.clientWidth` layout inside `requestAnimationFrame`, and skip reactive `width` updates on
   resize when non-responsive or staying inside the same responsive breakpoint band.
+- **GanttChart**: replaced `bind:clientWidth`/`bind:clientHeight` forced layout reads with
+  `ResizeObserver` (`contentBoxSize`/`contentRect`), made `splitShell` use CSS `width: 100%`,
+  split `scaleBase` so scrollable timelines never rebuild their scale on resize, skipped
+  `containerW`/`scrollCtx`/`measuredHdr` churn during desktop horizontal resize, overscanned
+  shades and dependencies, and settled scrollable timeline viewport width updates after continuous
+  resize transitions.
 
 ## 0.30.6 — 2026-12-10
 

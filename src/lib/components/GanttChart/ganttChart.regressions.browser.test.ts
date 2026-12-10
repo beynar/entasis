@@ -216,4 +216,73 @@ describe('GanttChart browser regressions', () => {
 			.poll(() => document.querySelector('[data-gantt-chart-part="dependency-editor"]'))
 			.toBeNull();
 	});
+
+	test('continuous horizontal resize avoids clientWidth reads and defers visible-range churn until settled', async () => {
+		await page.viewport(1280, 800);
+		await render(GanttChartRegressionsHarness, { props: { zoom: 'hour' } });
+
+		const content = await expect
+			.poll(() => document.querySelector<HTMLElement>('[data-gantt-chart-part="content"]'))
+			.not.toBeNull()
+			.then(() => document.querySelector<HTMLElement>('[data-gantt-chart-part="content"]')!);
+		const tlVp = document.querySelector<HTMLElement>(
+			'[data-gantt-chart-part="timeline-viewport"]'
+		)!;
+		const wrapper = content.closest<HTMLElement>('[data-gantt-chart-part="root"]')!
+			.parentElement as HTMLElement;
+
+		// Let initial ResizeObserver delivery settle before measuring resize-time work.
+		await new Promise((r) => setTimeout(r, 150));
+		const initialEnd = tlVp.getAttribute('data-visible-end');
+		expect(initialEnd).toBeTruthy();
+
+		const cwDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+		const chDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!;
+		let layoutReads = 0;
+		const spyLayout = (el: HTMLElement) => {
+			Object.defineProperty(el, 'clientWidth', {
+				configurable: true,
+				get() {
+					layoutReads += 1;
+					return cwDesc.get!.call(this);
+				}
+			});
+			Object.defineProperty(el, 'clientHeight', {
+				configurable: true,
+				get() {
+					layoutReads += 1;
+					return chDesc.get!.call(this);
+				}
+			});
+		};
+		spyLayout(content);
+		spyLayout(tlVp);
+
+		let visibleAttrMutations = 0;
+		const mo = new MutationObserver(() => {
+			visibleAttrMutations += 1;
+		});
+		mo.observe(tlVp, { attributes: true, attributeFilter: ['data-visible-end'] });
+
+		try {
+			// Simulate a 60fps sidebar collapse transition (960px -> 1140px in 30px steps).
+			for (const w of [990, 1020, 1050, 1080, 1110, 1140]) {
+				wrapper.style.width = `${w}px`;
+				await new Promise((r) => setTimeout(r, 16));
+			}
+			expect(layoutReads).toBe(0);
+			expect(visibleAttrMutations).toBe(0);
+
+			// Once resize settles, data-visible-end updates once to reflect the wider viewport.
+			await expect.poll(() => tlVp.getAttribute('data-visible-end')).not.toBe(initialEnd);
+			expect(visibleAttrMutations).toBe(1);
+			expect(layoutReads).toBe(0);
+		} finally {
+			mo.disconnect();
+			delete (content as unknown as Record<string, unknown>).clientWidth;
+			delete (content as unknown as Record<string, unknown>).clientHeight;
+			delete (tlVp as unknown as Record<string, unknown>).clientWidth;
+			delete (tlVp as unknown as Record<string, unknown>).clientHeight;
+		}
+	});
 });

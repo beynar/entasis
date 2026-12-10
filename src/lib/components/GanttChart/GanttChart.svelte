@@ -63,6 +63,17 @@
 	const EMPTY_ARR: never[] = [];
 	const EMPTY_SET: ReadonlySet<string> = new Set();
 	const MIN_GRID_W = 64;
+	const entryBoxSize = (
+		entry: ResizeObserverEntry | undefined,
+		node: HTMLElement
+	): readonly [number, number] => {
+		if (!entry) return [node.clientWidth, node.clientHeight];
+		const box = Array.isArray(entry.contentBoxSize)
+			? entry.contentBoxSize[0]
+			: (entry.contentBoxSize as unknown as ResizeObserverSize | undefined);
+		if (box) return [Math.round(box.inlineSize), Math.round(box.blockSize)];
+		return [Math.round(entry.contentRect.width), Math.round(entry.contentRect.height)];
+	};
 	const OVERSCAN = 6;
 	const HEADER_H = { compact: 40, normal: 48, comfortable: 56 } as const;
 	const CELL_PAD = { compact: [4, 10], normal: [6, 12], comfortable: [8, 14] } as const;
@@ -439,6 +450,7 @@
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useTabBridge } from '$lib/utils/useTabBridge.svelte.js';
 	import { getContext, onMount, tick, untrack, type Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import GanttWorkloadPanel from './GanttWorkloadPanel.svelte';
 
 	const rootId = $props.id();
@@ -592,6 +604,8 @@
 
 	let containerW = $state(0);
 	let containerH = $state(0);
+	let measuredContainerW = 0;
+	let measuredContainerH = 0;
 	let scrollTop = $state(0);
 	let viewportRef = $state<HTMLDivElement | null>(null);
 	let hVp = $state<HTMLDivElement | null>(null);
@@ -603,6 +617,7 @@
 
 	let tlVpRef = $state<HTMLDivElement | null>(null);
 	let tlVpW = $state(0);
+	let measuredTlVpW = 0;
 	let scrollLeft = $state(0);
 	let now = $state<Date | null>(null);
 	let pendingAnchor = $state<Readonly<{ date: Date; offset: number }> | null>(null);
@@ -746,9 +761,9 @@
 	const visCols = $derived(rowModel.visibleColumns);
 	const scrollCtx = $derived.by(() => {
 		const vp = viewportRef;
-		void [containerW, containerH, hdrHeight];
 		if (!vp) return { el: null, margin: 0 } as const;
 		if (scrollMode !== 'page') return { el: vp, margin: 0 } as const;
+		void [containerW, containerH, hdrHeight];
 		const el = findScroller(vp);
 		const hdr = vp.querySelector<HTMLElement>(HDR_SEL);
 		return {
@@ -763,7 +778,9 @@
 	const renderedRows = $derived.by((): readonly VirtualRow[] => {
 		const count = rows.length;
 		if (!count) return [];
-		const vpH = scrollCtx.el?.clientHeight || containerH || rh * 10;
+		const vpH =
+			(scrollMode === 'contained' ? containerH : scrollCtx.el?.clientHeight || containerH) ||
+			rh * 10;
 		const bodyVpH = scrollMode === 'contained' ? Math.max(rh, vpH - hdrHeight) : vpH;
 		const maxTop = Math.max(0, count * rh - bodyVpH);
 		const top = Math.max(0, Math.min(scrollTop - scrollCtx.margin, maxTop));
@@ -845,31 +862,54 @@
 		untrack(() => (projRange ? cloneRange(projRange) : null))
 	);
 	let fittedRange = $state<Range | null>(null);
+	const scaleBase = $derived(
+		fittedRange
+			? null
+			: createScale({
+					range: chart.validRange ?? projCanvasRange ?? emptyCanvasRange,
+					zoom: chart.zoom,
+					timeZone,
+					locale: m.locale,
+					direction: resolvedDir,
+					scales: chart.scales,
+					minimumWidth: 0,
+					pad: chart.validRange === undefined
+				})
+	);
 	const scale = $derived(
-		createScale({
-			range: chart.validRange ?? projCanvasRange ?? emptyCanvasRange,
-			zoom: chart.zoom,
-			timeZone,
-			locale: m.locale,
-			direction: resolvedDir,
-			scales: chart.scales,
-			minimumWidth: fittedRange ? fitW : effW,
-			pad: chart.validRange === undefined,
-			fitRange: fittedRange ?? undefined
-		})
+		scaleBase && effW <= scaleBase.totalWidth
+			? scaleBase
+			: createScale({
+					range: chart.validRange ?? projCanvasRange ?? emptyCanvasRange,
+					zoom: chart.zoom,
+					timeZone,
+					locale: m.locale,
+					direction: resolvedDir,
+					scales: chart.scales,
+					minimumWidth: fittedRange ? fitW : effW,
+					pad: chart.validRange === undefined,
+					fitRange: fittedRange ?? undefined
+				})
 	);
 	const visPx = $derived({
 		start: Math.max(0, scrollLeft),
 		end: Math.min(scale.totalWidth, scrollLeft + effW)
 	});
 	const visRange = $derived(visRangeOf(scale, visPx.start, effW));
-	const hdrOverscan = $derived(Math.max(160, tlVpW / 2));
+	const hdrOverscan = $derived(Math.max(240, tlVpW / 2));
+	const overscanPx = $derived({
+		start: Math.max(0, visPx.start - hdrOverscan),
+		end: Math.min(scale.totalWidth, visPx.end + hdrOverscan)
+	});
+	const shadeRange = $derived(
+		visRangeOf(scale, overscanPx.start, Math.max(1, overscanPx.end - overscanPx.start))
+	);
 	const upperCells = $derived(scaleCells(scale, 'upper', visPx, hdrOverscan));
 	const lowerCells = $derived(scaleCells(scale, 'lower', visPx, hdrOverscan));
 	const shades = $derived(
 		resolveShades(
 			scale,
-			visRange,
+			shadeRange,
 			calRuntime(chart.schedule.model.projectCalendar),
 			timeline?.holidays ?? EMPTY_ARR,
 			timeline?.weekends ?? true,
@@ -905,7 +945,7 @@
 				rowModel.rowIndexByTaskId,
 				rh,
 				scale,
-				visPx,
+				overscanPx,
 				visRows
 			);
 			return geometry?.visible ? [{ dependency, geometry }] : [];
@@ -1036,10 +1076,22 @@
 		});
 	});
 	$effect(() => {
-		void containerW;
+		void density;
 		const h = viewportRef?.querySelector<HTMLElement>(HDR_SEL)?.getBoundingClientRect().height;
 		if (h && (measuredHdr?.density !== density || measuredHdr.height !== h))
 			measuredHdr = { density, height: h };
+	});
+	$effect(() => {
+		const m = maxGridW;
+		const page = scrollMode === 'page';
+		const cur = untrack(() => containerW);
+		if (
+			measuredContainerW > 0 &&
+			measuredContainerW !== cur &&
+			(page || measuredContainerW * 0.85 < m || cur * 0.85 < m)
+		) {
+			containerW = measuredContainerW;
+		}
 	});
 	$effect(() => {
 		if (!Object.keys(sortOverrides).length) return;
@@ -1157,12 +1209,107 @@
 		if (w <= 0) return;
 		const prev = untrack(() => lastVpW);
 		lastVpW = w;
-		if (prev <= 0) return queuePublish();
+		if (prev <= 0 || untrack(() => scale.key === lastScaleKey)) return queuePublish();
 		const r = untrack(() => lastPubRange ?? chart.visibleRange);
 		void tick().then(() =>
 			applyAnchor({ date: new Date((r.start.getTime() + r.end.getTime()) / 2), offset: w / 2 })
 		);
 	});
+
+	const applyContentSize = (nextW: number, nextH: number, initial = false) => {
+		measuredContainerW = nextW;
+		measuredContainerH = nextH;
+		if (nextH !== containerH) containerH = nextH;
+		if (
+			initial ||
+			containerW <= 0 ||
+			scrollMode === 'page' ||
+			nextW * 0.85 < maxGridW ||
+			containerW * 0.85 < maxGridW
+		) {
+			if (nextW !== containerW) containerW = nextW;
+		}
+	};
+	const observeContent: Attachment<HTMLDivElement> = (node) => {
+		untrack(() => applyContentSize(node.clientWidth, node.clientHeight, true));
+		if (typeof ResizeObserver === 'undefined') return;
+		let frame = 0;
+		let pw = measuredContainerW;
+		let ph = measuredContainerH;
+		const ro = new ResizeObserver((entries) => {
+			const [nw, nh] = entryBoxSize(entries[entries.length - 1], node);
+			measuredContainerW = nw;
+			measuredContainerH = nh;
+			if (
+				nh === containerH &&
+				containerW > 0 &&
+				scrollMode !== 'page' &&
+				nw * 0.85 >= maxGridW &&
+				containerW * 0.85 >= maxGridW
+			) {
+				return;
+			}
+			pw = nw;
+			ph = nh;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => applyContentSize(pw, ph));
+		});
+		ro.observe(node);
+		return () => {
+			cancelAnimationFrame(frame);
+			ro.disconnect();
+		};
+	};
+	const applyTlVpW = (nextW: number, initial = false) => {
+		measuredTlVpW = nextW;
+		if (nextW !== tlVpW && (initial || nextW > 0)) tlVpW = nextW;
+	};
+	const syncTlVpW = () => {
+		if (measuredTlVpW > 0 && measuredTlVpW !== tlVpW) tlVpW = measuredTlVpW;
+	};
+	const observeTimelineVp: Attachment<HTMLDivElement> = (node) => {
+		untrack(() => applyTlVpW(node.clientWidth, true));
+		if (typeof ResizeObserver === 'undefined') return;
+		let frame = 0;
+		let settleTimer: ReturnType<typeof setTimeout> | null = null;
+		let pw = measuredTlVpW;
+		const ro = new ResizeObserver((entries) => {
+			const [nw] = entryBoxSize(entries[entries.length - 1], node);
+			measuredTlVpW = nw;
+			if (nw <= 0 || nw === tlVpW) return;
+			pw = nw;
+			const base = scaleBase;
+			const stretchesScale =
+				tlVpW <= 0 ||
+				fittedRange !== null ||
+				!base ||
+				nw > base.totalWidth ||
+				tlVpW > base.totalWidth;
+			const exceedsOverscan = nw - tlVpW > Math.max(240, tlVpW / 2) - 32;
+			if (stretchesScale || exceedsOverscan) {
+				if (settleTimer !== null) {
+					clearTimeout(settleTimer);
+					settleTimer = null;
+				}
+				cancelAnimationFrame(frame);
+				frame = requestAnimationFrame(() => applyTlVpW(pw));
+				return;
+			}
+			// Scrollable timeline with fixed scale: headers, shades, and dependencies are overscanned,
+			// so defer reactive viewport-width updates until continuous resize (e.g. sidebar transition) settles.
+			if (settleTimer !== null) clearTimeout(settleTimer);
+			settleTimer = setTimeout(() => {
+				settleTimer = null;
+				applyTlVpW(pw);
+			}, 120);
+		});
+		ro.observe(node);
+		return () => {
+			cancelAnimationFrame(frame);
+			if (settleTimer !== null) clearTimeout(settleTimer);
+			ro.disconnect();
+		};
+	};
 
 	function toggleSort(id: string, additive: boolean): void {
 		const col = resolvedCols.find((x) => x.id === id);
@@ -1192,7 +1339,8 @@
 
 	const clampW = (n: number) => Math.round(Math.max(gridBounds.min, Math.min(gridBounds.max, n)));
 	function onSplitDown(e: PointerEvent): void {
-		if (disabled || containerW <= 0 || e.button !== 0) return;
+		const cw = measuredContainerW || containerW;
+		if (disabled || cw <= 0 || e.button !== 0) return;
 		e.preventDefault();
 		const handle = e.currentTarget as HTMLElement;
 		const pid = e.pointerId;
@@ -1227,8 +1375,9 @@
 		});
 	}
 	function onSplitKey(e: KeyboardEvent): void {
-		if (disabled || containerW <= 0) return;
-		const step = Math.max(16, Math.round(containerW * (e.shiftKey ? 0.2 : 0.1)));
+		const cw = measuredContainerW || containerW;
+		if (disabled || cw <= 0) return;
+		const step = Math.max(16, Math.round(cw * (e.shiftKey ? 0.2 : 0.1)));
 		const next =
 			e.key === 'ArrowLeft'
 				? clampedGridW - step * dir
@@ -1245,7 +1394,8 @@
 		}
 	}
 	function onSplitDblClick(): void {
-		if (disabled || containerW <= 0) return;
+		const cw = measuredContainerW || containerW;
+		if (disabled || cw <= 0) return;
 		chart.gridWidth = clampW(initialGridWidth);
 	}
 
@@ -1506,17 +1656,20 @@
 	}
 	function tlScrollToDate(date: Date, o?: { align?: 'start' | 'center' | 'end' }): boolean {
 		if (!tlVpRef) return false;
+		syncTlVpW();
 		tlVpRef.scrollLeft = scrollLeft = scrollLeftFor(scale, date, effW, o?.align);
 		queuePublish();
 		return true;
 	}
 	function prepareZoom(anchorDate: Date): void {
+		syncTlVpW();
 		fittedRange = null;
 		if (pendingAnchor?.date.getTime() !== anchorDate.getTime())
 			pendingAnchor = { date: new Date(anchorDate), offset: effW / 2 };
 	}
 	function fitInViewport(): boolean {
 		if (!projRange) return false;
+		syncTlVpW();
 		const center = new Date((projRange.start.getTime() + projRange.end.getTime()) / 2);
 		const dur = projRange.end.getTime() - projRange.start.getTime();
 		let z: Zoom = chart.enabledZoomLevels.at(-1) ?? chart.zoom;
@@ -1713,8 +1866,7 @@
 	{/if}
 
 	<div
-		bind:clientWidth={containerW}
-		bind:clientHeight={containerH}
+		{@attach observeContent}
 		data-gantt-chart-part="content"
 		data-scroll-mode={scrollMode}
 		data-empty={!rows.length || undefined}
@@ -1735,7 +1887,7 @@
 		>
 			<div
 				class={classes.splitShell({ ...tv, class: 'relative h-auto min-h-full' })}
-				style="width:{containerW > 0 ? `${containerW}px` : '100%'};min-height:{Math.max(
+				style="width:100%;min-height:{Math.max(
 					containerH,
 					contentH + hdrHeight + workloadH
 				)}px;contain:inline-size"
@@ -2264,7 +2416,7 @@
 		</div>
 
 		<div
-			bind:clientWidth={tlVpW}
+			{@attach observeTimelineVp}
 			dir="ltr"
 			data-gantt-chart-part="timeline-viewport"
 			data-compressed={scale.isCompressed || undefined}

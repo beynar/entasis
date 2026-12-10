@@ -1,13 +1,15 @@
 <script lang="ts">
 	import Theme from '../Theme/Theme.svelte';
 	import GanttChart from './GanttChart.svelte';
-	import type { GanttDependency, GanttTask } from './ganttChart.types.js';
+	import type { GanttDependency, GanttTask, GanttZoomLevel } from './ganttChart.types.js';
 
 	let {
 		dir,
+		zoom = 'day',
 		onDependenciesChange
 	}: {
 		dir?: 'ltr' | 'rtl';
+		zoom?: GanttZoomLevel;
 		onDependenciesChange?: (deps: GanttDependency[]) => void;
 	} = $props();
 	const extraAttrs = $derived(dir ? ({ dir } as Record<string, unknown>) : {});
@@ -68,7 +70,7 @@
 			bind:dependencies
 			{...extraAttrs}
 			timeZone="UTC"
-			zoom="day"
+			{zoom}
 			interactions={{ keyboard: undefined }}
 			mutations={{
 				dependency: {
