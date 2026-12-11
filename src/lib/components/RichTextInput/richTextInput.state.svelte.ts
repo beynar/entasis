@@ -2,6 +2,7 @@ import { richTextPlugin, type Editor, type JsonDoc, type Plugin } from 'edytor/c
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import type { AnchoredReference } from './anchored-reference.js';
 import {
+	ensureNonEmptyDoc,
 	insertDocAtSelection,
 	insertTextAtSelection,
 	insertTokenAtSelection,
@@ -121,7 +122,7 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 
 	constructor(options: RichTextInputStateOptions) {
 		super(options);
-		this.initialDoc = markdownToDoc(this.value, this.formats);
+		this.initialDoc = ensureNonEmptyDoc(markdownToDoc(this.value, this.formats));
 		this.lastMarkdown = docToMarkdown(this.initialDoc);
 		this.syncedValue = this.value;
 		this.isEmpty = isDocEmpty(this.initialDoc);
@@ -160,6 +161,8 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		if (!isSameTriggerState(this.menu, nextMenu)) {
 			this.menu = nextMenu;
 			this.caretAnchor = nextMenu ? createCaretAnchor(this.rootElement) : null;
+		} else if (nextMenu && !this.caretAnchor) {
+			this.caretAnchor = createCaretAnchor(this.rootElement);
 		}
 		this.fixedToolbar.update();
 		this.selectionMenu.update();
@@ -258,6 +261,9 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 		this.closeMenu();
 		insertTextAtSelection(this.editor, text);
 		this.focusRoot();
+		if (this.menu && !this.caretAnchor) {
+			this.caretAnchor = createCaretAnchor(this.rootElement);
+		}
 	};
 
 	insertItem = (trigger: string, item: RichTextInputItem) => {
@@ -275,9 +281,9 @@ export class RichTextInputState extends createBindableStateClass<RichTextInputSt
 	insertTokenData = (token: RichTextInputToken) => {
 		if (!this.editor) return false;
 		this.closeMenu();
-		insertTokenAtSelection(this.editor, token);
-		this.focusRoot();
-		return true;
+		const inserted = insertTokenAtSelection(this.editor, token);
+		if (inserted) this.focusRoot();
+		return inserted;
 	};
 
 	/** A replaced document keeps no selection of the old one: the caret goes to its end if focused. */

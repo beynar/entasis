@@ -46,9 +46,21 @@ function lastNestedSpec(blocks: readonly IdentifiedBlockSpec[]): IdentifiedBlock
 	return last;
 }
 
+export function ensureNonEmptyDoc(doc: JsonDoc): JsonDoc {
+	return doc.children.length ? doc : { children: [{ type: 'paragraph', runs: [] }] };
+}
+
 export function placeCaretAtEnd(editor: Editor) {
 	const id = editor.doc.order().at(-1);
-	if (id) editor.setSelection(caret(id, editor.doc.lengthOf(id)));
+	if (id) {
+		editor.setSelection(caret(id, editor.doc.lengthOf(id)));
+		return;
+	}
+	if (editor.readonly) return;
+	editor.transact((tx) => {
+		const [created] = tx.insert(null, 0, [{ type: 'paragraph', runs: [] }]);
+		if (created) tx.select(caret(created, 0));
+	}, 'materialize');
 }
 
 /**
@@ -56,9 +68,7 @@ export function placeCaretAtEnd(editor: Editor) {
  * also lands while the input is read-only or disabled, and runs no typing rule.
  */
 export function replaceDocument(editor: Editor, doc: JsonDoc) {
-	const blocks: readonly BlockSpec[] = doc.children.length
-		? doc.children
-		: [{ type: 'paragraph', runs: [] }];
+	const blocks: readonly BlockSpec[] = ensureNonEmptyDoc(doc).children;
 	const existing = [...editor.doc.children(null)];
 	const ops: Op[] = [];
 	if (existing.length) ops.push({ op: 'remove', ids: existing, promote: false });

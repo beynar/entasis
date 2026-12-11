@@ -98,6 +98,26 @@
 			<button type="button" onclick={() => composer?.submit('From a suggestion')}>
 				Submit suggestion
 			</button>
+			<button type="button" onclick={() => composer?.focus()}>Focus composer</button>
+			<button type="button" onclick={() => composer?.insertText('@')}>Insert @</button>
+			<button
+				type="button"
+				onclick={() => composer?.insertMention({ id: 'ada', label: 'Ada Lovelace' })}
+			>
+				Insert mention
+			</button>
+			<button
+				type="button"
+				onclick={() =>
+					composer?.insertToken({
+						kind: 'file',
+						id: 'f1',
+						label: 'brief.md',
+						path: 'docs/brief.md'
+					})}
+			>
+				Insert token
+			</button>
 		{/if}
 	</div>
 </Theme>

@@ -6,6 +6,14 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- **RichTextInput & AIComposer**: initialize empty editors with one empty paragraph (matching
+  `replaceDocument`), materialize an empty paragraph in `placeCaretAtEnd` without polluting undo
+  history when `doc.order()` is empty, and anchor suggestion menus after `focusRoot()` on
+  `insertText` so `insertText`, `insertToken`, `insertMention`, paste, and `focus()` all work on a
+  freshly mounted empty input.
+
 ### Changed
 
 - **DndGrid**: read `ResizeObserverEntry.contentBoxSize`/`contentRect` instead of forcing

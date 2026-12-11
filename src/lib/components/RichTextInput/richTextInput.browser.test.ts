@@ -152,6 +152,34 @@ describe('value', () => {
 			.poll(value)
 			.toBe('Draft<File id="f1" label="brief.md" path="docs/brief.md" /> inserted');
 	});
+
+	test('insertText and insertToken write into a freshly mounted empty input', async () => {
+		mount();
+		await userEvent.click(button('Insert text'));
+		await expect.poll(value).toBe('inserted');
+		await expect.poll(() => editor().contains(document.activeElement)).toBe(true);
+
+		await userEvent.click(button('Clear'));
+		await expect.poll(value).toBe('');
+		await userEvent.click(button('Insert token'));
+		await expect.poll(value).toBe('<File id="f1" label="brief.md" path="docs/brief.md" />');
+	});
+
+	test('paste works right after focus() on a freshly mounted empty input', async () => {
+		mount({ formats: all });
+		await userEvent.click(button('Focus'));
+		await expect.poll(() => editor().contains(document.activeElement)).toBe(true);
+		paste({ 'text/plain': 'First paste' });
+		await expect.poll(value).toBe('First paste');
+	});
+
+	test('paste works right after Tab/DOM focus on a freshly mounted empty input', async () => {
+		mount({ formats: all });
+		editor().focus();
+		await expect.poll(() => editor().contains(document.activeElement)).toBe(true);
+		paste({ 'text/plain': '- line one\n- line two' });
+		await expect.poll(value).toBe('- line one\n- line two');
+	});
 });
 
 describe('toolbars', () => {

@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
-import type { AIComposerQueuedMessage } from './aiComposer.props.js';
+import type { AIComposerQueuedMessage, AIComposerSubmitPayload } from './aiComposer.props.js';
 import Harness from './AIComposerBrowserHarness.test.svelte';
 
 type Props = NonNullable<Parameters<typeof Harness>[1]>;
@@ -131,6 +131,49 @@ describe('suggestions and tokens', () => {
 		expect(getComputedStyle(token('command')!).backgroundColor).not.toBe(
 			getComputedStyle(token('reference')!).backgroundColor
 		);
+	});
+
+	test('empty composer accepts paste after focus() or Tab, and retains draft on refused send', async () => {
+		const onSubmit = vi.fn<(payload: AIComposerSubmitPayload) => Promise<boolean>>(
+			async () => false
+		);
+		mount({ onSubmit });
+
+		const pastePlain = (text: string) => {
+			const transfer = new DataTransfer();
+			transfer.setData('text/plain', text);
+			editor().dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+			);
+		};
+
+		// Focus via handle (no click) and paste.
+		await userEvent.click(button('Focus composer'));
+		await expect.poll(editorFocused).toBe(true);
+		pastePlain('Pasted draft');
+		await expect.poll(() => editor().textContent).toBe('Pasted draft');
+
+		// Refused send keeps the pasted draft.
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => onSubmit.mock.calls.length).toBe(1);
+		expect(onSubmit.mock.calls[0][0].markdown).toBe('Pasted draft');
+		expect(editor().textContent).toBe('Pasted draft');
+	});
+
+	test('empty composer accepts insertText("@") right after mount and opens suggestions', async () => {
+		mount();
+		await userEvent.click(button('Insert @'));
+		await expect.poll(() => editor().textContent).toBe('@');
+		await expect.poll(editorFocused).toBe(true);
+		await expect.poll(() => firstOption()?.textContent).toContain('docs/brief.md');
+	});
+
+	test('empty composer accepts insertMention and insertToken right after mount', async () => {
+		mount();
+		await userEvent.click(button('Insert mention'));
+		await expect.poll(() => token('mention')?.textContent).toBe('Ada Lovelace');
+		await userEvent.click(button('Insert token'));
+		await expect.poll(() => token('file')?.textContent).toBe('brief.md');
 	});
 });
 
