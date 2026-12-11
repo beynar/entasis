@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.30.7 — 2026-12-11
+
 ### Fixed
 
 - **RichTextInput & AIComposer**: initialize empty editors with one empty paragraph (matching
