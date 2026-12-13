@@ -345,10 +345,10 @@ describe('floating window', () => {
 			await waitFor(() => expect(page.closest('[inert]')).not.toBeNull());
 
 			await fireEvent.click(screen.getByRole('button', { name: 'Minimize window' }));
-			await waitFor(() =>
-				expect(document.querySelector('[data-slot="floating-window-backdrop"]')).toBeNull()
-			);
-			expect(page.closest('[inert]')).toBeNull();
+			await waitFor(() => {
+				expect(document.querySelector('[data-slot="floating-window-backdrop"]')).toBeNull();
+				expect(page.closest('[inert]')).toBeNull();
+			});
 		}
 	);
 });

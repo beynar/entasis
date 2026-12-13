@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { useTextFit } from './useTextFit.js';
 import Stat from '../components/Stat/Stat.svelte';
@@ -115,9 +116,14 @@ test('three-digit timeline positions fit the marker', async () => {
 			}))
 		}
 	});
-	const markers = view.container.querySelectorAll('[data-slot="timeline-marker"]');
-	await fits(markers[99]);
-	expect(markers[99]).toHaveTextContent('100');
+	const marker = view.container.querySelectorAll<HTMLElement>('[data-slot="timeline-marker"]')[99];
+	expect(marker).toHaveTextContent('100');
+	const number = page.getByText('100', { exact: true }).element();
+	await expect.poll(() => width(number)).toBeLessThanOrEqual(width(marker) + 0.5);
+
+	// Some system fonts fit three digits naturally. Force overflow before requiring a scale.
+	marker.style.letterSpacing = '0.5em';
+	await fits(marker);
 });
 
 test('the floating reading can use the whole meter even when the fill is short', async () => {
