@@ -2,6 +2,7 @@
 // tooltips open toward the page from either screen edge and in either reading direction, and a
 // collapsed row's flyout of links takes Tab like NavigationMenu's panels: in from the open
 // trigger, out past the last link (closing it), back with Shift+Tab.
+import { tick } from 'svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -203,6 +204,51 @@ describe('collapsed flyout keyboard', () => {
 		await expect.element(renameOpt).toBeVisible();
 		await userEvent.click(renameOpt);
 		expect(onRename).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('icon rail', () => {
+	test('a hover peek keeps the active row against the moving panel edge throughout the slide', async () => {
+		const items = [
+			{ label: 'Files', items: [{ label: 'Documents', icon: 'D', href: '#docs', isActive: true }] }
+		];
+		await render(SidebarRowsHarness, {
+			props: { items, displayState: 'collapsed', expandOnHover: true }
+		});
+		await animationsSettled();
+		const row = link(/Documents/);
+		const panel = row.closest('[data-slot="sidebar-container"]')!;
+		const inset = () => rect(panel).right - rect(row).right;
+		const start = inset();
+		panel.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+		await tick();
+		const animations = panel.getAnimations({ subtree: true });
+		const slide = panel
+			.getAnimations()
+			.find(
+				(animation) =>
+					animation instanceof CSSTransition && animation.transitionProperty === 'width'
+			)!;
+		const duration = Number(slide.effect!.getComputedTiming().endTime);
+		for (const animation of animations) animation.pause();
+		const sample = (progress: number) => {
+			for (const animation of animations) animation.currentTime = duration * progress;
+			return inset();
+		};
+		const label = page.getByText('Documents', { exact: true }).element();
+		const gaps = [0.25, 0.5, 0.75].map((progress) => {
+			const gap = sample(progress);
+			// A short label should never flash an ellipsis as the row grows.
+			if (Number(getComputedStyle(label).opacity) > 0) {
+				expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+			}
+			return gap;
+		});
+		const end = sample(1);
+		for (const gap of gaps) {
+			expect(gap).toBeGreaterThanOrEqual(Math.min(start, end) - 1);
+			expect(gap).toBeLessThanOrEqual(Math.max(start, end) + 1);
+		}
 	});
 
 	test('collapsed static group labels have pointer-events: none and do not block clicks on the button above them', async () => {

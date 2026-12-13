@@ -56,6 +56,64 @@ const startPanelWidth = (width: number) => {
 const width = (node: HTMLElement) => Number(node.getAttribute('aria-valuenow'));
 
 describe('sidebar resize', () => {
+	test.each(['left', 'right'] as const)(
+		'reopening from icons on the %s follows the pointer across the threshold',
+		async (side) => {
+			const onWidthChange = vi.fn();
+			render(SidebarResizeHarness, {
+				props: {
+					side,
+					collapsible: 'icon',
+					rail: true,
+					resizable: { minWidth: 192, collapseThreshold: 80, onWidthChange }
+				}
+			});
+			const grip = handle();
+			await fireEvent.click(grip);
+			const wrapper = query('[data-slot="sidebar-wrapper"]');
+			const panel = query('[data-slot="sidebar-container"]');
+			const sidebar = query('[data-slot="sidebar"]');
+			expect(wrapper.dataset.displayState).toBe('collapsed');
+			const x = (w: number) => (side === 'left' ? w : 600 - w);
+			await firePointer(grip, 'pointerdown', x(startPanelWidth(48)));
+			for (const w of [60, 79, 80, 81, 132, 192, 220, 100, 79, 82]) {
+				await firePointer(grip, 'pointermove', x(w));
+				expect(wrapper.dataset.displayState).toBe(w < 80 ? 'collapsed' : 'expanded');
+				expect(sidebar.dataset.resizing).toBe('true');
+				expect(panel.style.width).toBe(`${w}px`);
+			}
+			expect(onWidthChange.mock.calls.map(([change]) => change.width)).toEqual([
+				'192px',
+				'220px',
+				'192px'
+			]);
+			await firePointer(grip, 'pointerup', x(82));
+			expect(panel.style.width).toBe('');
+			expect(sidebar.dataset.settling).toBe('true');
+			expect(wrapper.style.getPropertyValue('--sidebar-width')).toBe('192px');
+			expect(width(grip)).toBe(192);
+		}
+	);
+
+	test('a wide icon rail stays collapsed when dragged inwards or pulled back to its start', async () => {
+		render(SidebarResizeHarness, { props: { collapsible: 'icon', rail: true } });
+		const grip = handle();
+		const wrapper = query('[data-slot="sidebar-wrapper"]');
+		await fireEvent.click(grip);
+		await firePointer(grip, 'pointerdown', startPanelWidth(72));
+		await firePointer(grip, 'pointermove', 60);
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+		await firePointer(grip, 'pointermove', 90);
+		expect(wrapper.dataset.displayState).toBe('expanded');
+		await firePointer(grip, 'pointermove', 72);
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+		await firePointer(grip, 'lostpointercapture', 72);
+		expect(query('[data-slot="sidebar-container"]').style.width).toBe('');
+		await fireEvent.keyDown(grip, { key: 'ArrowRight' });
+		expect(wrapper.dataset.displayState).toBe('expanded');
+		expect(width(grip)).toBe(192);
+	});
+
 	test('captures the pointer and resizes the panel until the drag ends', async () => {
 		render(SidebarResizeHarness);
 		const resizeHandle = handle();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import PopupMenu from '$lib/components/PopupMenu/PopupMenu.svelte';
 	import { caretDownIcon } from '$lib/components/Icons/caretDown.js';
@@ -52,9 +53,11 @@
 		mobile = false,
 		defaultAlign = 'start',
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		theme
 	}: Props = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	let avatarImageFailed = $state(false);
 	let previousAvatarSrc = $state<string | undefined>();

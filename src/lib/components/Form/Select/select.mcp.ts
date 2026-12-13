@@ -87,7 +87,7 @@ Extends all Field component props plus:
 - **open**: boolean (bindable) - Whether the list is open
 - **defaultOpen**: boolean (default: false) - Initial open state when \`open\` is not provided
 - **size**: 'small' | 'normal' | 'large' - Trigger and dropdown size
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Spacing density forwarded to the dropdown option rows (paddings, gaps, min-height)
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing density forwarded to the dropdown option rows (paddings, gaps, min-height)
 - **name**: string - Form field name; also renders a hidden input per value for native form posts (disabled while the Select is disabled; a read-only Select still submits)
 
 ### Bindable Props

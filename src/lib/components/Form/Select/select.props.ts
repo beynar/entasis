@@ -57,7 +57,7 @@ type SelectSharedProps = {
 	items?: SelectItems;
 	/**
 	 * Spacing density forwarded to the dropdown option rows (paddings, gaps, min-height).
-	 * @default 'normal'
+	 * Inherits `Theme.defaultDensity`.
 	 */
 	density?: Density;
 	/** Render separators between consecutive groups. */

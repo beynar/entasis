@@ -9,11 +9,13 @@
 	let {
 		items,
 		side = 'left',
+		expandOnHover = false,
 		displayState = 'expanded',
 		dir = 'ltr'
 	}: {
 		items: SidebarGroup[];
 		side?: SidebarSide;
+		expandOnHover?: boolean;
 		displayState?: SidebarDisplayState;
 		dir?: 'ltr' | 'rtl';
 	} = $props();
@@ -21,7 +23,7 @@
 
 <Theme>
 	<div {dir} style="position: relative; width: 1000px; height: 600px;">
-		<Sidebar {items} {side} {displayState} collapsible="icon" frame="contained">
+		<Sidebar {items} {side} {displayState} {expandOnHover} collapsible="icon" frame="contained">
 			<button type="button">Page start</button>
 			<p>Page content</p>
 		</Sidebar>

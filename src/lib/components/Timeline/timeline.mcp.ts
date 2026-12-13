@@ -41,7 +41,7 @@ The default configuration is a vertical timeline with all content on the logical
 - **placement**: \`'start' | 'end' | 'alternate'\` (default: \`'end'\`) — logical side used for item surfaces. Alternate placement starts on \`end\`, then alternates by array index.
 - **variant**: \`'ghost' | 'card' | 'outline' | 'soft'\` (default: \`'ghost'\`) — global surface treatment for all entries.
 - **size**: \`'small' | 'normal' | 'large'\` (default: \`'normal'\`) — title and description typography, marker and icon scale, and loading Spinner scale.
-- **density**: \`'compact' | 'normal' | 'comfortable'\` (default: \`'normal'\`) — item gaps, surface padding, connector spacing, and horizontal item minimum width.
+- **density**: \`'compact' | 'normal' | 'comfortable'\` (defaults to Theme.defaultDensity) — item gaps, surface padding, connector spacing, and horizontal item minimum width.
 - **color**: Entasis semantic color (default: \`'neutral'\`) — default marker and outline or soft surface accent.
 - **connectorColor**: Entasis semantic color — default outgoing connector color. When omitted, an item with \`progress\` uses its own resolved color for its connector, and every other item uses \`'neutral'\`.
 - **showConnectors**: \`boolean\` (default: \`true\`) — shows connector segments between markers.

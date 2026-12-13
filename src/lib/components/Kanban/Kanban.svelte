@@ -1,4 +1,5 @@
 <script lang="ts" generics="C extends KanbanCard, L extends KanbanLane">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { KanbanToolSource } from './kanban.webmcp.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { useOverflowObserver } from '$lib/utils/useOverflowObserver.svelte.js';
@@ -25,7 +26,7 @@
 		disabled = false,
 		canDrag,
 		cardHandle = false,
-		density = 'normal',
+		density: densityProp,
 		columnHeight,
 		indicator = false,
 		animated = true,
@@ -48,6 +49,8 @@
 		theme,
 		...attachments
 	}: KanbanProps<C, L> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const uid = $props.id();
 	const classes = $derived(useKanbanTheme(theme));

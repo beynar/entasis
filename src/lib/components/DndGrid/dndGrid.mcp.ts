@@ -39,7 +39,7 @@ of its own. The packing and push rules adapt react-grid-layout's, as dnd-grid an
 - **rowHeight**: number | Record<number, number> (default: 64) - Height of one row in px, or a breakpoint map matching \`columns\`.
 - **gap**: number | Record<number, number> - Space between cells in px, or a breakpoint map. Defaults from \`density\`: 8, 12, 16.
 - **derive**: (layout, fromColumns, toColumns) => DndGridItem[] - Custom derivation function for responsive breakpoints (replaces the default row-flow derivation).
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - The gap (unless \`gap\` is set) and the default item's padding.
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - The gap (unless \`gap\` is set) and the default item's padding.
 - **maxRows**: number - The most rows the grid holds; moves and resizes that would grow past it are refused.
 
 ### Behaviour

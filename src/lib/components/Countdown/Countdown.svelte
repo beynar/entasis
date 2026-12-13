@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import { untrack } from 'svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -104,7 +105,7 @@
 		<Slot render={children} {payload} />
 	{:else if spoken}
 		<span data-slot="countdown-clock" aria-hidden="true" class={classes.clock()}>
-			{payload.label}
+			<TextFit>{payload.label}</TextFit>
 		</span><span data-slot="countdown-spoken" class={classes.spoken()}>{spoken}</span>
 	{:else}
 		{payload.label}

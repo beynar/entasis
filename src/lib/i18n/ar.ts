@@ -773,6 +773,15 @@ export const ar: Messages = {
 	// حقل كلمة المرور
 	passwordTooShort: (min: string | number) => `يجب ألا يقل عدد أحرف كلمة المرور عن ${min}`,
 	// مقياس
+	chartUnavailable: 'غير متاح',
+	chartAbove: (limit: string) => `أعلى من ${limit}`,
+	chartBelow: (limit: string) => `أقل من ${limit}`,
+	chartRange: (share: string, min: string, max: string) =>
+		`${share} من النطاق من ${min} إلى ${max}`,
+	chartBalance: 'الرصيد',
+	chartChange: 'التغيّر',
+	chartCompared: (name: string) => `مقارنةً بـ ${name}`,
+	bulletChartTarget: 'الهدف',
 	meter: 'مقياس',
 	meterSegment: (index: string | number, count: string | number) => `الجزء ${index} من ${count}`,
 	sparklineEmpty: 'لا توجد بيانات',

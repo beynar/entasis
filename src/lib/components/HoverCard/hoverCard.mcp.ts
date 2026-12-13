@@ -52,7 +52,7 @@ HoverCard previews supplemental content when a trigger is hovered or focused. It
 
 ### Styling Props
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Controls Popover panel and Card sizing.
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Controls inner Card padding and spacing.
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Controls inner Card padding and spacing.
 - **class**: string - Extra classes on the inner Card.
 - **triggerClass**: string - Extra classes on the trigger wrapper.
 - **popover**: Props forwarded to the transparent Popover panel as one object - \`{ class, theme }\`.

@@ -4,6 +4,7 @@
 	// async source and announcements are Combobox's controller; this file adds what only free
 	// text needs: the text as the value, and inline completion that previews the highlighted
 	// suggestion in the input without committing it.
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -33,7 +34,7 @@
 		onAfterClose,
 		required = false,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		placeholder = '',
 		items,
 		mode = 'list',
@@ -66,6 +67,8 @@
 		id: idProp,
 		...rest
 	}: AutocompleteProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();

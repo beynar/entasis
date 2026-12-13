@@ -436,7 +436,7 @@ type GanttOwnProps<T extends object, D extends object, R extends object, A exten
 	i18n?: Partial<Messages>;
 	/** Typography, controls, and task geometry scale. Defaults to `normal`. */
 	size?: Sizes;
-	/** Row, header, padding, gap, and indentation density. Defaults to `normal`. */
+	/** Row, header, padding, gap, and indentation density. Defaults to `Theme.defaultDensity`. */
 	density?: Density;
 	/** Root classes; contained scrolling requires an explicit height. */
 	class?: string;

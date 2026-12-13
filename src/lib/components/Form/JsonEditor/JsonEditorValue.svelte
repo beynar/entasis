@@ -3,6 +3,7 @@
 	// row's problems: `errors` is read from the editor's validator and never written back, so a
 	// control's own checks cannot disagree with the schema.
 	import ColorInput from '../ColorInput/ColorInput.svelte';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 	import DateInput from '../DateInput/DateInput.svelte';
 	import NumberInput from '../NumberInput/NumberInput.svelte';
 	import PasswordInput from '../PasswordInput/Password.svelte';
@@ -118,7 +119,7 @@
 </script>
 
 {#if fixed}
-	<span class={classes.fixedValue({ size })} title={readableConst}>{readableConst}</span>
+	<span class={classes.fixedValue({ size })} {@attach overflowTitle}>{readableConst}</span>
 {:else if node.options}
 	<Select
 		{label}

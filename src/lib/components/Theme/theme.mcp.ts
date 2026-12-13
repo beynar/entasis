@@ -37,7 +37,7 @@ see \`generateColorPalette\` in \`entasis/color-palette\`.
 <Theme {designTokens} transition="radial-top-right">
 	{#snippet children(theme)}
 		<button onclick={() => (spacing = spacing === 'small' ? 'large' : 'small')}>
-			Change density
+			Change spacing
 		</button>
 		<button onclick={() => (theme.theme = theme.resolvedTheme === 'dark' ? 'light' : 'dark')}>
 			Toggle color scheme
@@ -63,7 +63,7 @@ sidebar's \`size\`, \`density\` and \`activeVariant\`. Tokens cannot set props, 
 
 ### ThemeDesignTokens
 
-- \`spacing\`: \`'small' | 'normal' | 'large' | number\`. Globally scales density.
+- \`spacing\`: \`'small' | 'normal' | 'large' | number\`. Scales the base spacing unit, including control heights.
 - \`spacingScale\`: partial overrides for the strictly increasing \`xs\`, \`sm\`, \`md\`, \`lg\`,
   and \`xl\` spacing multipliers. Defaults to 1/1.5/2/3/4.
 - \`radius\`: \`'none' | 'subtile' | 'small' | 'normal' | 'large' | 'round' | number\`.
@@ -74,6 +74,12 @@ sidebar's \`size\`, \`density\` and \`activeVariant\`. Tokens cannot set props, 
   Defaults to \`neutral\`. Set \`primary\` to restore an accent-colored kit. Compiles the
   current-color family (\`--color\`, \`--color-readable\`, muted/contrast/light/dark variants)
   and \`--default-color\` onto the theme selector. Do not set \`data-color\` on \`html\`.
+- \`defaultDensity\` optionally pins \`'compact' | 'normal' | 'comfortable'\`. By default, density
+  follows \`spacing\`. Small (or a factor up to 0.9) selects compact, large (or 1.1 and above)
+  selects comfortable, and the middle range selects normal. The component's \`density\` prop
+  always wins, even \`density="normal"\`. The spacing unit still scales with \`spacing\`.
+  Server rendering uses the forced or default theme, with light for system mode. If spacing
+  is only set in the Tailwind plugin, the browser resolves it after mounting.
 - \`focusColor\`, \`selectedColor\`, \`hoverColor\`, \`pressedColor\`: the four \`Colors\` **state
   roles**. They pin, for the whole theme, what a focus ring, a persistent selection and the
   transient hover/pressed layer look like, independently of the role of the control the state
@@ -119,8 +125,8 @@ sidebar's \`size\`, \`density\` and \`activeVariant\`. Tokens cannot set props, 
   \`--control-height-*\`, \`--row-height-*\`, \`--radius-*\`, \`--elevation-1\`…\`5\` and
   \`--elevation-tint-*\`. A key that is not a custom property throws.
 
-Component-level density remains a local variant. It selects utility classes whose values inherit
-the active global spacing token.
+A component's resolved density selects utility classes. The global spacing token sets the
+size of each spacing unit.
 
 Generated interfaces should use the public \`xs | sm | md | lg | xl\` vocabulary through component
 props and named gap/padding utilities. \`micro\` and \`layout-*\` are internal recipe tokens. Prefer
@@ -368,6 +374,10 @@ keyframes, and spinner CSS. Spacing, radius, typography scale, raised borders,
 overridden directly. \`ThemeState.defaultColor\` exposes the active role. Kit chrome should
 resolve omitted \`color\` props with \`useDefaultColor\`. Value indicators (Slider, Progress,
 ProgressCircle) read \`selectedColor\` first: what is on or filled shares one role.
+
+\`ThemeState.defaultDensity\` and \`--default-density\` expose the active density. In a custom
+component, import \`useDefaultDensity\` from \`entasis/theme\` and resolve the optional prop with
+\`const density = $derived(useDefaultDensity(densityProp))\` to follow theme changes.
 
 ## A layer the app keeps itself
 

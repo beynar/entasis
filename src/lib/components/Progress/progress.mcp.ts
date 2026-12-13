@@ -33,7 +33,7 @@ Use Progress for work that is moving toward completion (uploads, imports, steps)
   - Replaces the visible value text. status is 'indeterminate' | 'progressing' | 'complete'.
 - **size**: 'small' | 'normal' | 'large' (default: 'normal')
   - Track thickness and text size.
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal')
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity)
   - Whitespace between the header and the track.
 - **color**: 'primary' | 'secondary' | 'danger' | 'success' | 'warning' | 'info' | 'neutral' (default: the Theme default color)
   - Semantic color of the fill.

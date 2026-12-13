@@ -154,3 +154,32 @@ describe('component tokens', () => {
 		expect(css.lastIndexOf('--button-radius:')).toBe(css.indexOf('--button-radius:8px'));
 	});
 });
+
+describe('defaultDensity', () => {
+	it.each([
+		['small', 'compact'],
+		[0.65, 'compact'],
+		[0.9, 'compact'],
+		[0.95, 'normal'],
+		['normal', 'normal'],
+		[1.05, 'normal'],
+		[1.1, 'comfortable'],
+		[1.35, 'comfortable'],
+		['large', 'comfortable']
+	])('derives density from spacing %s', (spacing, density) => {
+		expect(compile({ spacing })).toContain(`--default-density:${density};`);
+	});
+
+	it('honors an explicit theme override without changing the base spacing', () => {
+		for (const defaultDensity of ['compact', 'normal', 'comfortable']) {
+			expect(compile({ defaultDensity })).toBe(
+				`html[data-theme="light"]{--default-density:${defaultDensity};}`
+			);
+		}
+		expect(compile({ spacingScale: { md: 2.25 } })).not.toContain('--default-density');
+		const css = compile({ spacing: 'large', defaultDensity: 'compact' });
+		expect(css).toContain('--default-density:compact;');
+		expect(css).toContain('--spacing:0.3rem;');
+		expect(() => compile({ defaultDensity: 'large' })).toThrow('Unknown defaultDensity "large".');
+	});
+});

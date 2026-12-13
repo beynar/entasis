@@ -122,7 +122,7 @@ export type NavigationMenuProps<Value extends string = string> = WithAttachments
 	onAfterClose?: () => void;
 	/** Size of the triggers, links and panel text. @default 'normal' */
 	size?: Sizes;
-	/** Spacing inside the panel area and between its rows. @default 'normal' */
+	/** Spacing inside the panel area and between its rows. Inherits `Theme.defaultDensity`. */
 	density?: Density;
 	/** Semantic role of the triggers and of the selected look. Falls back to the Theme's default color. */
 	color?: Colors;

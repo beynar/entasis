@@ -4,6 +4,8 @@
 	import Slider from '$lib/components/Form/Slider/Slider.svelte';
 	import { Switch } from '$lib/components/Form/Switch/index.js';
 	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
+	import type { Density } from 'entasis/types';
+	import { useDefaultDensity } from 'entasis/theme';
 	import type { SpacingStep } from '$lib/tailwind/spacing.js';
 	import type {
 		ThemeElevation,
@@ -21,6 +23,13 @@
 	/** Embedded drops the raised card chrome (used inside the docs footer popover). */
 	let { embedded = false }: { embedded?: boolean } = $props();
 	const playground = useRuntimeThemePlayground();
+	const activeDensity = $derived(useDefaultDensity());
+	const densityItems = [
+		{ value: 'auto', label: 'Auto' },
+		{ value: 'compact', label: 'Compact' },
+		{ value: 'normal', label: 'Normal' },
+		{ value: 'comfortable', label: 'Comfortable' }
+	] as const satisfies ReadonlyArray<{ value: Density | 'auto'; label: string }>;
 	const typeScaleItems = [
 		{ value: 'compact', label: 'Compact' },
 		{ value: 'default', label: 'Default' },
@@ -51,6 +60,11 @@ const { light, dark } = themeBrandPresets.${playground.selectedBrand};
 
 <Theme designTokens={{ light, dark }}>`
 	);
+	const densitySetting = $derived(
+		playground.densityOverride === 'auto'
+			? ''
+			: `    defaultDensity: '${playground.densityOverride}',\n`
+	);
 	const configuration = $derived(
 		brandConfiguration ||
 			`/* Runtime CSS variables */
@@ -60,7 +74,7 @@ const { light, dark } = themeBrandPresets.${playground.selectedBrand};
 /* Theme component prop */
 designTokens={{
   light: {
-    spacing: ${playground.spacing},
+${densitySetting}    spacing: ${playground.spacing},
     spacingScale: ${JSON.stringify(playground.spacingScale)},
     radius: ${playground.radius},
     typeScale: '${playground.typeScale}',
@@ -70,7 +84,7 @@ designTokens={{
     drawerInset: '${playground.drawerInset}'
   },
   dark: {
-    spacing: ${playground.spacing},
+${densitySetting}    spacing: ${playground.spacing},
     spacingScale: ${JSON.stringify(playground.spacingScale)},
     radius: ${playground.radius},
     typeScale: '${playground.typeScale}',
@@ -110,7 +124,7 @@ designTokens={{
 
 	<div class="border-neutral-muted gap-layout-sm pt-layout-sm grid border-t">
 		<Slider
-			label="Density"
+			label="Base spacing"
 			bind:value={playground.spacing}
 			min={0.5}
 			max={1.5}
@@ -118,6 +132,24 @@ designTokens={{
 			showValue
 			formatValue={formatMultiplier}
 		/>
+		<div class="gap-md grid">
+			<div class="gap-sm flex items-baseline justify-between">
+				<span class="text-sm font-medium">Component density</span>
+				{#if playground.densityOverride === 'auto'}
+					<span class="text-neutral/70 text-xs capitalize">{activeDensity}</span>
+				{/if}
+			</div>
+			<SegmentedControl
+				items={densityItems}
+				bind:value={playground.densityOverride}
+				size="small"
+				label="Component density"
+				class="w-full"
+			/>
+			<p class="text-neutral/70 text-xs">
+				Auto follows base spacing. An explicit density on a component always wins.
+			</p>
+		</div>
 		<Slider
 			label="Spacing scale"
 			bind:value={playground.spacingScaleValues}

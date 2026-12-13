@@ -2,7 +2,7 @@
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '../Button/Button.svelte';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import {
@@ -35,7 +35,7 @@
 		onAfterOpen,
 		onAfterClose,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		color,
 		dir,
 		transition,
@@ -44,6 +44,8 @@
 		tool,
 		...attachments
 	}: NavigationMenuProps<Value> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const id = $props.id();
 	const classes = $derived(useNavigationMenuTheme(theme));

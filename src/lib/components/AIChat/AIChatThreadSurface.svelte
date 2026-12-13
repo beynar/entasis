@@ -54,7 +54,7 @@
 		toc,
 		showToc = false,
 		tocSide = 'right',
-		density = 'normal',
+		density,
 		messageSize = 'normal',
 		messageVariant = 'minimal',
 		messageColor,

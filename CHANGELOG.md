@@ -6,6 +6,26 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- `Gauge` displays an animated reading on a semicircular scale with labeled thresholds, ticks, an optional marker and localized limits.
+- `BulletChart` compares a reading with a target, `HeatMap` displays a matrix of values, and `RadialBar` compares progress across concentric rings. In narrow layouts, HeatMap groups columns, RadialBar moves the legend below the rings, and BulletChart wraps the header.
+- `NumberTicker` displays a live count with split-flap or rolling digits. `Waterfall` tracks gains, losses and running totals. `Funnel` shows how much of a cohort reaches each stage, relative to the first or previous stage.
+- Chart details support touch inspection. HeatMap highlights the active row and column and supports a diverging palette. RadialBar can show the active ring’s value in the center.
+- The documentation site now has a Backlog page with SVG sketches of proposed components.
+
+### Changed
+
+- Component density follows the active theme’s `spacing`. Set `defaultDensity` to override it for one theme or `density` for one component. Custom components can use `useDefaultDensity` from `entasis/theme`.
+- `Gauge`, `Stat`, `AnimatedNumber`, `Meter`, `Progress` and `Countdown` fit single-line readings to the available width. Long avatar initials, group counts and timeline step numbers fit their markers.
+- The seven dashboard components distinguish missing readings from zero. Gauge, BulletChart and RadialBar keep positions within the scale while reporting the actual values.
+- `AIFilePreview`, `DocumentViewer`, `JsonEditor` and `GanttChart` show text tooltips only for clipped content or extra details.
+
+### Fixed
+
+- Dragging `Sidebar` open from icon mode now keeps the handle under the pointer across the collapse threshold. Releasing it below the minimum expanded width lets it ease into place.
+- With `expandOnHover`, `Sidebar` keeps links under the pointer and the active row aligned with the moving panel edge. Labels fade in as space opens up.
+
 ## 0.30.7 — 2026-12-11
 
 ### Fixed

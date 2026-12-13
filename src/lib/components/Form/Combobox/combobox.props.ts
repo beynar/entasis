@@ -139,7 +139,7 @@ export type ComboboxListProps = {
 	item?: Snippet<[ComboboxOption]>;
 	/**
 	 * Spacing density forwarded to the dropdown option rows (paddings, gaps, min-height).
-	 * @default 'normal'
+	 * Inherits `Theme.defaultDensity`.
 	 */
 	density?: Density;
 	/**

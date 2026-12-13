@@ -61,7 +61,7 @@ Form renders configured entasis fields inside a div, owns their state and valida
 - **form** (bindable): the FormState instance.
 - **onSubmit**: called with the validated visible payload. Its return value is ignored; rejected promises propagate.
 - **size**: small, normal (default), or large. Controls Form typography and becomes the fallback size for fields and actions. An explicit field or action size takes precedence.
-- **density**: compact, normal (default), or comfortable. Controls gaps between the Form header, fields, footer, and actions independently from size.
+- **density**: compact, normal, or comfortable. Defaults to Theme.defaultDensity. Controls gaps between the Form header, fields, footer, and actions independently from size.
 - **variant**: plain (default), sectioned, or card. All variants consume the shared Card typography. Plain remains transparent without separators. Sectioned stays transparent and adds edge-to-edge separators between the header, visible top-level fields or groups, and footer. Card adds the same separators inside the Card surface and inset; Card header/footer padding applies only to that variant. Separators do not appear between fields inside a group.
 - **layout**: vertical (default) or horizontal. Horizontal keeps one field per row and places labels to the left once each field is at least 32rem wide; fields remain stacked in narrower forms.
 - **actions**: optional array of Button props. Each action's onAction receives the live FormState, so a submit action calls form.submit(). Actions are disabled while the form is submitting; their own loading and disabled props are composed with that protection.

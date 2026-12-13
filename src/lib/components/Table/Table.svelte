@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { TableCell, TableCellValue, TableProps } from './table.props.js';
 	import { useTableTheme } from './table.theme.js';
 	import Slot from '../Slot/Slot.svelte';
@@ -10,11 +11,13 @@
 		prefix,
 		suffix,
 		caption,
-		density = 'normal',
+		density: densityProp,
 		class: className,
 		theme,
 		...attachments
 	}: TableProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useTableTheme(theme));
 

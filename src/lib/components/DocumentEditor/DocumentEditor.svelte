@@ -7,6 +7,7 @@
 	`documentEditor.webmcp.ts`, loaded only then.
 -->
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import { Edytor } from 'edytor/svelte';
 	import {
@@ -95,7 +96,7 @@
 		review = true,
 		nesting = true,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		fullWidth = false,
 
 		api = $bindable(),
@@ -106,6 +107,8 @@
 		theme,
 		...attachments
 	}: DocumentEditorProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const SUGGESTION_INSERT_MARK = 'suggestionInsert';
 	const SUGGESTION_DELETE_MARK = 'suggestionDelete';

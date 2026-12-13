@@ -142,7 +142,7 @@ A number given to \`value\` is drawn by AnimatedNumber: when it changes, its dig
 - **color**: Colors (default: 'neutral') - Semantic color token for the stat surface.
 - **variant**: 'solid' | 'outline' | 'soft' | 'ghost' (default: 'solid') - Surface treatment.
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Scales typography and icons only. Combine with density to control spacing independently.
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Controls the surface padding and gaps between regions.
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Controls the surface padding and gaps between regions.
 - **order**: readonly StatPart[] (default: ['label', 'value', 'indicator', 'trend', 'description', 'sparkline']) - Regions to render, in order. StatPart is 'label' | 'value' | 'indicator' | 'separator' | 'trend' | 'description' | 'sparkline'.
 - **theme**: StatThemeProps - Theme overrides for root and stat parts.
 

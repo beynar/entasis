@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { FileTree } from '@pierre/trees';
 	import type { Attachment } from 'svelte/attachments';
 	import { fromAction } from 'svelte/attachments';
@@ -41,7 +42,7 @@
 		search,
 		initialSearchQuery,
 		fileTreeSearchMode,
-		density,
+		density: densityProp,
 		itemHeight,
 		overscan,
 		initialVisibleRowCount,
@@ -77,6 +78,10 @@
 		'aria-labelledby': ariaLabelledby,
 		...attachments
 	}: TreeProps = $props();
+
+	const density = $derived(
+		densityProp ?? (options?.density === undefined ? useDefaultDensity() : undefined)
+	);
 
 	let errorMessage = $state<string | undefined>();
 	const classes = $derived(useTreeTheme(theme));

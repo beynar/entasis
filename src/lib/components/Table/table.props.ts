@@ -87,8 +87,8 @@ export type TableProps = WithAttachments<{
 	caption?: Slot;
 	/**
 	 * Spacing density controlling cell paddings and row heights.
-	 * 'normal' is today's everyday scale; 'small' for dense data grids;
-	 * 'large' for roomy detail surfaces.
+	 * Inherits `Theme.defaultDensity`. Choose `compact` for dense grids
+	 * or `comfortable` for more space.
 	 */
 	density?: Density;
 	/**

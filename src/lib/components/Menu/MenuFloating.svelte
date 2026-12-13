@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
@@ -47,7 +48,7 @@
 		items,
 		class: className = '',
 		theme,
-		density = 'normal',
+		density: densityProp,
 		size = 'normal',
 		color,
 		header,
@@ -61,6 +62,8 @@
 		empty,
 		...attachments
 	}: MenuProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	// The panel size of the PopupMenu this menu sits in, so a submenu opens in the same panel.
 	const panelSize = usePopupMenuPanelSize();
 	// The menu tree this menu belongs to, which its submenus join.

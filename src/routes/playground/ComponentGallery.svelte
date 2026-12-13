@@ -12,8 +12,9 @@
 		},
 		{
 			title: 'Component density',
-			description: 'Local structure, global scale',
-			content: 'Density variants choose classes; the runtime spacing token scales their values.'
+			description: 'Theme default and local overrides',
+			content:
+				'Leave component density on Auto and adjust base spacing to see the table rows change. Set a density prop to pin a specific layout.'
 		},
 		{
 			title: 'Color themes',
@@ -75,11 +76,7 @@
 	<div class="gap-lg grid">
 		<h2 class="text-xl font-semibold">Recent activity</h2>
 		<div class="border-neutral-muted bg-surface overflow-hidden rounded-lg border">
-			<Table
-				header={{ member: 'Member', event: 'Event', time: 'Time' }}
-				items={activityRows}
-				density="normal"
-			/>
+			<Table header={{ member: 'Member', event: 'Event', time: 'Time' }} items={activityRows} />
 		</div>
 	</div>
 </div>

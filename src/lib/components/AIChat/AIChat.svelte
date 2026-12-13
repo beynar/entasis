@@ -1,4 +1,5 @@
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type {
 		AIComposerAttachment,
 		AIComposerQueuedMessage
@@ -37,7 +38,7 @@
 		showModelSelector,
 		showToc,
 		tocSide,
-		density,
+		density: densityProp,
 		messageSize,
 		messageVariant,
 		messageColor,
@@ -122,6 +123,8 @@
 		theme,
 		...attachmentProps
 	}: AIChatProps<TMessage> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 </script>
 
 <AIConversation

@@ -794,6 +794,15 @@ export const fr: Messages = {
 	passwordTooShort: (min: string | number) =>
 		`Le mot de passe doit contenir au moins ${min} caractère${Number(min) > 1 ? 's' : ''}`,
 	// Jauge
+	chartUnavailable: 'Indisponible',
+	chartAbove: (limit: string) => `au-dessus de ${limit}`,
+	chartBelow: (limit: string) => `en dessous de ${limit}`,
+	chartRange: (share: string, min: string, max: string) =>
+		`${share} de la plage de ${min} à ${max}`,
+	chartBalance: 'Solde',
+	chartChange: 'Variation',
+	chartCompared: (name: string) => `Par rapport à ${name}`,
+	bulletChartTarget: 'Objectif',
 	meter: 'Jauge',
 	meterSegment: (index: string | number, count: string | number) => `Segment ${index} sur ${count}`,
 	sparklineEmpty: 'Aucune donnée',

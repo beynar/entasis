@@ -1,8 +1,9 @@
 <script lang="ts">
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import type { ProgressProps, ProgressValueState } from './progress.props.js';
 	import { useProgressTheme } from './progress.theme.js';
-	import { useSelectedColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultDensity, useSelectedColor } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -12,7 +13,7 @@
 		class: className,
 		color,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		value = 0,
 		min = 0,
 		max = 100,
@@ -25,6 +26,8 @@
 		theme,
 		...attachments
 	}: ProgressProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const t = $derived(useI18n());
 
 	const id = $props.id();
@@ -105,10 +108,10 @@
 					as="span"
 					render={valueLabel}
 					payload={valueState}
-					class={classes.value({ size })}
+					class={classes.value({ size, className: valueLabel ? undefined : 'min-w-0 shrink' })}
 					attrs={{ role: 'presentation', 'data-slot': 'progress-value' }}
 				>
-					{range.formatted}
+					<TextFit>{range.formatted}</TextFit>
 				</Slot>
 			{/if}
 		</div>

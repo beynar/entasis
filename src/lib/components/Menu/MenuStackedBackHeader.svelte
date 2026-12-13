@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
 	import type { Colors, Density, Sizes } from '$lib/types/theme.js';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
@@ -34,7 +35,7 @@
 	// The opener's own axes win; otherwise the header follows the menu it belongs to.
 	const resolvedSize = $derived(opener?.size ?? size);
 	const resolvedColor = $derived(opener?.color ?? color);
-	const resolvedDensity = $derived(opener?.density ?? density ?? 'normal');
+	const resolvedDensity = $derived(useDefaultDensity(opener?.density ?? density));
 	const openerTheme = $derived(theme?.submenu ?? theme?.option);
 </script>
 

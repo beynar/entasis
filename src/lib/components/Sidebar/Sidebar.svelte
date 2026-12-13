@@ -20,7 +20,7 @@
 	import { SidebarStateController } from './sidebar.state.svelte.js';
 	import { useSidebarTheme } from './sidebar.theme.js';
 	import { SidebarViewsState } from './sidebar.views.svelte.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	let {
 		id: customId,
 		ref = $bindable(),
@@ -34,7 +34,7 @@
 		size = 'normal',
 		iconSize,
 		activeVariant = 'soft',
-		density = 'normal',
+		density: densityProp,
 		collapsible = 'offcanvas',
 		mode = 'layout',
 		frame = 'viewport',
@@ -70,6 +70,8 @@
 		tool,
 		...attachments
 	}: SidebarProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

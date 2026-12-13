@@ -2403,7 +2403,7 @@ export const componentInventory = [
 			}
 		],
 		capabilities: ['svelte', 'component', 'dataDisplay'],
-		relatedComponents: ['stat', 'countdown', 'meter'],
+		relatedComponents: ['number-ticker', 'stat', 'countdown', 'meter'],
 		visibility: 'public'
 	},
 	{
@@ -2445,6 +2445,32 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'dataDisplay'],
 		relatedComponents: [],
+		visibility: 'public'
+	},
+	{
+		id: 'bullet-chart',
+		subpath: 'entasis/bullet-chart',
+		sourceIndex: 'src/lib/components/BulletChart/index.ts',
+		exportedSymbols: [
+			'BulletChart',
+			'BulletChartProps',
+			'BulletChartThreshold',
+			'BulletChartTheme',
+			'BulletChartThemeProps',
+			'bulletChartTheme',
+			'setBulletChartTheme',
+			'useBulletChartTheme'
+		],
+		docs: [
+			{
+				id: 'bullet-chart',
+				route: '/components/bullet-chart',
+				category: 'Data display',
+				label: 'Bullet chart'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['gauge', 'meter', 'stat'],
 		visibility: 'public'
 	},
 	{
@@ -2702,6 +2728,32 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'funnel',
+		subpath: 'entasis/funnel',
+		sourceIndex: 'src/lib/components/Funnel/index.ts',
+		exportedSymbols: [
+			'Funnel',
+			'FunnelProps',
+			'FunnelItem',
+			'FunnelTheme',
+			'FunnelThemeProps',
+			'funnelTheme',
+			'setFunnelTheme',
+			'useFunnelTheme'
+		],
+		docs: [
+			{
+				id: 'funnel',
+				route: '/components/funnel',
+				category: 'Data display',
+				label: 'Funnel'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['waterfall', 'bullet-chart', 'chart'],
+		visibility: 'public'
+	},
+	{
 		id: 'gantt-chart',
 		subpath: 'entasis/gantt-chart',
 		sourceIndex: 'src/lib/components/GanttChart/index.ts',
@@ -2822,6 +2874,32 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'dataDisplay'],
 		relatedComponents: ['event-calendar', 'timeline'],
+		visibility: 'public'
+	},
+	{
+		id: 'heat-map',
+		subpath: 'entasis/heat-map',
+		sourceIndex: 'src/lib/components/HeatMap/index.ts',
+		exportedSymbols: [
+			'HeatMap',
+			'HeatMapProps',
+			'HeatMapThreshold',
+			'HeatMapTheme',
+			'HeatMapThemeProps',
+			'heatMapTheme',
+			'setHeatMapTheme',
+			'useHeatMapTheme'
+		],
+		docs: [
+			{
+				id: 'heat-map',
+				route: '/components/heat-map',
+				category: 'Data display',
+				label: 'Heat map'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['chart', 'sparkline'],
 		visibility: 'public'
 	},
 	{
@@ -2947,6 +3025,57 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'dataDisplay'],
 		relatedComponents: ['calendar', 'date-input'],
+		visibility: 'public'
+	},
+	{
+		id: 'number-ticker',
+		subpath: 'entasis/number-ticker',
+		sourceIndex: 'src/lib/components/NumberTicker/index.ts',
+		exportedSymbols: [
+			'NumberTicker',
+			'NumberTickerProps',
+			'NumberTickerTheme',
+			'NumberTickerThemeProps',
+			'numberTickerTheme',
+			'setNumberTickerTheme',
+			'useNumberTickerTheme'
+		],
+		docs: [
+			{
+				id: 'number-ticker',
+				route: '/components/number-ticker',
+				category: 'Data display',
+				label: 'Number ticker'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['animated-number', 'countdown', 'stat'],
+		visibility: 'public'
+	},
+	{
+		id: 'radial-bar',
+		subpath: 'entasis/radial-bar',
+		sourceIndex: 'src/lib/components/RadialBar/index.ts',
+		exportedSymbols: [
+			'RadialBar',
+			'RadialBarProps',
+			'RadialBarItem',
+			'RadialBarTheme',
+			'RadialBarThemeProps',
+			'radialBarTheme',
+			'setRadialBarTheme',
+			'useRadialBarTheme'
+		],
+		docs: [
+			{
+				id: 'radial-bar',
+				route: '/components/radial-bar',
+				category: 'Data display',
+				label: 'Radial bar'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['gauge', 'progress-circle', 'chart'],
 		visibility: 'public'
 	},
 	{
@@ -3248,6 +3377,32 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'waterfall',
+		subpath: 'entasis/waterfall',
+		sourceIndex: 'src/lib/components/Waterfall/index.ts',
+		exportedSymbols: [
+			'Waterfall',
+			'WaterfallProps',
+			'WaterfallItem',
+			'WaterfallTheme',
+			'WaterfallThemeProps',
+			'waterfallTheme',
+			'setWaterfallTheme',
+			'useWaterfallTheme'
+		],
+		docs: [
+			{
+				id: 'waterfall',
+				route: '/components/waterfall',
+				category: 'Data display',
+				label: 'Waterfall'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['funnel', 'bullet-chart', 'chart'],
+		visibility: 'public'
+	},
+	{
 		id: 'alert',
 		subpath: 'entasis/alert',
 		sourceIndex: 'src/lib/components/Alert/index.ts',
@@ -3334,6 +3489,32 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'gauge',
+		subpath: 'entasis/gauge',
+		sourceIndex: 'src/lib/components/Gauge/index.ts',
+		exportedSymbols: [
+			'Gauge',
+			'GaugeProps',
+			'GaugeThreshold',
+			'GaugeTheme',
+			'GaugeThemeProps',
+			'gaugeTheme',
+			'setGaugeTheme',
+			'useGaugeTheme'
+		],
+		docs: [
+			{
+				id: 'gauge',
+				route: '/components/gauge',
+				category: 'Feedback',
+				label: 'Gauge'
+			}
+		],
+		capabilities: ['svelte', 'component', 'feedback'],
+		relatedComponents: ['meter', 'progress-circle', 'sparkline'],
+		visibility: 'public'
+	},
+	{
 		id: 'meter',
 		subpath: 'entasis/meter',
 		sourceIndex: 'src/lib/components/Meter/index.ts',
@@ -3356,7 +3537,7 @@ export const componentInventory = [
 			}
 		],
 		capabilities: ['svelte', 'component', 'feedback'],
-		relatedComponents: ['progress', 'progress-circle'],
+		relatedComponents: ['gauge', 'progress', 'progress-circle'],
 		visibility: 'public'
 	},
 	{
@@ -5049,6 +5230,7 @@ export const componentInventory = [
 			'themeTransitions',
 			'typeScalePresets',
 			'useDefaultColor',
+			'useDefaultDensity',
 			'useHasOpenLayer',
 			'useTheme'
 		],
@@ -5403,18 +5585,23 @@ export const relatedComponents = {
 	'time-input': ['date-input'],
 	'voice-input': ['text-input', 'ai-composer'],
 	address: ['address-input'],
-	'animated-number': ['stat', 'countdown', 'meter'],
+	'animated-number': ['number-ticker', 'stat', 'countdown', 'meter'],
 	avatar: [],
 	'avatar-group': [],
+	'bullet-chart': ['gauge', 'meter', 'stat'],
 	chart: [],
 	chip: ['tag-group'],
 	countdown: ['stat', 'progress'],
 	'event-calendar': ['calendar', 'gantt-chart'],
+	funnel: ['waterfall', 'bullet-chart', 'chart'],
 	'gantt-chart': ['event-calendar', 'timeline'],
+	'heat-map': ['chart', 'sparkline'],
 	kanban: ['sortable-list'],
 	kbd: [],
 	'metadata-list': [],
 	'mini-calendar': ['calendar', 'date-input'],
+	'number-ticker': ['animated-number', 'countdown', 'stat'],
+	'radial-bar': ['gauge', 'progress-circle', 'chart'],
 	rating: ['rating-input'],
 	'sortable-list': ['kanban'],
 	sparkline: ['stat', 'chart', 'animated-number'],
@@ -5423,10 +5610,12 @@ export const relatedComponents = {
 	'data-table': ['table'],
 	timeline: ['gantt-chart'],
 	tree: [],
+	waterfall: ['funnel', 'bullet-chart', 'chart'],
 	alert: ['toast', 'confirmation'],
 	confirmation: ['dialog', 'alert'],
 	empty: [],
-	meter: ['progress', 'progress-circle'],
+	gauge: ['meter', 'progress-circle', 'sparkline'],
+	meter: ['gauge', 'progress', 'progress-circle'],
 	'network-indicator': ['alert', 'toast'],
 	progress: ['progress-circle', 'meter', 'spinner'],
 	'progress-circle': ['progress', 'meter', 'spinner'],

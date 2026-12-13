@@ -9,7 +9,7 @@ import {
 // round it. Digits are tabular, so a number keeps its width as its digits change; a
 // `proportional-nums` class on the root gives them their own widths back.
 const defaultRoot = cva({
-	base: 'relative isolate inline-flex items-baseline leading-none whitespace-nowrap tabular-nums'
+	base: 'relative isolate inline-flex min-w-0 max-w-full justify-center data-fitted:overflow-clip items-baseline leading-none whitespace-nowrap tabular-nums'
 });
 
 // What stands before the number: a sign, a currency, the `prefix`.

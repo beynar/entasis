@@ -787,6 +787,15 @@ export const pt: Messages = {
 	passwordTooShort: (min: string | number) =>
 		`A senha deve ter pelo menos ${min} caractere${Number(min) > 1 ? 's' : ''}`,
 	// Medidor
+	chartUnavailable: 'Indisponível',
+	chartAbove: (limit: string) => `acima de ${limit}`,
+	chartBelow: (limit: string) => `abaixo de ${limit}`,
+	chartRange: (share: string, min: string, max: string) =>
+		`${share} do intervalo de ${min} a ${max}`,
+	chartBalance: 'Saldo',
+	chartChange: 'Variação',
+	chartCompared: (name: string) => `Em relação a ${name}`,
+	bulletChartTarget: 'Meta',
 	meter: 'Medidor',
 	meterSegment: (index: string | number, count: string | number) => `Segmento ${index} de ${count}`,
 	sparklineEmpty: 'Sem dados',

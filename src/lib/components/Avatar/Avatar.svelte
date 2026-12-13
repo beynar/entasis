@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import type { AvatarProps, AvatarStatus } from './avatar.props.js';
 	import { useAvatarTheme } from './avatar.theme.js';
 	import Slot from '../Slot/Slot.svelte';
@@ -150,7 +151,9 @@
 	{/if}
 	{#if showsInitials}
 		<div aria-hidden="true" data-avatar-initials class={classes.avatarInitials({ size })}>
-			{initials}
+			{#if initials.length > 2}<TextFit class="max-w-[80%]">
+					{initials}
+				</TextFit>{:else}{initials}{/if}
 		</div>
 	{/if}
 	<Slot render={suffix} class={classes.avatarSuffix({ size })} />

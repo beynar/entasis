@@ -67,6 +67,19 @@ describe('theme plugin CSS', () => {
 		expect(css.match(/\.raised-3 \{[^}]*\}/)?.[0]).toMatch(/border: var\(--raised-border/);
 	});
 
+	it('publishes the default component density for build-time spacing', async () => {
+		const compiler = await compile(
+			themeCss.replace('default: true;', 'default: true; spacing: small;'),
+			{
+				base: '/',
+				loadModule: async (id) => ({ path: id, base: '/', module: themePlugin })
+			}
+		);
+		const css = compiler.build([]);
+		expect(css).toContain('--default-density: compact;');
+		expect(css).toContain('--spacing: 0.2rem;');
+	});
+
 	it('emits the geometry tokens for icons and rows', async () => {
 		const css = await compileThemeCss(['size-icon-xs', 'size-icon-xl', 'h-row-md', 'min-h-row-lg']);
 		expect(css).toMatch(

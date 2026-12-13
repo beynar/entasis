@@ -1,4 +1,5 @@
 <script lang="ts" generics="Item extends TimelineItem = TimelineItem">
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import { checkIcon } from '../Icons/check.js';
 	import Slot from '../Slot/Slot.svelte';
 	import Spinner from '../Spinner/Spinner.svelte';
@@ -256,7 +257,9 @@
 		{:else if entry.item.progress === 'done'}
 			{@render checkIcon()}
 		{:else if entry.item.progress === 'upcoming'}
-			<span data-slot="timeline-step-number">{entry.index + 1}</span>
+			<span data-slot="timeline-step-number" class="max-w-full min-w-0">
+				{#if entry.index >= 99}<TextFit>{entry.index + 1}</TextFit>{:else}{entry.index + 1}{/if}
+			</span>
 		{:else}
 			<span data-slot="timeline-dot"></span>
 		{/if}

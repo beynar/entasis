@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import Separator from '../Separator/Separator.svelte';
 	import AnimatedNumber from '../AnimatedNumber/AnimatedNumber.svelte';
@@ -17,7 +19,7 @@
 		color = 'neutral',
 		variant = 'solid',
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		theme,
 		order = statDefaultOrder,
 		label,
@@ -40,6 +42,8 @@
 		children,
 		...attachments
 	}: StatProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useStatTheme(theme));
 	const messages = $derived(useI18n());
@@ -134,14 +138,18 @@
 			>
 				{#if typeof value === 'number'}
 					{#if animatedNumber === false}
-						{getNumberFormatter(messages.locale).format(value)}
+						<TextFit baseline>{getNumberFormatter(messages.locale).format(value)}</TextFit>
 					{:else}
 						<!--
 							Set on a line of text, as the plain number is: the value's line height then
 							gives both the same height, where a flex item would be one em tall.
 						-->
-						<span data-slot="stat-number"><AnimatedNumber {...numberProps} {value} /></span>
+						<span data-slot="stat-number" class="min-w-0">
+							<AnimatedNumber {...numberProps} {value} />
+						</span>
 					{/if}
+				{:else if typeof value === 'string'}
+					<TextFit baseline>{value}</TextFit>
 				{:else}
 					<Slot render={value} />
 				{/if}
@@ -153,7 +161,10 @@
 						'data-slot': 'stat-unit',
 						'data-size': size
 					}}
-					class={classes.unit({ size })}
+					class={classes.unit({
+						size,
+						className: typeof unit === 'string' ? 'max-w-[45%] shrink-0 break-words' : undefined
+					})}
 				/>
 			</div>
 		{:else if part === 'separator'}

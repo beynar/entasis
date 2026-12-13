@@ -61,7 +61,7 @@ export function getSidebarContainerClass(
 		// Hover peek: full width over the page, lifted so it reads as a temporary drawer. The
 		// elevation itself belongs to the panel (see `getSidebarPanelPeekClass`), not to this
 		// transparent wrapper with its padding gutter.
-		'group-data-[peek=true]:z-40 group-data-[peek=true]:!w-[var(--sidebar-width)]',
+		'group-data-[peek=true]:z-40 group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard group-data-[peek=true]:!w-[var(--sidebar-width)]',
 		isEdgeRevealed && 'z-40',
 		isEdgeRevealed && !panelOwnsShadow && 'shadow-xl',
 		// Inset keeps a vertical gutter so the resting column sits level with the page card. An
@@ -74,12 +74,14 @@ export function getSidebarContainerClass(
 }
 
 /**
- * Elevation for the panel while a hover peek renders it over the page. Floating and split
- * panels already own a border and shadow, exactly as the edge-reveal path leaves them alone.
+ * Lift the panel without adding a border that would move the menu by a pixel on hover.
+ * Floating and split panels already own their elevation.
  */
 export function getSidebarPanelPeekClass(variant: SidebarVariant) {
 	const panelOwnsShadow = variant === 'floating' || variant === 'split';
-	return panelOwnsShadow ? undefined : 'group-data-[peek=true]:raised-3';
+	return panelOwnsShadow
+		? undefined
+		: 'group-data-[peek=true]:lift-3 group-data-[display-state=collapsed]/hover-expand:transition-shadow group-data-[collapsible=icon]/hover-expand:duration-normal group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard';
 }
 
 /**

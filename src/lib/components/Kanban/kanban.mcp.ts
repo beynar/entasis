@@ -36,7 +36,7 @@ together. A board without them renders and behaves exactly as before.
 - **disabled**: boolean (default: false) - Read-only board: cards and columns render but cannot move
 - **canDrag**: ({ card, column }) => boolean - Per-card drag gate; return false to keep a card in place
 - **cardHandle**: boolean (default: false) - Cards drag only from an element marked \`data-dnd-handle\` — for cards with interactive content. The default card renders a grip; custom card snippets receive it as the \`handle\` param (\`{@render handle()}\`) or mark their own element
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Spacing token scaling header, list and card paddings/gaps; also stamped as data-density on the root
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing token scaling header, list and card paddings/gaps; also stamped as data-density on the root
 - **columnHeight**: string - Fixed column height (any CSS length, e.g. '28rem'). Card lists scroll inside it and auto-scroll while a drag hovers near their edges, so cards can be dropped anywhere in a long column. Omit for auto height.
 - **indicator**: boolean (default: false) - Keeps cards and columns in place during drag and draws the shared insertion line. When false, the dragged card/column renders as a dimmed placeholder at its prospective slot.
 - **animated**: boolean (default: true) - Enables FLIP movement for the live preview and final settling after drop. The bound columns state only changes at drop. Automatically disabled under prefers-reduced-motion.

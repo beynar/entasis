@@ -3,7 +3,7 @@
 	import Markdown from '../Markdown/Markdown.svelte';
 	import type { MarkdownSize } from '../Markdown/markdown.props.js';
 	import Slot from '../Slot/Slot.svelte';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import AIMessageActions from '../AIMessageActions/AIMessageActions.svelte';
 	import type { AIThreadItem, AIThreadRole } from '../AIThread/aiThread.props.js';
 	import type { AIMessageProps, AIMessageRenderPayload, AIMessageSize } from './aiMessage.props.js';
@@ -25,7 +25,7 @@
 		content,
 		files,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		variant = 'minimal',
 		color,
 		streaming = false,
@@ -50,6 +50,8 @@
 		theme,
 		...attachments
 	}: AIMessageProps<TMessage> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const resolvedIndex = $derived(messageIndex ?? index);
 	const resolvedRole = $derived<AIThreadRole>(from ?? message?.role ?? 'assistant');
 	const resolvedName = $derived(name ?? message?.name);

@@ -190,8 +190,10 @@ const defaultGroup = cva({
 // The label text is its own span and truncates on one line; with pinned actions
 // (`--sidebar-group-actions-width`, published by the group) it stops before them. A static label
 // pads its end; a collapsible one keeps its chevron at the end and spaces the text off the actions.
+// A hover peek keeps the title row in place. Titles and menu labels fade in halfway through
+// the slide, once the panel has room for them, and fade out as soon as it starts to close.
 const defaultGroupLabel = cva({
-	base: 'text-[color:var(--sidebar-label-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] flex shrink-0 items-center rounded-sm text-start text-[length:var(--sidebar-label-size,inherit)] font-[number:var(--sidebar-label-weight,var(--font-weight-medium))] outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
+	base: 'text-[color:var(--sidebar-label-ink,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] flex shrink-0 items-center rounded-sm text-start text-[length:var(--sidebar-label-size,inherit)] font-[number:var(--sidebar-label-weight,var(--font-weight-medium))] outline-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate transition-[height,margin,padding,opacity] duration-normal ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]/hover-expand:!mt-0 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)] group-data-[display-state=collapsed]/hover-expand:duration-fast group-data-[display-state=collapsed]/hover-expand:ease-enter group-data-[peek=true]:delay-[calc(var(--duration-moderate)/2)]',
 	variants: {
 		interactive: {
 			true: 'state-layer hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50',
@@ -349,8 +351,11 @@ const rowEndReserve: {
 	}
 ];
 
+// In a hover peek the panel itself is widening. Keep both row widths relative to it:
+// interpolating from a fixed icon width to 100% makes the active background fall behind
+// the moving edge, then catch up just as the panel stops.
 const defaultMenuButton = cva({
-	base: 'state-layer peer/menu-button group/menu-button flex w-full items-center overflow-hidden rounded-[var(--sidebar-item-radius,var(--radius-sm))] text-[color:var(--sidebar-item-ink,inherit)] text-start outline-none transition-[background,color,width,height,padding,margin,border-radius] duration-normal ease-linear hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium group-data-[collapsible=icon]:mx-[calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2-var(--sidebar-group-padding))] group-data-[collapsible=icon]:w-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]:rounded-none group-data-[variant=admin]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=framed]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=inset]:group-data-[collapsible=icon]:rounded-sm group-data-[collapsible=icon]:![padding-inline:calc((var(--sidebar-icon-button-width)-var(--sidebar-icon-size))/2)] group-data-[collapsible=icon]:ring-inset [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
+	base: 'state-layer peer/menu-button group/menu-button flex w-full items-center overflow-hidden rounded-[var(--sidebar-item-radius,var(--radius-sm))] text-[color:var(--sidebar-item-ink,inherit)] text-start outline-none transition-[background,color,width,height,padding,margin,border-radius] duration-normal ease-linear hover:text-neutral focus-visible:ring-2 focus-visible:ring-focus/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium group-data-[collapsible=icon]:[--sidebar-icon-margin:calc((var(--sidebar-width-icon)-var(--sidebar-icon-button-width))/2-var(--sidebar-group-padding))] group-data-[collapsible=icon]:mx-[var(--sidebar-icon-margin)] group-data-[collapsible=icon]:w-[var(--sidebar-icon-button-width)] group-data-[collapsible=icon]/hover-expand:!w-[calc(100%-var(--sidebar-icon-margin)*2)] group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard group-data-[collapsible=icon]:rounded-none group-data-[variant=admin]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=framed]:group-data-[collapsible=icon]:rounded-sm group-data-[variant=inset]:group-data-[collapsible=icon]:rounded-sm group-data-[collapsible=icon]:![padding-inline:calc((var(--sidebar-icon-button-width)-var(--sidebar-icon-size))/2)] group-data-[collapsible=icon]:ring-inset [&_svg]:shrink-0 [&_svg]:size-[var(--sidebar-icon-size)]',
 	variants: {
 		activeVariant: activeVariants,
 		variant: {
@@ -416,7 +421,7 @@ const defaultMenuButton = cva({
 });
 
 const defaultMenuLabel = cva({
-	base: 'min-w-0 flex-1 truncate whitespace-nowrap opacity-100 transition-[opacity,transform] duration-normal ease-standard group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:translate-x-1 group-data-[collapsible=icon]:opacity-0'
+	base: 'min-w-0 flex-1 truncate whitespace-nowrap opacity-100 transition-[opacity,transform] duration-normal ease-standard group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:translate-x-1 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]/hover-expand:!translate-x-0 group-data-[display-state=collapsed]/hover-expand:duration-fast group-data-[display-state=collapsed]/hover-expand:ease-enter group-data-[peek=true]:delay-[calc(var(--duration-moderate)/2)]'
 });
 
 // The row's own ink at 70%, so a subtitle stays legible wherever the row's ink changes (a
@@ -438,7 +443,7 @@ const defaultMenuSecondary = cva({
 // A row with a `description` or a `meta` stacks its text: the label's line (the label, then the
 // meta at its end) over the description. The column fades with the labels in icon mode.
 const defaultMenuText = cva({
-	base: 'grid min-w-0 flex-1 text-start opacity-100 transition-[opacity,transform] duration-normal ease-standard group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:translate-x-1 group-data-[collapsible=icon]:opacity-0'
+	base: 'grid min-w-0 flex-1 text-start opacity-100 transition-[opacity,transform] duration-normal ease-standard group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:translate-x-1 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]/hover-expand:!translate-x-0 group-data-[display-state=collapsed]/hover-expand:duration-fast group-data-[display-state=collapsed]/hover-expand:ease-enter group-data-[peek=true]:delay-[calc(var(--duration-moderate)/2)]'
 });
 
 const defaultMenuTitleRow = cva({
@@ -844,7 +849,7 @@ const defaultSeparator = cva({
 });
 
 const defaultRail = cva({
-	base: 'absolute z-20 hidden w-4 outline-none transition-[transform,translate] duration-normal ease-linear after:absolute after:start-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:opacity-100 sm:flex',
+	base: 'absolute z-20 hidden w-4 outline-none transition-[transform,translate] duration-normal ease-linear group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard after:absolute after:start-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:opacity-100 sm:flex',
 	variants: {
 		variant: {
 			admin: 'inset-y-0',
@@ -902,7 +907,7 @@ const defaultRail = cva({
 });
 
 const defaultResizeHandle = cva({
-	base: 'absolute inset-y-0 z-30 hidden w-2 cursor-col-resize touch-none outline-none transition-opacity md:block after:absolute after:left-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:bg-neutral focus-visible:after:opacity-100 data-[dragging=true]:after:bg-neutral data-[dragging=true]:after:opacity-100',
+	base: 'absolute inset-y-0 z-30 hidden w-2 cursor-col-resize touch-none outline-none transition-opacity group-data-[display-state=collapsed]/hover-expand:transition-[opacity,translate] group-data-[collapsible=icon]/hover-expand:duration-normal group-data-[collapsible=icon]/hover-expand:ease-linear group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard md:block after:absolute after:left-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:bg-neutral focus-visible:after:opacity-100 data-[dragging=true]:after:bg-neutral data-[dragging=true]:after:opacity-100',
 	variants: {
 		variant: {
 			admin: '',

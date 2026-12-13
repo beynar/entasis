@@ -18,7 +18,7 @@ import type { TooltipOptions } from '../Tooltip/tooltip.props.js';
 import type { ConfirmationHost } from '../Confirmation/confirmation.state.svelte.js';
 import type { ThemeTransitionInput } from './themeTransition.js';
 import { ThemeFloatingWindows } from './theme.floatingWindows.js';
-import type { Colors } from '$lib/types/theme.js';
+import type { Colors, Density } from '$lib/types/theme.js';
 import { REDUCED_MOTION_QUERY, registerActiveTheme } from '$lib/utils/motion.svelte.js';
 import { registerCspNonce } from '$lib/utils/cspNonce.js';
 import { registerPortalContainer, type PortalContainerSource } from '$lib/attachments/portal.js';
@@ -47,6 +47,7 @@ interface ThemeOptions {
 	readonly spinnerVariant: SpinnerVariant;
 	readonly themeTransition?: ThemeTransitionInput;
 	readonly defaultColor?: Colors;
+	readonly defaultDensity?: Density;
 	/** The theme's `selectedColor`; value indicators fill with it when they omit `color`. */
 	readonly selectedColor?: Colors;
 	readonly reduceMotion?: boolean;
@@ -360,6 +361,10 @@ export const useHasOpenLayer = (): (() => boolean) => {
 export const useDefaultColor = (color?: Colors): Colors => {
 	return color ?? (getContext('entasisTheme') as ThemeState | undefined)?.defaultColor ?? 'neutral';
 };
+
+/** Use an explicit density or the active theme’s spacing-derived default. Call inside `$derived`. */
+export const useDefaultDensity = (density?: Density): Density =>
+	density ?? getContext<ThemeState | undefined>('entasisTheme')?.defaultDensity ?? 'normal';
 
 /**
  * Resolve the fill colour of a value indicator (Slider, Progress, ProgressCircle): what is on or

@@ -63,7 +63,7 @@ instead to drop the table into normal document flow at its natural height:
   while virtualizing.
 - **virtualize**: default true. False renders every row in normal flow, so the table needs no
   height and no definite-height parent.
-- **density**: \`compact | normal | comfortable\`, default \`normal\`.
+- **density**: \`compact | normal | comfortable\`, defaults to Theme.defaultDensity.
 - **interactionMode**: \`table | grid\`, default \`table\`.
 - **processingMode**: \`client | manual\`, default \`client\`.
 - **selectionMode**: \`none | single | multiple\`, default \`none\`.

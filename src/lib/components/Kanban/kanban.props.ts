@@ -305,7 +305,7 @@ export type KanbanProps<
 		/**
 		 * Spacing token: header/list/card paddings and gaps. `normal` matches the
 		 * previous fixed spacing.
-		 * @default 'normal'
+		 * Inherits `Theme.defaultDensity`.
 		 */
 		density?: Density;
 		/**

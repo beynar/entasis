@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
@@ -39,7 +40,7 @@
 		onAfterClose,
 		required = false,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		placeholder = '',
 		items,
 		customTags = false,
@@ -72,6 +73,8 @@
 		id: idProp,
 		...rest
 	}: TagsInputProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();

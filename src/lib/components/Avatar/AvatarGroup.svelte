@@ -1,4 +1,5 @@
 <script lang="ts" generics="Item extends object">
+	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import type { AvatarGroupProps } from './avatarGroup.props.js';
 	import { useAvatarGroupTheme } from './avatarGroup.theme.js';
 	import Avatar from './Avatar.svelte';
@@ -68,7 +69,7 @@
 			{#if remainingCount}
 				{@render remainingCount({ items, remaining })}
 			{:else}
-				+{remaining}
+				<TextFit class="max-w-[85%]">+{remaining}</TextFit>
 			{/if}
 		</div>
 	{/if}

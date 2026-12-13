@@ -444,11 +444,12 @@
 	import { dotsSixVerticalIcon } from '$lib/components/Icons/dotsSixVertical.js';
 	import { minusIcon } from '$lib/components/Icons/minus.js';
 	import { plusIcon } from '$lib/components/Icons/plus.js';
-	import type { ThemeState } from '$lib/components/Theme/theme.state.svelte.js';
+	import { useDefaultDensity, type ThemeState } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { Density } from '$lib/types/theme.js';
 	import { LayerStack, useParentLayer } from '$lib/utils/layers.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useTabBridge } from '$lib/utils/useTabBridge.svelte.js';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 	import { getContext, onMount, tick, untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import GanttWorkloadPanel from './GanttWorkloadPanel.svelte';
@@ -470,7 +471,7 @@
 		timeZone,
 		i18n,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		class: className,
 		ref = $bindable<HTMLElement | null>(null),
 		theme,
@@ -487,6 +488,8 @@
 		onkeydown: consumerKeydown,
 		...rootAttributes
 	}: GanttChartProps<T, D, R, A> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const m = $derived(useGanttI18n(i18n));
 	const classes = $derived(useGanttChartTheme(theme));
@@ -2357,13 +2360,12 @@
 					data-gantt-chart-part="resource-group-label"
 					data-resource-id={resG.id}
 					class="bg-surface-recessed text-neutral/65 inline-flex max-w-28 shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-medium"
-					title={resG.title}
 				>
 					<span
 						class="size-1.5 shrink-0 rounded-full"
 						style="background-color:{taskColor(resG.color, chart.color)}"
 					></span>
-					<span class="truncate">{resG.title}</span>
+					<span class="truncate" {@attach overflowTitle}>{resG.title}</span>
 				</span>
 			{/if}
 			{#if render?.treeCell}
@@ -2499,7 +2501,7 @@
 					data-end={p.cell.end.toISOString()}
 					class={level === 'upper' ? classes.timeHeaderUpper(tv) : classes.timeHeaderLower(tv)}
 					style="left:{p.left}px;width:{p.width}px"
-					title={p.label}
+					{@attach overflowTitle}
 				>
 					{#if render?.timeHeader}
 						{#snippet defaultContent()}{p.label}{/snippet}
@@ -2945,13 +2947,13 @@
 		{@const u = assigns.reduce((s, a) => (a.resourceId === r.id ? s + a.units : s), 0)}
 		<span
 			class="inline-flex max-w-28 items-center gap-1 truncate"
-			title={u > 0 ? `${r.title}, ${fmtPct(m.locale, u)}` : r.title}
+			title={u > 0 ? `${r.title}, ${fmtPct(m.locale, u)}` : undefined}
 		>
 			<span
 				class="size-1.5 shrink-0 rounded-full"
 				style="background-color:{taskColor(r.color, chart.color)}"
 			></span>
-			<span class="truncate">{r.title}</span>
+			<span class="truncate" {@attach u > 0 ? undefined : overflowTitle}>{r.title}</span>
 		</span>
 	{/each}
 {/snippet}

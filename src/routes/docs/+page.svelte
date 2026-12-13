@@ -206,7 +206,7 @@ pnpm add tailwindcss @tailwindcss/vite`;
 <Theme {designTokens}>
 	{#snippet children(theme)}
 		<button onclick={() => (spacing = spacing === 'small' ? 'large' : 'small')}>
-			Change density
+			Change spacing
 		</button>
 		<!-- app -->
 	{/snippet}
@@ -397,8 +397,15 @@ export const load = ({ locals }) => ({ nonce: locals.nonce });`;
 			'designTokens'
 		)} for what differs per theme or changes at runtime. See the
 		<a class="text-primary-readable underline" href={resolve('/docs/tokens')}>design tokens</a> page for
-		every key. Component density variants remain local choices; their spacing utilities inherit the active
-		runtime spacing scale.
+		every key.
+	</p>
+	<p class="text-neutral/70">
+		Component density follows {@render ic('spacing')}. Small spacing selects {@render ic(
+			'compact'
+		)}, normal selects {@render ic('normal')} and large selects {@render ic('comfortable')}. Numeric
+		factors up to 0.9× select compact, and factors from 1.1× select comfortable. Values in between
+		keep the normal layout. Set {@render ic('defaultDensity')} to pin the theme’s layout or
+		{@render ic('<Card density="normal" />')} to pin a single card. The spacing unit still scales.
 	</p>
 
 	<Separator class="my-2" children="Content security policy" />

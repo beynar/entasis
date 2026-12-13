@@ -59,9 +59,8 @@ type MetadataListBaseProps = {
 	/** Size token controlling typography only — key/value/toggle text, key icons, and chip sizing. */
 	size?: Sizes;
 	/**
-	 * Spacing density controlling all gaps — section, row, label/value, and
-	 * chip-list gaps. 'normal' matches the previous normal-size spacing,
-	 * 'small' the previous small, 'large' the previous large.
+	 * Spacing between sections, rows, labels, values and chips.
+	 * Inherits `Theme.defaultDensity`.
 	 */
 	density?: Density;
 	/** Number of grid columns the items flow into. */

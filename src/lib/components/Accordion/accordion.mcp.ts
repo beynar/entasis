@@ -40,7 +40,7 @@ The Accordion component provides an interactive collapsible container for organi
 - **size**: 'small' | 'normal' | 'large' (default: 'normal')
   - Scales typography only: title, description and content text sizes plus the icon size. Spacing is controlled by density.
 
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal')
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity)
   - Scales paddings and gaps only: trigger vertical padding, content bottom padding, header gap, and the gap between splitted items. Combine freely with size.
 
 - **splitted**: boolean (default: false) - Breaks the list into one surface per item with a gap: each item gets its own raised card (card), its own border (outline), or its own underline (classic)

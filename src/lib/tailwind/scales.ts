@@ -3,6 +3,7 @@
 
 import { easingBezierStrings, type Easing } from '../transitions/easingFunctions.js';
 import { geometryVariables } from './geometry.js';
+import type { Density } from '../types/theme.js';
 
 export type ThemeSpacing = 'small' | 'normal' | 'large' | number;
 export type ThemeRadius = 'none' | 'subtile' | 'small' | 'normal' | 'large' | 'round' | number;
@@ -133,6 +134,16 @@ export const presetFactor = <Preset extends Record<string, number>>(
 	const factor = presets[value];
 	if (factor === undefined) throw new Error(`Unknown ${name} preset "${String(value)}".`);
 	return factor;
+};
+
+// Pick the closest spacing preset. At a midpoint, prefer the outer density so 0.9 and
+// 1.1 already opt into the tighter and roomier layouts.
+export const densityFromSpacing = (spacing: ThemeSpacing = 'normal'): Density => {
+	const factor = presetFactor(spacing, spacingFactors, 'spacing');
+	const { small, normal, large } = spacingFactors;
+	if (factor <= (small + normal) / 2) return 'compact';
+	if (factor >= (normal + large) / 2) return 'comfortable';
+	return 'normal';
 };
 
 const round = (value: number) => Number(value.toFixed(3));

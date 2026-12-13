@@ -313,6 +313,10 @@ export const componentNavigationSections = [
 				text: 'Avatar group'
 			},
 			{
+				href: '/components/bullet-chart',
+				text: 'Bullet chart'
+			},
+			{
 				href: '/components/chart',
 				text: 'Chart'
 			},
@@ -329,8 +333,16 @@ export const componentNavigationSections = [
 				text: 'Event calendar'
 			},
 			{
+				href: '/components/funnel',
+				text: 'Funnel'
+			},
+			{
 				href: '/components/gantt-chart',
 				text: 'Gantt chart'
+			},
+			{
+				href: '/components/heat-map',
+				text: 'Heat map'
 			},
 			{
 				href: '/components/kanban',
@@ -347,6 +359,14 @@ export const componentNavigationSections = [
 			{
 				href: '/components/mini-calendar',
 				text: 'Mini calendar'
+			},
+			{
+				href: '/components/number-ticker',
+				text: 'Number ticker'
+			},
+			{
+				href: '/components/radial-bar',
+				text: 'Radial bar'
 			},
 			{
 				href: '/components/rating',
@@ -379,6 +399,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/tree',
 				text: 'Tree'
+			},
+			{
+				href: '/components/waterfall',
+				text: 'Waterfall'
 			}
 		]
 	},
@@ -396,6 +420,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/empty',
 				text: 'Empty'
+			},
+			{
+				href: '/components/gauge',
+				text: 'Gauge'
 			},
 			{
 				href: '/components/meter',

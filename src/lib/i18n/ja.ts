@@ -769,6 +769,14 @@ export const ja: Messages = {
 	// パスワード入力
 	passwordTooShort: (min: string | number) => `パスワードは${min}文字以上で入力してください`,
 	// メーター
+	chartUnavailable: 'データなし',
+	chartAbove: (limit: string) => `${limit}を超過`,
+	chartBelow: (limit: string) => `${limit}未満`,
+	chartRange: (share: string, min: string, max: string) => `${min}～${max}の範囲の${share}`,
+	chartBalance: '残高',
+	chartChange: '変化',
+	chartCompared: (name: string) => `${name}との比較`,
+	bulletChartTarget: '目標',
 	meter: 'メーター',
 	meterSegment: (index: string | number, count: string | number) => `セグメント ${index}/${count}`,
 	sparklineEmpty: 'データなし',

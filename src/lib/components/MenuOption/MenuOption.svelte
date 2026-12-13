@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import Slot from '../Slot/Slot.svelte';
 	import type { MenuOptionProps } from './menuOption.props.js';
@@ -7,7 +8,7 @@
 	let {
 		color = 'neutral',
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		class: className = '',
 		onclick,
 		onpointerenter,
@@ -32,6 +33,8 @@
 		theme,
 		...attachments
 	}: MenuOptionProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useMenuOptionTheme(theme));
 

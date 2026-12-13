@@ -360,7 +360,7 @@ type EventCalendarOwnProps<
 		loading?: boolean;
 		/** Disables navigation, selection, and mutations. Defaults to `false`. */
 		disabled?: boolean;
-		/** Chrome and item spacing, independent of the time scale. Defaults to `normal`. */
+		/** Chrome and item spacing, independent of the time scale. Inherits `Theme.defaultDensity`. */
 		density?: Density;
 		/** Root classes; contained scrolling requires an explicit height here. Defaults to none. */
 		class?: string;

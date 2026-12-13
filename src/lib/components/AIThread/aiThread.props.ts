@@ -214,7 +214,7 @@ export type AIThreadProps<TMessage extends AIThreadItem = AIThreadItem> = WithAt
 		liveText?: string;
 		/** Whether an assistant response is currently streaming. */
 		streaming?: boolean;
-		/** Transcript row and edge spacing. @default 'normal' */
+		/** Transcript row and edge spacing. Inherits `Theme.defaultDensity`. */
 		density?: AIThreadDensity;
 		/** Size forwarded to default AIMessage rows. @default 'normal' */
 		messageSize?: AIMessageSize;

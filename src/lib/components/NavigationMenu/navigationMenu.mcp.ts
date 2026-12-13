@@ -63,7 +63,7 @@ NavigationMenu is site navigation: a \`<nav>\` landmark with a row of links and 
 - **keepMounted**: boolean (default: false) - Keeps every panel in the DOM under \`hidden\`, so crawlers and the server-rendered HTML see their links. A kept-mounted popup hides at once when closed, without an exit animation.
 - **onAfterOpen** / **onAfterClose**: () => void - Called once each time the panel area finishes opening or closing (at once when no animation plays). Not called for the initial state.
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Size of triggers, links and panel text.
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Spacing inside the panel area and between its rows.
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing inside the panel area and between its rows.
 - **color**: Colors - Semantic role of the triggers and the selected look. Falls back to the Theme's default color.
 - **dir**: 'ltr' | 'rtl' - Text direction. When omitted it follows the i18n direction, else the element's computed direction. It mirrors the arrow keys and the panel alignment.
 - **transition**: FSOProps - Popup enter and exit overrides (numeric \`x\`, \`y\`, \`scale\`, \`opacity\`, \`duration\`, \`easing\`). Its \`duration\` and \`easing\` also time the slide between panels.

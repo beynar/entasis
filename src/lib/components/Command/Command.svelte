@@ -10,7 +10,7 @@
 	import Slot from '../Slot/Slot.svelte';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import { magnifyingGlassIcon } from '../Icons/magnifyingGlass.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { untrack } from 'svelte';
@@ -44,12 +44,14 @@
 		trigger,
 		footer,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		class: className,
 		theme,
 		tool,
 		...attachments
 	}: CommandProps<Value> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

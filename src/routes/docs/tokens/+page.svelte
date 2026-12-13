@@ -50,7 +50,7 @@
 			type: `${spacingPresets} | number`,
 			default: "'normal'",
 			meaning:
-				'Factor on the 0.25rem base unit, so every space, control height, row and icon scales together. Writes --spacing and redeclares the geometry family under it.'
+				'Scales the 0.25rem base unit. Small selects compact density, normal selects normal, and large selects comfortable. Numeric factors up to 0.9× select compact, from 1.1× comfortable, and otherwise normal.'
 		},
 		{
 			token: 'spacingScale',
@@ -102,6 +102,13 @@
 				'The semantic role chrome inherits when a control omits color. Repoints the whole current-role family (--color and companions).'
 		},
 		{
+			token: 'defaultDensity',
+			type: "'compact' | 'normal' | 'comfortable'",
+			default: 'derived from spacing',
+			meaning:
+				'Pins the layout for components that omit density. A local density prop always wins. The spacing unit still scales with the theme.'
+		},
+		{
 			token: 'focusColor',
 			type: roleUnion,
 			default: 'unset — each ring follows --color',
@@ -146,7 +153,7 @@
 <Theme
 	designTokens={{
 		light: {
-			spacing: 'normal',
+			spacing: 'large',
 			radius: 'large',
 			typeScale: 'comfortable',
 			elevation: 'high',
@@ -324,6 +331,12 @@
 	// src/lib/tailwind/spacing.ts; the `--space-xs … --space-xl` multipliers come from
 	// `defaultThemeSpacingScale` and are derived below.
 	const spacingRows: Row[] = [
+		{
+			name: '--default-density',
+			detail: 'compact, normal or comfortable',
+			meaning:
+				'Reflects the density derived from spacing or the defaultDensity override. Use $derived(useDefaultDensity(density)) from entasis/theme in custom components.'
+		},
 		{
 			name: '--spacing',
 			detail: '0.25rem × the spacing factor',

@@ -795,6 +795,14 @@ export const en = {
 	passwordTooShort: (min: string | number) =>
 		`Password must be at least ${min} character${Number(min) === 1 ? '' : 's'}`,
 	// Meter
+	chartUnavailable: 'Unavailable',
+	chartAbove: (limit: string) => `above ${limit}`,
+	chartBelow: (limit: string) => `below ${limit}`,
+	chartRange: (share: string, min: string, max: string) => `${share} of range ${min}–${max}`,
+	chartBalance: 'Balance',
+	chartChange: 'Change',
+	chartCompared: (name: string) => `Compared with ${name}`,
+	bulletChartTarget: 'Target',
 	meter: 'Meter',
 	meterSegment: (index: string | number, count: string | number) => `Segment ${index} of ${count}`,
 	/** Sparkline: its accessible name when it has no value, and the summary of its values. */

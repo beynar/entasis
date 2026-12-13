@@ -39,8 +39,6 @@ const views: Record<string, SidebarView> = {
 };
 
 // String icons render as text, so a row's name is "<icon> <label>": match on the label.
-// The mocked Web Animations API finishes on the next macrotask, which lets outros leave.
-const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 const layers = (kind: 'panel' | 'body') =>
 	Array.from(
 		document.querySelectorAll<HTMLElement>(
@@ -48,6 +46,8 @@ const layers = (kind: 'panel' | 'body') =>
 		)
 	);
 const bodyView = () => layers('body').map((layer) => layer.dataset.view);
+// A slide keeps the outgoing layer mounted until its animation finishes.
+const waitForView = (view: string) => waitFor(() => expect(bodyView()).toEqual([view]));
 
 describe('sidebar views', () => {
 	test('opens on the first view; a view row opens its view and reports the change', async () => {
@@ -56,9 +56,8 @@ describe('sidebar views', () => {
 		expect(bodyView()).toEqual(['settings']);
 
 		await fireEvent.click(screen.getByRole('button', { name: /Members$/ }));
-		await settle();
+		await waitForView('members');
 		expect(onViewChange).toHaveBeenCalledExactlyOnceWith('members');
-		expect(bodyView()).toEqual(['members']);
 		// A nested view opens on a row back to its parent, named like a back button.
 		expect(screen.getByRole('button', { name: 'Back, Settings' })).toHaveAttribute(
 			'data-sidebar-view-target',
@@ -73,7 +72,7 @@ describe('sidebar views', () => {
 		await fireEvent.click(members);
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Back, Settings' }));
 
-		await settle();
+		await waitForView('members');
 		await fireEvent.click(screen.getByRole('button', { name: 'Back, Settings' }));
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: /Members$/ }));
 	});
@@ -86,11 +85,11 @@ describe('sidebar views', () => {
 		await fireEvent.click(screen.getByRole('button', { name: /Members$/ }));
 		expect(layers('panel')).toHaveLength(1);
 		expect(layers('body')).toHaveLength(2);
-		await settle();
+		await waitForView('members');
 		expect(screen.getByPlaceholderText('Search settings')).toBeInTheDocument();
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Back, Settings' }));
-		await settle();
+		await waitForView('settings');
 		// Billing clears the search and swaps the footer button: the whole panel slides as one.
 		await fireEvent.click(screen.getByRole('button', { name: /Billing$/ }));
 		expect(layers('panel')).toHaveLength(2);
@@ -109,8 +108,7 @@ describe('sidebar views', () => {
 		expect(bodyView()).toEqual(['members']);
 
 		await rerender({ views, view: 'workspace', onViewChange });
-		await settle();
-		expect(bodyView()).toEqual(['workspace']);
+		await waitForView('workspace');
 		expect(onViewChange).not.toHaveBeenCalled();
 		// A top-level view has nothing to go back to.
 		expect(screen.queryByRole('button', { name: /^Back/ })).not.toBeInTheDocument();

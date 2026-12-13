@@ -36,7 +36,7 @@ The Card component is a flexible container component used to display content in 
   - Scales the typography only: title (text-sm / text-base / text-lg), description and body text
   - Combine with density to control spacing independently
 
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal')
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity)
   - Controls paddings and gaps between header/content/footer
   - small: p-3 / gap-3 for dense dashboards
   - normal: p-4 / gap-4 everyday scale

@@ -86,7 +86,7 @@ You can also use the full object syntax when you need additional properties:
 - **caption**: Slot (optional) - Table caption rendered as a <caption> element
 
 ### Styling Props
-- **density**: 'compact' | 'normal' | 'comfortable' (optional, default: 'normal') - Spacing density controlling cell paddings and row heights only
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing density controlling cell paddings and row heights only
   - 'small' for dense data grids, 'normal' is the everyday scale, 'large' for roomy detail surfaces
   - Cascades from the root to header cells, body cells, rows, and caption; the wrapper exposes it as a \`data-density\` attribute
 - **class**: string (optional) - Additional CSS classes applied to the table wrapper
@@ -479,7 +479,7 @@ type TableRow = {
 - The table container includes horizontal scroll for responsive design
 - Rows have a subtle hover effect with \`bg-neutral-muted/40\`
 - All borders use \`border-neutral-muted\` for consistency
-- Row/cell spacing follows the \`density\` prop; the default 'normal' keeps rows at \`py-0.5\` with \`p-2\` cells
+- Row/cell spacing follows the \`density\` prop; 'normal' keeps rows at \`py-0.5\` with \`p-2\` cells
 
 ## Theme Customization
 

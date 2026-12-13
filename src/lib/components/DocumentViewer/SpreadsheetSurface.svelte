@@ -6,6 +6,7 @@
 	import { documentViewerScrollAreaTheme } from './documentViewer.theme.js';
 	import type { DocumentViewerState } from './documentViewer.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
 	type Classes = {
 		grid: () => string;
@@ -170,7 +171,8 @@
 						})}
 						style="left: {rowHeaderWidth + column.start}px; top: {columnHeaderHeight +
 							row.start}px; width: {size.width}px; height: {size.height}px;"
-						title={cell?.formula ? `=${cell.formula}` : cell?.text}
+						title={cell?.formula ? `=${cell.formula}` : undefined}
+						{@attach overflowTitle}
 					>
 						{cell?.text ?? ''}
 					</div>

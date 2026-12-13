@@ -20,7 +20,7 @@
 	} from './tableOfContents.rail.js';
 	import { TableOfContentsState } from './tableOfContents.state.svelte.js';
 	import { useTableOfContentsTheme } from './tableOfContents.theme.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const densityFactors = {
@@ -67,7 +67,7 @@
 		levels = [2, 3, 4],
 		activationThresholds,
 		scrollOffset,
-		density = 'normal',
+		density: densityProp,
 		size = 'normal',
 		showRail = true,
 		showMarkers = true,
@@ -80,6 +80,8 @@
 		theme,
 		...attachments
 	}: TableOfContentsProps = $props();
+
+	const density = $derived(densityProp ?? useDefaultDensity());
 	const t = $derived(useI18n());
 
 	const componentId = $props.id();

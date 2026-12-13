@@ -115,7 +115,7 @@
 		footer,
 		header,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		labelPosition = 'top',
 		theme,
 		field,
@@ -128,6 +128,8 @@
 		validationDebounce,
 		...attachments
 	}: FieldProps<Type> = $props();
+
+	const density = $derived(densityProp ?? field.density);
 
 	// Controls forward their `validationMode` and `validationDebounce` props here.
 	$effect.pre(() => {

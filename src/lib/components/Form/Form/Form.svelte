@@ -1,4 +1,5 @@
 <script lang="ts" generics="I extends FormInputs">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { getContext } from 'svelte';
 	import { useCardTheme } from '$lib/components/Card/card.theme.js';
@@ -31,7 +32,7 @@
 		footer,
 		form = $bindable(),
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		variant = 'plain',
 		layout = 'vertical',
 		actions,
@@ -43,6 +44,8 @@
 		errors,
 		tool
 	}: FormProps<I> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	// Every field below shares the form's disabled and read-only state.
 	provideFieldGroup({
 		get disabled() {

@@ -51,7 +51,6 @@
 			"ssr": "todo"
 		},
 		"ai-file-preview": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"aspect-ratio": {
@@ -136,9 +135,6 @@
 		"chip": {
 			"browser": "todo"
 		},
-		"countdown": {
-			"browser": "todo"
-		},
 		"event-calendar": {
 			"ssr": "todo"
 		},
@@ -186,7 +182,6 @@
 			"ssr": "todo"
 		},
 		"progress": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"progress-circle": {

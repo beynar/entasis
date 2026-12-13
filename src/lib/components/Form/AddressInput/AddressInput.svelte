@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onDestroy, setContext, untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Button from '../../Button/Button.svelte';
@@ -50,7 +51,7 @@
 		onValueChange,
 		visible,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		labelPosition,
 		provider: providerProp,
 		fields = DEFAULT_FIELDS,
@@ -69,6 +70,8 @@
 		id: idProp,
 		...rest
 	}: AddressInputProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();

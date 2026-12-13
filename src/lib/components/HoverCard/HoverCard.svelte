@@ -10,7 +10,7 @@
 	import type { ButtonProps } from '../Button/index.js';
 	import type { HoverCardProps, HoverCardTrigger } from './hoverCard.props.js';
 	import { useHoverCardMotion, useHoverCardTheme } from './hoverCard.theme.js';
-	import { useTheme } from '../Theme/theme.state.svelte.js';
+	import { useDefaultDensity, useTheme } from '../Theme/theme.state.svelte.js';
 	import { popoverInternals, type PopoverState } from '../Popover/popover.state.svelte.js';
 	import type { PopoverApi } from '../Popover/popover.api.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -36,7 +36,7 @@
 		directedTransition = true,
 		transition,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		disabled = false,
 		wrap = false,
 		anchorTo,
@@ -52,6 +52,8 @@
 		theme,
 		...attachments
 	}: HoverCardProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

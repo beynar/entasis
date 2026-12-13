@@ -1,4 +1,5 @@
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { on } from 'svelte/events';
 	import {
 		createVirtualizer,
@@ -65,7 +66,7 @@
 		getMessageKey,
 		liveText,
 		streaming,
-		density = 'normal',
+		density,
 		messageSize = 'normal',
 		messageVariant = 'minimal',
 		messageColor,
@@ -159,7 +160,9 @@
 	let prependScrollTarget: 'start' | 'end' | undefined;
 	let initialEndFrame: number | undefined;
 	let initialEndSchedule = 0;
-	const resolvedDensity: AIThreadDensity = $derived(normalizeThreadDensity(density));
+	const resolvedDensity: AIThreadDensity = $derived(
+		normalizeThreadDensity(useDefaultDensity(density))
+	);
 	const resolvedMessageSize: AIMessageSize = $derived(normalizeThreadScale(messageSize));
 	const resolvedEstimateSize = $derived(
 		Math.max(1, estimateSize ?? DENSITY_ESTIMATE_SIZE[resolvedDensity])

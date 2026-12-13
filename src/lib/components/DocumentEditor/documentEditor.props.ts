@@ -199,7 +199,7 @@ export type DocumentEditorProps = WithAttachments<{
 	nesting?: boolean;
 	/** Text scale of the document and its menus. @default 'normal' */
 	size?: Sizes;
-	/** Room around the document: the page's gutters and the space under the last block. @default 'normal' */
+	/** Room around the document: the page's gutters and the space under the last block. Inherits `Theme.defaultDensity`. */
 	density?: Density;
 	/** Lets the document use the whole width instead of a reading column. @default false */
 	fullWidth?: boolean;

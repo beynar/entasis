@@ -1,4 +1,5 @@
 <script lang="ts" generics="T = unknown">
+	import TextFit from '../Slot/TextFit.svelte';
 	import type { MeterProps, MeterStep } from './meter.props.js';
 	import { useMeterTheme } from './meter.theme.js';
 	import Slot from '../Slot/Slot.svelte';
@@ -163,12 +164,16 @@
 		class={classes.container({ first: index === 0, last: index === springs.length - 1 })}
 	>
 		{#snippet indicatorContent()}
-			{valueText(meter)}
+			<TextFit>{valueText(meter)}</TextFit>
 		{/snippet}
 		{#if showsIndicator}
 			<Slot
 				as="span"
-				class={classes.indicator({ size, position: meter.position || 'top' })}
+				class={classes.indicator({
+					size,
+					position: meter.position || 'top',
+					className: indicator ? undefined : 'max-w-[100cqw]'
+				})}
 				render={indicator}
 				children={indicatorContent}
 				attrs={{
@@ -212,7 +217,13 @@
 		renderIf={!!(header || label || helper)}
 		render={header ? header : label || helper ? headerSnippet : undefined}
 	/>
-	<div class={classes.track({ size, labelsPosition })}>
+	<div
+		class={classes.track({
+			size,
+			labelsPosition,
+			className: showsIndicator && !indicator ? '[container-type:inline-size]' : undefined
+		})}
+	>
 		{#each meterSteps as step, i (i)}
 			{@render meter(i, step)}
 		{/each}

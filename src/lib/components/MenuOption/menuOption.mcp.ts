@@ -17,7 +17,7 @@ The MenuOption component is a flexible menu item that can be used in dropdown me
 
 ### Core Props
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Scales typography and icons only
-- **density**: 'compact' | 'normal' | 'comfortable' (default: 'normal') - Owns paddings, gaps and min-height; reflected as \`data-density\` on the row. Combine freely with size.
+- **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Owns paddings, gaps and min-height; reflected as \`data-density\` on the row. Combine freely with size.
 - **color**: Colors (default: 'primary') - Sets the semantic text color and persistent active tint
   - Available: primary, secondary, success, warning, danger, info, neutral
 

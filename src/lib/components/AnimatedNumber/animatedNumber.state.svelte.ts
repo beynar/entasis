@@ -37,10 +37,8 @@ export type AnimatedNumberChar = AnimatedNumberPart & {
 export type AnimatedNumberView = Record<AnimatedNumberSectionName, AnimatedNumberChar[]> & {
 	glyphs: readonly string[];
 	rtl: boolean;
-	/**
-	 * From a change to the moment it has played. Meanwhile a wheel carries its ten digits; at
-	 * rest, only the one it shows.
-	 */
+	/** Only wheels still in motion need the nine extra glyphs. */
+	turning: ReadonlySet<string>;
 	animating: boolean;
 };
 
@@ -60,6 +58,7 @@ type Change = {
 	/** For a digit: the one it showed, and the one it shows now. */
 	from: number;
 	to: number;
+	delta: number;
 };
 
 type Plan = {
@@ -72,6 +71,7 @@ type Plan = {
 };
 
 type Measure = { x: number; top: number; side: number };
+type WheelTurn = { node: Element; pos: number; delta: number };
 
 export const animatedNumberDeltaProperty = '--_animated-number-d';
 export const animatedNumberShiftProperty = '--_animated-number-dx';
@@ -85,6 +85,10 @@ const SETTLE =
 	'linear(0,.028 2.5%,.0995 5%,.198 7.5%,.3106 10%,.4272 12.5%,.5405 15%,.6454 17.5%,.7387 20%,.819 22.5%,.8856 25%,.9391 27.5%,.9803 30%,1.0107 32.5%,1.0317 35%,1.045 37.5%,1.052 40%,1.0543 42.5%,1.053 45%,1.0493 47.5%,1.044 50%,1.0379 52.5%,1.0316 55%,1.0254 57.5%,1.0197 60%,1.0146 62.5%,1.0102 65%,1.0065 67.5%,1.0035 70%,1.0012 72.5%,.9995 75%,.9984 77.5%,.9976 80%,.9972 82.5%,.9971 85%,.9971 87.5%,.9973 90%,.9976 92.5%,.9979 95%,.9983 97.5%,1)';
 const RESOLVE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const DISSOLVE = 'cubic-bezier(0.4, 0, 1, 1)';
+// A single flap already slows as it closes. Over several steps, give the
+// final digits more time to settle without adding a pause at the end.
+const SINGLE_STEP = 'cubic-bezier(0.35, 0.35, 0.65, 0.81)';
+const MULTIPLE_STEPS = 'cubic-bezier(0.34, 0.4, 0.55, 0.93)';
 
 const BLUR = 'blur(var(--animated-number-blur, 0.45em))';
 const travel = (direction: number) =>
@@ -155,6 +159,7 @@ const toView = (parts: AnimatedNumberParts): AnimatedNumberView => {
 		post: chars(parts.post),
 		glyphs: parts.glyphs,
 		rtl: parts.rtl,
+		turning: new Set(),
 		animating: false
 	};
 };
@@ -171,6 +176,7 @@ export class AnimatedNumberState {
 	#measures = new Map<string, Measure>();
 	#box = { left: 0, width: 0 };
 	#animations = new Set<Animation>();
+	#spins = new WeakMap<Element, { animation: Animation; delta: number }>();
 	// What holds a leaving element at the end of its way out.
 	#held = new WeakMap<Element, Animation[]>();
 	#turn = 0;
@@ -255,26 +261,36 @@ export class AnimatedNumberState {
 	/** The new number, with what left it kept beside the edge its run is anchored to. */
 	#merge(view: AnimatedNumberView, next: AnimatedNumberParts, plan: Plan): AnimatedNumberView {
 		const flow = plan.variant === 'flow';
+		// A new update can leave a wheel's destination unchanged while it is still turning.
+		const turning = new Set(view.turning);
 		const section = (name: AnimatedNumberSectionName): AnimatedNumberChar[] => {
 			const before = new Map(view[name].map((char) => [char.key, char]));
 			const kept = new Set<string>();
+			const record = (part: AnimatedNumberPart, kind: Change['kind'], from: number, to: number) => {
+				let delta = 0;
+				if (flow && part.kind === 'digit') {
+					const loop = plan.loopFrom !== undefined && plan.loopFrom >= part.pos;
+					delta = digitDelta(to, from, plan.direction, loop);
+					if (delta) turning.add(part.key);
+				}
+				plan.changes.set(`${name}/${part.key}`, { kind, from, to, delta });
+			};
 			const present = next[name].map((part): AnimatedNumberChar => {
 				kept.add(part.key);
-				const id = `${name}/${part.key}`;
 				const old = before.get(part.key);
 				const to = part.kind === 'digit' ? part.value : 0;
 				if (!old) {
-					plan.changes.set(id, { kind: 'enter', from: 0, to });
+					record(part, 'enter', 0, to);
 					return { ...part, outgoing: null, exiting: false };
 				}
 				const from = old.kind === 'digit' ? old.value : 0;
 				if (old.exiting) {
-					plan.changes.set(id, { kind: 'return', from, to });
+					record(part, 'return', from, to);
 					return { ...part, outgoing: null, exiting: false };
 				}
 				const was = glyphOf(old, view.glyphs);
 				const changed = was !== glyphOf(part, next.glyphs);
-				plan.changes.set(id, { kind: changed ? 'change' : 'same', from, to });
+				record(part, changed ? 'change' : 'same', from, to);
 				// A wheel turns to its new digit. Anything else is swapped: the old one leaves.
 				const swapped = changed && !(flow && part.kind === 'digit');
 				return { ...part, outgoing: swapped ? was : old.outgoing, exiting: false };
@@ -284,7 +300,7 @@ export class AnimatedNumberState {
 				.map((char): AnimatedNumberChar => {
 					if (char.exiting) return char;
 					const from = char.kind === 'digit' ? char.value : 0;
-					plan.changes.set(`${name}/${char.key}`, { kind: 'exit', from, to: 0 });
+					record(char, 'exit', from, 0);
 					// A wheel that leaves turns back to nought, as its place in the number does.
 					return char.kind === 'digit' && flow
 						? { ...char, value: 0, outgoing: null, exiting: true }
@@ -299,6 +315,7 @@ export class AnimatedNumberState {
 			post: section('post'),
 			glyphs: next.glyphs,
 			rtl: next.rtl,
+			turning,
 			animating: true
 		};
 	}
@@ -362,6 +379,52 @@ export class AnimatedNumberState {
 		const animation = node.animate(keyframes, options);
 		this.#animations.add(animation);
 		return animation;
+	}
+
+	/** Retarget an interrupted wheel from its eased position. */
+	#spinTo(node: Element, delta: number, end: number, easing: string, delay = 0) {
+		const previous = this.#spins.get(node);
+		if (previous) {
+			const progress = previous.animation.effect?.getComputedTiming().progress;
+			if (progress != null) {
+				delta += previous.delta * (1 - progress);
+				// Never hold a flap partway through its swing.
+				if (progress > 0) delay = 0;
+			}
+			previous.animation.cancel();
+			this.#animations.delete(previous.animation);
+			this.#spins.delete(node);
+		}
+		if (!delta) return;
+		const animation = this.#animate(
+			node,
+			{ [animatedNumberDeltaProperty]: [-delta, 0] },
+			{
+				delay,
+				fill: 'backwards',
+				duration: (end - delay) * Math.min(1, Math.abs(delta)),
+				easing
+			}
+		);
+		this.#spins.set(node, { animation, delta });
+	}
+
+	/** Short runs lock first. For equal runs, a carry travels from the least
+	 * significant place to the most significant, including fractional places. */
+	#stagger(turns: WheelTurn[], duration: number) {
+		turns.sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.pos - b.pos);
+		const gaps = turns.length - 1;
+		const longest = Math.abs(turns[gaps].delta);
+		// Reserve at most half the update for the cascade, even on a long counter.
+		const gap = duration * Math.min(0.2, 0.5 / Math.max(1, gaps));
+		const travel = duration - gaps * gap;
+		for (const [rank, { node, delta }] of turns.entries()) {
+			// Give the first flip an extra beat so even a short run stays readable.
+			// Longer runs start closer together and lock independently.
+			const end = travel * ((Math.abs(delta) + 1) / (longest + 1)) + rank * gap;
+			const easing = Math.abs(delta) === 1 ? SINGLE_STEP : MULTIPLE_STEPS;
+			this.#spinTo(node, delta, end, easing, (rank * gap) / longest);
+		}
 	}
 
 	/** Lets go of an element that was held at the end of its way out, and says how far it had faded. */
@@ -487,6 +550,9 @@ export class AnimatedNumberState {
 			: null;
 
 		const glide = { duration: plan.duration, easing: GLIDE, composite: 'accumulate' as const };
+		const easing =
+			flow && getComputedStyle(root).getPropertyValue('--animated-number-wheel-easing').trim();
+		const turns: WheelTurn[] = [];
 		for (const [node, dx] of moves) {
 			this.#animate(node, { transform: [`translateX(${dx}px)`, 'none'] }, glide);
 		}
@@ -514,10 +580,12 @@ export class AnimatedNumberState {
 
 				if (flow) {
 					if (char.kind === 'digit') {
-						const loop = plan.loopFrom !== undefined && plan.loopFrom >= char.pos;
-						const delta = digitDelta(change.to, change.from, plan.direction, loop);
-						if (delta) {
-							this.#animate(node, { [animatedNumberDeltaProperty]: [-delta, 0] }, glide);
+						if (change.delta && easing === 'staggered') {
+							turns.push({ node, pos: char.pos, delta: change.delta });
+						} else if (change.delta && easing === 'linear') {
+							this.#spinTo(node, change.delta, plan.duration, 'linear');
+						} else if (change.delta) {
+							this.#animate(node, { [animatedNumberDeltaProperty]: [-change.delta, 0] }, glide);
 						}
 					} else if (change.kind === 'change' && current && outgoing) {
 						this.#animate(
@@ -548,6 +616,7 @@ export class AnimatedNumberState {
 			}
 		}
 
+		if (turns.length) this.#stagger(turns, plan.duration);
 		this.#whenDone();
 	}
 
@@ -572,6 +641,7 @@ export class AnimatedNumberState {
 				integer: rest(view.integer),
 				fraction: rest(view.fraction),
 				post: rest(view.post),
+				turning: new Set(),
 				animating: false
 			};
 		});

@@ -7,7 +7,7 @@
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { onMount } from 'svelte';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import EventCalendarAgendaView from './EventCalendarAgendaView.svelte';
 	import EventCalendarHeader from './EventCalendarHeader.svelte';
 	import EventCalendarMonthView from './EventCalendarMonthView.svelte';
@@ -28,7 +28,6 @@
 	const DEFS: Record<string, unknown> = {
 		views: ['month', 'week', 'day', 'days', 'agenda', 'resource'],
 		resources: [],
-		density: 'normal',
 		loading: false,
 		disabled: false,
 		showWeekends: true,
@@ -88,6 +87,7 @@
 	);
 	const dir = $derived(rest.dir ?? ambientDir ?? 'ltr');
 	const classes = $derived(useEventCalendarTheme(rest.theme));
+	const density = $derived(useDefaultDensity(rest.density));
 	const resolvedColor = $derived(useDefaultColor());
 	const rootAttrs = $derived.by(() => {
 		const out: Record<PropertyKey, unknown> = {};
@@ -128,6 +128,7 @@
 				selState.value = v;
 			}
 		),
+		density: ro(() => density),
 		messages: ro(() => msgs),
 		classes: ro(() => classes),
 		direction: ro(() => dir),

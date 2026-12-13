@@ -8,6 +8,7 @@
 	import { useAIFilePreviewTheme } from './aiFilePreview.theme.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatFileSize } from '$lib/utils/formatFileSize.js';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
 	let {
 		ref = $bindable<HTMLDivElement | null>(null),
@@ -76,7 +77,7 @@
 		<div class={classes.fallback()}>{@render fileIcon({ size: 16 })}</div>
 	{/if}
 	<div class={classes.content()}>
-		<div class={classes.name()} title={fileName}>{fileName}</div>
+		<div class={classes.name()} {@attach overflowTitle}>{fileName}</div>
 		{#if status || formattedSize}
 			<div class={classes.meta()}>
 				{#if status}<span>{statusLabels[status]}</span>{/if}
@@ -84,7 +85,7 @@
 				{#if formattedSize}<span class="tabular-nums">{formattedSize}</span>{/if}
 			</div>
 		{/if}
-		{#if error}<div class={classes.error()} title={error}>{error}</div>{/if}
+		{#if error}<div class={classes.error()} {@attach overflowTitle}>{error}</div>{/if}
 	</div>
 	{#if status === 'uploading'}<Spinner size="small" decorative />{/if}
 	{#if status === 'failed' && onRetry}

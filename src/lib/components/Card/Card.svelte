@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import Slot from '../Slot/Slot.svelte';
 	import Button from '../Button/Button.svelte';
@@ -14,7 +15,7 @@
 		variant = 'solid',
 		elevation = 1,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		href,
 		target,
 		rel,
@@ -34,6 +35,8 @@
 		children,
 		...attachments
 	}: CardProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useCardTheme(theme));
 

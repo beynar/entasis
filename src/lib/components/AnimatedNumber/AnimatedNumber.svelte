@@ -5,6 +5,7 @@
 	// (`blur`), what joins the number fades in, what leaves it fades out, and the rest slides to
 	// its new place. The server renders the plain number; a person using assistive technology
 	// reads the plain number too.
+	import { useTextFit } from '$lib/utils/useTextFit.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { getNumberFormatter } from '$lib/utils/number.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -58,6 +59,7 @@
 	>
 		{#each view[name] as char (char.key)}
 			{#if char.kind === 'digit' && variant === 'flow'}
+				{@const turning = view.turning.has(char.key)}
 				<span
 					data-slot="animated-number-digit"
 					data-wheel
@@ -68,9 +70,10 @@
 				>
 					<!-- At rest a wheel carries the one digit it shows: the other nine come for the turn. -->
 					{#each view.glyphs as glyph, digit (digit)}
-						{#if view.animating || digit === char.value}
+						{#if turning || digit === char.value}
 							<span
 								data-slot="animated-number-numeral"
+								data-glyph={turning ? glyph : undefined}
 								data-current={presence(digit === char.value)}
 								style:--_n={digit}
 							>
@@ -113,6 +116,8 @@
 	-->
 	<span data-slot="animated-number-text" class="sr-only select-none">{parts.text}</span><span
 		data-slot="animated-number-visual"
+		class="w-max shrink-0 origin-[50%_85%]"
+		{@attach useTextFit}
 		aria-hidden="true"
 	>
 		{@render run('pre')}<span data-slot="animated-number-number">

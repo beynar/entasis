@@ -18,8 +18,11 @@ class SpreadsheetWorker {
 							sheets: ['January', 'February', 'March'].map((name) => ({
 								name,
 								rowCount: 1,
-								columnCount: 1,
-								cells: [],
+								columnCount: 2,
+								cells: [
+									{ row: 0, column: 0, text: '12', raw: 12 },
+									{ row: 0, column: 1, text: '24', raw: 24, formula: 'A1*2' }
+								],
 								merges: [],
 								columns: [],
 								rows: []
@@ -115,6 +118,8 @@ describe('DocumentViewer', () => {
 		});
 
 		const january = await screen.findByRole('tab', { name: 'January' });
+		expect(await screen.findByText('12')).not.toHaveAttribute('title');
+		expect(await screen.findByText('24')).toHaveAttribute('title', '=A1*2');
 		expect(january).toHaveAttribute('aria-selected', 'true');
 		expect(onWarning).toHaveBeenCalledWith('The workbook contains one malformed record.');
 

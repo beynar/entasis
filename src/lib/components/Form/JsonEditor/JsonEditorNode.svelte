@@ -10,6 +10,7 @@
 	import { plusIcon } from '../../Icons/plus.js';
 	import { xIcon } from '../../Icons/x.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 	import Select from '../Select/Select.svelte';
 	import JsonEditorArray from './JsonEditorArray.svelte';
 	import JsonEditorGuides from './JsonEditorGuides.svelte';
@@ -349,7 +350,7 @@
 								index: kind === 'item',
 								deprecated: Boolean(flat.deprecated)
 							})}
-							title={label}
+							{@attach overflowTitle}
 							aria-hidden={controlNamesItself ? 'true' : undefined}
 						>
 							{label}

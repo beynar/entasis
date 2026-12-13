@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import PopupMenu from '$lib/components/PopupMenu/PopupMenu.svelte';
 	import { dotsThreeIcon } from '$lib/components/Icons/dotsThree.js';
 	import type {
@@ -15,7 +16,7 @@
 		action,
 		api,
 		size,
-		density = 'normal',
+		density: densityProp,
 		theme
 	}: {
 		action: SidebarMenuActionDescriptor | import('svelte').Snippet<[SidebarApi]>;
@@ -24,6 +25,8 @@
 		density?: SidebarDensity;
 		theme?: SidebarThemeProps;
 	} = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useSidebarTheme(theme));
 	const actionLabel = $derived(typeof action === 'function' ? undefined : (action.label ?? 'More'));

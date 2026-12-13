@@ -48,7 +48,7 @@ type StatBaseProps = {
 	size?: Sizes;
 	/**
 	 * Spacing density controlling the surface padding and gaps between regions.
-	 * 'small' for dense dashboards, 'large' for roomy detail surfaces.
+	 * 'compact' for dense dashboards, 'comfortable' for roomy detail surfaces.
 	 */
 	density?: Density;
 	/** Theme overrides for stat parts. */

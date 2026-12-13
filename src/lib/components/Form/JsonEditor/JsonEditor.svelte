@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { BROWSER } from 'esm-env';
 	import IconSwap from '$lib/transitions/IconSwap.svelte';
 	import { setContext, tick, untrack } from 'svelte';
@@ -58,7 +59,7 @@
 		visible,
 		validationMode,
 		size = 'small',
-		density = 'normal',
+		density: densityProp,
 		controls = true,
 		typeIcons = true,
 		expandDepth = 2,
@@ -70,6 +71,8 @@
 		id: idProp,
 		...rest
 	}: JsonEditorProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	if (value === undefined) {
 		value = untrack(() => boundDefault(defaultValue ?? initialJsonValue(schema) ?? null));
@@ -360,7 +363,7 @@
 	});
 </script>
 
-<Field as="fieldset" {field} {size} {validationMode} theme={fieldTheme} {...rest}>
+<Field as="fieldset" {field} {size} {density} {validationMode} theme={fieldTheme} {...rest}>
 	<FieldHiddenInputs {field} value={hiddenValue} />
 	<!-- Focusable so that a press on an empty part of it, or an undone row going away, leaves the
 	     shortcuts reachable. -->

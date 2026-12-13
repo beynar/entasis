@@ -9,6 +9,7 @@ export type GroupHost = {
 	p: () => DndGridProps<DndGridItem>;
 	c: () => readonly DndGridItem[];
 	cols: () => number;
+	gap: (width: number) => number;
 	get: () => {
 		k: number;
 		i: DndGridItem | null;
@@ -46,7 +47,6 @@ export type GroupHandle = {
 	find: (pt: Pt, item: DndGridItem) => GroupPeer | null;
 };
 
-const GAP = { compact: 8, normal: 12, comfortable: 16 } as const;
 const groups = new Map<string, Set<GroupPeer>>();
 
 const inRect = (p: Pt, r: DOMRect) =>
@@ -68,8 +68,6 @@ const respVal = (
 	for (const [k, n] of entries) if (k <= w) m = n;
 	return m;
 };
-const gapOf = (p: DndGridProps<DndGridItem>, w: number) =>
-	respVal(p.gap, w, GAP[p.density ?? 'normal'], 0);
 const rowOf = (p: DndGridProps<DndGridItem>, w: number) => respVal(p.rowHeight, w, 64, 1);
 
 export const connectGroup = (group: string, host: GroupHost): GroupHandle => {
@@ -79,7 +77,7 @@ export const connectGroup = (group: string, host: GroupHost): GroupHandle => {
 			const r = host.r();
 			if (!r) return false;
 			const cols = host.cols(),
-				gp = gapOf(host.p(), r.clientWidth),
+				gp = host.gap(r.clientWidth),
 				cx = Math.max(0, (r.clientWidth - (cols - 1) * gp) / cols) + gp,
 				w = Math.min(item.w, cols);
 			return host.preview(
@@ -147,8 +145,7 @@ export const connectGroup = (group: string, host: GroupHost): GroupHandle => {
 							a.x,
 							a.y,
 							a.width,
-							a.height +
-								Math.max(2, item.h) * (rowOf(qp, el.clientWidth) + gapOf(qp, el.clientWidth))
+							a.height + Math.max(2, item.h) * (rowOf(qp, el.clientWidth) + q.h.gap(el.clientWidth))
 						)
 					);
 				}) ?? null

@@ -2,6 +2,7 @@
 	// A key the user names: holds its draft until the name is settled, so a half-typed name never
 	// reaches the value and a taken one is refused where it was typed.
 	import { useJsonEditor } from './jsonEditor.state.svelte.js';
+	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
 	let {
 		value,
@@ -68,7 +69,8 @@
 	aria-label={ariaLabel}
 	aria-invalid={problem ? 'true' : undefined}
 	aria-describedby={problem ? `${id}-problem` : undefined}
-	title={problem ?? shown}
+	title={problem}
+	{@attach overflowTitle}
 	readonly={readOnly}
 	{placeholder}
 	value={shown}

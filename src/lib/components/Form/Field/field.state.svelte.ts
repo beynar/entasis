@@ -9,7 +9,8 @@ import { on } from 'svelte/events';
 import type { Attachment } from 'svelte/attachments';
 import type { FormState } from '../Form/form.state.svelte.js';
 import type { Density, Sizes } from '$lib/types/theme.js';
-import type { LayerHandle, LayerStack } from '$lib/utils/layers.svelte.js';
+import type { ThemeState } from '$lib/components/Theme/theme.state.svelte.js';
+import type { LayerHandle } from '$lib/utils/layers.svelte.js';
 import { getFirstTabbable } from '$lib/utils/focus.js';
 import { isEmptyValue, valuesEqual } from '$lib/utils/values.js';
 import { isAddressEmpty, type Address } from '../../Address/address.js';
@@ -160,7 +161,7 @@ class FieldInternal<T extends FieldType> {
 	options: FieldOptions<T>;
 	group: FieldGroupState | undefined;
 	resolveMessages: () => Messages;
-	layers: LayerStack | undefined;
+	theme: ThemeState | undefined;
 	hasValueGetter: boolean;
 	hasErrorsGetter: boolean;
 	hasFocusedGetter: boolean;
@@ -196,12 +197,12 @@ class FieldInternal<T extends FieldType> {
 		options: FieldOptions<T>,
 		group: FieldGroupState | undefined,
 		resolveMessages: () => Messages,
-		layers: LayerStack | undefined
+		theme: ThemeState | undefined
 	) {
 		this.options = options;
 		this.group = group;
 		this.resolveMessages = resolveMessages;
-		this.layers = layers;
+		this.theme = theme;
 		this.localValue = options.value;
 		this.localErrors = options.errors;
 		this.localFocused = options.focused;
@@ -292,11 +293,11 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 		options: FieldOptions<T>,
 		group: FieldGroupState | undefined,
 		resolveMessages: () => Messages,
-		layers: LayerStack | undefined
+		theme: ThemeState | undefined
 	) {
 		super();
 		attachOptions(this, options);
-		const int = new FieldInternal(options, group, resolveMessages, layers);
+		const int = new FieldInternal(options, group, resolveMessages, theme);
 		(this as unknown as Record<symbol, FieldInternal<T>>)[FIELD_INTERNAL] = int;
 		const id = options.id;
 		this.labelId = `${id}-label`;
@@ -454,7 +455,8 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 	}
 
 	get density(): Density {
-		return internalOf(this).options.density ?? 'normal';
+		const { options, theme } = internalOf(this);
+		return options.density ?? theme?.defaultDensity ?? 'normal';
 	}
 
 	/** @internal Field declares, while it renders, which parts it shows around the control. */
@@ -827,8 +829,8 @@ function isWithin<T extends FieldType>(
 	const root = field.rootNode;
 	if (!root || !(target instanceof Node)) return false;
 	if (root.contains(target)) return true;
-	if (!int.layers) return false;
-	for (const layer of int.layers.open) {
+	if (!int.theme?.layers) return false;
+	for (const layer of int.theme.layers.open) {
 		if (![...layer.nodes].some((node) => containsNode(node, target))) continue;
 		for (let current: LayerHandle | null = layer; current; current = current.parent) {
 			if ([...current.nodes].some((node) => root.contains(node))) return true;
@@ -942,8 +944,8 @@ export const createFieldState = <T extends FieldType>(options: FieldOptions<T>):
 	const resolveMessages = useI18nResolver();
 	// Focus that moves into a popup the field opened (a Select listbox, a date picker) stays inside
 	// the field even though the popup is portaled elsewhere in the document.
-	const layers = (getContext('entasisTheme') as { layers?: LayerStack } | undefined)?.layers;
-	const field = new FieldStateImpl<T>(options, group, resolveMessages, layers);
+	const theme = getContext<ThemeState | undefined>('entasisTheme');
+	const field = new FieldStateImpl<T>(options, group, resolveMessages, theme);
 	const formContext = getContext<FormState>('form');
 	if (formContext) {
 		field.form = formContext;

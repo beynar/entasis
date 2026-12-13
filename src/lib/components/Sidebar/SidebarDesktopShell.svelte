@@ -311,7 +311,10 @@
 
 <div
 	class={cx(
-		'group peer text-neutral duration-normal data-[display-state=hidden]:duration-instant relative z-0 hidden transition-[z-index] [transition-timing-function:step-end] data-[display-state=hidden]:z-20 data-[edge-revealed=true]:!z-30 data-[peek=true]:!z-30 data-[side=right]:order-last md:block',
+		'group peer text-neutral duration-normal data-[display-state=hidden]:duration-instant relative hidden transition-[z-index] [transition-timing-function:step-end] data-[display-state=hidden]:z-20 data-[edge-revealed=true]:!z-30 data-[peek=true]:!z-30 data-[side=right]:order-last md:block',
+		// Half the grip sits over the page, which follows this stacking context in the DOM.
+		resize.configured ? 'z-1' : 'z-0',
+		canHoverExpand && 'group/hover-expand',
 		frame === 'contained' && 'sticky top-0 max-h-[var(--window-height,100dvh)]'
 	)}
 	data-slot="sidebar"
@@ -381,7 +384,10 @@
 				size,
 				iconSize,
 				density,
-				className: getSidebarPanelPeekClass(variant)
+				className: [
+					getSidebarPanelPeekClass(variant),
+					'group-data-[resizing=true]:overflow-clip group-data-[settling=true]:overflow-clip'
+				]
 			})}
 		>
 			{@render children()}

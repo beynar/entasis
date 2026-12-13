@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -57,7 +58,7 @@
 		items,
 		class: className = '',
 		theme,
-		density = 'normal',
+		density: densityProp,
 		size = 'normal',
 		color,
 		header,
@@ -71,6 +72,8 @@
 		empty,
 		...attachments
 	}: MenuProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const id = $props.id();
 	const parentPopover = usePopoverContext();

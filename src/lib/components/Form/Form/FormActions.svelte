@@ -1,4 +1,5 @@
 <script lang="ts" generics="State">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import Button from '$lib/components/Button/Button.svelte';
 	import type { ButtonProps } from '$lib/components/Button/index.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
@@ -17,7 +18,7 @@
 		actions,
 		form,
 		size,
-		density = 'normal',
+		density: densityProp,
 		class: className,
 		containerClass,
 		label,
@@ -37,6 +38,8 @@
 		/** How the actions appear to AI agents unless one says otherwise. */
 		tool?: ButtonProps['tool'];
 	} = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const fieldClasses = $derived(useFieldTheme());
 	const resolvedLabelPosition = $derived(label || description ? labelPosition : 'top');

@@ -22,8 +22,8 @@ export type MenuOptionProps = WithAttachments<
 			size?: Sizes;
 			/**
 			 * Spacing density of the row — owns paddings, gaps and min-height.
-			 * 'small' for dense menus, 'large' for roomy ones. Combine freely with size.
-			 * @default 'normal'
+			 * 'compact' for dense menus, 'comfortable' for roomy ones. Combine freely with size.
+			 * Inherits `Theme.defaultDensity`.
 			 */
 			density?: Density;
 			/**

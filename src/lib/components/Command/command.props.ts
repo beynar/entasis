@@ -174,7 +174,7 @@ export type CommandProps<Value extends string = string> = WithAttachments<
 			size?: Sizes;
 			/**
 			 * Spacing density forwarded to the option rows (paddings, gaps, min-height).
-			 * @default 'normal'
+			 * Inherits `Theme.defaultDensity`.
 			 */
 			density?: Density;
 			/**

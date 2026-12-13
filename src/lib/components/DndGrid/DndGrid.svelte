@@ -86,7 +86,11 @@
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
-	import { useDefaultColor, type ThemeState } from '../Theme/theme.state.svelte.js';
+	import {
+		useDefaultColor,
+		useDefaultDensity,
+		type ThemeState
+	} from '../Theme/theme.state.svelte.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { useDndGridTheme } from './dndGrid.theme.js';
 	import {
@@ -153,14 +157,15 @@
 	let interactLoad: Promise<typeof import('./dndGrid.interact.js')> | null = null;
 
 	const pd = () => props as unknown as DndGridProps<DndGridItem>;
-	const defaultGap = () => GAP[props.density ?? 'normal'];
+	const density = $derived(useDefaultDensity(props.density));
+	const defaultGap = () => GAP[density];
 	const colParsed = $derived(parseResp(props.columns, 12, 1));
 	const rhParsed = $derived(parseResp(props.rowHeight, 64, 1));
 	const gapParsed = $derived(parseResp(props.gap, defaultGap(), 0));
 	const isResponsive = $derived(
 		typeof colParsed !== 'number' || typeof rhParsed !== 'number' || typeof gapParsed !== 'number'
 	);
-	const gap = () => valAtWidth(gapParsed, width, defaultGap());
+	const gap = (w = width) => valAtWidth(gapParsed, w, defaultGap());
 	const rowH = () => valAtWidth(rhParsed, width, 64);
 	const maxRows = () =>
 		props.maxRows !== undefined && props.maxRows > 0 ? floor(props.maxRows) : Infinity;
@@ -616,6 +621,7 @@
 				p: pd,
 				c: () => current,
 				cols: () => cols,
+				gap,
 				get: () => (session && (session.k === 3 || session.k === 4) ? session : null),
 				set: () => {
 					session = null;
@@ -891,7 +897,7 @@
 	aria-label={ariaLabel() ?? (attrs['aria-labelledby'] ? undefined : t.dndGridLabel)}
 	data-dnd-grid=""
 	data-dnd-grid-id={responsiveData ? uid : undefined}
-	data-density={props.density ?? 'normal'}
+	data-density={density}
 	data-color={color}
 	data-columns={cols}
 	data-list-mode={cols === 1 ? '' : undefined}
@@ -977,7 +983,7 @@
 							}}
 						/>
 					{:else}
-						<div class={cls.label({ density: props.density ?? 'normal' })}>
+						<div class={cls.label({ density })}>
 							{item.label ?? item.id}
 						</div>
 					{/if}

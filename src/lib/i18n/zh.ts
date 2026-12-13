@@ -759,6 +759,14 @@ export const zh: Messages = {
 	// 密码输入
 	passwordTooShort: (min: string | number) => `密码至少需要 ${min} 个字符`,
 	// 计量器
+	chartUnavailable: '暂无数据',
+	chartAbove: (limit: string) => `高于 ${limit}`,
+	chartBelow: (limit: string) => `低于 ${limit}`,
+	chartRange: (share: string, min: string, max: string) => `在 ${min} 至 ${max} 范围内占 ${share}`,
+	chartBalance: '余额',
+	chartChange: '变化',
+	chartCompared: (name: string) => `与${name}相比`,
+	bulletChartTarget: '目标',
 	meter: '计量器',
 	meterSegment: (index: string | number, count: string | number) =>
 		`第 ${index} 段，共 ${count} 段`,

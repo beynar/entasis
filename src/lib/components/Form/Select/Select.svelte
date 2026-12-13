@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts" generics="Multiple extends boolean = false">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { BROWSER } from 'esm-env';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 	import { untrack } from 'svelte';
@@ -53,7 +54,7 @@
 		name,
 		id: idProp,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		onValidate,
 		onValueChange,
 		visible,
@@ -69,6 +70,8 @@
 		label,
 		...rest
 	}: SelectProps<Multiple> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();

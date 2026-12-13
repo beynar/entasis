@@ -4,7 +4,12 @@ import { applyElevationEngine } from './elevation.js';
 import { applyGeometryEngine } from './geometry.js';
 import { applyMotionEngine } from './motion.js';
 import { applyRadiusEngine } from './radius.js';
-import { spacingVariable, typeScaleVariables, type EngineOptions } from './scales.js';
+import {
+	densityFromSpacing,
+	spacingVariable,
+	typeScaleVariables,
+	type EngineOptions
+} from './scales.js';
 import { addScrollFadeUtilities, scrollFadeKeyframes } from './scrollFade.js';
 import { addShimmerUtilities, shimmerKeyframes } from './shimmer.js';
 import { applySpacingEngine } from './spacing.js';
@@ -92,7 +97,8 @@ export const applyGlobalEngine = (api: PluginAPI, options?: GlobalEngineOptions)
 			'--color-dark': 'var(--color-neutral-dark)',
 			'--color-muted': 'var(--color-neutral-muted)',
 			'--color-contrast': 'var(--color-neutral-contrast)',
-			'--default-color': 'neutral'
+			'--default-color': 'neutral',
+			'--default-density': densityFromSpacing(options?.spacing)
 		}
 	});
 

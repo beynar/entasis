@@ -793,6 +793,15 @@ export const de: Messages = {
 	passwordTooShort: (min: string | number) =>
 		`Das Passwort muss mindestens ${min} Zeichen lang sein`,
 	// Messanzeige
+	chartUnavailable: 'Nicht verfügbar',
+	chartAbove: (limit: string) => `über ${limit}`,
+	chartBelow: (limit: string) => `unter ${limit}`,
+	chartRange: (share: string, min: string, max: string) =>
+		`${share} des Bereichs von ${min} bis ${max}`,
+	chartBalance: 'Saldo',
+	chartChange: 'Änderung',
+	chartCompared: (name: string) => `Verglichen mit ${name}`,
+	bulletChartTarget: 'Ziel',
 	meter: 'Messanzeige',
 	meterSegment: (index: string | number, count: string | number) => `Segment ${index} von ${count}`,
 	sparklineEmpty: 'Keine Daten',

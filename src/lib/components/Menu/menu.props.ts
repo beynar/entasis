@@ -219,7 +219,7 @@ export type MenuProps = WithAttachments<{
 	 * MenuOption row (option, submenu trigger, back control). A per-item `density`
 	 * wins over the menu-level one. Items of type 'button' render a Button, which
 	 * has no density axis and is unaffected.
-	 * @default 'normal'
+	 * Inherits `Theme.defaultDensity`.
 	 */
 	density?: Density;
 	/**

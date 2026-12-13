@@ -1,4 +1,5 @@
 <script lang="ts" generics="I extends MultiStepFormItems">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { stepFormTool } from './multiStepForm.webmcp.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import Stepper from '$lib/components/Stepper/Stepper.svelte';
@@ -42,6 +43,8 @@
 		validationMode,
 		validationDebounce
 	}: MultiStepFormProps<I> = $props();
+
+	const density = $derived(useDefaultDensity());
 	const valueState = createBindableValue(
 		() => value,
 		(nextValue) => {
@@ -116,7 +119,7 @@
 					color: 'neutral',
 					variant: 'solid',
 					size: 'normal',
-					density: 'normal',
+					density,
 					clickable: false,
 					disabled: false
 				})

@@ -44,8 +44,8 @@ type CardBaseProps = {
 	size?: Sizes;
 	/**
 	 * Spacing density controlling paddings and gaps between sections.
-	 * 'large' matches the roomy vega default; 'normal' is the tighter
-	 * everyday scale; 'small' for dense dashboards.
+	 * Inherits `Theme.defaultDensity`. Choose `compact` for dense dashboards
+	 * or `comfortable` for more space.
 	 */
 	density?: Density;
 	/**

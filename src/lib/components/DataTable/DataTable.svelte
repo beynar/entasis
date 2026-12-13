@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData extends object">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { DataTableToolSource } from './dataTable.webmcp.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -55,7 +56,7 @@
 		pagination = {},
 		search = false,
 		showColumnVisibilityControl = false,
-		density = 'normal',
+		density: densityProp,
 		stickyHeader = true,
 		virtualize = true,
 		overscan = 6,
@@ -93,6 +94,8 @@
 		tool,
 		...attachments
 	}: DataTableProps<TData> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const pageSize = untrack(() => (pagination === false ? 25 : (pagination.pageSize ?? 25)));
 	if (!tableState) {

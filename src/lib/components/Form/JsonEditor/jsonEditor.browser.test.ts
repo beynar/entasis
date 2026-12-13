@@ -215,9 +215,14 @@ describe('objects', () => {
 			value: { a: 'x', b: 'y' }
 		});
 		const key = row(['b'])!.querySelector<HTMLInputElement>('[data-json-key]')!;
+		await userEvent.hover(key);
+		expect(key).not.toHaveAttribute('title');
 		await replaceText(key, 'a');
 		await userEvent.tab();
 		expect(key.getAttribute('aria-invalid')).toBe('true');
+		expect(key.title).toBe(
+			document.getElementById(key.getAttribute('aria-describedby')!)?.textContent
+		);
 		expect(onChange).not.toHaveBeenCalled();
 		await replaceText(key, 'c');
 		await userEvent.tab();

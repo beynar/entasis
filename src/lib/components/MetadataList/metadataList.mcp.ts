@@ -35,7 +35,7 @@ A read-only key/value metadata list, like Notion's page-properties panel. Each r
 ### Style Props
 - **size**: \`'small' | 'normal' | 'large'\` (default: \`'normal'\`)
   - Typography only: key/value/toggle text, key icons, and chip sizing.
-- **density**: \`'compact' | 'normal' | 'comfortable'\` (default: \`'normal'\`)
+- **density**: \`'compact' | 'normal' | 'comfortable'\` (defaults to Theme.defaultDensity)
   - Spacing only: section, row, label/value, and chip-list gaps. Combine freely with \`size\`.
 - **columns**: \`number\` (default: \`1\`)
   - Items flow into this many grid columns.

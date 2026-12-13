@@ -1,4 +1,4 @@
-import type { Colors } from '$lib/types/theme.js';
+import type { Colors, Density } from '$lib/types/theme.js';
 import {
 	colorTokenVariables,
 	customTokenVariables,
@@ -11,6 +11,7 @@ import { componentTokensToVariables, type ThemeComponentTokens } from './theme.c
 import { spacingValues, type SpacingStep } from '$lib/tailwind/spacing.js';
 import {
 	defaultThemeSpacingScale,
+	densityFromSpacing,
 	elevationVariables,
 	formatRem,
 	mergeMotionTokens,
@@ -74,6 +75,8 @@ export type ThemeDesignTokens = {
 	raisedWithBorder?: boolean;
 	/** Semantic role kit chrome inherits when a control omits `color`. Defaults to `neutral`. */
 	defaultColor?: Colors;
+	/** Overrides the density derived from `spacing`. An explicit component `density` always wins. */
+	defaultDensity?: Density;
 	/**
 	 * State role — the focus ring. Pinned once here, every `ring-focus` in the library rings in
 	 * this role instead of the control's own. Omit and each ring keeps following `--color`.
@@ -150,6 +153,21 @@ const resolveColorRole = (token: string, color: Colors): Colors => {
 const resolveDefaultColor = (color?: Colors): Colors =>
 	color === undefined ? 'neutral' : resolveColorRole('defaultColor', color);
 
+export const isThemeDensity = (value: unknown): value is Density =>
+	value === 'compact' || value === 'normal' || value === 'comfortable';
+
+/** An absent runtime setting leaves the Tailwind engine's base spacing in charge. */
+export const resolveDefaultDensity = (tokens?: ThemeDesignTokens): Density | undefined => {
+	const density = tokens?.defaultDensity;
+	if (density === undefined) {
+		return tokens?.spacing === undefined ? undefined : densityFromSpacing(tokens.spacing);
+	}
+	if (!isThemeDensity(density)) {
+		throw new Error(`Unknown defaultDensity "${String(density)}".`);
+	}
+	return density;
+};
+
 const defaultColorVariables = (defaultColor: Colors) => ({
 	'--color': `var(--color-${defaultColor})`,
 	'--color-readable': `var(--color-${defaultColor}-readable)`,
@@ -203,6 +221,9 @@ const tokenVariables = (
 	...(tokens.pressedColor === undefined
 		? {}
 		: pressedColorVariables(resolveColorRole('pressedColor', tokens.pressedColor))),
+	...(tokens.defaultDensity === undefined && tokens.spacing === undefined
+		? {}
+		: { '--default-density': resolveDefaultDensity(tokens) }),
 	...(tokens.spacing === undefined
 		? {}
 		: {

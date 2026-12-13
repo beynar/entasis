@@ -75,7 +75,7 @@
 		measureItem,
 		suggestions = [],
 		onSelect,
-		density = 'normal',
+		density,
 		messageSize = 'normal',
 		messageVariant = 'minimal',
 		messageColor,

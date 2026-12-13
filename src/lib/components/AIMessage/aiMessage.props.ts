@@ -53,7 +53,7 @@ export type AIMessageProps<TMessage extends AIThreadItem = AIThreadItem> = WithA
 		/**
 		 * Spacing inside rich content: table cell and code block padding and the space between
 		 * paragraphs, lists, quotes, tables and code. AIThread and AIChat pass their `density`.
-		 * @default 'normal'
+		 * Inherits `Theme.defaultDensity`.
 		 */
 		density?: Density;
 		/**

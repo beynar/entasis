@@ -319,13 +319,16 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		related: ['address-input']
 	}),
 	component('animated-number', 'components/AnimatedNumber', 'Data display', 'Animated number', {
-		related: ['stat', 'countdown', 'meter']
+		related: ['number-ticker', 'stat', 'countdown', 'meter']
 	}),
 	component('avatar', 'components/Avatar', 'Data display', 'Avatar', {
 		docs: [
 			docs('avatar', '/components/avatar', 'Data display', 'Avatar'),
 			docs('avatar-group', '/components/avatar-group', 'Data display', 'Avatar group')
 		]
+	}),
+	component('bullet-chart', 'components/BulletChart', 'Data display', 'Bullet chart', {
+		related: ['gauge', 'meter', 'stat']
 	}),
 	component('chart', 'components/Chart', 'Data display', 'Chart'),
 	component('chip', 'components/Chip', 'Data display', 'Chip', {
@@ -337,8 +340,14 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('event-calendar', 'components/EventCalendar', 'Data display', 'Event calendar', {
 		related: ['calendar', 'gantt-chart']
 	}),
+	component('funnel', 'components/Funnel', 'Data display', 'Funnel', {
+		related: ['waterfall', 'bullet-chart', 'chart']
+	}),
 	component('gantt-chart', 'components/GanttChart', 'Data display', 'Gantt chart', {
 		related: ['event-calendar', 'timeline']
+	}),
+	component('heat-map', 'components/HeatMap', 'Data display', 'Heat map', {
+		related: ['chart', 'sparkline']
 	}),
 	component('kanban', 'components/Kanban', 'Data display', 'Kanban', {
 		related: ['sortable-list']
@@ -347,6 +356,12 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('metadata-list', 'components/MetadataList', 'Data display', 'Metadata list'),
 	component('mini-calendar', 'components/MiniCalendar', 'Data display', 'Mini calendar', {
 		related: ['calendar', 'date-input']
+	}),
+	component('number-ticker', 'components/NumberTicker', 'Data display', 'Number ticker', {
+		related: ['animated-number', 'countdown', 'stat']
+	}),
+	component('radial-bar', 'components/RadialBar', 'Data display', 'Radial bar', {
+		related: ['gauge', 'progress-circle', 'chart']
 	}),
 	component('rating', 'components/Rating', 'Data display', 'Rating', {
 		related: ['rating-input']
@@ -370,6 +385,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		related: ['gantt-chart']
 	}),
 	component('tree', 'components/Tree', 'Data display', 'Tree'),
+	component('waterfall', 'components/Waterfall', 'Data display', 'Waterfall', {
+		related: ['funnel', 'bullet-chart', 'chart']
+	}),
 
 	component('alert', 'components/Alert', 'Feedback', 'Alert', {
 		related: ['toast', 'confirmation']
@@ -378,8 +396,11 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		related: ['dialog', 'alert']
 	}),
 	component('empty', 'components/Empty', 'Feedback', 'Empty'),
+	component('gauge', 'components/Gauge', 'Feedback', 'Gauge', {
+		related: ['meter', 'progress-circle', 'sparkline']
+	}),
 	component('meter', 'components/Meter', 'Feedback', 'Meter', {
-		related: ['progress', 'progress-circle']
+		related: ['gauge', 'progress', 'progress-circle']
 	}),
 	component('network-indicator', 'components/NetworkIndicator', 'Feedback', 'Network indicator', {
 		related: ['alert', 'toast']
@@ -2079,6 +2100,16 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'useAvatarGroupTheme',
 		'useAvatarTheme'
 	],
+	'bullet-chart': [
+		'BulletChart',
+		'BulletChartProps',
+		'BulletChartThreshold',
+		'BulletChartTheme',
+		'BulletChartThemeProps',
+		'bulletChartTheme',
+		'setBulletChartTheme',
+		'useBulletChartTheme'
+	],
 	chart: [
 		'Chart',
 		'ChartAnalysisScope',
@@ -2269,6 +2300,16 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'setEventCalendarTheme',
 		'useEventCalendarTheme'
 	],
+	funnel: [
+		'Funnel',
+		'FunnelProps',
+		'FunnelItem',
+		'FunnelTheme',
+		'FunnelThemeProps',
+		'funnelTheme',
+		'setFunnelTheme',
+		'useFunnelTheme'
+	],
 	'gantt-chart': [
 		'GanttAssignment',
 		'GanttAssignmentMutationKind',
@@ -2376,6 +2417,16 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'setGanttChartTheme',
 		'useGanttChartTheme'
 	],
+	'heat-map': [
+		'HeatMap',
+		'HeatMapProps',
+		'HeatMapThreshold',
+		'HeatMapTheme',
+		'HeatMapThemeProps',
+		'heatMapTheme',
+		'setHeatMapTheme',
+		'useHeatMapTheme'
+	],
 	kanban: [
 		'Kanban',
 		'KanbanAcceptsPayload',
@@ -2428,6 +2479,25 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'miniCalendarTheme',
 		'setMiniCalendarTheme',
 		'useMiniCalendarTheme'
+	],
+	'number-ticker': [
+		'NumberTicker',
+		'NumberTickerProps',
+		'NumberTickerTheme',
+		'NumberTickerThemeProps',
+		'numberTickerTheme',
+		'setNumberTickerTheme',
+		'useNumberTickerTheme'
+	],
+	'radial-bar': [
+		'RadialBar',
+		'RadialBarProps',
+		'RadialBarItem',
+		'RadialBarTheme',
+		'RadialBarThemeProps',
+		'radialBarTheme',
+		'setRadialBarTheme',
+		'useRadialBarTheme'
 	],
 	rating: [
 		'Rating',
@@ -2599,6 +2669,16 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'treeTheme',
 		'useTreeTheme'
 	],
+	waterfall: [
+		'Waterfall',
+		'WaterfallProps',
+		'WaterfallItem',
+		'WaterfallTheme',
+		'WaterfallThemeProps',
+		'waterfallTheme',
+		'setWaterfallTheme',
+		'useWaterfallTheme'
+	],
 	alert: [
 		'Alert',
 		'AlertProps',
@@ -2636,6 +2716,16 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'emptyTheme',
 		'setEmptyTheme',
 		'useEmptyTheme'
+	],
+	gauge: [
+		'Gauge',
+		'GaugeProps',
+		'GaugeThreshold',
+		'GaugeTheme',
+		'GaugeThemeProps',
+		'gaugeTheme',
+		'setGaugeTheme',
+		'useGaugeTheme'
 	],
 	meter: [
 		'Meter',
@@ -3417,6 +3507,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'themeTransitions',
 		'typeScalePresets',
 		'useDefaultColor',
+		'useDefaultDensity',
 		'useHasOpenLayer',
 		'useTheme'
 	],

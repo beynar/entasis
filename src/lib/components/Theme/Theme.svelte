@@ -9,7 +9,13 @@
 	import type { ThemeProps } from './theme.props.js';
 	import { portal } from '$lib/attachments/portal.js';
 	import { FLOATING_WINDOW_LAYER_Z_INDEX } from './theme.layers.js';
-	import { compileThemeDesignTokens, type ThemeDesignTokens } from './theme.designTokens.js';
+	import {
+		compileThemeDesignTokens,
+		resolveDefaultDensity,
+		isThemeDensity,
+		type ThemeDesignTokens
+	} from './theme.designTokens.js';
+	import type { Density } from '$lib/types/theme.js';
 	import { mergeMotionTokens } from '$lib/tailwind/scales.js';
 	import { REDUCED_MOTION_ATTRIBUTE, REDUCED_MOTION_QUERY } from '$lib/utils/motion.svelte.js';
 	import { onMount, untrack } from 'svelte';
@@ -112,6 +118,22 @@
 		restoreTransitions = null;
 	});
 
+	// Resolve once per theme, including SSR. System mode uses light until the browser resolves it.
+	const tokenDensity = $derived.by(() => {
+		const name = theme.resolvedTheme ?? validatedDefaultTheme;
+		const tokens = designTokens as Record<string, ThemeDesignTokens | undefined> | undefined;
+		return resolveDefaultDensity(tokens?.[name === 'system' ? 'light' : name]);
+	});
+	// When spacing is set only at build time, the Tailwind plugin publishes its density on html.
+	let baseDensity = $state<Density>('normal');
+	$effect(() => {
+		if (tokenDensity !== undefined) return;
+		const density = getComputedStyle(document.documentElement)
+			.getPropertyValue('--default-density')
+			.trim();
+		baseDensity = isThemeDensity(density) ? density : 'normal';
+	});
+
 	const entasisTheme = new ThemeState(
 		{
 			get spinnerVariant() {
@@ -153,6 +175,9 @@
 					(designTokens as Record<string, ThemeDesignTokens | undefined>)[resolved]?.defaultColor ??
 					'neutral'
 				);
+			},
+			get defaultDensity() {
+				return tokenDensity ?? baseDensity;
 			},
 			get selectedColor() {
 				const resolved = theme.resolvedTheme;

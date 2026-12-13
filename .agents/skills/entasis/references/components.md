@@ -98,15 +98,20 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Animated number](https://entasis.beynar.workers.dev/components/animated-number.md) `entasis/animated-number` — A number that animates from the one it showed to the one it shows.
 - [Avatar](https://entasis.beynar.workers.dev/components/avatar.md) `entasis/avatar` — The Avatar component displays a user's profile picture with fallback initials.
 - [Avatar group](https://entasis.beynar.workers.dev/components/avatar-group.md) `entasis/avatar` — The Avatar component displays a user's profile picture with fallback initials.
+- [Bullet chart](https://entasis.beynar.workers.dev/components/bullet-chart.md) `entasis/bullet-chart` — Compare a reading with a target and colored performance bands.
 - [Chart](https://entasis.beynar.workers.dev/components/chart.md) `entasis/chart` — Chart renders layered cartesian, polar, relation, or faceted marks from one typed data array.
 - [Chip](https://entasis.beynar.workers.dev/components/chip.md) `entasis/chip` — The Chip component is a compact element for displaying tags, labels, categories, filters, or positioned indicators.
 - [Countdown](https://entasis.beynar.workers.dev/components/countdown.md) `entasis/countdown` — Countdown shows the time left until a moment, as localized text: "3 days", "3 days, 4 hours", or a compact clock ("2:14:05").
 - [Event calendar](https://entasis.beynar.workers.dev/components/event-calendar.md) `entasis/event-calendar` — A typed scheduling calendar for Svelte 5.
+- [Funnel](https://entasis.beynar.workers.dev/components/funnel.md) `entasis/funnel` — Compare stage counts and conversion rates across a sequence.
 - [Gantt chart](https://entasis.beynar.workers.dev/components/gantt-chart.md) `entasis/gantt-chart` — GanttChart is Entasis's typed project-scheduling surface for Svelte 5.
+- [Heat map](https://entasis.beynar.workers.dev/components/heat-map.md) `entasis/heat-map` — Compare values across rows and columns by color intensity.
 - [Kanban](https://entasis.beynar.workers.dev/components/kanban.md) `entasis/kanban` — A column board with drag-and-drop cards, built on the `useDndList` attachment utility (Pragmatic drag and drop).
 - [Kbd](https://entasis.beynar.workers.dev/components/kbd.md) `entasis/kbd` — The Kbd component displays keyboard keys and shortcuts.
 - [Metadata list](https://entasis.beynar.workers.dev/components/metadata-list.md) `entasis/metadata-list` — A read-only key/value metadata list, like Notion's page-properties panel.
 - [Mini calendar](https://entasis.beynar.workers.dev/components/mini-calendar.md) `entasis/mini-calendar` — A compact horizontal date strip showing N consecutive days (default 5) with a previous/next chevron on each side that shifts the visible range by N days.
+- [Number ticker](https://entasis.beynar.workers.dev/components/number-ticker.md) `entasis/number-ticker` — Display a live count with split-flap or rolling digits.
+- [Radial bar](https://entasis.beynar.workers.dev/components/radial-bar.md) `entasis/radial-bar` — Compare progress toward several goals in concentric rings.
 - [Rating](https://entasis.beynar.workers.dev/components/rating.md) `entasis/rating` — A read-only star rating display with half/partial star support, a configurable star count, and RTL support.
 - [Sortable list](https://entasis.beynar.workers.dev/components/sortable-list.md) `entasis/sortable-list` — A vertical list whose items are reordered by drag and drop.
 - [Sparkline](https://entasis.beynar.workers.dev/components/sparkline.md) `entasis/sparkline` — A small chart with no axes, read at a glance beside a figure: in a Stat, a table row, a list item.
@@ -115,12 +120,14 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Data table](https://entasis.beynar.workers.dev/components/data-table.md) `entasis/data-table` — DataTable is the typed, interactive, virtualized table for application data.
 - [Timeline](https://entasis.beynar.workers.dev/components/timeline.md) `entasis/timeline` — Render an ordered sequence of dated or descriptive events on a vertical or horizontal axis.
 - [Tree](https://entasis.beynar.workers.dev/components/tree.md) `entasis/tree` — Virtualized file tree powered by @pierre/trees.
+- [Waterfall](https://entasis.beynar.workers.dev/components/waterfall.md) `entasis/waterfall` — Trace how gains and losses turn an opening balance into a total.
 
 ## Feedback
 
 - [Alert](https://entasis.beynar.workers.dev/components/alert.md) `entasis/alert` — The Alert component displays important messages and notifications to users.
 - [Confirmation](https://entasis.beynar.workers.dev/components/confirmation.md) `entasis/confirmation` — The confirmation function displays a modal dialog that asks the user to confirm or cancel an action.
 - [Empty](https://entasis.beynar.workers.dev/components/empty.md) `entasis/empty` — The Empty component displays an empty state: a centered composition of media (icon or illustration), title, description, action area, and optional note/footer.
+- [Gauge](https://entasis.beynar.workers.dev/components/gauge.md) `entasis/gauge` — Use a semicircular meter for a current reading on a known scale.
 - [Meter](https://entasis.beynar.workers.dev/components/meter.md) `entasis/meter` — The Meter component visualizes a measurement or progress along a known scale, with support for stacked segments, labels, and animations.
 - [Network indicator](https://entasis.beynar.workers.dev/components/network-indicator.md) `entasis/network-indicator` — NetworkIndicator is a fixed top loading bar for SvelteKit navigation and explicit async work.
 - [Progress](https://entasis.beynar.workers.dev/components/progress.md) `entasis/progress` — Progress is a linear progress bar: a track with a fill that animates when the value changes.

@@ -20,6 +20,8 @@ const handler = mcpHandler({
 			- color: 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'. Left out,
 			  a control takes the theme's default color (neutral unless the Theme sets defaultColor).
 			- size: 'small' | 'normal' | 'large'; density: 'compact' | 'normal' | 'comfortable' for inner spacing.
+			  Component density follows the active theme's spacing unless defaultDensity is set.
+			  Small spacing gives compact, normal gives normal, large gives comfortable. A local density always wins.
 			- variant on buttons and similar controls: 'solid' | 'outline' | 'soft' | 'ghost' | 'link'.
 			- Editable state is value / defaultValue / onValueChange; disclosure is open / defaultOpen / onOpenChange.
 			- prefix / suffix take a snippet (usually an icon), and most parts accept a snippet that replaces them.

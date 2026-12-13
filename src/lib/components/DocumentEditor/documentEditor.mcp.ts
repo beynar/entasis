@@ -49,7 +49,7 @@ With \`format="markdown"\`, \`value\`, \`defaultValue\` and \`onValueChange\` us
 - **review**: boolean (default: true) - The bar above the document while suggestions are on: Editing / Suggesting, Accept all and Reject all
 - **nesting**: boolean (default: true) - Users may nest blocks (Tab, drops). Read once
 - **size**: \`'small' | 'normal' | 'large'\` (default: \`'normal'\`) - The document's text (14, 16, 18px) and its menus
-- **density**: \`'compact' | 'normal' | 'comfortable'\` (default: \`'normal'\`) - The room around the document: gutters (where the handles sit), the space above the first and under the last block
+- **density**: \`'compact' | 'normal' | 'comfortable'\` (defaults to Theme.defaultDensity) - The room around the document: gutters (where the handles sit), the space above the first and under the last block
 - **fullWidth**: boolean (default: false) - The whole width instead of a 708px reading column
 - **api**: \`DocumentEditorApi\` (bindable) - The handle below
 - **header**, **footer**: \`Snippet<[DocumentEditorApi]>\` - Above and below the document, in its column

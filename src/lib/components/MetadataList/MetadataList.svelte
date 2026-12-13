@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import { slide } from 'svelte/transition';
 	import { useRevealSlide } from '$lib/utils/motion/index.js';
@@ -20,7 +21,7 @@
 		class: className,
 		items = [],
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		columns = 1,
 		maxItems,
 		expanded = $bindable(),
@@ -33,6 +34,8 @@
 		value,
 		...attachments
 	}: MetadataListProps = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 
 	const expandedState = createBindableValue(
 		() => expanded,

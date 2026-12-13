@@ -1,4 +1,5 @@
 <script lang="ts" generics="Item extends Record<string, unknown>">
+	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { AccordionProps } from './accordion.props.js';
 	import { useAccordionMotion, useAccordionTheme } from './accordion.theme.js';
 	import AccordionPanel from './AccordionPanel.svelte';
@@ -31,7 +32,7 @@
 		variant = 'classic',
 		splitted = false,
 		size = 'normal',
-		density = 'normal',
+		density: densityProp,
 		class: className,
 		theme,
 		title,
@@ -41,6 +42,8 @@
 		headingLevel = 3,
 		...attachments
 	}: AccordionProps<Item> = $props();
+
+	const density = $derived(useDefaultDensity(densityProp));
 	const valueState = createBindableValue(
 		() => value,
 		(next) => {

@@ -58,6 +58,7 @@ Set these on the root with a class (\`class="[--animated-number-distance:1em]"\`
 | --- | --- | --- |
 | \`--animated-number-mask-height\` | 0.25em | \`flow\`: the soft edge over and under the wheels |
 | \`--animated-number-mask-width\` | 0.5em | \`flow\`: the soft edge at either end of the number |
+| \`--animated-number-wheel-easing\` | glide | Use \`linear\` for a steady pace or \`staggered\` to slow each wheel independently and carry from right to left. The surrounding layout still glides. |
 | \`--animated-number-blur\` | 0.45em | \`blur\`: the blur a changing digit passes through (the \`blur\` prop sets it in pixels) |
 | \`--animated-number-distance\` | 0.55em | \`blur\`: how far a changing digit travels |
 

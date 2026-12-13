@@ -22,6 +22,7 @@
 	import { clockCounterClockwiseIcon } from '$lib/components/Icons/clockCounterClockwise.js';
 	import { commandIcon } from '$lib/components/Icons/command.js';
 	import { cubeIcon } from '$lib/components/Icons/cube.js';
+	import { listChecksIcon } from 'entasis/icons/listChecks';
 	import { layoutIcon } from '$lib/components/Icons/layout.js';
 	import { paletteIcon } from '$lib/components/Icons/palette.js';
 	import { slidersHorizontalIcon } from '$lib/components/Icons/slidersHorizontal.js';
@@ -292,6 +293,7 @@
 		'/templates': layoutIcon,
 		'/playground': slidersHorizontalIcon,
 		'/colors': paletteIcon,
+		'/backlog': listChecksIcon,
 		'/changelog': clockCounterClockwiseIcon
 	} as Record<string, typeof bookOpenIcon>;
 	const activityBar = $derived<SidebarActivityBar>({

@@ -511,6 +511,11 @@
 			"svelte": "./dist/components/Avatar/index.js",
 			"default": "./dist/components/Avatar/index.js"
 		},
+		"./bullet-chart": {
+			"types": "./dist/components/BulletChart/index.d.ts",
+			"svelte": "./dist/components/BulletChart/index.js",
+			"default": "./dist/components/BulletChart/index.js"
+		},
 		"./chart": {
 			"types": "./dist/components/Chart/index.d.ts",
 			"svelte": "./dist/components/Chart/index.js",
@@ -531,10 +536,20 @@
 			"svelte": "./dist/components/EventCalendar/index.js",
 			"default": "./dist/components/EventCalendar/index.js"
 		},
+		"./funnel": {
+			"types": "./dist/components/Funnel/index.d.ts",
+			"svelte": "./dist/components/Funnel/index.js",
+			"default": "./dist/components/Funnel/index.js"
+		},
 		"./gantt-chart": {
 			"types": "./dist/components/GanttChart/index.d.ts",
 			"svelte": "./dist/components/GanttChart/index.js",
 			"default": "./dist/components/GanttChart/index.js"
+		},
+		"./heat-map": {
+			"types": "./dist/components/HeatMap/index.d.ts",
+			"svelte": "./dist/components/HeatMap/index.js",
+			"default": "./dist/components/HeatMap/index.js"
 		},
 		"./kanban": {
 			"types": "./dist/components/Kanban/index.d.ts",
@@ -555,6 +570,16 @@
 			"types": "./dist/components/MiniCalendar/index.d.ts",
 			"svelte": "./dist/components/MiniCalendar/index.js",
 			"default": "./dist/components/MiniCalendar/index.js"
+		},
+		"./number-ticker": {
+			"types": "./dist/components/NumberTicker/index.d.ts",
+			"svelte": "./dist/components/NumberTicker/index.js",
+			"default": "./dist/components/NumberTicker/index.js"
+		},
+		"./radial-bar": {
+			"types": "./dist/components/RadialBar/index.d.ts",
+			"svelte": "./dist/components/RadialBar/index.js",
+			"default": "./dist/components/RadialBar/index.js"
 		},
 		"./rating": {
 			"types": "./dist/components/Rating/index.d.ts",
@@ -596,6 +621,11 @@
 			"svelte": "./dist/components/Tree/index.js",
 			"default": "./dist/components/Tree/index.js"
 		},
+		"./waterfall": {
+			"types": "./dist/components/Waterfall/index.d.ts",
+			"svelte": "./dist/components/Waterfall/index.js",
+			"default": "./dist/components/Waterfall/index.js"
+		},
 		"./alert": {
 			"types": "./dist/components/Alert/index.d.ts",
 			"svelte": "./dist/components/Alert/index.js",
@@ -610,6 +640,11 @@
 			"types": "./dist/components/Empty/index.d.ts",
 			"svelte": "./dist/components/Empty/index.js",
 			"default": "./dist/components/Empty/index.js"
+		},
+		"./gauge": {
+			"types": "./dist/components/Gauge/index.d.ts",
+			"svelte": "./dist/components/Gauge/index.js",
+			"default": "./dist/components/Gauge/index.js"
 		},
 		"./meter": {
 			"types": "./dist/components/Meter/index.d.ts",
@@ -1156,6 +1191,9 @@
 			"avatar": [
 				"dist/components/Avatar/index.d.ts"
 			],
+			"bullet-chart": [
+				"dist/components/BulletChart/index.d.ts"
+			],
 			"chart": [
 				"dist/components/Chart/index.d.ts"
 			],
@@ -1168,8 +1206,14 @@
 			"event-calendar": [
 				"dist/components/EventCalendar/index.d.ts"
 			],
+			"funnel": [
+				"dist/components/Funnel/index.d.ts"
+			],
 			"gantt-chart": [
 				"dist/components/GanttChart/index.d.ts"
+			],
+			"heat-map": [
+				"dist/components/HeatMap/index.d.ts"
 			],
 			"kanban": [
 				"dist/components/Kanban/index.d.ts"
@@ -1182,6 +1226,12 @@
 			],
 			"mini-calendar": [
 				"dist/components/MiniCalendar/index.d.ts"
+			],
+			"number-ticker": [
+				"dist/components/NumberTicker/index.d.ts"
+			],
+			"radial-bar": [
+				"dist/components/RadialBar/index.d.ts"
 			],
 			"rating": [
 				"dist/components/Rating/index.d.ts"
@@ -1207,6 +1257,9 @@
 			"tree": [
 				"dist/components/Tree/index.d.ts"
 			],
+			"waterfall": [
+				"dist/components/Waterfall/index.d.ts"
+			],
 			"alert": [
 				"dist/components/Alert/index.d.ts"
 			],
@@ -1215,6 +1268,9 @@
 			],
 			"empty": [
 				"dist/components/Empty/index.d.ts"
+			],
+			"gauge": [
+				"dist/components/Gauge/index.d.ts"
 			],
 			"meter": [
 				"dist/components/Meter/index.d.ts"

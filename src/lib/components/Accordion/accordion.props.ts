@@ -112,8 +112,8 @@ export type AccordionProps<Item extends Record<string, unknown>> = WithAttachmen
 			size?: Sizes;
 			/**
 			 * Spacing density controlling paddings and gaps (trigger padding,
-			 * content padding, header gap, splitted gap). 'small' for dense
-			 * lists, 'large' for roomy surfaces.
+			 * content padding, header gap, splitted gap). 'compact' for dense
+			 * lists, 'comfortable' for roomy surfaces.
 			 */
 			density?: Density;
 			/**

@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import type { Density } from 'entasis/types';
 import type {
 	ThemeDesignTokenMap,
 	ThemeDesignTokens,
@@ -6,7 +7,10 @@ import type {
 	ThemeSpacingScale,
 	TypeScalePreset
 } from '$lib/components/Theme/theme.designTokens.js';
-import { defaultThemeSpacingScale } from '$lib/components/Theme/theme.designTokens.js';
+import {
+	defaultThemeSpacingScale,
+	isThemeDensity
+} from '$lib/components/Theme/theme.designTokens.js';
 import { spacingValues, type SpacingStep } from '$lib/tailwind/spacing.js';
 import {
 	themePresetNames,
@@ -128,8 +132,9 @@ const presetRadiusFactor = (preset: RuntimeThemePreset) =>
 
 /** The scales a brand preset sets, read the way the sliders hold them. */
 const brandScales = (name: ThemeBrandPresetName) => {
-	const { light } = themeBrandPresets[name];
+	const light: ThemeDesignTokens = themeBrandPresets[name].light;
 	return {
+		densityOverride: light.defaultDensity ?? 'auto',
 		spacing: presetFactor(light.spacing ?? 1, spacingFactors, 'spacing'),
 		radius: presetFactor(light.radius ?? 1, radiusFactors, 'radius'),
 		typeScale: (typeof light.typeScale === 'string'
@@ -141,6 +146,7 @@ const brandScales = (name: ThemeBrandPresetName) => {
 };
 
 class RuntimeThemePlayground {
+	densityOverride = $state<Density | 'auto'>('auto');
 	spacing = $state(1);
 	spacingScaleValues = $state<number[]>(Object.values(defaultThemeSpacingScale));
 	radius = $state(1);
@@ -162,7 +168,8 @@ class RuntimeThemePlayground {
 	get selectedBrand() {
 		if (!this.brand) return undefined;
 		const scales = brandScales(this.brand);
-		return scales.spacing === this.spacing &&
+		return scales.densityOverride === this.densityOverride &&
+			scales.spacing === this.spacing &&
 			this.hasDefaultSpacingScale &&
 			scales.radius === this.radius &&
 			scales.typeScale === this.typeScale &&
@@ -179,6 +186,7 @@ class RuntimeThemePlayground {
 		return runtimeThemePresetNames.find((presetName) => {
 			const preset = runtimeThemePresets[presetName];
 			return (
+				(preset.defaultDensity ?? 'auto') === this.densityOverride &&
 				presetSpacingFactor(preset) === this.spacing &&
 				this.hasDefaultSpacingScale &&
 				presetRadiusFactor(preset) === this.radius &&
@@ -246,6 +254,7 @@ class RuntimeThemePlayground {
 
 	get designTokens(): ThemeDesignTokenMap<readonly ['light', 'dark']> {
 		const tokens = {
+			...(this.densityOverride === 'auto' ? {} : { defaultDensity: this.densityOverride }),
 			spacing: this.spacing,
 			spacingScale: this.spacingScale,
 			radius: this.radius,
@@ -275,6 +284,7 @@ class RuntimeThemePlayground {
 	applyPreset(presetName: RuntimeThemePresetName) {
 		const preset = runtimeThemePresets[presetName];
 		this.brand = null;
+		this.densityOverride = preset.defaultDensity ?? 'auto';
 		this.spacing = presetSpacingFactor(preset);
 		this.spacingScaleValues = Object.values(defaultThemeSpacingScale);
 		this.radius = presetRadiusFactor(preset);
@@ -295,6 +305,7 @@ class RuntimeThemePlayground {
 	/** Plain snapshot of every lever, for persistence across reloads. */
 	get snapshot(): RuntimeThemePlaygroundSnapshot {
 		return {
+			densityOverride: this.densityOverride,
 			spacing: this.spacing,
 			spacingScaleValues: [...this.spacingScaleValues],
 			radius: this.radius,
@@ -311,6 +322,9 @@ class RuntimeThemePlayground {
 	}
 
 	restore(snapshot: Partial<RuntimeThemePlaygroundSnapshot>) {
+		if (snapshot.densityOverride === 'auto' || isThemeDensity(snapshot.densityOverride)) {
+			this.densityOverride = snapshot.densityOverride;
+		}
 		if (typeof snapshot.spacing === 'number') this.spacing = snapshot.spacing;
 		if (Array.isArray(snapshot.spacingScaleValues)) {
 			this.spacingScaleValues = snapshot.spacingScaleValues.filter((v) => typeof v === 'number');
@@ -358,6 +372,7 @@ class RuntimeThemePlayground {
 export const PLAYGROUND_COOKIE = 'entasis-docs-playground';
 
 export type RuntimeThemePlaygroundSnapshot = {
+	densityOverride: Density | 'auto';
 	spacing: number;
 	spacingScaleValues: number[];
 	radius: number;

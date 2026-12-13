@@ -4,6 +4,21 @@ import { render } from 'vitest-browser-svelte';
 import GanttChartRegressionsHarness from './GanttChartRegressionsHarness.test.svelte';
 
 describe('GanttChart browser regressions', () => {
+	test('a time header reveals its label only when it is clipped', async () => {
+		await page.viewport(1024, 800);
+		const { container } = await render(GanttChartRegressionsHarness);
+		const selector = '[data-gantt-chart-part="time-header-upper"]';
+		await expect.poll(() => container.querySelector(selector)).not.toBeNull();
+		const header = container.querySelector<HTMLElement>(selector)!;
+		header.style.width = '500px';
+		header.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+		expect(header).not.toHaveAttribute('title');
+		header.style.width = '10px';
+		await expect.poll(() => header.title).toBe(header.textContent!.trim());
+		header.style.width = '500px';
+		await expect.poll(() => header.hasAttribute('title')).toBe(false);
+	});
+
 	test('task progress fill and milestone border resolve non-transparent computed colors (C1)', async () => {
 		await page.viewport(1024, 800);
 		render(GanttChartRegressionsHarness);

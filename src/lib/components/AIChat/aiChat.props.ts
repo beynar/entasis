@@ -134,7 +134,7 @@ type AIChatBaseProps<TMessage extends AIThreadItem> = AIChatComposerBehaviorProp
 	showToc?: boolean;
 	/** Side occupied by the default table of contents. */
 	tocSide?: AIThreadTocSide;
-	/** Transcript row and edge spacing. @default 'normal' */
+	/** Transcript row and edge spacing. Inherits `Theme.defaultDensity`. */
 	density?: AIThreadDensity;
 	/** Size forwarded to default message rows. @default 'normal' */
 	messageSize?: AIMessageSize;

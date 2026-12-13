@@ -71,15 +71,20 @@ import { voiceInputDescription } from '$lib/components/Form/VoiceInput/voiceInpu
 import { addressDescription } from '$lib/components/Address/address.mcp.js';
 import { animatedNumberDescription } from '$lib/components/AnimatedNumber/animatedNumber.mcp.js';
 import { avatarDescription } from '$lib/components/Avatar/avatar.mcp.js';
+import { bulletChartDescription } from '$lib/components/BulletChart/bulletChart.mcp.js';
 import { chartDescription } from '$lib/components/Chart/chart.mcp.js';
 import { chipDescription } from '$lib/components/Chip/chip.mcp.js';
 import { countdownDescription } from '$lib/components/Countdown/countdown.mcp.js';
 import { eventCalendarDescription } from '$lib/components/EventCalendar/eventCalendar.mcp.js';
+import { funnelDescription } from '$lib/components/Funnel/funnel.mcp.js';
 import { ganttChartDescription } from '$lib/components/GanttChart/ganttChart.mcp.js';
+import { heatMapDescription } from '$lib/components/HeatMap/heatMap.mcp.js';
 import { kanbanDescription } from '$lib/components/Kanban/kanban.mcp.js';
 import { kbdDescription } from '$lib/components/Kbd/kbd.mcp.js';
 import { metadataListDescription } from '$lib/components/MetadataList/metadataList.mcp.js';
 import { miniCalendarDescription } from '$lib/components/MiniCalendar/miniCalendar.mcp.js';
+import { numberTickerDescription } from '$lib/components/NumberTicker/numberTicker.mcp.js';
+import { radialBarDescription } from '$lib/components/RadialBar/radialBar.mcp.js';
 import { ratingDescription } from '$lib/components/Rating/rating.mcp.js';
 import { sortableListDescription } from '$lib/components/SortableList/sortableList.mcp.js';
 import { sparklineDescription } from '$lib/components/Sparkline/sparkline.mcp.js';
@@ -88,9 +93,11 @@ import { tableDescription } from '$lib/components/Table/table.mcp.js';
 import { dataTableDescription } from '$lib/components/DataTable/dataTable.mcp.js';
 import { timelineDescription } from '$lib/components/Timeline/timeline.mcp.js';
 import { treeDescription } from '$lib/components/Tree/tree.mcp.js';
+import { waterfallDescription } from '$lib/components/Waterfall/waterfall.mcp.js';
 import { alertDescription } from '$lib/components/Alert/alert.mcp.js';
 import { confirmationDescription } from '$lib/components/Confirmation/confirmation.mcp.js';
 import { emptyDescription } from '$lib/components/Empty/empty.mcp.js';
+import { gaugeDescription } from '$lib/components/Gauge/gauge.mcp.js';
 import { meterDescription } from '$lib/components/Meter/meter.mcp.js';
 import { networkIndicatorDescription } from '$lib/components/NetworkIndicator/networkIndicator.mcp.js';
 import { progressDescription } from '$lib/components/Progress/progress.mcp.js';
@@ -233,15 +240,20 @@ export const componentMcpRegistry = {
 	'animated-number': animatedNumberDescription,
 	avatar: avatarDescription,
 	'avatar-group': avatarDescription,
+	'bullet-chart': bulletChartDescription,
 	chart: chartDescription,
 	chip: chipDescription,
 	countdown: countdownDescription,
 	'event-calendar': eventCalendarDescription,
+	funnel: funnelDescription,
 	'gantt-chart': ganttChartDescription,
+	'heat-map': heatMapDescription,
 	kanban: kanbanDescription,
 	kbd: kbdDescription,
 	'metadata-list': metadataListDescription,
 	'mini-calendar': miniCalendarDescription,
+	'number-ticker': numberTickerDescription,
+	'radial-bar': radialBarDescription,
 	rating: ratingDescription,
 	'sortable-list': sortableListDescription,
 	sparkline: sparklineDescription,
@@ -250,9 +262,11 @@ export const componentMcpRegistry = {
 	'data-table': dataTableDescription,
 	timeline: timelineDescription,
 	tree: treeDescription,
+	waterfall: waterfallDescription,
 	alert: alertDescription,
 	confirmation: confirmationDescription,
 	empty: emptyDescription,
+	gauge: gaugeDescription,
 	meter: meterDescription,
 	'network-indicator': networkIndicatorDescription,
 	progress: progressDescription,
