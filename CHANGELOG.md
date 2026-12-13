@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.31.0 — 2026-12-13
+
 ### Added
 
 - `Gauge` displays an animated reading on a semicircular scale with labeled thresholds, ticks, an optional marker and localized limits.
