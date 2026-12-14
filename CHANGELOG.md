@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.31.1 — 2026-12-14
+
 ### Fixed
 
 - **Sidebar**: lift `SidebarDesktopShell` to `z-30` immediately on hover-peek and edge-reveal open instead of holding `z-0` through `step-end` (which clipped the widening panel behind `<main>`), preserve `--sidebar-item-radius` on icon-collapsed `admin`/`framed`/`inset` rows, and align hover-peek enter/exit easing with the motion scale.
