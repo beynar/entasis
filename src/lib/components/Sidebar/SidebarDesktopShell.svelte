@@ -311,7 +311,7 @@
 
 <div
 	class={cx(
-		'group peer text-neutral duration-normal data-[display-state=hidden]:duration-instant relative hidden transition-[z-index] [transition-timing-function:step-end] data-[display-state=hidden]:z-20 data-[edge-revealed=true]:!z-30 data-[peek=true]:!z-30 data-[side=right]:order-last md:block',
+		'group peer text-neutral duration-normal data-[display-state=hidden]:duration-instant relative hidden transition-[z-index] [transition-timing-function:step-end] data-[display-state=hidden]:z-20 data-[edge-revealed=true]:!z-30 data-[edge-revealed=true]:transition-none data-[peek=true]:!z-30 data-[peek=true]:transition-none data-[side=right]:order-last md:block',
 		// Half the grip sits over the page, which follows this stacking context in the DOM.
 		resize.configured ? 'z-1' : 'z-0',
 		canHoverExpand && 'group/hover-expand',

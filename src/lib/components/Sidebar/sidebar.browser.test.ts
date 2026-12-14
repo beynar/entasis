@@ -217,11 +217,15 @@ describe('icon rail', () => {
 		});
 		await animationsSettled();
 		const row = link(/Documents/);
-		const panel = row.closest('[data-slot="sidebar-container"]')!;
+		const shell = row.closest<HTMLElement>('[data-slot="sidebar"]')!;
+		const panel = row.closest<HTMLElement>('[data-slot="sidebar-container"]')!;
 		const inset = () => rect(panel).right - rect(row).right;
 		const start = inset();
 		panel.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
 		await tick();
+		// Stacking must lift on frame 0 so the widening panel is never clipped behind `<main>`
+		// (a `step-end` z-index transition on open would keep it at z-0 until the slide ends).
+		expect(Number(getComputedStyle(shell).zIndex)).toBeGreaterThanOrEqual(30);
 		const animations = panel.getAnimations({ subtree: true });
 		const slide = panel
 			.getAnimations()
@@ -238,6 +242,11 @@ describe('icon rail', () => {
 		const label = page.getByText('Documents', { exact: true }).element();
 		const gaps = [0.25, 0.5, 0.75].map((progress) => {
 			const gap = sample(progress);
+			const panelRect = rect(panel);
+			const rowRect = rect(row);
+			// The widening right edge of the panel must sit above `<main>`, never occluded by it.
+			const hit = document.elementFromPoint(panelRect.right - 12, rowRect.top + rowRect.height / 2);
+			expect(hit && panel.contains(hit)).toBe(true);
 			// A short label should never flash an ellipsis as the row grows.
 			if (Number(getComputedStyle(label).opacity) > 0) {
 				expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
