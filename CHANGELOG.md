@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.32.0 — 2026-12-14
+
 ### Changed
 
 - **Dependencies (`edytor`)**: upgraded optional peer `edytor` from `^9.0.0` to `^10.2.0`.
