@@ -28,7 +28,6 @@ import {
 	setBlockColor,
 	setBlockType,
 	setHeadingLevel,
-	suggestionsPlugin,
 	tablePlugin,
 	tocPlugin,
 	videoPlugin,
@@ -57,8 +56,6 @@ export type DocumentEditorPluginInput = {
 	pages: () => readonly DocumentEditorPage[] | undefined;
 	/** Whether comments are enabled. */
 	comments?: boolean;
-	/** Whether suggestions are enabled. */
-	suggestions?: boolean;
 	/** Whether block nesting (Tab / Shift+Tab) is allowed. */
 	nesting?: boolean;
 };
@@ -89,7 +86,6 @@ export const documentEditorPlugins = ({
 	people,
 	pages,
 	comments = false,
-	suggestions = false,
 	nesting = true
 }: DocumentEditorPluginInput): Plugin[] => {
 	const list: Plugin[] = [];
@@ -121,9 +117,6 @@ export const documentEditorPlugins = ({
 
 	if (comments && isOn(plugins, 'comments')) {
 		list.push(commentsPlugin());
-	}
-	if (suggestions && isOn(plugins, 'suggestions')) {
-		list.push(suggestionsPlugin());
 	}
 
 	on('mention', (opt) =>

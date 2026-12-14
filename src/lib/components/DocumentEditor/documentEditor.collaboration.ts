@@ -6,6 +6,7 @@ import type { PresenceUser } from 'edytor/collab';
 import type { DocumentEditorCollaboration, DocumentEditorPerson } from './documentEditor.props.js';
 
 export { CollaborativeEdytor } from 'edytor/svelte';
+export { getReviewController, reviewPlugin } from 'edytor/review';
 
 /** Caret colours for people without their own `color`, picked by id. */
 const CARET_COLORS = [

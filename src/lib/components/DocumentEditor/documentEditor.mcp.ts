@@ -3,7 +3,7 @@ export const documentEditorDescription = `
 
 A Notion-style document editor on edytor 9: slash menu, block handles and block menu, a selection toolbar with links and colours, tables, columns, code with languages, callouts, equations, images, files, video, audio, embeds and bookmarks, mentions, page links, a table of contents, find and replace, comments and suggestions, all drawn with entasis menus (their floating panels are entasis Popovers, shown in the browser's top layer, so no sticky header or stacking context covers them), plus a Mod+K command palette. Local by default: edytor's local-first \`<Edytor>\` (\`edytor/svelte\` + \`edytor/core\`), with zero CRDT, sync or presence code loaded. \`collaboration\` switches to edytor's \`<CollaborativeEdytor>\` or a shared \`CrdtBackend\`, loaded on demand. \`history\` adds a version history panel (versions, a read-only preview with what changed since, restore and undo), and under \`<Theme webmcp>\` agents read and edit the document as a person does.
 
-Requires the optional peer \`edytor\` (^9.0.0). Equations load KaTeX from a CDN by default.
+Requires the optional peer \`edytor\` (^10.2.0). Equations load KaTeX from a CDN by default.
 
 ## Basic Usage
 

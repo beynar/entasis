@@ -6,6 +6,14 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Dependencies (`edytor`)**: upgraded optional peer `edytor` from `^9.0.0` to `^10.2.0`.
+  `DocumentEditor` now wires CRDT-backed tracked suggestions through `edytor/review`
+  (`reviewPlugin` / `getReviewController`, loaded dynamically with `collaboration` so non-CRDT
+  entries keep zero CRDT overhead) and adopts edytor v10's native `CommentsClient` controller
+  integration, string comment authors (`authorOf`), and `{ by, at } | null` resolved metadata.
+
 ## 0.31.1 — 2026-12-14
 
 ### Fixed

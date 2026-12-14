@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - '@tanstack/highlight@0.1.0'
   - cn@0.3.0
   - svelte-streamdown@4.0.0 || 4.2.1 || 5.0.0 || 5.0.1 || 5.0.2 || 5.1.0 || 5.1.1
-  - edytor@7.0.4 || 8.0.1 || 8.1.0
+  - edytor@7.0.4 || 8.0.1 || 8.1.0 || 10.2.0
   - '@maskito/core@5.7.0'
   - '@maskito/kit@5.7.0'
   - '@tanstack/svelte-virtual@3.13.59'

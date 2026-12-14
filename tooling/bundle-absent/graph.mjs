@@ -78,7 +78,7 @@ export const absentRules = [
 		// above. Collaborative/CRDT/migration subpaths and root collaborative names would pull Yjs
 		// back in.
 		package: 'edytor',
-		subpaths: /^edytor\/(?:collab|crdt|migrate|protocol|cloudflare)(?:\/|$)/,
+		subpaths: /^edytor\/(?:collab|crdt|migrate|protocol|cloudflare|review)(?:\/|$)/,
 		names: [
 			'CollaborativeEdytor',
 			'createCrdtBackend',

@@ -219,8 +219,15 @@
 		</div>
 		<ol class="gap-sm flex flex-col" data-edytor-comment-list>
 			{#each thread.comments as comment (comment.id)}
-				{@const person = ui.person(comment.author.id)}
-				{@const name = comment.author.name || person?.label || t.documentEditorYou}
+				{@const resolvedAuthor = controller.authorOf(comment.author)}
+				{@const person = ui.person(resolvedAuthor.id)}
+				{@const name =
+					person?.label ||
+					(resolvedAuthor.name && resolvedAuthor.name !== resolvedAuthor.id
+						? resolvedAuthor.name
+						: '') ||
+					resolvedAuthor.name ||
+					t.documentEditorYou}
 				{@const avatar = avatarOf(person?.avatar)}
 				<li class="gap-micro flex flex-col" data-edytor-comment={comment.id}>
 					<div class={classes.commentMeta()} data-edytor-comment-meta>

@@ -42,11 +42,10 @@
 		type Selection,
 		type SlashItem,
 		type SlashMenuController,
-		type SuggestionsController,
-		type SuggestionsState,
 		type ToolbarController,
 		type TriggerController
 	} from 'edytor/core';
+	import type { ReviewController, ReviewState } from 'edytor/review';
 	import DocumentEditorBlockHandle from './DocumentEditorBlockHandle.svelte';
 	import DocumentEditorBlockMenu from './DocumentEditorBlockMenu.svelte';
 	import DocumentEditorCalloutIcons from './DocumentEditorCalloutIcons.svelte';
@@ -119,7 +118,7 @@
 		commentingDraft?: boolean;
 		commentDraftSelection?: Selection;
 		showResolvedComments?: boolean;
-		suggestions?: SuggestionsController | null;
+		suggestions?: ReviewController | null;
 		readonly?: boolean;
 		upload?: MediaPluginOptions['upload'];
 		onFindController?: (ctrl: FindController | null) => void;
@@ -1404,7 +1403,7 @@
 		const threads = commentsState.threads;
 		const activeId = commentsState.activeThreadId;
 		if (!root || !ctrl) return;
-		const resolvedMap = new Map(threads.map((item) => [item.id, item.resolved]));
+		const resolvedMap = new Map(threads.map((item) => [item.id, Boolean(item.resolved)]));
 		for (const markEl of root.querySelectorAll<HTMLElement>('[data-comment-id]')) {
 			const ids = (markEl.getAttribute('data-comment-id') ?? '')
 				.split(',')
@@ -1438,10 +1437,17 @@
 	);
 
 	// ── Suggestions state ──────────────────────────────────────────────────
-	let suggestionsState = $state<SuggestionsState>({ suggesting: false, items: [] });
+	const EMPTY_REVIEW_STATE: ReviewState = {
+		mode: 'edit',
+		suggesting: false,
+		access: 'write',
+		items: [],
+		changes: []
+	};
+	let suggestionsState = $state<ReviewState>(EMPTY_REVIEW_STATE);
 	$effect(() => {
 		if (!suggestions) {
-			suggestionsState = { suggesting: false, items: [] };
+			suggestionsState = EMPTY_REVIEW_STATE;
 			return;
 		}
 		suggestionsState = suggestions.state;

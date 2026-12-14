@@ -13,7 +13,6 @@
 	import {
 		caret,
 		createCommentsController,
-		createSuggestionsController,
 		insertBlocks as insertEdytorBlocks,
 		setBlockType,
 		type BlockId,
@@ -21,16 +20,14 @@
 		type CommentAuthor,
 		type CommentsController,
 		type CommentsState,
-		type ContentRun,
 		type Editor,
 		type FindController,
 		type JsonDoc,
 		type Plugin,
 		type Selection,
-		type SlashItem,
-		type SuggestionsController,
-		type SuggestionsState
+		type SlashItem
 	} from 'edytor/core';
+	import type { ReviewController, ReviewState } from 'edytor/review';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { actAsAgent, isAgentAction } from '$lib/utils/webmcp/webmcp.agent.js';
@@ -109,10 +106,6 @@
 	}: DocumentEditorProps = $props();
 
 	const density = $derived(useDefaultDensity(densityProp));
-
-	const SUGGESTION_INSERT_MARK = 'suggestionInsert';
-	const SUGGESTION_DELETE_MARK = 'suggestionDelete';
-	const SUGGESTION_ORIGIN = 'suggestion';
 
 	const t = $derived(useI18n(i18n));
 	const classes = $derived(useDocumentEditorTheme(theme));
@@ -286,35 +279,11 @@
 			return;
 		}
 		const author = untrack(() => currentAuthor);
-		const client = typeof comments === 'object' && comments ? comments : null;
+		const client = typeof comments === 'object' && comments ? comments : undefined;
 		const ctrl = createCommentsController(ed, {
 			user: author,
-			onCreate: (thread) => {
-				if (!client) return;
-				const first = thread.comments[0];
-				if (!first) return;
-				void client
-					.send({
-						type: 'create',
-						id: thread.id,
-						body: first.body,
-						quote: thread.quote
-					} as never)
-					?.catch?.(() => {});
-			},
-			onReply: (thread, message) => {
-				void client
-					?.send({ type: 'reply', thread: thread.id, body: message.body } as never)
-					?.catch?.(() => {});
-			},
-			onResolve: (thread, resolved) => {
-				void client
-					?.send({ type: resolved ? 'resolve' : 'reopen', thread: thread.id } as never)
-					?.catch?.(() => {});
-			},
-			onDelete: (threadId) => {
-				void client?.send({ type: 'delete', thread: threadId } as never)?.catch?.(() => {});
-			}
+			...(client ? { client } : {}),
+			displayName: (userId) => people.find((person) => person.id === userId)?.label ?? userId
 		});
 		commentsCtrl = ctrl;
 		commentsState = ctrl.state;
@@ -328,30 +297,40 @@
 		};
 	});
 
-	// ── Review: suggestions ─────────────────────────────────────────────────────────────────
-	const suggestionsEnabled = untrack(() =>
-		plugins?.suggestions !== undefined ? Boolean(plugins.suggestions) : !!shared
+	// ── Review: suggestions (CRDT-backed via `edytor/review`, loaded with collaboration) ───
+	const EMPTY_REVIEW_STATE: ReviewState = {
+		mode: 'edit',
+		suggesting: false,
+		access: 'write',
+		items: [],
+		changes: []
+	};
+	const suggestionsEnabled = untrack(
+		() => !!shared && (plugins?.suggestions !== undefined ? Boolean(plugins.suggestions) : true)
 	);
-	let suggestionsCtrl = $state.raw<SuggestionsController | null>(null);
-	let suggestionsState = $state<SuggestionsState>({ suggesting: false, items: [] });
+	let suggestionsCtrl = $state.raw<ReviewController | null>(null);
+	let suggestionsState = $state<ReviewState>(EMPTY_REVIEW_STATE);
 
 	$effect(() => {
 		const ed = view;
-		if (!ed || !suggestionsEnabled) {
+		const collab = collaborative;
+		if (!ed || !collab || !suggestionsEnabled) {
 			suggestionsCtrl = null;
-			suggestionsState = { suggesting: false, items: [] };
+			suggestionsState = EMPTY_REVIEW_STATE;
 			return;
 		}
-		const author = untrack(() => currentAuthor);
-		const ctrl = createSuggestionsController(ed, { author });
+		const ctrl = collab.getReviewController(ed) ?? null;
 		suggestionsCtrl = ctrl;
+		if (!ctrl) {
+			suggestionsState = EMPTY_REVIEW_STATE;
+			return;
+		}
 		suggestionsState = ctrl.state;
 		const off = ctrl.subscribe((next) => {
 			suggestionsState = next;
 		});
 		return () => {
 			off();
-			ctrl.destroy();
 			suggestionsCtrl = null;
 		};
 	});
@@ -448,26 +427,6 @@
 		return ed.doc.block(id) ? ed : undefined;
 	};
 
-	let agentSuggestionSeq = 0;
-	const nextAgentSuggestionId = () => `s-agent-${++agentSuggestionSeq}-${Date.now().toString(36)}`;
-
-	const tagRunsSuggested = (runs: readonly ContentRun[] | undefined, sid: string): ContentRun[] =>
-		(runs ?? []).map((run) =>
-			'atom' in run
-				? run
-				: {
-						...run,
-						marks: { ...(run.marks ?? {}), [SUGGESTION_INSERT_MARK]: sid }
-					}
-		);
-
-	const tagBlocksSuggested = (blocks: readonly BlockSpec[], sid: string): BlockSpec[] =>
-		blocks.map((block) => ({
-			...block,
-			runs: tagRunsSuggested(block.runs, sid),
-			...(block.children?.length ? { children: tagBlocksSuggested(block.children, sid) } : {})
-		}));
-
 	const agentInsert = (blocks: readonly BlockSpec[], after: string | null): DocumentEditorEdit => {
 		const ed = view;
 		if (!ed || !mounted || readOnly || ed.readonly) return REFUSED;
@@ -475,13 +434,7 @@
 		if (!at) return REFUSED;
 		const specs = blocks.map((b) => toV9Block(b));
 		if (suggestionsCtrl?.suggesting) {
-			const sid = nextAgentSuggestionId();
-			const tagged = tagBlocksSuggested(specs, sid);
-			let ids: readonly BlockId[] = [];
-			ed.transact((tx) => {
-				ids = tx.insert(at.parent, at.index, tagged);
-			}, SUGGESTION_ORIGIN);
-			return ids.length > 0 ? { status: 'applied', ids: [...ids] } : REFUSED;
+			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
 		}
 		const ids = insertEdytorBlocks(ed, at.parent, at.index, specs);
 		return ids.length > 0 ? { status: 'applied', ids: [...ids] } : REFUSED;
@@ -502,19 +455,13 @@
 		if (index < 0) return REFUSED;
 
 		if (suggestionsCtrl?.suggesting) {
-			const sid = nextAgentSuggestionId();
-			const tagged = tagBlocksSuggested(normalized, sid);
-			let ids: readonly BlockId[] = [];
+			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
+			let inserted: readonly BlockId[] = [];
 			ed.transact((tx) => {
-				const queue: BlockId[] = [id];
-				for (const cur of queue) {
-					const len = tx.doc.lengthOf(cur);
-					if (len > 0) tx.format(cur, 0, len, { [SUGGESTION_DELETE_MARK]: sid });
-					queue.push(...tx.doc.children(cur));
-				}
-				ids = tx.insert(parent, index + 1, tagged);
-			}, SUGGESTION_ORIGIN);
-			return ids.length > 0 ? { status: 'applied', ids: [...ids] } : REFUSED;
+				inserted = tx.insert(parent, index + 1, normalized);
+				if (inserted.length > 0) tx.remove([id], false);
+			});
+			return inserted.length > 0 ? { status: 'applied', ids: [...inserted] } : REFUSED;
 		}
 
 		if (normalized.length === 1 && !only.children?.length && ed.doc.children(id).length === 0) {
@@ -551,16 +498,7 @@
 		const ed = editableBlock(id);
 		if (!ed) return REFUSED;
 		if (suggestionsCtrl?.suggesting) {
-			const sid = nextAgentSuggestionId();
-			ed.transact((tx) => {
-				const queue: BlockId[] = [id];
-				for (const cur of queue) {
-					const len = tx.doc.lengthOf(cur);
-					if (len > 0) tx.format(cur, 0, len, { [SUGGESTION_DELETE_MARK]: sid });
-					queue.push(...tx.doc.children(cur));
-				}
-			}, SUGGESTION_ORIGIN);
-			return { status: 'applied', ids: [id] };
+			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
 		}
 		ed.transact((tx) => {
 			tx.remove([id], false);
@@ -961,22 +899,31 @@
 	});
 
 	const pluginInput = untrack(() => ({
-		plugins: { suggestions: suggestionsEnabled, ...plugins },
+		plugins,
 		extraPlugins,
 		upload,
 		people: () => people,
 		pages: () => pages,
 		comments: commentsEnabled,
-		suggestions: suggestionsEnabled,
 		nesting
 	}));
 
 	const pluginList = untrack(() => [...documentEditorPlugins(pluginInput), modKPlugin]);
 
+	const collaborativePluginList = $derived.by(() => {
+		if (!collaborative || !suggestionsEnabled) return pluginList;
+		return [
+			...pluginList,
+			collaborative.reviewPlugin({
+				user: untrack(() => currentAuthor),
+				...(shared?.backend ? { backend: shared.backend } : {})
+			})
+		];
+	});
+
 	const previewPlugins = shared
 		? documentEditorPlugins({
 				...pluginInput,
-				suggestions: false,
 				plugins: { ...pluginInput.plugins, suggestions: false }
 			})
 		: [];
@@ -1089,7 +1036,7 @@
 				backend={shared.backend}
 				initial={seed}
 				readonly={readOnly}
-				plugins={pluginList}
+				plugins={collaborativePluginList}
 				placeholder={resolvedPlaceholder}
 				aria-label={label ?? t.documentEditorLabel}
 				bind:editor={view}
@@ -1100,7 +1047,7 @@
 				{...collaborativeProps}
 				initial={seed}
 				readonly={readOnly}
-				plugins={pluginList}
+				plugins={collaborativePluginList}
 				placeholder={resolvedPlaceholder}
 				aria-label={label ?? t.documentEditorLabel}
 				bind:editor={view}

@@ -1,9 +1,9 @@
 <!--
-	The bar under a suggestion (Notion AI's / tracked review), wired to edytor v9's headless
-	`SuggestionsController`. No press on it takes the editor's focus.
+	The bar under a suggestion (tracked review), wired to edytor's CRDT `ReviewController`.
+	No press on it takes the editor's focus.
 -->
 <script lang="ts">
-	import type { Suggestion, SuggestionsController } from 'edytor/core';
+	import type { ReviewController, ReviewItem } from 'edytor/review';
 	import Button from '../Button/Button.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
 	import { dom } from './documentEditor.chrome.js';
@@ -15,8 +15,8 @@
 		readonly = false,
 		onRetry
 	}: {
-		controller: SuggestionsController;
-		suggestion: Suggestion;
+		controller: ReviewController;
+		suggestion: ReviewItem;
 		readonly?: boolean;
 		onRetry?: () => void;
 	} = $props();
@@ -29,18 +29,17 @@
 		typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
 	const isTracked = $derived(suggestion.mode === 'tracked');
 	const metaLabel = $derived(
-		typeof suggestion.meta?.label === 'string' ? suggestion.meta.label : undefined
+		suggestion.label ??
+			(typeof suggestion.meta?.label === 'string' ? suggestion.meta.label : undefined)
 	);
 	const authorName = $derived(
 		suggestion.author ? suggestion.author.name || suggestion.author.id : undefined
 	);
 	const label = $derived(
-		suggestion.streaming
-			? t.documentEditorWriting(metaLabel ?? t.documentEditorAI)
-			: isTracked && authorName
-				? authorName
-				: (metaLabel ?? t.documentEditorSuggestion)
+		isTracked && authorName ? authorName : (metaLabel ?? t.documentEditorSuggestion)
 	);
+	const canAccept = $derived(suggestion.canAccept !== false);
+	const canReject = $derived(suggestion.canReject !== false);
 </script>
 
 <div
@@ -55,35 +54,39 @@
 	>
 		{label}
 	</span>
-	{#if !readonly}
-		<Button
-			variant="ghost"
-			size="small"
-			tool={false}
-			onclick={() => controller.accept(suggestion.id)}
-			{@attach dom({ 'data-edytor-suggestion-accept': '' }, { mousedown: keep })}
-		>
-			{t.documentEditorAccept}
-			{#if !isTracked}
-				<Kbd size="small">{isMac ? '⌘↵' : `${t.documentEditorCtrl}+↵`}</Kbd>
-			{/if}
-		</Button>
-		<Button
-			variant="ghost"
-			size="small"
-			tool={false}
-			onclick={() => controller.reject(suggestion.id)}
-			{@attach dom(
-				{
-					'data-edytor-suggestion-reject': isTracked ? '' : undefined,
-					'data-edytor-suggestion-discard': isTracked ? undefined : ''
-				},
-				{ mousedown: keep }
-			)}
-		>
-			{isTracked ? t.documentEditorReject : t.documentEditorDiscard}
-			{#if !isTracked}<Kbd size="small">{t.documentEditorEscape}</Kbd>{/if}
-		</Button>
+	{#if !readonly && (canAccept || canReject)}
+		{#if canAccept}
+			<Button
+				variant="ghost"
+				size="small"
+				tool={false}
+				onclick={() => controller.accept(suggestion.id)}
+				{@attach dom({ 'data-edytor-suggestion-accept': '' }, { mousedown: keep })}
+			>
+				{t.documentEditorAccept}
+				{#if !isTracked}
+					<Kbd size="small">{isMac ? '⌘↵' : `${t.documentEditorCtrl}+↵`}</Kbd>
+				{/if}
+			</Button>
+		{/if}
+		{#if canReject}
+			<Button
+				variant="ghost"
+				size="small"
+				tool={false}
+				onclick={() => controller.reject(suggestion.id)}
+				{@attach dom(
+					{
+						'data-edytor-suggestion-reject': isTracked ? '' : undefined,
+						'data-edytor-suggestion-discard': isTracked ? undefined : ''
+					},
+					{ mousedown: keep }
+				)}
+			>
+				{isTracked ? t.documentEditorReject : t.documentEditorDiscard}
+				{#if !isTracked}<Kbd size="small">{t.documentEditorEscape}</Kbd>{/if}
+			</Button>
+		{/if}
 	{:else}
 		<span class="px-sm text-neutral/70" data-edytor-suggestion-pending>
 			{t.documentEditorSuggested}
