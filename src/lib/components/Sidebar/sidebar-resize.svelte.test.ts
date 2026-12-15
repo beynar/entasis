@@ -290,14 +290,39 @@ describe('sidebar resize', () => {
 		expect(container.style.width).not.toContain('calc');
 	});
 
-	test('collapses the panel when the drag crosses the collapse threshold', async () => {
-		render(SidebarResizeHarness, { props: { resizable: { minWidth: 200, maxWidth: 400 } } });
+	test('collapses the panel when the drag crosses the collapse threshold and eases the elastic content shift back', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', resizable: { minWidth: 200, maxWidth: 400 } }
+		});
+		const sidebar = query('[data-slot="sidebar"]');
 		const resizeHandle = handle();
+		const content = [...query('[data-slot="sidebar-panel"]').children] as HTMLElement[];
 		const start = startPanelWidth(260);
 
 		await firePointer(resizeHandle, 'pointerdown', start);
-		await firePointer(resizeHandle, 'pointermove', start - 240);
-		expect(query('[data-slot="sidebar-wrapper"]').dataset.displayState).toBe('hidden');
-		await firePointer(resizeHandle, 'pointerup', start - 240);
+		// Pull below minWidth (200) without crossing threshold (50) -> elastic content shift kicks in.
+		await firePointer(resizeHandle, 'pointermove', 120);
+		expect(query('[data-slot="sidebar-wrapper"]').dataset.displayState).toBe('expanded');
+		for (const child of content) {
+			expect(Number.parseFloat(child.style.translate)).toBeLessThan(0);
+			expect(child.style.transition).toBe('none');
+		}
+
+		// Crossing the collapse threshold mid-drag must transition the shift back smoothly instead of snapping.
+		await firePointer(resizeHandle, 'pointermove', 20);
+		expect(query('[data-slot="sidebar-wrapper"]').dataset.displayState).toBe('collapsed');
+		expect(sidebar.dataset.settling).toBe('true');
+		for (const child of content) {
+			expect(child.style.translate).toBe('');
+			expect(child.style.transition).toContain('translate');
+		}
+
+		await firePointer(resizeHandle, 'pointerup', 20);
+		// Releasing mid-transition must not abruptly drop the ongoing settle transition.
+		for (const child of content) {
+			expect(child.style.transition).toContain('translate');
+		}
+		await vi.waitFor(() => expect(sidebar.dataset.settling).toBeUndefined());
+		for (const child of content) expect(child.style.transition).toBe('');
 	});
 });

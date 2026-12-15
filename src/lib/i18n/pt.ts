@@ -1186,5 +1186,27 @@ export const pt: Messages = {
 	documentEditorMoved: (what) => `${what} movido`,
 	documentEditorDeleted: (what) => `${what} excluído`,
 	// PinInput
-	oneTimeCode: 'Código de uso único'
+	oneTimeCode: 'Código de uso único',
+	// ResourceList
+	resourceListLabel: 'Lista de recursos',
+	resourceListEmpty: 'Nenhum item',
+	resourceListLoading: 'Carregando itens…',
+	resourceListBulkActions: 'Ações de seleção',
+	resourceListSelectedCount: (count) => (count === 1 ? '1 selecionado' : `${count} selecionados`),
+	resourceListSelectionCleared: 'Seleção limpa',
+	resourceListClearSelection: 'Limpar seleção',
+	resourceListSelectSection: (label) => `Selecionar tudo em ${label}`,
+	resourceListRowActions: (label) => `Ações para ${label}`,
+	resourceListSectionCollapsed: (label) => `${label} recolhida`,
+	resourceListSectionExpanded: (label) => `${label} expandida`,
+	resourceListStatus: (role) =>
+		({
+			success: 'Ativo',
+			warning: 'Aviso',
+			danger: 'Alerta',
+			info: 'Informação',
+			primary: 'Destacado',
+			secondary: 'Secundário',
+			neutral: 'Neutro'
+		})[role] ?? role
 };

@@ -1198,7 +1198,29 @@ export const en = {
 	documentEditorMoved: (what: string) => `Moved ${what}`,
 	documentEditorDeleted: (what: string) => `Deleted ${what}`,
 	// PinInput
-	oneTimeCode: 'One-time code'
+	oneTimeCode: 'One-time code',
+	// ResourceList
+	resourceListLabel: 'Resource list',
+	resourceListEmpty: 'No items',
+	resourceListLoading: 'Loading items…',
+	resourceListBulkActions: 'Selection actions',
+	resourceListSelectedCount: (count: number) => (count === 1 ? '1 selected' : `${count} selected`),
+	resourceListSelectionCleared: 'Selection cleared',
+	resourceListClearSelection: 'Clear selection',
+	resourceListSelectSection: (label: string) => `Select all in ${label}`,
+	resourceListRowActions: (label: string) => `Actions for ${label}`,
+	resourceListSectionCollapsed: (label: string) => `${label} collapsed`,
+	resourceListSectionExpanded: (label: string) => `${label} expanded`,
+	resourceListStatus: (role: string) =>
+		({
+			success: 'Active',
+			warning: 'Warning',
+			danger: 'Alert',
+			info: 'Info',
+			primary: 'Highlighted',
+			secondary: 'Secondary',
+			neutral: 'Neutral'
+		})[role] ?? role
 };
 
 export type Messages = typeof en;

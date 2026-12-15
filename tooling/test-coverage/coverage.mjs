@@ -24,7 +24,8 @@ const law12Owners = new Set([
 	'command',
 	'navigation-menu',
 	'accordion',
-	'collapsible'
+	'collapsible',
+	'resource-list'
 ]);
 
 export function isLaw12Owner(entry) {

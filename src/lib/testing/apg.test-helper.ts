@@ -9,7 +9,7 @@
 import { userEvent } from 'vitest/browser';
 
 export type ApgPattern =
-	'menu' | 'menubar' | 'tabs' | 'tree' | 'listbox' | 'toolbar' | 'radiogroup';
+	'menu' | 'menubar' | 'tabs' | 'tree' | 'listbox' | 'grid' | 'toolbar' | 'radiogroup';
 
 /** A check that `options.skip` can turn off, for a deviation a test documents. */
 export type ApgRule =
@@ -107,6 +107,16 @@ const SPECS: Record<ApgPattern, PatternSpec> = {
 		containerName: true,
 		oneTabStop: true
 	},
+	grid: {
+		container: ['grid'],
+		items: ['row'],
+		orientation: 'vertical',
+		typeahead: true,
+		homeEnd: true,
+		popup: false,
+		containerName: true,
+		oneTabStop: true
+	},
 	toolbar: {
 		container: ['toolbar'],
 		items: 'focusable',
@@ -146,6 +156,9 @@ const NAMED_BY_CONTENT = new Set([
 	'menuitemcheckbox',
 	'menuitemradio',
 	'option',
+	'row',
+	'gridcell',
+	'rowheader',
 	'radio',
 	'tab',
 	'treeitem',
@@ -679,14 +692,14 @@ function checkStatic(
 		}
 	}
 
-	if (pattern === 'listbox') {
+	if (pattern === 'listbox' || pattern === 'grid') {
 		const multi = container.getAttribute('aria-multiselectable') === 'true';
 		const selected = items.filter((option) => option.getAttribute('aria-selected') === 'true');
 		if (!multi && selected.length > 1)
 			checker.problem(
 				'states',
 				container,
-				`is single-select but ${selected.length} options are selected.`
+				`is single-select but ${selected.length} ${composite.noun}s are selected.`
 			);
 	}
 

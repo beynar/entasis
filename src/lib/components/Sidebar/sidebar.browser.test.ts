@@ -9,6 +9,7 @@ import { render } from 'vitest-browser-svelte';
 import { animationsSettled, tab } from '$lib/testing/browser.test-helper.js';
 import type { SidebarGroup, SidebarMenuSide } from './sidebar.props.js';
 import SidebarRowsHarness from './SidebarRowsHarness.test.svelte';
+import SidebarResizeHarness from './SidebarResizeHarness.test.svelte';
 
 const items = (menuSide?: SidebarMenuSide): SidebarGroup[] => [
 	{
@@ -285,5 +286,53 @@ describe('icon rail', () => {
 
 		await userEvent.click(topBtn);
 		expect(onTopClick).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('drag-to-collapse elastic content settle', () => {
+	test('crossing the collapse threshold mid-drag runs a real CSS transition on panel content translate', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 400 } }
+		});
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+		const panel = document.querySelector<HTMLElement>('[data-slot="sidebar-panel"]')!;
+		const nav = panel.querySelector<HTMLElement>('[data-slot="sidebar-nav"]')!;
+		const startRect = document
+			.querySelector<HTMLElement>('[data-slot="sidebar-container"]')!
+			.getBoundingClientRect();
+
+		const dispatch = (type: string, clientX: number) =>
+			grip.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					button: 0,
+					clientX,
+					clientY: startRect.top + 40
+				})
+			);
+
+		dispatch('pointerdown', startRect.right);
+		// Drag into negative overdrag below minWidth (200px) without collapsing.
+		dispatch('pointermove', startRect.left + 120);
+		await tick();
+		// Let the browser commit the pre-collapse translated frame.
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		expect(Number.parseFloat(nav.style.translate)).toBeLessThan(0);
+
+		// Cross collapse threshold (50px) while pointer is still down.
+		dispatch('pointermove', startRect.left + 20);
+		await tick();
+		expect(
+			document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')?.dataset.displayState
+		).toBe('collapsed');
+		expect(nav.style.transition).toContain('translate');
+		const translateAnim = nav
+			.getAnimations()
+			.find((a) => 'transitionProperty' in a && a.transitionProperty === 'translate');
+		expect(translateAnim).toBeDefined();
+
+		dispatch('pointerup', startRect.left + 20);
 	});
 });

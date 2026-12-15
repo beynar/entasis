@@ -36,8 +36,8 @@
 			name: 'indicatorStyle',
 			type: 'segmented',
 			label: 'Progress style',
-			value: 'subtle',
-			options: ['subtle', 'striped', 'solid']
+			value: 'soft',
+			options: ['soft', 'striped', 'solid']
 		},
 		{
 			name: 'trackVariant',

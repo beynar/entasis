@@ -12,6 +12,7 @@ import MenuOption from './MenuOption/MenuOption.svelte';
 import MetadataList from './MetadataList/MetadataList.svelte';
 import NavigationMenu from './NavigationMenu/NavigationMenu.svelte';
 import Pagination from './Pagination/Pagination.svelte';
+import ResourceList from './ResourceList/ResourceList.svelte';
 import Sidebar from './Sidebar/Sidebar.svelte';
 import Tabbar from './Tabbar/Tabbar.svelte';
 
@@ -40,7 +41,8 @@ const CASES: Case[] = [
 		'MetadataList',
 		MetadataList,
 		(href) => ({ items: [{ label: 'Site', type: 'url', value: 'x', href }] })
-	]
+	],
+	['ResourceList', ResourceList, (href) => ({ items: [{ id: 'row-1', label: 'Record', href }] })]
 ];
 
 const draw = (component: unknown, props: Record<string, unknown>) =>

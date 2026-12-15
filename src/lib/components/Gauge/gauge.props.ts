@@ -34,8 +34,8 @@ export type GaugeProps = WithAttachments<{
 	variant?: 'fill' | 'bands';
 	/** Arc profile, independent of the fill mode. Defaults to rounded. */
 	trackVariant?: 'rounded' | 'soft' | 'flat';
-	/** Progress paint, independent of the track. Defaults to subtle. */
-	indicatorStyle?: 'subtle' | 'striped' | 'solid';
+	/** Progress paint, independent of the track. Defaults to soft. */
+	indicatorStyle?: 'soft' | 'striped' | 'solid';
 	/** Shape of the reading marker. Defaults to ring. */
 	pointerType?: 'ring' | 'pill' | 'line';
 	/** Color changes at absolute values, in any order. */

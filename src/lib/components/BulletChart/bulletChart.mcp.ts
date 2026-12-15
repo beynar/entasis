@@ -21,10 +21,10 @@ showLimits={true} />
 
 ## Props
 
-- indicatorStyle changes the tint or bar independently of the track. 'subtle' (default) increases in intensity toward the reading, 'striped' uses diagonal strokes and 'solid' uses a uniform color.
+- indicatorStyle changes the tint or bar independently of the track. 'soft' (default) uses a soft flat theme tint, 'striped' uses diagonal strokes and 'solid' uses the full color.
 - variant defaults to 'marker'. A triangle points to the reading above a lightly tinted scale. The goal stays on the scale so both marks remain visible at the same value. Use 'bands' for a classic inset bar or 'fill' for a full-height bar.
 - trackVariant sets the corners of the scale and bars to 'soft' (default), 'rounded' or 'flat'.
-- trackStyle defaults to 'subtle' for muted tints and thin threshold lines. Use 'striped' for diagonal hatching or 'solid' for the original colored bands.
+- trackStyle defaults to 'soft' for muted tints and thin threshold lines. Use 'striped' for diagonal hatching or 'solid' for the original colored bands.
 - trackColor sets the initial band independently of color. targetColor defaults to 'neutral'. pointerType accepts 'line' (default), 'ring' or 'diamond'.
 - value and target use the same units as min and max (0 and 100 by default). Text keeps the actual numbers. Positions and aria-valuenow stay within bounds. A range note identifies each overflow. A null or non-finite value or target is unavailable and has no marker.
 - showDelta (default false) displays value minus target in the same units. Positive does not necessarily mean better.

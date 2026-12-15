@@ -17,7 +17,7 @@ Use a semicircular meter for a current reading on a known scale. Use ProgressCir
 
 ## Props
 
-- indicatorStyle changes the progress independently of the track. 'subtle' (default) fades toward a stronger tip, 'striped' uses diagonal strokes and 'solid' keeps the full color. In bands mode the subtle style softens all bands equally and leaves the marker at full contrast.
+- indicatorStyle changes the progress independently of the track. 'soft' (default) uses a soft flat theme tint, 'striped' uses diagonal strokes and 'solid' keeps the full color. In bands mode the soft style softens all bands equally and leaves the marker at full contrast.
 
 - value is a number or null. The position and aria-valuenow stay within min (0) and max (100). The text keeps the real value or percentage, with a note for overflow. Null and non-finite values have no pointer or numeric meter.
 - label is the caption and accessible name of the meter. Provide a meaningful label for each reading.

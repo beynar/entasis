@@ -3105,6 +3105,46 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'resource-list',
+		subpath: 'entasis/resource-list',
+		sourceIndex: 'src/lib/components/ResourceList/index.ts',
+		exportedSymbols: [
+			'ResourceList',
+			'ResourceListAction',
+			'ResourceListActivatePayload',
+			'ResourceListBulkAction',
+			'ResourceListBulkBarPayload',
+			'ResourceListCssVariable',
+			'ResourceListDataAttribute',
+			'ResourceListItem',
+			'ResourceListItemPayload',
+			'ResourceListItemStatus',
+			'ResourceListProps',
+			'ResourceListSection',
+			'ResourceListSectionPayload',
+			'ResourceListSelectionMode',
+			'ResourceListTheme',
+			'ResourceListThemeProps',
+			'ResourceListVariant',
+			'resourceListCssVariables',
+			'resourceListDataAttributes',
+			'resourceListTheme',
+			'setResourceListTheme',
+			'useResourceListTheme'
+		],
+		docs: [
+			{
+				id: 'resource-list',
+				route: '/components/resource-list',
+				category: 'Data display',
+				label: 'Resource list'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['data-table', 'metadata-list', 'sortable-list'],
+		visibility: 'public'
+	},
+	{
 		id: 'sortable-list',
 		subpath: 'entasis/sortable-list',
 		sourceIndex: 'src/lib/components/SortableList/index.ts',
@@ -5603,6 +5643,7 @@ export const relatedComponents = {
 	'number-ticker': ['animated-number', 'countdown', 'stat'],
 	'radial-bar': ['gauge', 'progress-circle', 'chart'],
 	rating: ['rating-input'],
+	'resource-list': ['data-table', 'metadata-list', 'sortable-list'],
 	'sortable-list': ['kanban'],
 	sparkline: ['stat', 'chart', 'animated-number'],
 	stat: ['animated-number', 'sparkline'],

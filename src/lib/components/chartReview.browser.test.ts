@@ -91,7 +91,9 @@ test('soft waterfall bars and funnel stages use one flat theme tint in both sche
 			expect(marks.length).toBeGreaterThan(0);
 			for (const mark of marks) {
 				const style = getComputedStyle(mark);
-				expect(mark).toHaveClass('bg-color-light');
+				expect(mark).toHaveClass(
+					'bg-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]'
+				);
 				expect(style.maskImage).toBe('none');
 				expect(style.opacity).toBe('1');
 			}

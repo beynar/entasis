@@ -34,12 +34,12 @@ export type BulletChartProps = WithAttachments<{
 
 	/** Mark the reading above a tinted scale (default), inset a bar or fill the track. */
 	variant?: 'marker' | 'bands' | 'fill';
-	/** Faint tints with threshold marks, fine hatching or solid bands. Defaults to subtle. */
-	trackStyle?: 'subtle' | 'striped' | 'solid';
+	/** Faint tints with threshold marks, fine hatching or solid bands. Defaults to soft. */
+	trackStyle?: 'soft' | 'striped' | 'solid';
 	/** Corners of the scale and reading. Defaults to soft. */
 	trackVariant?: 'rounded' | 'soft' | 'flat';
-	/** Progress paint, independent of the track. Defaults to subtle. */
-	indicatorStyle?: 'subtle' | 'striped' | 'solid';
+	/** Progress paint, independent of the track. Defaults to soft. */
+	indicatorStyle?: 'soft' | 'striped' | 'solid';
 	/** Target marker shape. Defaults to line. */
 	pointerType?: 'line' | 'ring' | 'diamond';
 	/** Target marker color. Defaults to neutral. */

@@ -1192,5 +1192,27 @@ export const de: Messages = {
 	documentEditorMoved: (what) => `${what} verschoben`,
 	documentEditorDeleted: (what) => `${what} gelöscht`,
 	// PinInput
-	oneTimeCode: 'Einmalcode'
+	oneTimeCode: 'Einmalcode',
+	// ResourceList
+	resourceListLabel: 'Ressourcenliste',
+	resourceListEmpty: 'Keine Einträge',
+	resourceListLoading: 'Einträge werden geladen…',
+	resourceListBulkActions: 'Auswahlaktionen',
+	resourceListSelectedCount: (count) => `${count} ausgewählt`,
+	resourceListSelectionCleared: 'Auswahl aufgehoben',
+	resourceListClearSelection: 'Auswahl aufheben',
+	resourceListSelectSection: (label) => `Alle in ${label} auswählen`,
+	resourceListRowActions: (label) => `Aktionen für ${label}`,
+	resourceListSectionCollapsed: (label) => `${label} eingeklappt`,
+	resourceListSectionExpanded: (label) => `${label} ausgeklappt`,
+	resourceListStatus: (role) =>
+		({
+			success: 'Aktiv',
+			warning: 'Warnung',
+			danger: 'Alarm',
+			info: 'Info',
+			primary: 'Hervorgehoben',
+			secondary: 'Sekundär',
+			neutral: 'Neutral'
+		})[role] ?? role
 };

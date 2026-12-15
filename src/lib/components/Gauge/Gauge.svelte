@@ -19,7 +19,7 @@
 		max: upper = 100,
 		color,
 		size,
-		indicatorStyle = 'subtle',
+		indicatorStyle = 'soft',
 		trackVariant = 'rounded',
 		pointerType = 'ring',
 		label,
@@ -93,11 +93,7 @@
 	);
 	const clipId = $props.id();
 	const maskId = clipId + '-indicator';
-	const mask = $derived(
-		indicatorStyle === 'solid' || (variant === 'bands' && indicatorStyle === 'subtle')
-			? undefined
-			: 'url(#' + maskId + ')'
-	);
+	const mask = $derived(indicatorStyle === 'striped' ? 'url(#' + maskId + ')' : undefined);
 	const thickness = $derived(trackVariant === 'rounded' ? 14 : trackVariant === 'soft' ? 18 : 24);
 	const cap = $derived(trackVariant === 'flat' ? 'butt' : 'round');
 	const arc = 'M22 120 A98 98 0 0 1 218 120';
@@ -131,15 +127,7 @@
 				</defs>
 			{/if}
 			{#if mask}
-				<ArcMask
-					id={maskId}
-					striped={indicatorStyle === 'striped'}
-					cx={120}
-					cy={120}
-					radius={98}
-					start={Math.PI}
-					sweep={(percent * Math.PI) / 100}
-				/>
+				<ArcMask id={maskId} cx={120} cy={120} />
 			{/if}
 			<g
 				mask={variant === 'bands' ? mask : undefined}
@@ -189,7 +177,7 @@
 						data-slot="gauge-indicator"
 						{mask}
 						data-color={active}
-						class={classes.indicator()}
+						class={classes.indicator({ indicatorStyle })}
 						d={arc}
 						pathLength="100"
 						stroke-dasharray="100"

@@ -586,6 +586,11 @@
 			"svelte": "./dist/components/Rating/index.js",
 			"default": "./dist/components/Rating/index.js"
 		},
+		"./resource-list": {
+			"types": "./dist/components/ResourceList/index.d.ts",
+			"svelte": "./dist/components/ResourceList/index.js",
+			"default": "./dist/components/ResourceList/index.js"
+		},
 		"./sortable-list": {
 			"types": "./dist/components/SortableList/index.d.ts",
 			"svelte": "./dist/components/SortableList/index.js",
@@ -1235,6 +1240,9 @@
 			],
 			"rating": [
 				"dist/components/Rating/index.d.ts"
+			],
+			"resource-list": [
+				"dist/components/ResourceList/index.d.ts"
 			],
 			"sortable-list": [
 				"dist/components/SortableList/index.d.ts"

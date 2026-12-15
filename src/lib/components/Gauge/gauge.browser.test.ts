@@ -179,13 +179,20 @@ test('only the center animates across digit boundaries, with percentage based on
 test('progress paint changes without moving the gauge or masking the pointer', async () => {
 	const props = { value: 64, trackVariant: 'soft' } as const;
 	const view = await render(Gauge, { props });
+	expect(indicator()).toHaveClass(
+		'text-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]'
+	);
+	expect(indicator()).not.toHaveAttribute('mask');
+	expect(meter().querySelector('linearGradient')).toBeNull();
+	expect(meter().querySelector('mask')).toBeNull();
+	await view.rerender({ ...props, indicatorStyle: 'striped' });
 	const mask = meter().querySelector('mask')!;
 	expect(indicator()).toHaveAttribute('mask', 'url(#' + mask.id + ')');
-	expect(meter().querySelector('linearGradient')).not.toBeNull();
-	await view.rerender({ ...props, indicatorStyle: 'striped' });
+	expect(indicator()).toHaveClass('text-color');
 	expect(meter().querySelector('pattern')).not.toBeNull();
 	expect(pointer()?.closest('[mask]')).toBeNull();
 	await view.rerender({ ...props, indicatorStyle: 'solid' });
+	expect(indicator()).toHaveClass('text-color');
 	expect(indicator()).not.toHaveAttribute('mask');
 	expect(meter().querySelector('mask')).toBeNull();
 	expect(indicator().style.strokeDashoffset).toBe('36');

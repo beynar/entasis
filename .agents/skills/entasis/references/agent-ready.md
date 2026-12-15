@@ -67,6 +67,7 @@ Components that take a `tool` prop (generated from their props files):
 - Chart: `entasis/chart`
 - Event calendar: `entasis/event-calendar`
 - Kanban: `entasis/kanban`
+- Resource list: `entasis/resource-list`
 - Data table: `entasis/data-table`
 - Breadcrumbs: `entasis/breadcrumbs`
 - Command: `entasis/command`

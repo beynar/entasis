@@ -226,11 +226,12 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	contentAttachment: Attachment<HTMLElement> = (panel) => {
 		$effect(() => {
 			const shift = this.overdrag * CONTENT_FOLLOW * (this.side === 'left' ? 1 : -1);
-			const transition = this.isDragging
-				? 'none'
-				: this.isSettling
-					? 'translate var(--duration-normal) var(--ease-enter)'
-					: '';
+			const transition =
+				this.isDragging && !this.isStateTransitioning
+					? 'none'
+					: this.isSettling || this.isStateTransitioning
+						? 'translate var(--duration-normal) var(--ease-enter)'
+						: '';
 			for (const child of panel.children) {
 				if (!(child instanceof HTMLElement)) continue;
 				child.style.translate = shift ? `${shift.toFixed(1)}px 0` : '';
@@ -320,6 +321,7 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 				this.isEdgeRevealSuppressed = true;
 			}
 			this.startStateTransition();
+			if (this.overdrag !== 0) this.settle();
 			this.setDisplayState(collapsedState);
 			this.commitWidth();
 			return;

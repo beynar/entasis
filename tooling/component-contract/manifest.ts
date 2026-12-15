@@ -366,6 +366,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('rating', 'components/Rating', 'Data display', 'Rating', {
 		related: ['rating-input']
 	}),
+	component('resource-list', 'components/ResourceList', 'Data display', 'Resource list', {
+		related: ['data-table', 'metadata-list', 'sortable-list']
+	}),
 	component('sortable-list', 'components/SortableList', 'Data display', 'Sortable list', {
 		related: ['kanban']
 	}),
@@ -2508,6 +2511,30 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'ratingTheme',
 		'setRatingTheme',
 		'useRatingTheme'
+	],
+	'resource-list': [
+		'ResourceList',
+		'ResourceListAction',
+		'ResourceListActivatePayload',
+		'ResourceListBulkAction',
+		'ResourceListBulkBarPayload',
+		'ResourceListCssVariable',
+		'ResourceListDataAttribute',
+		'ResourceListItem',
+		'ResourceListItemPayload',
+		'ResourceListItemStatus',
+		'ResourceListProps',
+		'ResourceListSection',
+		'ResourceListSectionPayload',
+		'ResourceListSelectionMode',
+		'ResourceListTheme',
+		'ResourceListThemeProps',
+		'ResourceListVariant',
+		'resourceListCssVariables',
+		'resourceListDataAttributes',
+		'resourceListTheme',
+		'setResourceListTheme',
+		'useResourceListTheme'
 	],
 	'sortable-list': [
 		'SortableList',

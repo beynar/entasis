@@ -1,12 +1,5 @@
 export const proposals = [
 	{
-		id: 'data-list',
-		name: 'DataList',
-		description:
-			'Group records into sections with selection and row actions. A team directory could show names, roles and availability without a full table.',
-		alt: 'A design team list with one selected person, availability indicators and a menu on each row.'
-	},
-	{
 		id: 'color-scale',
 		name: 'ColorScale',
 		description:

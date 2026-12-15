@@ -6,6 +6,26 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **ResourceList** (`entasis/resource-list`): new interactive list component for flat or collapsible
+  sectioned records with single/multi-row selection, cross-section `Shift+Click` / `Shift+Arrow`
+  ranges, `Cmd/Ctrl+A`, indeterminate section checkboxes, bulk action bar, row `⋯` action menus,
+  APG grid keyboard navigation in LTR and RTL, 8-locale i18n, and dynamic WebMCP tools.
+
+### Changed
+
+- **Dashboard charts (`soft` variant)**: replaced the `subtle` gradient variants on `RadialBar`,
+  `Gauge`, and `BulletChart` (and `bg-color-light` on `Funnel` and `Waterfall`) with a unified flat
+  `soft` variant (`color-mix(in oklab, var(--color) 40%, var(--color-surface))`), and aligned
+  `NumberTicker`'s `soft` variant with `bg-color-muted text-color-muted-readable`.
+
+### Fixed
+
+- **Sidebar (`sidebar.resize`)**: kept the elastic content `translate` transition active when
+  crossing the drag-to-collapse threshold mid-drag so panel content eases back smoothly instead of
+  snapping.
+
 ## 0.32.0 — 2026-12-14
 
 ### Changed

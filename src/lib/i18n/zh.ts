@@ -1146,5 +1146,27 @@ export const zh: Messages = {
 	documentEditorMoved: (what) => `已移动${what}`,
 	documentEditorDeleted: (what) => `已删除${what}`,
 	// PinInput
-	oneTimeCode: '一次性验证码'
+	oneTimeCode: '一次性验证码',
+	// ResourceList
+	resourceListLabel: '资源列表',
+	resourceListEmpty: '暂无项目',
+	resourceListLoading: '正在加载项目…',
+	resourceListBulkActions: '已选项操作',
+	resourceListSelectedCount: (count) => `已选 ${count} 项`,
+	resourceListSelectionCleared: '已清除选择',
+	resourceListClearSelection: '清除选择',
+	resourceListSelectSection: (label) => `全选 ${label}`,
+	resourceListRowActions: (label) => `${label} 的操作`,
+	resourceListSectionCollapsed: (label) => `已折叠 ${label}`,
+	resourceListSectionExpanded: (label) => `已展开 ${label}`,
+	resourceListStatus: (role) =>
+		({
+			success: '正常',
+			warning: '警告',
+			danger: '警报',
+			info: '信息',
+			primary: '重点',
+			secondary: '次要',
+			neutral: '中性'
+		})[role] ?? role
 };

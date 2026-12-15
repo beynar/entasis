@@ -34,8 +34,8 @@ export type RadialBarProps = WithAttachments<{
 	variant?: 'full' | 'arc';
 	/** Stroke endpoints. Defaults to rounded. */
 	trackVariant?: 'rounded' | 'flat';
-	/** Progress paint, independent of the track. Defaults to subtle. */
-	indicatorStyle?: 'subtle' | 'striped' | 'solid';
+	/** Progress paint, independent of the track. Defaults to soft. */
+	indicatorStyle?: 'soft' | 'striped' | 'solid';
 	/** Ring weight within each lane. Defaults to normal. */
 	thickness?: 'thin' | 'normal' | 'thick';
 	/** Unfilled track color. Defaults to neutral. */

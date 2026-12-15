@@ -23,7 +23,7 @@
 		centerMode = 'first',
 		showIndicatorAs = 'value',
 		variant = 'full',
-		indicatorStyle = 'subtle',
+		indicatorStyle = 'soft',
 		trackVariant = 'rounded',
 		thickness = 'normal',
 		trackColor = 'neutral',
@@ -118,6 +118,7 @@
 		focused = rings[index].id;
 	}
 	const chartId = $props.id();
+	const stripeMaskId = chartId + '-stripe';
 </script>
 
 {#snippet ringHint(ring: (typeof rings)[number])}
@@ -157,19 +158,10 @@
 				viewBox="0 0 200 200"
 				stroke-width={pitch * { thin: 0.4, normal: 0.74, thick: 0.92 }[thickness]}
 			>
-				{#each rings as ring, index (ring.id)}
-					{@const maskId = chartId + '-ring-' + index}
-					{#if indicatorStyle !== 'solid'}
-						<ArcMask
-							id={maskId}
-							striped={indicatorStyle === 'striped'}
-							cx={100}
-							cy={100}
-							radius={ring.radius}
-							start={0}
-							sweep={(ring.percent * sweep * Math.PI) / 5000}
-						/>
-					{/if}
+				{#if indicatorStyle === 'striped'}
+					<ArcMask id={stripeMaskId} cx={100} cy={100} />
+				{/if}
+				{#each rings as ring (ring.id)}
 					<g
 						role="presentation"
 						data-highlighted={selected === ring.id ? '' : undefined}
@@ -197,9 +189,9 @@
 							cy="100"
 							r={ring.radius}
 							data-slot="radial-bar-ring"
-							mask={indicatorStyle === 'solid' ? undefined : 'url(#' + maskId + ')'}
+							mask={indicatorStyle === 'striped' ? 'url(#' + stripeMaskId + ')' : undefined}
 							data-color={ring.color}
-							class={classes.ring()}
+							class={classes.ring({ indicatorStyle })}
 							pathLength="100"
 							stroke-dasharray={sweep + ' 100'}
 							stroke-linecap={ring.percent === 0 ? 'butt' : cap}

@@ -39,7 +39,7 @@ const defaultSvg = cva({
 	variants: {
 		trackVariant: corners,
 		trackStyle: {
-			subtle: 'bg-neutral/5',
+			soft: 'bg-neutral/5',
 			striped: '[mask-image:repeating-linear-gradient(135deg,black_0_1px,transparent_1px_4px)]',
 			solid: ''
 		}
@@ -47,21 +47,22 @@ const defaultSvg = cva({
 });
 const defaultBand = cva({
 	base: 'fill-current text-color',
-	variants: { trackStyle: { subtle: 'opacity-5', striped: 'opacity-30', solid: 'opacity-20' } }
+	variants: { trackStyle: { soft: 'opacity-5', striped: 'opacity-30', solid: 'opacity-20' } }
 });
 const defaultThreshold = cva({ base: 'stroke-neutral/20' });
 const defaultBar = cva({
 	variants: {
 		variant: { marker: 'h-full opacity-20', bands: 'h-1/3', fill: 'h-full' },
 		indicatorStyle: {
-			subtle: '[mask-image:linear-gradient(to_right,rgba(0,0,0,0.35),rgba(0,0,0,0.82))]',
+			soft: 'bg-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]',
 			striped: '[mask-image:repeating-linear-gradient(135deg,black_0_2px,transparent_2px_4px)]',
 			solid: ''
 		},
 		trackVariant: corners
 	},
 	compoundVariants: [
-		{ variant: 'bands', indicatorStyle: 'subtle', class: 'h-1/4' },
+		{ variant: 'marker', indicatorStyle: 'soft', class: 'opacity-50' },
+		{ variant: 'bands', indicatorStyle: 'soft', class: 'h-1/4' },
 		{ variant: 'bands', trackVariant: 'soft', class: 'rounded-xs' }
 	],
 	base: 'absolute left-0 top-1/2 -translate-y-1/2 bg-color transition-[width] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none'

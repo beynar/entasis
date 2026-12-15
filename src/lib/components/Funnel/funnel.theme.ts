@@ -34,7 +34,7 @@ const defaultSegment = cva({
 	base: 'block bg-color transition-[width,clip-path,opacity] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none',
 	variants: {
 		variant: {
-			soft: 'bg-color-light',
+			soft: 'bg-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]',
 			striped: '[mask-image:repeating-linear-gradient(135deg,black_0_2px,rgba(0,0,0,0.2)_2px_4px)]',
 			solid: ''
 		},

@@ -89,6 +89,7 @@ export const componentAliases = {
 	'entasis/number-ticker': './src/lib/components/NumberTicker/index.ts',
 	'entasis/radial-bar': './src/lib/components/RadialBar/index.ts',
 	'entasis/rating': './src/lib/components/Rating/index.ts',
+	'entasis/resource-list': './src/lib/components/ResourceList/index.ts',
 	'entasis/sortable-list': './src/lib/components/SortableList/index.ts',
 	'entasis/sparkline': './src/lib/components/Sparkline/index.ts',
 	'entasis/stat': './src/lib/components/Stat/index.ts',

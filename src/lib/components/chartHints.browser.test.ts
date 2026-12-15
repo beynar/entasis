@@ -75,7 +75,7 @@ test('the track and the reading have matching profiles in both modes', async () 
 	}
 });
 
-test('subtle, striped and solid tracks keep the same scale', async () => {
+test('soft, striped and solid tracks keep the same scale', async () => {
 	const { container, rerender } = await render(Harness);
 	const track = container.querySelector('[data-slot=bullet-chart] svg')!;
 	const band = track.querySelector('rect')!;
@@ -83,16 +83,19 @@ test('subtle, striped and solid tracks keep the same scale', async () => {
 	const dividers = () => [...track.querySelectorAll('line')].map((line) => line.getAttribute('x1'));
 	expect(dividers()).toEqual(['40', '80']);
 	expect(getComputedStyle(band).opacity).toBe('0.05');
-	expect(getComputedStyle(bar).maskImage).toContain('linear-gradient');
+	expect(bar).toHaveClass('bg-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]');
+	expect(getComputedStyle(bar).maskImage).toBe('none');
 	await rerender({ trackStyle: 'striped' });
 	expect(getComputedStyle(track).maskImage).toContain('repeating-linear-gradient');
 	expect(dividers()).toEqual(['40', '80']);
 	await rerender({ trackStyle: 'solid' });
 	expect(getComputedStyle(track).maskImage).toBe('none');
-	expect(getComputedStyle(bar).maskImage).toContain('linear-gradient');
+	expect(bar).toHaveClass('bg-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]');
+	expect(getComputedStyle(bar).maskImage).toBe('none');
 	await rerender({ trackStyle: 'solid', indicatorStyle: 'striped' });
 	expect(getComputedStyle(bar).maskImage).toContain('repeating-linear-gradient');
 	await rerender({ trackStyle: 'solid', indicatorStyle: 'solid' });
+	expect(bar).toHaveClass('bg-color');
 	expect(getComputedStyle(bar).maskImage).toBe('none');
 	expect(getComputedStyle(band).opacity).toBe('0.2');
 	expect(dividers()).toEqual([]);

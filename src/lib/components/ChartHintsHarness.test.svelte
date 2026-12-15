@@ -14,8 +14,8 @@
 		enabled?: boolean;
 		amount?: number;
 		shape?: 'rounded' | 'flat' | 'soft';
-		indicatorStyle?: 'subtle' | 'striped' | 'solid';
-		trackStyle?: 'subtle' | 'striped' | 'solid';
+		indicatorStyle?: 'soft' | 'striped' | 'solid';
+		trackStyle?: 'soft' | 'striped' | 'solid';
 		variant?: 'bands' | 'fill';
 	} = $props();
 </script>

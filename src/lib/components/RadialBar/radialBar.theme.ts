@@ -17,7 +17,14 @@ const defaultDial = cva({
 const defaultSvg = cva({ base: 'block w-full fill-none' });
 const defaultTrack = cva({ base: 'stroke-current text-color opacity-10' });
 const defaultRing = cva({
-	base: 'stroke-current text-color transition-[stroke-dashoffset] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none'
+	base: 'stroke-current text-color transition-[stroke-dashoffset] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none',
+	variants: {
+		indicatorStyle: {
+			soft: 'text-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]',
+			striped: '',
+			solid: ''
+		}
+	}
 });
 const defaultCenter = cva({
 	base: 'pointer-events-none absolute inset-1/4 flex min-w-0 flex-col items-center justify-center gap-xs text-neutral/70 text-[length:min(7cqw,var(--text-sm))] leading-none'

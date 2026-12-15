@@ -64,7 +64,7 @@ test('arc lengths follow the visible sweep with optional colored tracks', async 
 	expect(parseFloat(ring.style.strokeDashoffset)).toBe(50);
 });
 
-test('each ring owns its fade, including empty and complete rings', async () => {
+test('soft rings use a flat light tint without gradients, striped adds one shared mask, and solid removes it', async () => {
 	const props = {
 		label: 'Goals',
 		data: [
@@ -74,13 +74,27 @@ test('each ring owns its fade, including empty and complete rings', async () => 
 	};
 	const { container, rerender } = await render(RadialBar, { props });
 	const rings = [...container.querySelectorAll('[data-slot=radial-bar-ring]')];
-	const ids = [...container.querySelectorAll('mask')].map((mask) => mask.id);
-	expect(new Set(ids).size).toBe(2);
-	expect(rings.map((r) => r.getAttribute('mask'))).toEqual(ids.map((id) => 'url(#' + id + ')'));
+	for (const ring of rings) {
+		expect(ring).toHaveClass(
+			'text-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]'
+		);
+		expect(ring).not.toHaveAttribute('mask');
+	}
+	expect(container.querySelector('linearGradient')).toBeNull();
+	expect(container.querySelector('mask')).toBeNull();
 	expect(container.querySelector('svg')!.outerHTML).not.toMatch(/NaN|Infinity/);
 	expect(container.querySelector('[data-slot=radial-bar-track]')).not.toHaveAttribute('mask');
 	await rerender({ ...props, indicatorStyle: 'striped', variant: 'arc' });
-	expect(container.querySelectorAll('pattern')).toHaveLength(2);
+	const mask = container.querySelector('mask')!;
+	expect(container.querySelectorAll('pattern')).toHaveLength(1);
+	expect(rings.map((r) => r.getAttribute('mask'))).toEqual([
+		'url(#' + mask.id + ')',
+		'url(#' + mask.id + ')'
+	]);
 	await rerender({ ...props, indicatorStyle: 'solid' });
+	for (const ring of rings) {
+		expect(ring).toHaveClass('text-color');
+		expect(ring).not.toHaveAttribute('mask');
+	}
 	expect(container.querySelector('mask')).toBeNull();
 });

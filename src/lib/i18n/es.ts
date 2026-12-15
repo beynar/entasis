@@ -1187,5 +1187,27 @@ export const es: Messages = {
 	documentEditorMoved: (what) => `${what} movido`,
 	documentEditorDeleted: (what) => `${what} eliminado`,
 	// PinInput
-	oneTimeCode: 'Código de un solo uso'
+	oneTimeCode: 'Código de un solo uso',
+	// ResourceList
+	resourceListLabel: 'Lista de recursos',
+	resourceListEmpty: 'Sin elementos',
+	resourceListLoading: 'Cargando elementos…',
+	resourceListBulkActions: 'Acciones de selección',
+	resourceListSelectedCount: (count) => (count === 1 ? '1 seleccionado' : `${count} seleccionados`),
+	resourceListSelectionCleared: 'Selección borrada',
+	resourceListClearSelection: 'Borrar selección',
+	resourceListSelectSection: (label) => `Seleccionar todo en ${label}`,
+	resourceListRowActions: (label) => `Acciones para ${label}`,
+	resourceListSectionCollapsed: (label) => `${label} contraída`,
+	resourceListSectionExpanded: (label) => `${label} expandida`,
+	resourceListStatus: (role) =>
+		({
+			success: 'Activo',
+			warning: 'Advertencia',
+			danger: 'Alerta',
+			info: 'Información',
+			primary: 'Destacado',
+			secondary: 'Secundario',
+			neutral: 'Neutral'
+		})[role] ?? role
 };

@@ -86,6 +86,7 @@ import { miniCalendarDescription } from '$lib/components/MiniCalendar/miniCalend
 import { numberTickerDescription } from '$lib/components/NumberTicker/numberTicker.mcp.js';
 import { radialBarDescription } from '$lib/components/RadialBar/radialBar.mcp.js';
 import { ratingDescription } from '$lib/components/Rating/rating.mcp.js';
+import { resourceListDescription } from '$lib/components/ResourceList/resourceList.mcp.js';
 import { sortableListDescription } from '$lib/components/SortableList/sortableList.mcp.js';
 import { sparklineDescription } from '$lib/components/Sparkline/sparkline.mcp.js';
 import { statDescription } from '$lib/components/Stat/stat.mcp.js';
@@ -255,6 +256,7 @@ export const componentMcpRegistry = {
 	'number-ticker': numberTickerDescription,
 	'radial-bar': radialBarDescription,
 	rating: ratingDescription,
+	'resource-list': resourceListDescription,
 	'sortable-list': sortableListDescription,
 	sparkline: sparklineDescription,
 	stat: statDescription,

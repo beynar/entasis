@@ -23,7 +23,7 @@ showValue={true} />
 
 ## Props
 
-- indicatorStyle changes the progress independently of the track. 'subtle' (default) fades toward a stronger tip, 'striped' uses diagonal strokes and 'solid' keeps the full color.
+- indicatorStyle changes the progress independently of the track. 'soft' (default) uses a soft flat theme tint, 'striped' uses diagonal strokes and 'solid' keeps the full color.
 
 - tooltip defaults to true. Pass false to disable it or a semantic color to style the surface. Hover a ring or legend entry to inspect its value and range. Focus the dial and use the arrow keys to switch rings.
 

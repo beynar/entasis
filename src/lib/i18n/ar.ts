@@ -1168,5 +1168,27 @@ export const ar: Messages = {
 	documentEditorMoved: (what) => `تم نقل ${what}`,
 	documentEditorDeleted: (what) => `تم حذف ${what}`,
 	// PinInput
-	oneTimeCode: 'رمز لمرة واحدة'
+	oneTimeCode: 'رمز لمرة واحدة',
+	// ResourceList
+	resourceListLabel: 'قائمة الموارد',
+	resourceListEmpty: 'لا توجد عناصر',
+	resourceListLoading: 'جارٍ تحميل العناصر…',
+	resourceListBulkActions: 'إجراءات التحديد',
+	resourceListSelectedCount: (count) => `تم تحديد ${count}`,
+	resourceListSelectionCleared: 'تم مسح التحديد',
+	resourceListClearSelection: 'مسح التحديد',
+	resourceListSelectSection: (label) => `تحديد الكل في ${label}`,
+	resourceListRowActions: (label) => `إجراءات ${label}`,
+	resourceListSectionCollapsed: (label) => `تم طي ${label}`,
+	resourceListSectionExpanded: (label) => `تم توسيع ${label}`,
+	resourceListStatus: (role) =>
+		({
+			success: 'نشط',
+			warning: 'تحذير',
+			danger: 'تنبيه',
+			info: 'معلومة',
+			primary: 'مميز',
+			secondary: 'ثانوي',
+			neutral: 'محايد'
+		})[role] ?? role
 };

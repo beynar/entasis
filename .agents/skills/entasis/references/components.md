@@ -113,6 +113,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Number ticker](https://entasis.beynar.workers.dev/components/number-ticker.md) `entasis/number-ticker` — Display a live count with split-flap or rolling digits.
 - [Radial bar](https://entasis.beynar.workers.dev/components/radial-bar.md) `entasis/radial-bar` — Compare progress toward several goals in concentric rings.
 - [Rating](https://entasis.beynar.workers.dev/components/rating.md) `entasis/rating` — A read-only star rating display with half/partial star support, a configurable star count, and RTL support.
+- [Resource list](https://entasis.beynar.workers.dev/components/resource-list.md) `entasis/resource-list` — Group interactive records into optional collapsible sections with single or multi-row selection, keyboard navigation, bulk actions, and row action menus — ideal for team directories, inboxes, member lists, and master-detail panels withou…
 - [Sortable list](https://entasis.beynar.workers.dev/components/sortable-list.md) `entasis/sortable-list` — A vertical list whose items are reordered by drag and drop.
 - [Sparkline](https://entasis.beynar.workers.dev/components/sparkline.md) `entasis/sparkline` — A small chart with no axes, read at a glance beside a figure: in a Stat, a table row, a list item.
 - [Stat](https://entasis.beynar.workers.dev/components/stat.md) `entasis/stat` — Stat renders a compact metric card.

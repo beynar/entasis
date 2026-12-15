@@ -29,7 +29,7 @@ const defaultDigit = cva({
 	base: 'mx-[calc(var(--ticker-gap)*0.5em)] w-[0.94em] overflow-clip rounded-md text-center leading-[1.12]',
 	variants: {
 		variant: {
-			soft: 'bg-color/10 text-color-readable',
+			soft: 'bg-color-muted text-color-muted-readable',
 			solid: 'bg-color text-color-contrast',
 			outline: 'bg-surface text-color-readable ring-1 ring-inset ring-color-muted'
 		},
@@ -38,12 +38,6 @@ const defaultDigit = cva({
 		}
 	},
 	compoundVariants: [
-		// Moving faces cover the numeral underneath, so the soft tint must be opaque.
-		{
-			split: true,
-			variant: 'soft',
-			class: 'bg-[color:color-mix(in_oklab,var(--color)_12%,var(--color-surface))]'
-		},
 		{
 			split: true,
 			variant: 'outline',

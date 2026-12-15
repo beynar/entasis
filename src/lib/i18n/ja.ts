@@ -1158,5 +1158,27 @@ export const ja: Messages = {
 	documentEditorMoved: (what) => `${what}を移動しました`,
 	documentEditorDeleted: (what) => `${what}を削除しました`,
 	// PinInput
-	oneTimeCode: 'ワンタイムコード'
+	oneTimeCode: 'ワンタイムコード',
+	// ResourceList
+	resourceListLabel: 'リソース一覧',
+	resourceListEmpty: '項目がありません',
+	resourceListLoading: '項目を読み込み中…',
+	resourceListBulkActions: '選択項目の操作',
+	resourceListSelectedCount: (count) => `${count}件選択中`,
+	resourceListSelectionCleared: '選択を解除しました',
+	resourceListClearSelection: '選択を解除',
+	resourceListSelectSection: (label) => `${label}をすべて選択`,
+	resourceListRowActions: (label) => `${label}の操作`,
+	resourceListSectionCollapsed: (label) => `${label}を折りたたみました`,
+	resourceListSectionExpanded: (label) => `${label}を展開しました`,
+	resourceListStatus: (role) =>
+		({
+			success: '有効',
+			warning: '警告',
+			danger: 'アラート',
+			info: '情報',
+			primary: '注目',
+			secondary: '補助',
+			neutral: '標準'
+		})[role] ?? role
 };

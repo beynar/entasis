@@ -373,6 +373,10 @@ export const componentNavigationSections = [
 				text: 'Rating'
 			},
 			{
+				href: '/components/resource-list',
+				text: 'Resource list'
+			},
+			{
 				href: '/components/sortable-list',
 				text: 'Sortable list'
 			},

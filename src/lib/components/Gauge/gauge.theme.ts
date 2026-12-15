@@ -17,14 +17,21 @@ const defaultGaugeSvg = cva({ base: 'block w-full h-auto fill-none' });
 const defaultGaugeTrack = cva({ base: 'stroke-neutral/10' });
 
 const defaultGaugeIndicator = cva({
-	base: 'stroke-current text-color transition-[stroke-dashoffset,color] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none'
+	base: 'stroke-current text-color transition-[stroke-dashoffset,color] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none',
+	variants: {
+		indicatorStyle: {
+			soft: 'text-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]',
+			striped: '',
+			solid: ''
+		}
+	}
 });
 
 const defaultGaugeBand = cva({
 	base: 'stroke-current text-color',
 	variants: {
 		indicatorStyle: {
-			subtle: 'opacity-60',
+			soft: 'text-[color:color-mix(in_oklab,var(--color)_40%,var(--color-surface))]',
 			striped: '',
 			solid: ''
 		}
