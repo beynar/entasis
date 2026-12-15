@@ -226,7 +226,7 @@ const defaultDescription = cva({
 });
 
 const defaultMeta = cva({
-	base: 'min-w-0 shrink-[16] truncate text-neutral/70 tabular-nums',
+	base: 'min-w-0 shrink-[1000] truncate text-neutral/70 tabular-nums',
 	variants: {
 		size: {
 			small: 'text-xs',
