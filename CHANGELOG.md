@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.33.1 — 2026-12-15
+
 ### Fixed
 
 - **ResourceList (`resourceList.theme`)**: increased `meta` flex-shrink priority relative to `status` so short status labels stay untruncated on wider system fonts while long metadata truncates first.
