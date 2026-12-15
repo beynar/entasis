@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.33.0 — 2026-12-15
+
 ### Added
 
 - **ResourceList** (`entasis/resource-list`): new interactive list component for flat or collapsible
