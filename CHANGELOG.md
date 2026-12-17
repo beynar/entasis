@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.33.2 — 2026-12-17
+
 ### Fixed
 
 - **Dialog (`dialog.state`, `dialog.theme`)**:
