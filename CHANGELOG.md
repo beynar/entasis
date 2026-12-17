@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.33.3 — 2026-12-17
+
 ### Fixed
 
 - **HeatMap (`HeatMap.svelte`)**: rounded `--heat-map-row` up to whole pixels (`round(up, 100cqi, 1px)`) so Chromium's sub-pixel `<length>` rounding never narrows the row-label track below its measured width and wraps single-line labels on regrouping.
