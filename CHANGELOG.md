@@ -6,6 +6,19 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- **Dialog (`dialog.state`, `dialog.theme`)**:
+  - Prevented mouse drag-to-close from selecting drawer text by adding `select-none` to the drag thumb and guarding `selectstart` + `user-select` during handle drags while leaving body text selection untouched.
+  - Reset `dragging` and `dragOffset` on close/reopen so reopening a drawer after drag-to-close always fades the backdrop smoothly from `0` to `1` instead of snapping from a stale drag opacity.
+- **PopupMenu / Menu (`MenuFloating`, `popover.state`)**:
+  - Closed sibling submenus (and their open nested descendants) unconditionally whenever a submenu opens, and cancelled pending hover-open timers on `PopoverState.setOpen(false)` even while closed so rapidly opening two submenu items never leaves both open.
+- **Popover (`popover.position`)**:
+  - Reduced viewport collision padding from `20px` to `8px` (`--space-md`) so `top-start` / `bottom-start` menus anchored to sidebar triggers stay flush with their trigger instead of shifting right.
+- **Sidebar (`sidebar.theme`, `SidebarDesktopShell`, `sidebar.resize`)**:
+  - Extended the resize handle line indicator edge-to-edge (`after:inset-y-0`) and isolated `<main data-slot="sidebar-main">` at `z-0` so sticky `PageShell` headers never clip the resize border.
+  - Replaced rightward child translation on outward overdrag (`overdrag > 0`) with anchored-edge elastic padding on `[data-slot="sidebar-panel"]` so sidebar content stretches organically past `maxWidth` without clipping on the far edge.
+
 ## 0.33.1 — 2026-12-15
 
 ### Fixed

@@ -34,8 +34,10 @@ const DEFAULT_COLLAPSE_DRAG_RATIO = 0.75;
 const OVERDRAG_EXTENT = 48;
 /** How long the spring back after an overdrag runs: the panel's `duration-normal`. */
 const SETTLE_DURATION = 220;
-/** How much of an overdrag the panel's content follows. */
+/** How much of an inward overdrag (toward collapse) the panel's content follows. */
 const CONTENT_FOLLOW = 0.4;
+/** How much of an outward overdrag (past maxWidth) the anchored edge gives without clipping the far side. */
+const CONTENT_STRETCH_FOLLOW = 0.25;
 
 export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>() {
 	panelNode = $state<HTMLElement | null>(null);
@@ -218,24 +220,40 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	});
 
 	/**
-	 * On the panel: its direct children (header, rows, footer) follow part of an overdrag, so the
-	 * content gives with the stretching edge instead of sitting still, and springs back with it.
-	 * Written on those few elements rather than through an inherited variable, which every row
-	 * inside would restyle for on each pointer move.
+	 * On the panel: outward overdrag (past `maxWidth`) adds a subtle elastic inset on the anchored
+	 * edge (`paddingLeft`/`paddingRight`) so the content gives toward the pull while staying fully
+	 * inside the stretched panel (zero right-edge clipping); inward overdrag (below `minWidth`,
+	 * toward collapse) translates the direct children toward the collapsing edge. Both spring back
+	 * in lockstep with the panel width on release.
 	 */
 	contentAttachment: Attachment<HTMLElement> = (panel) => {
 		$effect(() => {
-			const shift = this.overdrag * CONTENT_FOLLOW * (this.side === 'left' ? 1 : -1);
-			const transition =
-				this.isDragging && !this.isStateTransitioning
-					? 'none'
-					: this.isSettling || this.isStateTransitioning
-						? 'translate var(--duration-normal) var(--ease-enter)'
-						: '';
+			const stretchInset = this.overdrag > 0 ? this.overdrag * CONTENT_STRETCH_FOLLOW : 0;
+			const collapseShift =
+				this.overdrag < 0 ? this.overdrag * CONTENT_FOLLOW * (this.side === 'left' ? 1 : -1) : 0;
+			const noTransition = this.isDragging && !this.isStateTransitioning;
+			const settling = this.isSettling || this.isStateTransitioning;
+			const panelTransition = noTransition
+				? 'none'
+				: settling
+					? 'padding-left var(--duration-normal) var(--ease-enter), padding-right var(--duration-normal) var(--ease-enter)'
+					: '';
+			const childTransition = noTransition
+				? 'none'
+				: settling
+					? 'translate var(--duration-normal) var(--ease-enter)'
+					: '';
+
+			panel.style.paddingLeft =
+				stretchInset && this.side === 'left' ? `${stretchInset.toFixed(1)}px` : '';
+			panel.style.paddingRight =
+				stretchInset && this.side === 'right' ? `${stretchInset.toFixed(1)}px` : '';
+			panel.style.transition = panelTransition;
+
 			for (const child of panel.children) {
 				if (!(child instanceof HTMLElement)) continue;
-				child.style.translate = shift ? `${shift.toFixed(1)}px 0` : '';
-				child.style.transition = transition;
+				child.style.translate = collapseShift ? `${collapseShift.toFixed(1)}px 0` : '';
+				child.style.transition = childTransition;
 			}
 		});
 	};

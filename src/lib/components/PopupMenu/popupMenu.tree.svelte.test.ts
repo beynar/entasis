@@ -214,6 +214,58 @@ describe('popup menu tree', () => {
 			'false'
 		);
 	});
+
+	test('opening a sibling submenu while another has a pending hover timer or nested child never leaves two sibling submenus open', async () => {
+		const siblingTree: MenuItem[] = [
+			{
+				type: 'submenu',
+				title: 'Share',
+				delay: 40,
+				menu: [
+					{ type: 'option', title: 'Copy link' },
+					{
+						type: 'submenu',
+						title: 'Export',
+						delay: 40,
+						menu: [{ type: 'option', title: 'PDF' }]
+					}
+				]
+			},
+			{
+				type: 'submenu',
+				title: 'Move',
+				delay: 40,
+				menu: [{ type: 'option', title: 'Archive' }]
+			}
+		];
+		await openPopupMenu({
+			transition: zero,
+			menu: { items: siblingTree, submenuMode: 'popover' }
+		});
+
+		// Open Share -> Export (3 levels), then click Move: Share and Export both close.
+		await openSubmenu('Share');
+		await openSubmenu('Export');
+		expect(menus()).toHaveLength(3);
+
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Move' }));
+		await waitFor(() => expect(menus()).toHaveLength(2));
+		expect(screen.queryByRole('menuitem', { name: 'PDF' })).not.toBeInTheDocument();
+		expect(screen.getByRole('menuitem', { name: 'Archive' })).toBeInTheDocument();
+
+		// Close Move, arm Share's hover timer, and immediately click Move before Share's 40ms timer fires.
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Move' }));
+		await waitFor(() => expect(menus()).toHaveLength(1));
+
+		const share = screen.getByRole('menuitem', { name: 'Share' });
+		await fireEvent.mouseEnter(share, { clientX: 10, clientY: 10 });
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Move' }));
+		await waitFor(() => expect(menus()).toHaveLength(2));
+
+		await new Promise((resolve) => setTimeout(resolve, 90));
+		expect(menus()).toHaveLength(2);
+		expect(screen.queryByRole('menuitem', { name: 'Copy link' })).not.toBeInTheDocument();
+	});
 });
 
 const contextTarget = createRawSnippet(() => ({ render: () => '<button>Target</button>' }));

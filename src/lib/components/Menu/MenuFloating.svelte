@@ -5,7 +5,7 @@
 	import { on } from 'svelte/events';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { composedContains, getDeepActiveElement } from '$lib/utils/focus.js';
-	import { getInteractionType } from '$lib/utils/openChange.js';
+	import { getInteractionType, type OpenChangeInit } from '$lib/utils/openChange.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import Button from '../Button/Button.svelte';
@@ -201,10 +201,15 @@
 		if (filterable) event.preventDefault();
 	};
 
+	const closePopoverSubtree = (popover: PopoverState, details?: OpenChangeInit) => {
+		for (const child of popover.children) closePopoverSubtree(child, details);
+		popover.close(details);
+	};
+
 	const closeParentMenu = () => {
 		if (!parentPopover) return;
 		const trigger = parentPopover.referenceElement;
-		parentPopover.close({ reason: 'list-navigation', interaction: 'keyboard' });
+		closePopoverSubtree(parentPopover, { reason: 'list-navigation', interaction: 'keyboard' });
 		if (!(trigger instanceof HTMLElement)) return;
 		// A parent with a search field keeps focus in the field (its rows are only highlighted), so
 		// that is where focus returns; typing then goes on filtering the parent.
@@ -245,7 +250,7 @@
 			// area (the trigger→panel corridor) has authority during the diagonal
 			// transit, so a sibling row you merely cross doesn't slam it shut.
 			if (pointer && popover.safeArea.containsPoint(pointer.x, pointer.y)) continue;
-			popover.close();
+			closePopoverSubtree(popover);
 		}
 	};
 
@@ -267,7 +272,7 @@
 			const trigger = popover.triggerReference;
 			if (trigger && composedContains(trigger, target)) continue;
 			if (popover.panelElement && composedContains(popover.panelElement, target)) continue;
-			popover.close({ reason: 'focus-out', event, interaction: 'keyboard' });
+			closePopoverSubtree(popover, { reason: 'focus-out', event, interaction: 'keyboard' });
 		}
 	};
 
@@ -492,6 +497,12 @@
 				closeOnEscape={true}
 				mobileSheet={false}
 				class={popoverClass}
+				onOpenChange={(nextOpen, details) => {
+					// Once a submenu actually opens (whether after hover delay inside a sibling's
+					// safe-area corridor, by click, or by keyboard), no sibling submenu — nor any
+					// pending hover timer or nested descendant under it — may remain open.
+					if (nextOpen && !details.isCanceled) closeSubmenus(submenuKey);
+				}}
 				menu={{
 					items: menu,
 					submenuMode: 'popover',

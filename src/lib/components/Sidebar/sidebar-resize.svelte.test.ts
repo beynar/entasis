@@ -247,24 +247,30 @@ describe('sidebar resize', () => {
 		expect(far).toBeLessThan(48);
 		// The width itself stays within bounds.
 		expect(width(resizeHandle)).toBe(400);
-		// The content gives with the edge, by part of the pull, and comes back with it.
-		const content = [...query('[data-slot="sidebar-panel"]').children] as HTMLElement[];
+		// Outward overdrag gives subtly on the anchored edge via panel padding rather than
+		// translating full-width children past the far edge, then springs back on release.
+		const panel = query('[data-slot="sidebar-panel"]');
+		const content = [...panel.children] as HTMLElement[];
 		expect(content.length).toBeGreaterThan(0);
+		const stretchInset = Number.parseFloat(panel.style.paddingLeft);
+		expect(stretchInset).toBeGreaterThan(0);
+		expect(stretchInset).toBeLessThan(far);
 		for (const child of content) {
-			const shift = Number.parseFloat(child.style.translate);
-			expect(shift).toBeGreaterThan(0);
-			expect(shift).toBeLessThan(far);
+			expect(child.style.translate).toBe('');
 		}
 
 		await firePointer(resizeHandle, 'pointerup', start + 400);
 		expect(container.style.width).toBe('');
 		expect(wrapper.style.getPropertyValue('--sidebar-width')).toBe('400px');
 		expect(sidebar.dataset.settling).toBe('true');
+		expect(panel.style.paddingLeft).toBe('');
+		expect(panel.style.transition).toContain('padding-left');
 		for (const child of content) {
 			expect(child.style.translate).toBe('');
 			expect(child.style.transition).toContain('translate');
 		}
 		await vi.waitFor(() => expect(sidebar.dataset.settling).toBeUndefined());
+		expect(panel.style.transition).toBe('');
 		for (const child of content) expect(child.style.transition).toBe('');
 
 		// Below minWidth, short of the collapse threshold, it gives the other way.

@@ -140,22 +140,22 @@ afterEach(() => {
 });
 
 describe('panel middleware', () => {
-	test('offset, flip, size, shift and hide run in that order, keeping 20px from the viewport edges', () => {
+	test('offset, flip, size, shift and hide run in that order, keeping 8px from the viewport edges', () => {
 		const middleware = panelMiddleware({ offset: 8 }) as unknown as MiddlewareLike[];
 		expect(middleware.map(({ name }) => name)).toEqual(['offset', 'flip', 'size', 'shift', 'hide']);
 		expect(middleware[0].options).toBe(8);
 		expect(middleware[1].options).toEqual({
 			mainAxis: true,
 			crossAxis: true,
-			padding: 20,
+			padding: 8,
 			fallbackAxisSideDirection: 'none'
 		});
 		// Before shift: the available space is the room on the panel's own side.
-		expect(middleware[2].options).toMatchObject({ padding: 20 });
+		expect(middleware[2].options).toMatchObject({ padding: 8 });
 		expect(middleware[3].options).toEqual({
 			mainAxis: true,
 			crossAxis: true,
-			padding: 20,
+			padding: 8,
 			rootBoundary: 'viewport'
 		});
 	});

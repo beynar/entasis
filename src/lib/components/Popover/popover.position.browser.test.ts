@@ -91,12 +91,20 @@ test('a reference near the viewport bottom flips the panel above it', async () =
 	);
 });
 
-test('a reference near the inline end shifts the panel 20px inside the viewport', async () => {
-	const reference = fixedBox({ top: 100, left: window.innerWidth - 50, width: 40, height: 32 });
+test('a reference near the inline end shifts the panel 8px inside the viewport', async () => {
+	const reference = fixedBox({ top: 100, left: window.innerWidth - 42, width: 40, height: 32 });
 	const panel = panelBox();
 	const { place } = positioner(reference);
 	await place(panel);
-	expect(panel.getBoundingClientRect().right).toBeCloseTo(window.innerWidth - 20, 0);
+	expect(panel.getBoundingClientRect().right).toBeCloseTo(window.innerWidth - 8, 0);
+});
+
+test('a top-start panel anchored to a sidebar trigger 8px from the left viewport edge stays flush with the trigger', async () => {
+	const reference = fixedBox({ top: 400, left: 8, width: 220, height: 40 });
+	const panel = fixedBox({ top: 0, left: 0, width: 240, height: 220 });
+	const { place } = positioner(reference, 'top-start');
+	await place(panel);
+	expect(panel.getBoundingClientRect().left).toBeCloseTo(reference.getBoundingClientRect().left, 0);
 });
 
 test('a tracked panel follows its reference when the page scrolls', async () => {
@@ -144,9 +152,9 @@ test('the panel learns the room on its side and the snapped size of its referenc
 	const ratio = window.devicePixelRatio;
 	const onGrid = (value: string) =>
 		Number.isInteger(Math.round(parseFloat(value) * ratio * 1e6) / 1e6);
-	// Below the reference: viewport height - 20px padding - (100 + 32 + 4).
+	// Below the reference: viewport height - 8px padding - (100 + 32 + 4).
 	expect(parseFloat(panel.style.getPropertyValue('--available-height'))).toBeCloseTo(
-		window.innerHeight - 20 - 136,
+		window.innerHeight - 8 - 136,
 		0
 	);
 	expect(onGrid(panel.style.getPropertyValue('--anchor-width'))).toBe(true);
@@ -300,7 +308,7 @@ test('a list with no room for its full height shrinks to the room below its inpu
 	while (getComputedStyle(wrapper).position !== 'fixed') wrapper = wrapper.parentElement!;
 	await expect
 		.poll(() => wrapper.getBoundingClientRect().bottom)
-		.toBeLessThanOrEqual(window.innerHeight - 20 + 1);
+		.toBeLessThanOrEqual(window.innerHeight - 8 + 1);
 	expect(wrapper.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 		anchor.getBoundingClientRect().bottom
 	);
@@ -313,7 +321,7 @@ test('a submenu with no room beside it and 9px too little below falls to the cro
 	await page.viewport(800, 800);
 	// A wide menu near the left edge leaves no room beside its submenu row, which sits low:
 	// the panel overflows the space below by 9px, yet plenty of room is left above the row.
-	const row = fixedBox({ top: 586, left: 42, width: 700, height: 28 });
+	const row = fixedBox({ top: 598, left: 42, width: 700, height: 28 });
 	const panel = fixedBox({ top: 0, left: 0, width: 240, height: 171 });
 	const { placement, y } = await computePanelPosition(row, panel, {
 		placement: 'right-start',
@@ -322,5 +330,5 @@ test('a submenu with no room beside it and 9px too little below falls to the cro
 	expect(placement).toBe('bottom-start');
 	// Slid up by shift to stay in the viewport, but it still starts inside the row, not above it.
 	expect(y).toBeGreaterThanOrEqual(row.getBoundingClientRect().top);
-	expect(y + 171).toBeLessThanOrEqual(800 - 20 + 1);
+	expect(y + 171).toBeLessThanOrEqual(800 - 8 + 1);
 });

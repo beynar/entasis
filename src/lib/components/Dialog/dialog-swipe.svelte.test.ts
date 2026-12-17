@@ -565,6 +565,41 @@ describe('Dialog swipe: text selection and pointer type (OV-10)', () => {
 		await firePointer(node, 'pointermove', { pos: 200, t: 400 });
 		expect(readout('dragging')).toBe('true');
 	});
+
+	test('dragging from a handle suppresses selectstart and locks user-select until release', async () => {
+		const node = setup({ type: 'drawerRight', title: 'Drawer' });
+		const thumb = document.querySelector('[data-drag-handle][aria-hidden="true"]');
+		const body = screen.getByTestId('body');
+		if (!(thumb instanceof HTMLElement)) throw new Error('drag thumb not rendered');
+
+		// Mouse press on body leaves selectstart unprevented so text selection works.
+		await firePointer(body, 'pointerdown', { pos: 100, axis: 'x', t: 0, pointerType: 'mouse' });
+		const bodySelect = new Event('selectstart', { bubbles: true, cancelable: true });
+		body.dispatchEvent(bodySelect);
+		expect(bodySelect.defaultPrevented).toBe(false);
+		expect(document.documentElement.style.userSelect).toBe('');
+		await firePointer(node, 'pointerup', { pos: 100, axis: 'x', t: 40, pointerType: 'mouse' });
+
+		// Mouse press on the drag handle immediately guards selectstart and locks user-select.
+		await firePointer(thumb, 'pointerdown', { pos: 100, axis: 'x', t: 100, pointerType: 'mouse' });
+		const handleSelect = new Event('selectstart', { bubbles: true, cancelable: true });
+		body.dispatchEvent(handleSelect);
+		expect(handleSelect.defaultPrevented).toBe(true);
+		expect(document.documentElement.style.userSelect).toBe('none');
+
+		// Activating the drag clears any stray selection and keeps the guard until release.
+		window.getSelection()?.selectAllChildren(body);
+		await firePointer(node, 'pointermove', { pos: 140, axis: 'x', t: 200, pointerType: 'mouse' });
+		expect(readout('dragging')).toBe('true');
+		expect(window.getSelection()?.isCollapsed ?? true).toBe(true);
+
+		// Releasing restores user-select and stops blocking selectstart.
+		await firePointer(node, 'pointerup', { pos: 140, axis: 'x', t: 300, pointerType: 'mouse' });
+		expect(document.documentElement.style.userSelect).toBe('');
+		const afterSelect = new Event('selectstart', { bubbles: true, cancelable: true });
+		body.dispatchEvent(afterSelect);
+		expect(afterSelect.defaultPrevented).toBe(false);
+	});
 });
 
 describe('Dialog swipe in right-to-left scrollers (CX-14)', () => {

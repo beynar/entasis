@@ -922,7 +922,7 @@ const defaultResizeHandle = cva({
 				'left-0 group-data-[edge-revealed=true]:translate-x-[calc(0px_-_var(--sidebar-width)_-_50%)] group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)]'
 		},
 		appearance: {
-			line: 'after:inset-y-2 after:w-px after:bg-transparent hover:after:bg-neutral/45',
+			line: 'after:inset-y-0 after:w-px after:bg-transparent hover:after:bg-neutral/45',
 			thumb:
 				'after:top-1/2 after:h-8 after:w-1 after:-translate-y-1/2 after:rounded-full after:bg-neutral/15 after:opacity-0 group-hover:after:opacity-100 hover:after:h-10 hover:after:bg-neutral/35'
 		},
@@ -978,7 +978,7 @@ const defaultResizeHandle = cva({
 // `--page-shell-edge-inset` is INTERNAL: the main column publishes how far the page is inset from
 // the shell edge so PageShell's own parts can match it. Variants drive it, consumers do not set it.
 const defaultMain = cva({
-	base: 'relative flex h-full min-h-0 min-w-0 flex-1 flex-col bg-transparent [--page-shell-edge-inset:0px] transition-[transform,translate,padding,border-radius] duration-normal ease-linear',
+	base: 'relative z-0 flex h-full min-h-0 min-w-0 flex-1 flex-col bg-transparent [--page-shell-edge-inset:0px] transition-[transform,translate,padding,border-radius] duration-normal ease-linear',
 	variants: {
 		variant: {
 			admin: 'bg-surface',

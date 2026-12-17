@@ -34,9 +34,9 @@ export type PopoverDataAttribute = keyof typeof popoverDataAttributes;
  */
 export const popoverCssVariables = {
 	'--available-width':
-		'The width in px the panel can take before it reaches the viewport edges, minus 20px.',
+		'The width in px the panel can take before it reaches the viewport edges, minus 8px.',
 	'--available-height':
-		"The room in px between the trigger and the viewport edge on the panel's side, minus 20px. Cap a scrolling list with `max-height: min(240px, var(--available-height))`.",
+		"The room in px between the trigger and the viewport edge on the panel's side, minus 8px. Cap a scrolling list with `max-height: min(240px, var(--available-height))`.",
 	'--anchor-width': "The trigger's width in px, snapped to the device pixel grid.",
 	'--anchor-height': "The trigger's height in px, snapped to the device pixel grid.",
 	'--transform-origin':

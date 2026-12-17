@@ -192,3 +192,65 @@ describe('ToggleMenu overflow', () => {
 		expect(menus()).toHaveLength(1);
 	});
 });
+
+describe('sibling and nested submenus', () => {
+	const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	test('hovering a sibling submenu inside an open submenu safe-area cone closes the first submenu', async () => {
+		mount('siblings');
+		await userEvent.click(button('File'));
+		await expect.poll(() => menus().length).toBe(1);
+
+		const share = page.getByRole('menuitem', { name: 'Share' });
+		const move = page.getByRole('menuitem', { name: 'Move' });
+
+		// Click Share so it is pinned open (press reason) and its tall panel projects a safe-area cone over Move.
+		await userEvent.click(share);
+		await expect.poll(() => menus().length).toBe(2);
+		await expect.element(page.getByRole('menuitem', { name: 'Email' })).toBeVisible();
+
+		// Move onto Move and let Move open via hover delay: Share must close instead of both staying open.
+		await userEvent.hover(move);
+		await expect.element(page.getByRole('menuitem', { name: 'Inbox' })).toBeVisible();
+		await expect.poll(() => menus().length).toBe(2);
+		expect(document.body.textContent).not.toContain('Email');
+	});
+
+	test('rapidly switching from a nested level-2 submenu to a sibling closes both ancestor and descendant submenus', async () => {
+		mount('siblings');
+		await userEvent.click(button('File'));
+		await expect.poll(() => menus().length).toBe(1);
+
+		await userEvent.click(page.getByRole('menuitem', { name: 'Share' }));
+		await expect.poll(() => menus().length).toBe(2);
+		await userEvent.click(page.getByRole('menuitem', { name: 'Export' }));
+		await expect.poll(() => menus().length).toBe(3);
+		await expect.element(page.getByRole('menuitem', { name: 'PDF' })).toBeVisible();
+
+		// Rapidly open sibling Move: both Share and its nested Export panel must close immediately.
+		await userEvent.click(page.getByRole('menuitem', { name: 'Move' }));
+		await expect.element(page.getByRole('menuitem', { name: 'Inbox' })).toBeVisible();
+		await expect.poll(() => menus().length).toBe(2);
+		expect(document.body.textContent).not.toContain('PDF');
+		expect(document.body.textContent).not.toContain('Email');
+	});
+
+	test('rapidly opening a sibling while another submenu hover timer is pending cancels the stale timer', async () => {
+		mount('siblings');
+		await userEvent.click(button('File'));
+		await expect.poll(() => menus().length).toBe(1);
+
+		const share = page.getByRole('menuitem', { name: 'Share' }).element() as HTMLElement;
+		const move = page.getByRole('menuitem', { name: 'Move' });
+
+		// Arm Share's 60ms hover-open timer without waiting for it to fire, then immediately click Move.
+		share.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, clientX: 20, clientY: 20 }));
+		await userEvent.click(move);
+		await expect.element(page.getByRole('menuitem', { name: 'Inbox' })).toBeVisible();
+
+		// Wait past Share's 60ms hover delay: Share must NOT pop open beside Move.
+		await sleep(120);
+		expect(menus()).toHaveLength(2);
+		expect(document.body.textContent).not.toContain('Email');
+	});
+});

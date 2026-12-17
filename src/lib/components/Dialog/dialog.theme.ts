@@ -108,7 +108,7 @@ export const defaultDialogThumb = cva({
 	// touch target) except past the panel edge, where it would overflow the panel and add a
 	// scrollable sliver (in RTL, 10px of horizontal scroll); pointer events on it target the thumb,
 	// so drags there count as handle drags.
-	base: "absolute z-10 touch-none rounded-full bg-neutral-muted before:absolute before:content-['']",
+	base: "absolute z-10 touch-none select-none rounded-full bg-neutral-muted before:absolute before:content-['']",
 	variants: {
 		type: {
 			fullScreen: 'hidden',

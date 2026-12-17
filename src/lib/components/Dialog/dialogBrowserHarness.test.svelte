@@ -4,7 +4,9 @@
 	import Theme from '../Theme/Theme.svelte';
 	import Dialog from './Dialog.svelte';
 
-	let { scenario }: { scenario: 'non-modal' | 'snap' | 'snap-animated' | 'drawer' } = $props();
+	let {
+		scenario
+	}: { scenario: 'non-modal' | 'snap' | 'snap-animated' | 'drawer' | 'drawer-animated' } = $props();
 	let clicks = $state(0);
 	let snap = $state<number | string | undefined>();
 	const instant = { in: { duration: 0 }, out: { duration: 0 } };
@@ -24,15 +26,22 @@
 		>
 			<button type="button">Inside button</button>
 		</Dialog>
-	{:else if scenario === 'drawer'}
+	{:else if scenario === 'drawer' || scenario === 'drawer-animated'}
 		<Dialog
 			responsive={false}
 			type="drawerRight"
-			transition={instant}
+			transition={scenario === 'drawer-animated' ? brief : instant}
 			title="Drawer"
 			trigger={{ content: 'Open drawer' }}
 		>
-			<p>Drawer body</p>
+			<div data-testid="drawer-body" class="gap-md flex flex-col">
+				<p data-testid="drawer-line-1">
+					Confirm the holiday launch checklist and banner threshold.
+				</p>
+				<p data-testid="drawer-line-2">
+					Verification notes and supporting links remain selectable.
+				</p>
+			</div>
 		</Dialog>
 	{:else}
 		<Dialog

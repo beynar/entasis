@@ -103,6 +103,8 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		isOpen: () => this.isRendered,
 		onAfterOpen: () => this.onAfterOpen?.(this),
 		onAfterClose: () => {
+			this.dragging = false;
+			this.dragOffset = 0;
 			this.focusScope.restore();
 			this.onAfterClose?.(this);
 			this.#opener = null;
@@ -385,7 +387,13 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		$effect.pre(() => {
 			const open = this.isOpen;
 			untrack(() => {
-				if (this.#appliedOpen !== open) this.lastOpenChange = null;
+				if (this.#appliedOpen !== open) {
+					this.lastOpenChange = null;
+					if (open) {
+						this.dragging = false;
+						this.dragOffset = this.restOffset;
+					}
+				}
 				this.#appliedOpen = open;
 			});
 		});
@@ -453,6 +461,8 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		if (refuseDismissal(nextOpen, details, this.dismissible, this.onDismissAttempt)) return false;
 		if (!requestOpenChange(this.onOpenChange, nextOpen, details)) return false;
 		if (nextOpen) {
+			this.dragging = false;
+			this.dragOffset = this.restOffset;
 			this.#opener = details.trigger ? triggerFocusTarget(details.trigger, details.event) : null;
 		}
 		this.lastOpenChange = details;
@@ -646,17 +656,81 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 	// mouse and touch; inner scroll wins over the swipe (see swipeOwnsGesture). With snap points
 	// the same drag moves the panel between them.
 	private swipeAttachment = (node: HTMLElement) => {
+		const doc = node.ownerDocument;
+		const view = doc.defaultView;
 		let candidate = false;
+		let startedOnHandle = false;
 		let startPos = 0;
 		/** How far from fully open the panel was when the press began, in px (magnitude). */
 		let startOffset = 0;
 		let pointerType = 'mouse';
 		let selectionBlocks = false;
+		let selectionLocked = false;
+		let prevUserSelect = '';
+		let prevWebkitUserSelect = '';
+		let stopSelectGuard: (() => void) | null = null;
 		// Release speed over a short window: a trailing stationary sample or a 120 Hz input
 		// keeps a flick a flick, and a pointer that rested before release has none left.
 		const tracker = createVelocityTracker();
 
 		const axisPos = (e: PointerEvent) => (this.swipeAxis === 'y' ? e.clientY : e.clientX);
+
+		const isEditableTarget = (target: EventTarget | null): boolean => {
+			let el = target instanceof Element ? target : null;
+			while (el) {
+				if (DialogState.NO_SWIPE_TAGS.includes(el.tagName) || (el as HTMLElement).isContentEditable)
+					return true;
+				if (el === node) break;
+				el = el.parentElement;
+			}
+			return false;
+		};
+
+		const isHandleTarget = (target: EventTarget | null): boolean =>
+			target instanceof Element &&
+			!!target.closest('[data-drag-handle]') &&
+			!isEditableTarget(target);
+
+		// Deferred pointer capture leaves `pointerdown` unprevented so clicks inside a header
+		// still work, which would otherwise let the browser start a native mouse text selection
+		// from the drag handle across the drawer body. Guard `selectstart` + `user-select` for
+		// the duration of a handle press or active drag, and clear any stray range on activation.
+		const setSelectionLock = (locked: boolean) => {
+			if (selectionLocked === locked) return;
+			selectionLocked = locked;
+			const rootStyle = doc.documentElement.style as CSSStyleDeclaration & {
+				webkitUserSelect?: string;
+			};
+			if (locked) {
+				prevUserSelect = rootStyle.userSelect;
+				prevWebkitUserSelect = rootStyle.webkitUserSelect ?? '';
+				rootStyle.userSelect = 'none';
+				rootStyle.webkitUserSelect = 'none';
+			} else {
+				rootStyle.userSelect = prevUserSelect;
+				rootStyle.webkitUserSelect = prevWebkitUserSelect;
+			}
+		};
+
+		const disarmSelectGuard = () => {
+			stopSelectGuard?.();
+			setSelectionLock(false);
+		};
+
+		const armSelectGuard = () => {
+			setSelectionLock(true);
+			if (stopSelectGuard) return;
+			const blockSelectStart = (event: Event) => {
+				event.preventDefault();
+			};
+			doc.addEventListener('selectstart', blockSelectStart);
+			view?.addEventListener('blur', disarmSelectGuard);
+			stopSelectGuard = () => {
+				doc.removeEventListener('selectstart', blockSelectStart);
+				view?.removeEventListener('blur', disarmSelectGuard);
+				stopSelectGuard = null;
+			};
+		};
 
 		// True when the press landed on something that owns the gesture: a `data-no-swipe`
 		// opt-out, a native control, or a scrollable region (the panel itself included) that
@@ -693,6 +767,8 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 
 		const endDrag = (event: PointerEvent, cancelled: boolean) => {
 			candidate = false;
+			startedOnHandle = false;
+			disarmSelectGuard();
 			if (!this.dragging) return;
 			this.dragging = false;
 			tracker.add(axisPos(event), event.timeStamp);
@@ -742,9 +818,11 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 			axis: () => this.swipeAxis,
 			onDown: ({ event }) => {
 				candidate = true;
+				startedOnHandle = isHandleTarget(event.target);
 				startPos = axisPos(event);
 				pointerType = event.pointerType;
 				selectionBlocks = DialogState.hasSelectionIn(node);
+				if (startedOnHandle) armSelectGuard();
 				tracker.reset();
 				tracker.add(startPos, event.timeStamp);
 				this.#measureLayout(node);
@@ -769,8 +847,7 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 				// selection to extend, and never over a region that can still scroll along the axis.
 				// A mouse or pen press on the body selects text instead. The intent is fixed to where
 				// the press started.
-				const onHandle =
-					startTarget instanceof Element && !!startTarget.closest('[data-drag-handle]');
+				const onHandle = startedOnHandle;
 				const eligible =
 					onHandle ||
 					((this.swipeFrom ?? 'panel') === 'panel' &&
@@ -789,6 +866,9 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 			},
 			onStart: () => {
 				this.dragging = true;
+				armSelectGuard();
+				const selection = doc.getSelection?.();
+				if (selection && !selection.isCollapsed) selection.removeAllRanges();
 			},
 			onMove: ({ event }) => {
 				const pos = axisPos(event);
@@ -832,6 +912,7 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		});
 		const stopDrag = drag(node);
 		return () => {
+			disarmSelectGuard();
 			stopDrag?.();
 			observer?.disconnect();
 		};

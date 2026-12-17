@@ -26,7 +26,7 @@ The Popover component displays floating content positioned relative to a trigger
 
 ### Layout Props
 - **position**: 'top' | 'bottom' | 'left' | 'right' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end' | 'left-start' | 'left-end' | 'right-start' | 'right-end' | 'inline-start' | 'inline-end' | 'inline-start-start' | 'inline-start-end' | 'inline-end-start' | 'inline-end-end' (default: 'top'; responsive values allowed)
-  - Determines where popover appears relative to trigger. The panel flips to the opposite side when the preferred one has no room, and shifts back inside the viewport (20px from its edges)
+  - Determines where popover appears relative to trigger. The panel flips to the opposite side when the preferred one has no room, and shifts back inside the viewport (8px from its edges)
   - \`inline-start\` / \`inline-end\` are logical sides: left / right in a left-to-right document, right / left in a right-to-left one (the i18n direction context, else the trigger's computed \`direction\`). The \`start\` / \`end\` alignment of \`top\` and \`bottom\` already follows the reading direction
 - **collisionBoundary**: 'visualViewport' | 'layoutViewport' (default: 'visualViewport') - The viewport the panel is shifted back into. The visual viewport is the visible area: it shrinks under an on-screen keyboard and follows pinch-zoom. \`'layoutViewport'\` ignores pinch-zoom so panning a zoomed page doesn't drag the panel along; flipping and \`--available-*\` still use the visual viewport. ContextMenu uses \`'layoutViewport'\`
 - **shiftBoundary**: HTMLElement | null - An element the panel also stays within along its side (it shifts back inside it as well as the viewport), such as the editor under a selection toolbar. Flipping and \`--available-*\` still use the viewport; a panel wider than the element still overflows it
@@ -123,8 +123,8 @@ A floating panel is placed before it shows: it stays hidden until its first plac
 - \`data-popup-side\`: On the element the panel is anchored to: the panel's \`data-side\` while it is placed, so a theme can flatten the corner the panel attaches to.
 
 **CSS variables** (set on the positioned wrapper, inherited by the panel and its content)
-- \`--available-width\`: The width in px the panel can take before it reaches the viewport edges, minus 20px.
-- \`--available-height\`: The room in px between the trigger and the viewport edge on the panel's side, minus 20px. Cap a scrolling list with \`max-height: min(240px, var(--available-height))\`.
+- \`--available-width\`: The width in px the panel can take before it reaches the viewport edges, minus 8px.
+- \`--available-height\`: The room in px between the trigger and the viewport edge on the panel's side, minus 8px. Cap a scrolling list with \`max-height: min(240px, var(--available-height))\`.
 - \`--anchor-width\`: The trigger's width in px, snapped to the device pixel grid.
 - \`--anchor-height\`: The trigger's height in px, snapped to the device pixel grid.
 - \`--transform-origin\`: The panel corner facing the trigger, mirrored in right-to-left documents; the point the panel scales from.
@@ -531,7 +531,7 @@ Every slot snippet (\`trigger\`, \`children\`), \`onAfterOpen\` and \`onAfterClo
 - Popover is positioned using floating-ui, except with \`inline\`, where the document lays the panel out
 - Removing the trigger that opened it closes an open popover (reported through \`onOpenChange(false, details)\` with \`reason: 'trigger-unmount'\`), even when another trigger remains, and so does a \`ref\` element leaving the document; a trigger re-rendered as a new element keeps it open and re-anchors it. Unmounting the whole Popover reports nothing
 - \`onAfterOpen\` and \`onAfterClose\` fire exactly once per open and close, also when no transition plays (an \`inline\` or \`defaultOpen\` popover reports its open once mounted)
-- Automatically adjusts position to stay in viewport: flips, then shifts 20px inside the visual viewport, and places again once the visual viewport settles after an on-screen keyboard opens
+- Automatically adjusts position to stay in viewport: flips, then shifts 8px inside the visual viewport, and places again once the visual viewport settles after an on-screen keyboard opens
 - Coordinates are rounded to the device pixel grid, and in right-to-left documents the panel stays beside its trigger with \`start\` alignment on the right
 - Multiple popovers can be stacked
 - A closed popover is cheap: its layer, focus scope, hover safe area, Tab bridge and scroll lock are built when it opens and released once its closing transition ends, so a page with many closed Selects, date inputs or row menus mounts without them. Only the trigger's listeners and ARIA attributes exist while it is closed

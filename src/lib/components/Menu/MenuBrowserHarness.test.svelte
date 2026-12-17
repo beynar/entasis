@@ -14,7 +14,7 @@
 		scenario,
 		dir = 'ltr'
 	}: {
-		scenario: 'popup' | 'menubar' | 'filter' | 'context' | 'toolbar';
+		scenario: 'popup' | 'menubar' | 'filter' | 'context' | 'toolbar' | 'siblings';
 		dir?: 'ltr' | 'rtl';
 	} = $props();
 
@@ -31,6 +31,39 @@
 			]
 		},
 		{ type: 'option', title: 'Quit' }
+	];
+	const siblingItems: MenuItem[] = [
+		{
+			type: 'submenu',
+			title: 'Share',
+			delay: 60,
+			menu: [
+				{ type: 'option', title: 'Email' },
+				{ type: 'option', title: 'Copy link' },
+				{ type: 'option', title: 'Invite team' },
+				{
+					type: 'submenu',
+					title: 'Export',
+					delay: 60,
+					menu: [
+						{ type: 'option', title: 'PDF' },
+						{ type: 'option', title: 'Markdown' }
+					]
+				},
+				{ type: 'option', title: 'Archive' }
+			]
+		},
+		{
+			type: 'submenu',
+			title: 'Move',
+			delay: 60,
+			menu: [
+				{ type: 'option', title: 'Inbox' },
+				{ type: 'option', title: 'Projects' },
+				{ type: 'option', title: 'Trash' }
+			]
+		},
+		{ type: 'option', title: 'Delete' }
 	];
 	let toolbar = $state<ToggleMenuItem[]>([
 		{ type: 'toggle', label: 'Bold', children: 'Bold', value: false },
@@ -70,6 +103,13 @@
 						{ label: 'File', items },
 						{ label: 'Edit', items: [{ type: 'option', title: 'Undo' }] }
 					]}
+				/>
+			{:else if scenario === 'siblings'}
+				<PopupMenu
+					trigger={{ content: 'File' }}
+					menu={{ items: siblingItems }}
+					position="bottom-start"
+					transition={zero}
 				/>
 			{:else if scenario === 'context'}
 				<ContextMenu {items} popup={{ transition: zero }}>

@@ -335,4 +335,75 @@ describe('drag-to-collapse elastic content settle', () => {
 
 		dispatch('pointerup', startRect.left + 20);
 	});
+
+	test('resize handle line runs full height and stays above a sticky z-20 header in main', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 400 } }
+		});
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+		const main = document.querySelector<HTMLElement>('[data-slot="sidebar-main"]')!;
+
+		// Inject a sticky z-20 header matching PageShell's header inside `<main>`.
+		const stickyHeader = document.createElement('header');
+		stickyHeader.style.cssText =
+			'position: sticky; top: 0; z-index: 20; height: 56px; width: 100%; background: rgb(20, 20, 20);';
+		main.prepend(stickyHeader);
+
+		const afterStyle = getComputedStyle(grip, '::after');
+		expect(afterStyle.top).toBe('0px');
+		expect(afterStyle.bottom).toBe('0px');
+
+		// The right half of the grip overlapping the sticky z-20 header must still hit the grip,
+		// not be clipped behind the header.
+		const gripRect = grip.getBoundingClientRect();
+		const headerRect = stickyHeader.getBoundingClientRect();
+		const hitTop = document.elementFromPoint(gripRect.right - 1, headerRect.top + 8);
+		const hitMid = document.elementFromPoint(gripRect.right - 1, headerRect.top + 28);
+		expect(hitTop).toBe(grip);
+		expect(hitMid).toBe(grip);
+	});
+
+	test('overdragging past maxWidth stretches elastically without clipping panel children on the far edge', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 320 } }
+		});
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+		const panel = document.querySelector<HTMLElement>('[data-slot="sidebar-panel"]')!;
+		const nav = panel.querySelector<HTMLElement>('[data-slot="sidebar-nav"]')!;
+		const startRect = document
+			.querySelector<HTMLElement>('[data-slot="sidebar-container"]')!
+			.getBoundingClientRect();
+
+		const dispatch = (type: string, clientX: number) =>
+			grip.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					button: 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX,
+					clientY: startRect.top + 40
+				})
+			);
+
+		dispatch('pointerdown', startRect.right);
+		dispatch('pointermove', startRect.right + 240);
+		await tick();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+		const panelRect = panel.getBoundingClientRect();
+		const navRect = nav.getBoundingClientRect();
+		expect(panelRect.width).toBeGreaterThan(320);
+		expect(Number.parseFloat(panel.style.paddingLeft)).toBeGreaterThan(0);
+		expect(nav.style.translate).toBe('');
+		// No right-edge clipping: the stretched child stays flush inside the panel's bounds.
+		expect(navRect.right).toBeLessThanOrEqual(panelRect.right + 1);
+		expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
+
+		dispatch('pointerup', startRect.right + 240);
+		await tick();
+		expect(panel.style.paddingLeft).toBe('');
+		expect(panel.style.transition).toContain('padding-left');
+	});
 });

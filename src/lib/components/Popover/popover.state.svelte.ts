@@ -977,9 +977,13 @@ export class PopoverState<Payload = unknown>
 	setOpen = (nextOpen: boolean, input?: PopoverOpenChangeInput): boolean => {
 		this.#openRequests += 1;
 		if (this.isOpen === nextOpen) {
-			// A press on the trigger of a popover the pointer opened by hovering pins it open, the
-			// same as `toggle()` does: a menu's submenu trigger opens its submenu with `open()`.
-			if (nextOpen && this.openReason === 'hover') {
+			if (!nextOpen) {
+				// Cancel any pending hover-open delay even while still closed so an explicit
+				// close() (e.g. a sibling submenu opening) cannot be overturned milliseconds later.
+				this.#hoverAction?.cancel();
+			} else if (this.openReason === 'hover') {
+				// A press on the trigger of a popover the pointer opened by hovering pins it open, the
+				// same as `toggle()` does: a menu's submenu trigger opens its submenu with `open()`.
 				const pressed = this.#details(input);
 				if (pressed.reason === 'trigger-press') this.openReason = openReasonOf(pressed);
 			}

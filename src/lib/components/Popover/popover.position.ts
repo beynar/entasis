@@ -42,7 +42,7 @@ export type PanelDirection = 'ltr' | 'rtl';
 /** Gap in px between the reference and the panel when `offset` is unset. */
 const DEFAULT_OFFSET = 4;
 /** Space in px that `flip`, `shift` and `size` keep between the panel and the viewport edges. */
-const VIEWPORT_PADDING = 20;
+const VIEWPORT_PADDING = 8;
 /** Distance in px a directed transition travels along the placement axis. */
 const DIRECTED_DISTANCE = 10;
 /**

@@ -168,4 +168,120 @@ describe('drawer thumb geometry (CX-14)', () => {
 			document.documentElement.removeAttribute('dir');
 		}
 	});
+
+	test('mouse dragging a side drawer from its thumb or header does not select drawer text', async () => {
+		render(DialogBrowserHarness, { props: { scenario: 'drawer' } });
+		const openButton = page.getByRole('button', { name: 'Open drawer' });
+
+		// 1. Pure horizontal drag from the left-edge thumb dismisses cleanly without selecting text.
+		await userEvent.click(openButton);
+		await expect.element(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible();
+		let root = document.querySelector('[role="dialog"]') as HTMLElement;
+		let panel = root.firstElementChild!.firstElementChild as HTMLElement;
+		const thumb = panel.querySelector('[data-drag-handle][aria-hidden="true"]') as HTMLElement;
+		expect(thumb).not.toBeNull();
+
+		const panelRect = panel.getBoundingClientRect();
+		const thumbRect = thumb.getBoundingClientRect();
+		const thumbMidY = Math.round(thumbRect.top + thumbRect.height / 2 - panelRect.top);
+		await userEvent.dragAndDrop(thumb, panel, {
+			sourcePosition: { x: 2, y: Math.round(thumbRect.height / 2) },
+			targetPosition: { x: Math.round(panelRect.width * 0.6), y: thumbMidY },
+			steps: 10
+		});
+		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+		expect(window.getSelection()?.toString().trim() ?? '').toBe('');
+		expect(document.documentElement.style.userSelect).toBe('');
+
+		// 2. Pure horizontal drag from the header across the title dismisses cleanly without selecting text.
+		await userEvent.click(openButton);
+		await expect.element(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible();
+		root = document.querySelector('[role="dialog"]') as HTMLElement;
+		panel = root.firstElementChild!.firstElementChild as HTMLElement;
+		const header = panel.querySelector('header[data-drag-handle]') as HTMLElement;
+		expect(header).not.toBeNull();
+
+		const headerRect = header.getBoundingClientRect();
+		await userEvent.dragAndDrop(header, header, {
+			sourcePosition: { x: 16, y: Math.round(headerRect.height / 2) },
+			targetPosition: {
+				x: Math.round(headerRect.width * 0.6),
+				y: Math.round(headerRect.height / 2)
+			},
+			steps: 12
+		});
+		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+		expect(window.getSelection()?.toString().trim() ?? '').toBe('');
+		expect(document.documentElement.style.userSelect).toBe('');
+	});
+
+	test('mouse dragging inside the side drawer body still selects text normally', async () => {
+		render(DialogBrowserHarness, { props: { scenario: 'drawer' } });
+		await userEvent.click(page.getByRole('button', { name: 'Open drawer' }));
+		await expect.element(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible();
+
+		const line1 = page.getByTestId('drawer-line-1').element() as HTMLElement;
+		const rect = line1.getBoundingClientRect();
+		await userEvent.dragAndDrop(line1, line1, {
+			sourcePosition: { x: 4, y: Math.round(rect.height / 2) },
+			targetPosition: {
+				x: Math.min(180, Math.round(rect.width - 4)),
+				y: Math.round(rect.height / 2)
+			},
+			steps: 6
+		});
+
+		expect((window.getSelection()?.toString() ?? '').length).toBeGreaterThan(3);
+		expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+		window.getSelection()?.removeAllRanges();
+	});
+
+	test('reopening a drawer after drag-to-close still fades the backdrop smoothly from 0 to 1', async () => {
+		render(DialogBrowserHarness, { props: { scenario: 'drawer-animated' } });
+		const openButton = page.getByRole('button', { name: 'Open drawer' });
+
+		// 1. Open and drag all the way past the dismiss threshold so dragProgress reaches ~1.
+		await userEvent.click(openButton);
+		await expect.element(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible();
+		await sleep(120);
+
+		const root = document.querySelector('[role="dialog"]') as HTMLElement;
+		const panel = root.firstElementChild!.firstElementChild as HTMLElement;
+		const thumb = panel.querySelector('[data-drag-handle][aria-hidden="true"]') as HTMLElement;
+		const panelRect = panel.getBoundingClientRect();
+		const thumbRect = thumb.getBoundingClientRect();
+		const thumbMidY = Math.round(thumbRect.top + thumbRect.height / 2 - panelRect.top);
+		await userEvent.dragAndDrop(thumb, panel, {
+			sourcePosition: { x: 2, y: Math.round(thumbRect.height / 2) },
+			targetPosition: { x: Math.round(panelRect.width - 4), y: thumbMidY },
+			steps: 10
+		});
+		await expect.poll(() => document.querySelector('[data-dialog-backdrop]')).toBeNull();
+
+		// 2. Reopen the same drawer: the backdrop must have no stale inline dragOpacity and must
+		// play a real fade-in animation reaching opacity 1 (not 0 -> 0 followed by a snap to 1).
+		await userEvent.click(openButton);
+		await expect.poll(() => document.querySelector('[data-dialog-backdrop] > div')).not.toBeNull();
+		const backdrop = document.querySelector('[data-dialog-backdrop] > div') as HTMLElement;
+		expect(backdrop.style.opacity).toBe('');
+		// Wait past Svelte 5's 0ms two-keyframe pre-animation into the real multi-keyframe fade.
+		await expect
+			.poll(() => {
+				const keyframes = backdrop
+					.getAnimations()
+					.flatMap((anim) =>
+						anim.effect instanceof KeyframeEffect ? anim.effect.getKeyframes() : []
+					);
+				const opacities = keyframes
+					.map((kf) => (kf.opacity !== undefined ? Number(kf.opacity) : NaN))
+					.filter((n) => !Number.isNaN(n));
+				return keyframes.length > 2
+					? { min: Math.min(...opacities), max: Math.max(...opacities) }
+					: null;
+			})
+			.toSatisfy(
+				(range: { min: number; max: number } | null) =>
+					range !== null && range.min < 0.1 && Math.abs(range.max - 1) < 0.01
+			);
+	});
 });
