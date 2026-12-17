@@ -6,6 +6,11 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- **HeatMap (`HeatMap.svelte`)**: rounded `--heat-map-row` up to whole pixels (`round(up, 100cqi, 1px)`) so Chromium's sub-pixel `<length>` rounding never narrows the row-label track below its measured width and wraps single-line labels on regrouping.
+- **Popover / Autocomplete tests**: updated `popover.viewport.svelte.test.ts`, `autocomplete.browser.test.ts`, and MCP `--available-height` docs for the `8px` viewport collision padding introduced in `0.33.2`.
+
 ## 0.33.2 — 2026-12-17
 
 ### Fixed

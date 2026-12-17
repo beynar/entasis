@@ -46,8 +46,8 @@ describe('panel placement against the visual viewport', () => {
 	test('a dropdown flips above its input once an on-screen keyboard has settled', async () => {
 		const { panel, lastSide } = dropdown(400);
 		await waitFor(() => expect(lastSide()).toBe('bottom'));
-		// Below the input: 768 - 20 - (400 + 32 + 4) px of room.
-		expect(panel.style.getPropertyValue('--available-height')).toBe('312px');
+		// Below the input: 768 - 8 - (400 + 32 + 4) px of room.
+		expect(panel.style.getPropertyValue('--available-height')).toBe('324px');
 
 		// The keyboard slides in: the last `resize` still reports the full height, then the
 		// viewport settles at 500px with no further event.
@@ -57,8 +57,8 @@ describe('panel placement against the visual viewport', () => {
 		settleSilently(500);
 		await waitFor(() => expect(lastSide()).toBe('top'));
 		expect(panel.style.top).toBe(`${400 - 4 - 200}px`);
-		// Above the input: 400 - 4 - 20 px of room.
-		expect(panel.style.getPropertyValue('--available-height')).toBe('376px');
+		// Above the input: 400 - 4 - 8 px of room.
+		expect(panel.style.getPropertyValue('--available-height')).toBe('388px');
 	});
 
 	test('a dropdown that fits below its input in the shrunk viewport stays there with less room', async () => {
@@ -66,7 +66,7 @@ describe('panel placement against the visual viewport', () => {
 		await waitFor(() => expect(lastSide()).toBe('bottom'));
 		viewport.set({ height: 400 });
 		await waitFor(() =>
-			expect(panel.style.getPropertyValue('--available-height')).toBe(`${400 - 20 - 156}px`)
+			expect(panel.style.getPropertyValue('--available-height')).toBe(`${400 - 8 - 156}px`)
 		);
 		expect(lastSide()).toBe('bottom');
 	});

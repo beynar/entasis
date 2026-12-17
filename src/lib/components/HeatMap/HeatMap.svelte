@@ -444,7 +444,9 @@
 		max-width: 38%;
 	}
 	.tile-size {
-		--heat-map-row: 100cqi;
+		/* Round up to whole pixels so @property <length> never truncates a fractional
+		   ruler width by 1/64px and wraps a single-line row label under overflow-wrap. */
+		--heat-map-row: round(up, 100cqi, 1px);
 		width: max-content;
 	}
 	.groups {

@@ -115,7 +115,7 @@ test('clicking away submits the typed text, not a preview', async () => {
 	await userEvent.click(input());
 	await userEvent.keyboard('ban');
 	await expect.poll(() => element().value).toBe('banana');
-	await userEvent.click(page.getByRole('button', { name: 'After' }));
+	await userEvent.click(page.getByRole('button', { name: 'Before' }));
 	await expect.poll(() => element().value).toBe('ban');
 	expect(new FormData(element().form!).get('fruit')).toBe('ban');
 });
