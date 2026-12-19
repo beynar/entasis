@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.34.0 — 2026-12-19
+
 ### Added
 
 - **Kanban** can scroll through page gutters with `bleed`. Enable `scrollButtons` to move one column at a time or `scrollFade` to hint at offscreen columns. All three are opt-in. The buttons stay centered in the visible part of the board and follow the reading direction.
