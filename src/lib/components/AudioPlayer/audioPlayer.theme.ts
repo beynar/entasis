@@ -1,13 +1,13 @@
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 
-// The player lays itself out against its own width, not the viewport: the root carries `@container`
+// The player lays itself out against its own width, not the viewport: the root carries `@container/audio-player`
 // and every breakpoint below is a container query measured on the root's content box (inside `p-lg`).
-// `@lg:` (32rem) is where artwork + title/artist + the whole block transport row genuinely fit on one
-// header line; below it the controls drop to their own full-width line. `@md:` (28rem) is where the
+// `@lg/audio-player:` (32rem) is where artwork + title/artist + the whole block transport row genuinely fit on one
+// header line; below it the controls drop to their own full-width line. `@md/audio-player:` (28rem) is where the
 // inline layout's transport row plus a still-usable seek track fit side by side; below it they stack.
 const defaultAudioPlayerRoot = cva({
-	base: 'group/audio-player @container relative grid w-full min-w-0 gap-lg overflow-hidden rounded-lg bg-surface p-lg text-neutral raised-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'group/audio-player @container/audio-player relative grid w-full min-w-0 gap-lg overflow-hidden rounded-lg bg-surface p-lg text-neutral raised-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/50',
 	variants: {
 		size: {
 			small: 'text-xs',
@@ -99,7 +99,7 @@ const defaultAudioPlayerControls = cva({
 		},
 		layout: {
 			block:
-				'grid flex-[1_1_100%] @lg:flex @lg:flex-[0_1_auto] @lg:flex-wrap @lg:items-center @lg:justify-end @lg:gap-xs',
+				'grid flex-[1_1_100%] @lg/audio-player:flex @lg/audio-player:flex-[0_1_auto] @lg/audio-player:flex-wrap @lg/audio-player:items-center @lg/audio-player:justify-end @lg/audio-player:gap-xs',
 			inline: 'flex shrink-0 flex-wrap items-center'
 		}
 	},
@@ -113,7 +113,7 @@ const defaultAudioPlayerControlGroup = cva({
 	base: 'flex min-w-0 flex-wrap items-center gap-xs',
 	variants: {
 		layout: {
-			block: 'w-full @lg:w-auto',
+			block: 'w-full @lg/audio-player:w-auto',
 			inline: 'w-auto shrink-0'
 		}
 	},
@@ -266,7 +266,7 @@ const defaultAudioPlayerTrackInput = cva({
 });
 
 const defaultAudioPlayerInline = cva({
-	base: 'flex min-w-0 flex-col gap-md @md:flex-row @md:items-center',
+	base: 'flex min-w-0 flex-col gap-md @md/audio-player:flex-row @md/audio-player:items-center',
 	variants: {
 		size: {
 			small: 'gap-sm',

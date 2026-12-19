@@ -123,7 +123,7 @@
 				resolvedLabelPosition === 'left' && 'min-w-0'
 			)}
 		>
-			<div class={cx(className, resolvedLabelPosition === 'left' && '@lg:flex-nowrap')}>
+			<div class={cx(className, resolvedLabelPosition === 'left' && '@lg/field:flex-nowrap')}>
 				{@render buttons()}
 			</div>
 		</div>

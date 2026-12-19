@@ -7,7 +7,20 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 // The board scrolls on x, which makes it clip on y too, so `p-xs` keeps the ring and elevation
 // shadow of the outermost columns inside the scroll container instead of cropping them.
 const defaultKanban = cva({
-	base: 'flex w-full items-start gap-xl overflow-x-auto p-xs scrollbar-none'
+	base: 'w-full gap-xl overflow-x-auto p-xs scrollbar-none',
+	variants: {
+		lanes: {
+			true: 'flex items-start',
+			false:
+				'grid grid-flow-col auto-cols-[minmax(min(100%,var(--kanban-column-min,17rem)),var(--kanban-column-max,1fr))] items-stretch'
+		},
+		scrollFade: { true: 'scroll-fade-x', false: '' },
+		bleed: {
+			true: 'w-[calc(100%+var(--kanban-bleed-start)+var(--kanban-bleed-end))] -ms-(--kanban-bleed-start) -me-(--kanban-bleed-end) ps-(--kanban-bleed-start) pe-(--kanban-bleed-end) scroll-ps-(--kanban-bleed-start) scroll-pe-(--kanban-bleed-end)',
+			false: ''
+		}
+	},
+	defaultVariants: { lanes: false, scrollFade: false }
 });
 
 const defaultKanbanColumn = cva({
@@ -92,7 +105,8 @@ const defaultKanbanCardTitle = cva({
 });
 
 const defaultKanbanCardDescription = cva({
-	base: 'text-neutral/70 mt-micro text-xs leading-normal'
+	base: 'text-neutral/70 mt-micro text-xs leading-normal',
+	variants: { clamp: { true: 'line-clamp-(--kanban-description-lines)', false: '' } }
 });
 
 const defaultKanbanEmpty = cva({
@@ -189,10 +203,9 @@ const defaultKanbanLaneRow = cva({
 
 // Per-column wrapper (the dnd row of the board). `dragging` marks the dimmed
 // placeholder while a column is dragged.
-// Columns share the board's width between 15rem and 20rem, so a few columns fit inside narrow
-// containers such as a tab panel; more columns than fit scroll horizontally.
+// Column widths belong to the shared grid tracks, including inside the swimlane subgrids.
 const defaultKanbanColumnWrapper = cva({
-	base: 'min-w-60 max-w-80 flex-1 basis-72',
+	base: 'min-w-0 min-h-0',
 	variants: {
 		dragging: {
 			true: 'opacity-40',
@@ -209,7 +222,20 @@ const defaultKanbanCardHandle = cva({
 	base: 'text-neutral/70 hover:text-neutral mt-micro inline-flex shrink-0 cursor-grab items-center justify-center'
 });
 
+const defaultFrame = cva({ base: 'relative w-full min-w-0 has-[>.h-full]:h-full' });
+const defaultScrollButton = cva({
+	base: 'state-layer bg-surface-floating text-neutral raised-1 focus-visible:ring-focus/50 absolute z-10 inline-flex h-control-lg aspect-square -translate-y-1/2 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none',
+	variants: {
+		side: {
+			previous: 'start-[calc(var(--space-sm)-var(--kanban-bleed-start))]',
+			next: 'end-[calc(var(--space-sm)-var(--kanban-bleed-end))]'
+		}
+	}
+});
+
 export const kanbanTheme = {
+	frame: defaultFrame,
+	scrollButton: defaultScrollButton,
 	root: defaultKanban,
 	column: defaultKanbanColumn,
 	columnWrapper: defaultKanbanColumnWrapper,

@@ -5,7 +5,7 @@ import {
 	type InferComponentTheme
 } from '$lib/utils/cva/index.js';
 const defaultRoot = cva({
-	base: '@container w-full min-w-0 text-neutral tabular-nums'
+	base: '@container/funnel w-full min-w-0 text-neutral tabular-nums'
 });
 const defaultList = cva({
 	base: 'm-0 grid min-w-0 list-none p-0',
@@ -15,7 +15,7 @@ const defaultStage = cva({
 	base: 'grid min-w-0 items-center gap-x-lg gap-y-xs rounded-sm',
 	variants: {
 		labelPosition: {
-			auto: 'grid-cols-[minmax(0,1fr)_min(38%,12rem)] @max-[21rem]:grid-cols-1',
+			auto: 'grid-cols-[minmax(0,1fr)_min(38%,12rem)] @max-[21rem]/funnel:grid-cols-1',
 			end: 'grid-cols-[minmax(0,1fr)_min(38%,12rem)]',
 			top: 'grid-cols-1'
 		},
@@ -45,7 +45,7 @@ const defaultCaption = cva({
 	base: 'flex min-w-0 flex-wrap gap-x-sm',
 	variants: {
 		labelPosition: {
-			auto: 'flex-col items-start @max-[21rem]:row-start-1 @max-[21rem]:flex-row @max-[21rem]:items-center @max-[21rem]:justify-between',
+			auto: 'flex-col items-start @max-[21rem]/funnel:row-start-1 @max-[21rem]/funnel:flex-row @max-[21rem]/funnel:items-center @max-[21rem]/funnel:justify-between',
 			end: 'flex-col items-start',
 			top: 'row-start-1 items-center justify-between'
 		}

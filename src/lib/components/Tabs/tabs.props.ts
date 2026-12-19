@@ -113,6 +113,7 @@ export type TabsProps<Item extends TabItem = TabItem> = WithAttachments<{
 		| 'label'
 		| 'variant'
 		| 'scrollFade'
+		| 'indicatorKey'
 		| 'activateOnFocus'
 	>;
 	/**

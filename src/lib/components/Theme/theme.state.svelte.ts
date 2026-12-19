@@ -55,6 +55,7 @@ interface ThemeOptions {
 	readonly motionTokens?: DeepPartial<MotionTokens>;
 	/** The `<Theme components>` registry; read by `useComponentTheme`/`useComponentMotion`. */
 	readonly componentThemes?: ComponentThemeRegistry;
+	readonly classMerge?: import('$lib/utils/cva/types.js').CX;
 	/** The `<Theme nonce>` value: the CSP nonce of every injected `<script>` and `<style>`. */
 	readonly nonce?: string;
 	/** The `<Theme portalContainer>` value: where portaled panels mount. */

@@ -39,7 +39,7 @@ export type HighlightOptions = {
 // block (under 28rem) tightens its padding, as its text steps down (see `code.theme.ts`).
 const preClass = (wrap: boolean) =>
 	[
-		'px-4 py-3.5 @max-md:px-3 @max-md:py-2.5 outline-none has-[.th-line]:px-0',
+		'px-4 py-3.5 @max-md/code:px-3 @max-md/code:py-2.5 outline-none has-[.th-line]:px-0',
 		wrap ? 'w-full break-words' : 'w-max'
 	].join(' ');
 

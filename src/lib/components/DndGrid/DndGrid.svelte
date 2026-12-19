@@ -255,7 +255,7 @@
 		for (let k = 1; k < snapshots.length; k++) {
 			const s = snapshots[k];
 			rules.push(
-				`@container (min-width:${s.bp}px){${sel}{--dg-c:${s.c};--dg-r:${s.r};--dg-rh:${s.rh}px;--dg-g:${s.g}px}${itemSel}{--dg-x:var(--x${s.bp});--dg-y:var(--y${s.bp});--dg-w:var(--w${s.bp});--dg-h:var(--h${s.bp});display:var(--d${s.bp},block)}}`
+				`@container dnd-grid (min-width:${s.bp}px){${sel}{--dg-c:${s.c};--dg-r:${s.r};--dg-rh:${s.rh}px;--dg-g:${s.g}px}${itemSel}{--dg-x:var(--x${s.bp});--dg-y:var(--y${s.bp});--dg-w:var(--w${s.bp});--dg-h:var(--h${s.bp});display:var(--d${s.bp},block)}}`
 			);
 		}
 		return { bps, vars, css: rules.join('') };

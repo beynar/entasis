@@ -7,17 +7,17 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 //
 // Old viewport breakpoint -> container width, derived from what actually fits rather than from the
 // pixel value of the old media query:
-//   `md:` (768px viewport) -> `@md:` (28rem / 448px of PLAYER width). This is the compact/full
+//   `md:` (768px viewport) -> `@md/video-player:` (28rem / 448px of PLAYER width). This is the compact/full
 //     switch. Measured at `size="normal"`, the full control row's content is ~350px (timecode 58 +
 //     transport cluster 108 + secondary controls 184) plus two `gap-xs` and the bar's `p-md`
 //     padding, i.e. ~400px; 28rem leaves headroom for an `HH:MM:SS / HH:MM:SS` timecode and the
 //     volume slider expanding on hover. The old 48rem/768px threshold was a px-for-px copy of the
 //     viewport query and left a video in an ordinary ~700px content column on phone-sized chrome.
-//   `lg:` (1024px viewport) -> `@xl:` (36rem / 576px of player width). Nothing reflows here: it is
+//   `lg:` (1024px viewport) -> `@xl/video-player:` (36rem / 576px of player width). Nothing reflows here: it is
 //     purely the roomy step (bar padding `p-md`->`p-lg`, row gaps `xs`->`sm`, control buttons
 //     `size-7`->`size-8`). 36rem is where the row still fits comfortably once it is spent.
 const defaultVideoPlayerRoot = cva({
-	base: 'group/video-player @container relative isolate w-full min-w-0 overflow-hidden rounded-xl border border-neutral-muted bg-black text-white outline-none focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'group/video-player @container/video-player relative isolate w-full min-w-0 overflow-hidden rounded-xl border border-neutral-muted bg-black text-white outline-none focus-visible:ring-2 focus-visible:ring-focus/50',
 	variants: {
 		size: {
 			small: 'text-xs',
@@ -134,16 +134,16 @@ const defaultVideoPlayerControls = cva({
 });
 
 const defaultVideoPlayerControlsBackdrop = cva({
-	base: 'pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-black/85 via-black/45 to-transparent @md:h-32'
+	base: 'pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-black/85 via-black/45 to-transparent @md/video-player:h-32'
 });
 
 const defaultVideoPlayerControlsBar = cva({
-	base: 'absolute inset-x-0 bottom-0 z-20 grid gap-md @max-md:flex @max-md:items-center @max-md:gap-sm',
+	base: 'absolute inset-x-0 bottom-0 z-20 grid gap-md @max-md/video-player:flex @max-md/video-player:items-center @max-md/video-player:gap-sm',
 	variants: {
 		size: {
-			small: 'gap-sm p-xs @md:p-md',
-			normal: 'gap-md p-xs @md:p-md @xl:p-lg',
-			large: 'gap-md p-md @md:p-lg @xl:p-xl'
+			small: 'gap-sm p-xs @md/video-player:p-md',
+			normal: 'gap-md p-xs @md/video-player:p-md @xl/video-player:p-lg',
+			large: 'gap-md p-md @md/video-player:p-lg @xl/video-player:p-xl'
 		}
 	},
 	defaultVariants: {
@@ -152,12 +152,12 @@ const defaultVideoPlayerControlsBar = cva({
 });
 
 const defaultVideoPlayerControlRow = cva({
-	base: 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-md @max-md:contents @md:flex @md:flex-nowrap',
+	base: 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-md @max-md/video-player:contents @md/video-player:flex @md/video-player:flex-nowrap',
 	variants: {
 		size: {
-			small: 'gap-xs @md:gap-xs',
-			normal: 'gap-sm @md:gap-xs @xl:gap-sm',
-			large: 'gap-md @md:gap-sm @xl:gap-md'
+			small: 'gap-xs @md/video-player:gap-xs',
+			normal: 'gap-sm @md/video-player:gap-xs @xl/video-player:gap-sm',
+			large: 'gap-md @md/video-player:gap-sm @xl/video-player:gap-md'
 		}
 	},
 	defaultVariants: {
@@ -166,7 +166,7 @@ const defaultVideoPlayerControlRow = cva({
 });
 
 const defaultVideoPlayerControlStart = cva({
-	base: 'order-1 flex min-w-0 items-center justify-start @max-md:hidden @md:order-2',
+	base: 'order-1 flex min-w-0 items-center justify-start @max-md/video-player:hidden @md/video-player:order-2',
 	variants: {
 		size: {
 			small: '',
@@ -180,12 +180,12 @@ const defaultVideoPlayerControlStart = cva({
 });
 
 const defaultVideoPlayerControlCenter = cva({
-	base: 'order-2 flex shrink-0 items-center justify-center gap-xs @max-md:hidden @md:order-1 @md:justify-start',
+	base: 'order-2 flex shrink-0 items-center justify-center gap-xs @max-md/video-player:hidden @md/video-player:order-1 @md/video-player:justify-start',
 	variants: {
 		size: {
-			small: 'gap-micro @md:gap-xs',
-			normal: 'gap-xs @md:gap-xs @xl:gap-sm',
-			large: 'gap-sm @md:gap-sm @xl:gap-md'
+			small: 'gap-micro @md/video-player:gap-xs',
+			normal: 'gap-xs @md/video-player:gap-xs @xl/video-player:gap-sm',
+			large: 'gap-sm @md/video-player:gap-sm @xl/video-player:gap-md'
 		}
 	},
 	defaultVariants: {
@@ -194,12 +194,12 @@ const defaultVideoPlayerControlCenter = cva({
 });
 
 const defaultVideoPlayerControlEnd = cva({
-	base: 'order-3 flex min-w-0 items-center justify-end gap-micro @max-md:min-w-fit @max-md:flex-none @md:ml-auto',
+	base: 'order-3 flex min-w-0 items-center justify-end gap-micro @max-md/video-player:min-w-fit @max-md/video-player:flex-none @md/video-player:ml-auto',
 	variants: {
 		size: {
-			small: 'gap-micro @md:gap-xs',
-			normal: 'gap-micro @md:gap-xs @xl:gap-sm',
-			large: 'gap-xs @md:gap-sm @xl:gap-md'
+			small: 'gap-micro @md/video-player:gap-xs',
+			normal: 'gap-micro @md/video-player:gap-xs @xl/video-player:gap-sm',
+			large: 'gap-xs @md/video-player:gap-sm @xl/video-player:gap-md'
 		}
 	},
 	defaultVariants: {
@@ -210,24 +210,26 @@ const defaultVideoPlayerControlEnd = cva({
 // Compact layout (player narrower than `@md`): the transport floats over the frame, the settings
 // button joins the timeline row, and the full control row is hidden.
 const defaultVideoPlayerCompactTransport = cva({
-	base: 'absolute top-1/2 left-1/2 z-30 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-sm @max-md:flex'
+	base: 'absolute top-1/2 left-1/2 z-30 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-sm @max-md/video-player:flex'
 });
 
 const defaultVideoPlayerCompactSettings = cva({
-	base: 'hidden @max-md:flex'
+	base: 'hidden @max-md/video-player:flex'
 });
 
 const defaultVideoPlayerSecondaryControls = cva({
-	base: 'contents @max-md:hidden'
+	base: 'contents @max-md/video-player:hidden'
 });
 
 const defaultVideoPlayerControlButton = cva({
 	base: '!border-white/10 !text-white hover:!bg-white/15 active:!bg-white/20 data-[active=true]:!bg-white/20',
 	variants: {
 		size: {
-			small: '!size-6 !min-w-6 @md:!size-7 @md:!min-w-7',
-			normal: '!size-6 !min-w-6 @md:!size-7 @md:!min-w-7 @xl:!size-8 @xl:!min-w-8',
-			large: '!size-7 !min-w-7 @md:!size-8 @md:!min-w-8 @xl:!size-9 @xl:!min-w-9'
+			small: '!size-6 !min-w-6 @md/video-player:!size-7 @md/video-player:!min-w-7',
+			normal:
+				'!size-6 !min-w-6 @md/video-player:!size-7 @md/video-player:!min-w-7 @xl/video-player:!size-8 @xl/video-player:!min-w-8',
+			large:
+				'!size-7 !min-w-7 @md/video-player:!size-8 @md/video-player:!min-w-8 @xl/video-player:!size-9 @xl/video-player:!min-w-9'
 		}
 	},
 	defaultVariants: {
@@ -268,7 +270,7 @@ const defaultVideoPlayerTimelineTrack = cva({
 });
 
 const defaultVideoPlayerTimelineRail = cva({
-	base: 'absolute inset-x-0 bottom-0 h-1.5 overflow-hidden rounded-full bg-white/25 @max-md:top-1/2 @max-md:bottom-auto @max-md:-translate-y-1/2'
+	base: 'absolute inset-x-0 bottom-0 h-1.5 overflow-hidden rounded-full bg-white/25 @max-md/video-player:top-1/2 @max-md/video-player:bottom-auto @max-md/video-player:-translate-y-1/2'
 });
 
 const defaultVideoPlayerTimelineBuffered = cva({
@@ -280,7 +282,7 @@ const defaultVideoPlayerTimelineRange = cva({
 });
 
 const defaultVideoPlayerTimelineThumb = cva({
-	base: 'pointer-events-none absolute bottom-[-3px] z-10 size-3 -translate-x-1/2 rounded-full bg-white shadow transition-transform group-focus-within:scale-110 @max-md:top-1/2 @max-md:bottom-auto @max-md:-translate-y-1/2'
+	base: 'pointer-events-none absolute bottom-[-3px] z-10 size-3 -translate-x-1/2 rounded-full bg-white shadow transition-transform group-focus-within:scale-110 @max-md/video-player:top-1/2 @max-md/video-player:bottom-auto @max-md/video-player:-translate-y-1/2'
 });
 
 const defaultVideoPlayerTimelineInput = cva({

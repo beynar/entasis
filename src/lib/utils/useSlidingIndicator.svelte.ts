@@ -1,4 +1,19 @@
 import { untrack } from 'svelte';
+import { prefersReducedMotion } from './motion.svelte.js';
+
+// Only bridge a client-side navigation. Nothing is written during SSR and an
+// abandoned key expires quickly without retaining the previous component.
+const handoffs = new WeakMap<Document, Map<string, { style: string }>>();
+function savePosition(doc: Document, key: string, style: string) {
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a one-use position, never reactive
+	const pending = handoffs.get(doc) ?? new Map<string, { style: string }>();
+	handoffs.set(doc, pending);
+	const position = { style };
+	pending.set(key, position);
+	setTimeout(() => {
+		if (pending.get(key) === position) pending.delete(key);
+	}, 1000);
+}
 
 export type IndicatorBox = { x: number; y: number; width: number; height: number };
 
@@ -31,6 +46,7 @@ type SlidingIndicatorOptions = {
 	activeIndex: () => number;
 	getStyle: (element: HTMLElement) => string;
 	observe?: () => unknown;
+	continuityKey?: () => string | undefined;
 };
 
 export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
@@ -40,6 +56,9 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	let f1: number | undefined;
 	let f2: number | undefined;
 	let style = $state('');
+	let activeKey: string | undefined;
+	let painted: string | undefined;
+	let destination: string | undefined;
 	let isHydrated = $state(false);
 	let isReady = $state(false);
 	let isVisible = $state(false);
@@ -72,6 +91,7 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	const place = (index = options.activeIndex()) => {
 		if (index < 0) {
 			if (style !== '') style = '';
+			destination = undefined;
 			isVisible = isReady = false;
 			cancelFrames();
 			return;
@@ -79,7 +99,18 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		const el = items[index];
 		if (!el) return;
 		const nextStyle = options.getStyle(el);
-		if (style !== nextStyle) style = nextStyle;
+		activeKey = options.continuityKey?.();
+		if (!isHydrated && activeKey) {
+			const pending = handoffs.get(el.ownerDocument);
+			const previous = pending?.get(activeKey);
+			pending?.delete(activeKey);
+			if (previous && !prefersReducedMotion() && previous.style !== nextStyle) {
+				style = previous.style;
+				destination = nextStyle;
+			}
+		}
+		if (destination !== undefined) destination = nextStyle;
+		else if (style !== nextStyle) style = nextStyle;
 		isVisible = isHydrated = true;
 		if (!isReady && f1 === undefined && f2 === undefined) {
 			f1 = requestAnimationFrame(() => {
@@ -87,6 +118,10 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				f2 = requestAnimationFrame(() => {
 					f2 = undefined;
 					isReady = true;
+					if (destination !== undefined) {
+						style = destination;
+						destination = undefined;
+					}
 				});
 			});
 		}
@@ -99,6 +134,31 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	});
 
 	return {
+		// During asynchronous routing the old bar can be partway through its slide
+		// when it unmounts. Its inline style already describes the destination.
+		// Sample only while a keyed indicator actually transitions.
+		indicatorReference: (node: HTMLElement) => {
+			let frame: number | undefined;
+			const sample = () => {
+				if (!node.isConnected) return;
+				if (!node.getAnimations().some((a) => 'transitionProperty' in a)) {
+					frame = undefined;
+					painted = undefined;
+					return;
+				}
+				const css = getComputedStyle(node);
+				painted = `transform:${css.transform};width:${css.width};height:${css.height}`;
+				frame = requestAnimationFrame(sample);
+			};
+			const start = () => {
+				if (frame === undefined) sample();
+			};
+			node.addEventListener('transitionrun', start);
+			return () => {
+				if (frame !== undefined) cancelAnimationFrame(frame);
+				node.removeEventListener('transitionrun', start);
+			};
+		},
 		containerReference: (node: HTMLElement) =>
 			untrack(() => {
 				ro = new ResizeObserver(schedulePlace);
@@ -106,6 +166,8 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				for (const el of items) if (el) ro.observe(el);
 				place();
 				return () => {
+					if (activeKey && style && isVisible)
+						savePosition(node.ownerDocument, activeKey, painted ?? style);
 					ro?.disconnect();
 					ro = undefined;
 					cancelResizeFrame();

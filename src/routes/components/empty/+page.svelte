@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { PageShell } from 'entasis/page-shell';
 	import { resolve } from '$app/paths';
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import Empty from '$lib/components/Empty/Empty.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import Card from '$lib/components/Card/Card.svelte';
-	import { folderIcon } from '$lib/components/Icons/folder.js';
-	import { magnifyingGlassIcon } from '$lib/components/Icons/magnifyingGlass.js';
-	import { trayIcon } from '$lib/components/Icons/tray.js';
+	import { Empty } from 'entasis/empty';
+	import { Button } from 'entasis/button';
+	import { Card } from 'entasis/card';
+	import { folderIcon } from 'entasis/icons/folder';
+	import { magnifyingGlassIcon } from 'entasis/icons/magnifyingGlass';
+	import { trayIcon } from 'entasis/icons/tray';
 
 	const controls = createComponentControls([
 		{
@@ -23,7 +24,7 @@
 			type: 'segmented',
 			label: 'Mode',
 			value: 'normal',
-			options: ['normal', 'card']
+			options: ['normal', 'card', 'page']
 		},
 		{
 			name: 'mediaVariant',
@@ -43,7 +44,7 @@
 	features={[
 		'Media, title, description, action slots',
 		'Actions prop renders Button row',
-		'Normal or card presentation mode',
+		'Inline, card and page layouts',
 		'Sized & bordered layout variants'
 	]}
 >
@@ -80,6 +81,21 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Empty page"
+			description="The empty state uses the space left by the page header and footer."
+			code="<PageShell title=&quot;Reports&quot;><Empty mode=&quot;page&quot; title=&quot;No reports yet&quot; description=&quot;Your first report will appear here.&quot; /></PageShell>"
+		>
+			<div class="border-neutral-muted h-72 w-full overflow-auto rounded-md border">
+				<PageShell title="Reports">
+					<Empty
+						mode="page"
+						title="No reports yet"
+						description="Your first report will appear here."
+					/>
+				</PageShell>
+			</div>
+		</ComponentCard>
 		<ComponentCard description="Icon media with title, description, actions, and a note slot.">
 			<Empty
 				bordered

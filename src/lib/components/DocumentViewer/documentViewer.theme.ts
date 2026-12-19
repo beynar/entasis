@@ -4,13 +4,13 @@ import type { ScrollAreaThemeProps } from '../ScrollArea/scrollArea.theme.js';
 import { selectedSoft } from '$lib/components/Theme/theme.recipes.js';
 
 // The viewer lays itself out against its OWN width, not the viewport: it is routinely embedded in
-// a split pane, a drawer or a dialog that is far narrower than the window. `@container` makes the
+// a split pane, a drawer or a dialog that is far narrower than the window. `@container/document-viewer` makes the
 // root the query container (it already fills its host with `h-full w-full`), and the thumbnail
 // sidebar reads it. Breakpoint: `@max-2xl` (< 42rem / 672px) docks the 11rem (`w-44`) thumbnail
 // pane out of the flow and floats it over the page instead — below that width a docked pane eats
 // more than a quarter of the viewer and the page itself stops being readable.
 const root = cva({
-	base: '@container relative flex h-full min-h-0 w-full',
+	base: '@container/document-viewer relative flex h-full min-h-0 w-full',
 	variants: {
 		size: { small: 'gap-md', normal: 'gap-lg', large: 'gap-xl' },
 		position: {
@@ -61,7 +61,7 @@ const warning = cva({
 	base: 'flex shrink-0 items-center gap-md border-b border-warning-muted bg-warning-muted px-lg py-md text-sm text-warning-readable'
 });
 const sidebar = cva({
-	base: 'flex min-h-0 w-44 shrink-0 flex-col border-r border-neutral-muted p-md @max-2xl:absolute @max-2xl:inset-y-0 @max-2xl:left-0 @max-2xl:z-20 @max-2xl:lift-4'
+	base: 'flex min-h-0 w-44 shrink-0 flex-col border-r border-neutral-muted p-md @max-2xl/document-viewer:absolute @max-2xl/document-viewer:inset-y-0 @max-2xl/document-viewer:left-0 @max-2xl/document-viewer:z-20 @max-2xl/document-viewer:lift-4'
 });
 const thumbnails = cva({ base: 'flex flex-col gap-md' });
 const thumbnail = cva({

@@ -239,9 +239,9 @@ const defaultDocumentEditorSuggestionLabel = cva({
 // The version history panel: the previewed version beside the list of versions (stacked on a
 // narrow screen, the list first), the change counts, Restore and Undo restore.
 // Its frame is the container the layout reads: the dialog's width, not the viewport's.
-const defaultDocumentEditorHistoryFrame = cva({ base: '@container min-w-0' });
+const defaultDocumentEditorHistoryFrame = cva({ base: '@container/document-history min-w-0' });
 const defaultDocumentEditorHistory = cva({
-	base: 'grid h-[min(70vh,40rem)] min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-md @2xl:grid-cols-[minmax(0,1fr)_16rem] @2xl:grid-rows-1'
+	base: 'grid h-[min(70vh,40rem)] min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-md @2xl/document-history:grid-cols-[minmax(0,1fr)_16rem] @2xl/document-history:grid-rows-1'
 });
 
 const defaultDocumentEditorHistoryPreview = cva({
@@ -279,7 +279,7 @@ const defaultDocumentEditorHistoryPage = cva({
 });
 
 const defaultDocumentEditorHistorySide = cva({
-	base: 'order-first flex min-h-0 flex-col gap-xs @2xl:order-none'
+	base: 'order-first flex min-h-0 flex-col gap-xs @2xl/document-history:order-none'
 });
 
 const defaultDocumentEditorHistoryHeading = cva({

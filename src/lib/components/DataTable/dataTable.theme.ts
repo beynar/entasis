@@ -6,13 +6,13 @@ import {
 } from '$lib/utils/cva/index.js';
 
 // The table sizes its chrome against its OWN width: a DataTable is as often a panel in a split
-// view as it is a full page. `@container` on the root (it already fills its host as a block-level
+// view as it is a full page. `@container/data-table` on the root (it already fills its host as a block-level
 // flex column) is the query container for the toolbar; the scrollable `viewport` below declares its
 // own container for cell-level queries. Breakpoint: `@md` (>= 28rem / 448px) is where the 16rem
 // search field can share the toolbar row with the density/column/export buttons — narrower than
 // that it takes the whole row instead.
 const root = cva({
-	base: '@container relative flex min-w-0 flex-col gap-lg',
+	base: '@container/data-table relative flex min-w-0 flex-col gap-lg',
 	variants: {
 		fill: {
 			true: 'h-full min-h-0',
@@ -25,9 +25,9 @@ const toolbar = cva({
 	base: 'flex min-w-0 flex-wrap items-center justify-between gap-md'
 });
 const toolbarGroup = cva({ base: 'flex min-w-0 flex-wrap items-center gap-md' });
-const search = cva({ base: 'w-full @md:w-64' });
+const search = cva({ base: 'w-full @md/data-table:w-64' });
 const viewport = cva({
-	base: 'relative isolate overflow-hidden rounded-lg border border-neutral-muted bg-[color:var(--table-fill,var(--color-surface))] [container-type:inline-size]',
+	base: 'relative isolate overflow-hidden rounded-lg border border-neutral-muted bg-[color:var(--table-fill,var(--color-surface))] @container/data-table-viewport',
 	variants: {
 		fill: {
 			true: 'min-h-0 flex-1',

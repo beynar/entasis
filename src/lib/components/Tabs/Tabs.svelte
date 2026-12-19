@@ -170,6 +170,7 @@
 		alignment={tabbar?.alignment}
 		variant={tabbar?.variant}
 		scrollFade={tabbar?.scrollFade}
+		indicatorKey={tabbar?.indicatorKey}
 		position={placement}
 		class={tabbar?.class}
 		theme={tabbar?.theme}

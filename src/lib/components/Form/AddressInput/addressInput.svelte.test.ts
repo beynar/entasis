@@ -189,7 +189,7 @@ describe('AddressInput', () => {
 				'data-label-position',
 				'left'
 			);
-			expect(part.className).not.toMatch(/@md:col-span/);
+			expect(part.className).not.toMatch(/@md(?:\/address-input)?:col-span/);
 		}
 	});
 

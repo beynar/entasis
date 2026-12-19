@@ -16,7 +16,7 @@ import {
 // A Field lays itself out against its OWN width, not the viewport: the `left` (horizontal)
 // label layout turns the root into an inline-size container and every breakpoint below is a
 // container query, so a narrow Field on a wide screen still stacks its label above the control.
-// `@lg:` = 32rem of field width — the label track is `minmax(8rem, 0.4fr)`, so at 32rem the
+// `@lg/field:` = 32rem of field width — the label track is `minmax(8rem, 0.4fr)`, so at 32rem the
 // control still gets ~19rem, the narrowest width at which a text input, a select or a date
 // control reads as a real control rather than a squeezed box. Below that the two-column grid
 // collapses: every part spans both tracks (`col-start-1 col-end-3`) and stacks in source order.
@@ -31,7 +31,7 @@ const defaultField = cva({
 		},
 		labelPosition: {
 			top: 'grid-cols-1',
-			left: '@container grid-cols-[minmax(8rem,0.4fr)_minmax(0,1fr)] gap-x-layout-md'
+			left: '@container/field grid-cols-[minmax(8rem,0.4fr)_minmax(0,1fr)] gap-x-layout-md'
 		},
 		hasError: {
 			true: 'text-danger-readable',
@@ -49,7 +49,7 @@ const defaultFieldHeader = cva({
 	variants: {
 		labelPosition: {
 			top: '',
-			left: 'col-start-1 col-end-3 @lg:col-end-2 @lg:row-start-1 @lg:self-start @lg:pt-md'
+			left: 'col-start-1 col-end-3 @lg/field:col-end-2 @lg/field:row-start-1 @lg/field:self-start @lg/field:pt-md'
 		},
 		density: {
 			compact: 'gap-xs',
@@ -107,7 +107,7 @@ const defaultFieldErrorsContainer = cva({
 	variants: {
 		labelPosition: {
 			top: '',
-			left: 'col-start-1 col-end-3 @lg:col-start-2'
+			left: 'col-start-1 col-end-3 @lg/field:col-start-2'
 		},
 		size: {
 			small: 'text-xs',
@@ -133,7 +133,7 @@ const defaultFieldInputContainer = cva({
 	variants: {
 		labelPosition: {
 			top: '',
-			left: 'col-start-1 col-end-3 @lg:col-start-2 @lg:row-start-1 @lg:self-center'
+			left: 'col-start-1 col-end-3 @lg/field:col-start-2 @lg/field:row-start-1 @lg/field:self-center'
 		},
 		density: {
 			compact: 'gap-xs',
@@ -203,7 +203,7 @@ const defaultFieldFooter = cva({
 	variants: {
 		labelPosition: {
 			top: '',
-			left: 'col-start-1 col-end-3 @lg:col-start-2'
+			left: 'col-start-1 col-end-3 @lg/field:col-start-2'
 		},
 		density: {
 			compact: 'gap-xs',

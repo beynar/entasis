@@ -12,7 +12,8 @@ const defaultEmpty = cva({
 		// normal: transparent placeholder (current behavior). card: a raised surface matching Card.
 		mode: {
 			normal: '',
-			card: 'bg-surface-raised raised-sm'
+			card: 'bg-surface-raised raised-sm',
+			page: 'min-h-full'
 		},
 		bordered: {
 			true: 'border border-dashed border-neutral-muted',

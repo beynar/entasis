@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
+	import { PageShell } from 'entasis/page-shell';
+	import { Empty } from 'entasis/empty';
 	import PageShellBasicDemo from './demos/PageShellBasicDemo.svelte';
 	import PageShellFooterActionsDemo from './demos/PageShellFooterActionsDemo.svelte';
 	import PageShellHeaderChromeDemo from './demos/PageShellHeaderChromeDemo.svelte';
@@ -98,6 +100,26 @@ ${'</' + 'script>'}
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Page width and gutters"
+			description="A shared maximum width includes both gutters. The title, content and footer stay aligned as the host grows."
+			code={`<Theme designTokens={{ light: { components: { pageShell: { maxWidth: '36rem', gutter: 'clamp(1rem, 3vw, 2rem)' } } } }}>
+	<PageShell title="Reports" contentPadding="normal">
+		<Empty mode="page" title="No reports yet" />
+		{#snippet footer()}0 reports{/snippet}
+	</PageShell>
+</Theme>`}
+		>
+			<div
+				class="border-neutral-muted h-72 w-full overflow-auto rounded-md border"
+				style="--page-shell-max-width:36rem;--page-shell-gutter:clamp(1rem, 3vw, 2rem)"
+			>
+				<PageShell title="Reports" contentPadding="normal">
+					<Empty mode="page" title="No reports yet" />
+					{#snippet footer()}0 reports{/snippet}
+				</PageShell>
+			</div>
+		</ComponentCard>
 		<ComponentCard
 			description="Default header chrome can combine a back button, collapsed breadcrumbs, title text, and action arrays."
 			class="!min-h-fit !items-start !p-4"

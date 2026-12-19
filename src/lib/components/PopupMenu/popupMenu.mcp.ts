@@ -60,7 +60,7 @@ The PopupMenu component is a wrapper around Popover that renders a Menu inside. 
 
 #### Trigger Configuration
 - **trigger**: Snippet | ButtonProps | false
-  - Snippet: Custom trigger rendering with popover state
+  - A snippet containing one control opens the menu automatically. With several controls, use \`{@attach popover.trigger}\` on the intended element. An explicit \`popover.reference\` leaves activation to your own handler.
   - ButtonProps: Render a button with these props
   - false: No trigger (control externally via open)
 
@@ -216,8 +216,8 @@ The Menu inherits the Popover's dialog styling (background, border, shadow, etc.
 </script>
 
 <PopupMenu bind:open position="bottom" menu={{ items }}>
-	{#snippet trigger(popover)}
-		<button onclick={() => popover.toggle()}>
+	{#snippet trigger()}
+		<button type="button">
 			Custom Trigger {open ? '▲' : '▼'}
 		</button>
 	{/snippet}

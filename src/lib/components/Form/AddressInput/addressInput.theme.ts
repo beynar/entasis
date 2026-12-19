@@ -6,7 +6,7 @@ import {
 } from '$lib/utils/cva/index.js';
 
 const defaultParts = cva({
-	base: '@container w-full min-w-0'
+	base: '@container/address-input w-full min-w-0'
 });
 
 // The rows, one under the other.
@@ -27,7 +27,7 @@ const defaultGrid = cva({
 // One row: its parts side by side by their widths (`--address-row-columns`) from 28rem of the
 // field's width, stacked below.
 const defaultRow = cva({
-	base: 'grid w-full min-w-0 grid-cols-1 @md:grid-cols-[var(--address-row-columns)]',
+	base: 'grid w-full min-w-0 grid-cols-1 @md/address-input:grid-cols-[var(--address-row-columns)]',
 	variants: {
 		density: {
 			compact: 'gap-sm',

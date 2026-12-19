@@ -40,6 +40,42 @@ async function sourceIndexes(directory) {
 	return indexes;
 }
 
+// Read the actual bindings, including non-component themes (e.g. attachments).
+// This registry is used only by the development diagnostics in Theme.
+function themeSlotOutput(program, files) {
+	const checker = program.getTypeChecker();
+	const slots = new Map();
+	function visit(node) {
+		if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+			const call = node.expression.text;
+			const [key, definition] = node.arguments;
+			if (
+				(call === 'useComponentTheme' || call === 'useComponentMotion') &&
+				key &&
+				ts.isStringLiteral(key) &&
+				definition
+			) {
+				const parts = slots.get(key.text) ?? new Set();
+				if (call === 'useComponentMotion') parts.add('motion');
+				else
+					for (const prop of checker.getTypeAtLocation(definition).getProperties())
+						parts.add(prop.name);
+				slots.set(key.text, parts);
+			}
+		}
+		ts.forEachChild(node, visit);
+	}
+	for (const filename of files) {
+		if (!filename.endsWith('.theme.ts')) continue;
+		const source = program.getSourceFile(filename);
+		if (source) visit(source);
+	}
+	const result = Object.fromEntries(
+		[...slots.keys()].sort().map((key) => [key, [...slots.get(key)].sort()])
+	);
+	return `${generatedBanner}export const componentThemeSlots: Record<string, readonly string[]> = ${JSON.stringify(result)};\n`;
+}
+
 async function assertManifest(entries) {
 	const files = await listSources(path.join(root, 'src/lib'));
 	const manifestPath = path.join(root, 'tooling/component-contract/manifest.ts');
@@ -180,6 +216,7 @@ async function assertManifest(entries) {
 		)
 			errors.push(`${consumer} must consume generated ${module}`);
 	}
+	return themeSlotOutput(program, files);
 }
 
 async function assertSourceExports(entry, program, files) {
@@ -519,7 +556,7 @@ async function emit(relativePath, output) {
 }
 
 const entries = await loadManifest();
-await assertManifest(entries);
+const themeSlots = await assertManifest(entries);
 if (errors.length > 0) {
 	console.error(errors.join('\n'));
 	process.exit(1);
@@ -530,6 +567,7 @@ await emit('package.json', packageJsonOutput(entries, packageJson));
 await emit('src/lib/generated/componentMcpRegistry.ts', mcpRegistryOutput(entries));
 await emit('src/routes/componentNavigation.generated.ts', navigationOutput(entries));
 await emit('src/lib/generated/componentContract.ts', metadataOutput(entries));
+await emit('src/lib/generated/componentThemeSlots.ts', themeSlots);
 await emit(
 	'src/lib/generated/componentAliases.js',
 	`${generatedBanner}export const componentAliases = ${JSON.stringify(

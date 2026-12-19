@@ -12,7 +12,7 @@ const defaultHeader = cva({
 // The row wraps: the title keeps its natural width and the actions drop under it when they do not
 // fit, instead of the title being squeezed to an ellipsis by a wide actions block.
 const defaultHeaderInner = cva({
-	base: 'flex min-h-row-lg flex-wrap items-center justify-between gap-x-lg gap-y-md px-lg py-md md:px-xl'
+	base: 'flex min-h-row-lg flex-wrap items-center justify-between gap-x-lg gap-y-md w-full mx-auto max-w-[var(--page-shell-max-width,none)] [--_header-gutter:var(--space-lg)] md:[--_header-gutter:var(--space-xl)] px-[var(--page-shell-gutter,var(--_header-gutter))] py-md'
 });
 
 // `grow` (basis auto), not `flex-1` (basis 0): the stack must keep its content width so the flex
@@ -67,21 +67,25 @@ const defaultContent = cva({
 	base: 'flex-1'
 });
 
+// Vary the padding value at the breakpoint, keeping just one padding class per axis.
+// An app-defined padding utility can then replace it at every width in a single merge.
 const defaultContentInner = cva({
 	base: 'w-full',
 	variants: {
 		padding: {
-			none: '',
-			small: 'p-lg',
-			normal: 'p-xl md:p-layout-md',
-			large: 'p-layout-md md:p-layout-lg'
+			none: 'px-[var(--page-shell-gutter,0px)]',
+			small: 'py-lg px-[var(--page-shell-gutter,var(--space-lg))]',
+			normal:
+				'[--_page-padding:var(--space-xl)] md:[--_page-padding:var(--layout-space-md)] py-(--_page-padding) px-[var(--page-shell-gutter,var(--_page-padding))]',
+			large:
+				'[--_page-padding:var(--layout-space-md)] md:[--_page-padding:var(--layout-space-lg)] py-(--_page-padding) px-[var(--page-shell-gutter,var(--_page-padding))]'
 		},
 		width: {
-			full: '',
-			narrow: 'mx-auto max-w-3xl',
-			normal: 'mx-auto max-w-5xl',
-			wide: 'mx-auto max-w-7xl',
-			prose: 'mx-auto max-w-3xl'
+			full: 'mx-auto max-w-[var(--page-shell-max-width,none)]',
+			narrow: 'mx-auto max-w-[var(--page-shell-max-width,var(--container-3xl))]',
+			normal: 'mx-auto max-w-[var(--page-shell-max-width,var(--container-5xl))]',
+			wide: 'mx-auto max-w-[var(--page-shell-max-width,var(--container-7xl))]',
+			prose: 'mx-auto max-w-[var(--page-shell-max-width,var(--container-3xl))]'
 		}
 	},
 	defaultVariants: {
@@ -95,7 +99,7 @@ const defaultFooter = cva({
 });
 
 const defaultFooterInner = cva({
-	base: 'flex min-h-row-lg items-center justify-between gap-lg px-xl py-md text-sm text-neutral/70'
+	base: 'flex min-h-row-lg items-center justify-between gap-lg w-full mx-auto max-w-[var(--page-shell-max-width,none)] px-[var(--page-shell-gutter,var(--space-xl))] py-md text-sm text-neutral/70'
 });
 
 const defaultFooterContent = cva({

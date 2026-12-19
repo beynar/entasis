@@ -311,9 +311,19 @@ export type KanbanProps<
 		/**
 		 * Fixed column height (any CSS length, e.g. '28rem'). Card lists scroll
 		 * inside it, and auto-scroll when a drag hovers near their edges — so
-		 * cards can be dropped anywhere in a long column. Omit for auto height.
+		 * cards can be dropped anywhere in a long column. Columns stretch to the tallest by default. Pass `auto` for individual heights.
 		 */
 		columnHeight?: string;
+		/** Minimum column width (CSS length, default 17rem). Columns share all remaining space. */
+		columnMinWidth?: string;
+		/** Lines in a default card description. Pass 0 for the entire description. @default 2 */
+		descriptionLines?: number;
+		/** Let a full-width board scroll across its page gutters, keeping the outer columns aligned. */
+		bleed?: boolean;
+		/** Show navigation buttons on the sides with more columns. @default false */
+		scrollButtons?: boolean;
+		/** Fade the edges that have more content. @default false */
+		scrollFade?: boolean;
 		/**
 		 * Keep cards and columns in place while dragging and show the shared
 		 * insertion line instead of the default live placeholder preview.

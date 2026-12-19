@@ -237,12 +237,13 @@ export class FormState<I extends FormInputs = FormInputs> {
 		const serverErrors = this.externalErrors.get(field.name);
 		if (serverErrors) field.setExternalErrors(serverErrors);
 
+		// The parent may have already discarded the schema on teardown. Field edits
+		// update the cache as they happen and reconcileInputs prunes removed names.
+		const name = field.name;
 		return () => {
-			if (this.fields.get(field.name) !== registeredField) return;
-			if (field.initialValue !== undefined) this.initialValues.set(field.name, field.initialValue);
-			if (this.getFieldDefinition(field.name)) this.setCachedValue(field.name, field.value);
-			else this.removeCachedValue(field.name);
-			this.fields.delete(field.name);
+			if (this.fields.get(name) !== registeredField) return;
+			if (field.initialValue !== undefined) this.initialValues.set(name, field.initialValue);
+			this.fields.delete(name);
 		};
 	}
 
@@ -722,15 +723,6 @@ export class FormState<I extends FormInputs = FormInputs> {
 		});
 	}
 
-	private getFieldDefinition(name: string): FlatFormField | undefined {
-		const definitions = flattenFormInputs(this.options.inputs).filter(
-			(field) => field.name === name
-		);
-		return (
-			definitions.find((definition) => this.isFieldDefinitionVisible(definition)) ?? definitions[0]
-		);
-	}
-
 	private getActiveFieldDefinitions(value = this.valueCache): FlatFormField[] {
 		const activeFields: FlatFormField[] = [];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- ephemeral local dedupe map
@@ -749,10 +741,6 @@ export class FormState<I extends FormInputs = FormInputs> {
 		return activeFields;
 	}
 
-	private isFieldDefinitionVisible({ input, group }: FlatFormField): boolean {
-		return this.isFieldVisible(input, group);
-	}
-
 	private isFieldVisibleForValue(
 		input: FormRenderableInput,
 		group: FormGroup | undefined,
@@ -764,15 +752,6 @@ export class FormState<I extends FormInputs = FormInputs> {
 	private setCachedValue(name: string, value: FieldValue<FieldType> | null | undefined): void {
 		if (hasOwn(this.valueCache, name) && Object.is(this.valueCache[name], value)) return;
 		this.valueCache = { ...this.valueCache, [name]: value };
-	}
-
-	private removeCachedValue(name: string): void {
-		if (!hasOwn(this.valueCache, name)) return;
-		const nextCache = { ...this.valueCache };
-		delete nextCache[name];
-		this.valueCache = nextCache;
-		this.configuredValues.delete(name);
-		this.defaultValues.delete(name);
 	}
 
 	private revealField(field: RegisteredField): void {

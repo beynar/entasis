@@ -193,5 +193,7 @@ export type TabbarProps = WithAttachments<
 		 * @default true
 		 */
 		scrollFade?: boolean;
+		/** A shared key lets a replacement tab bar animate from its predecessor during client-side navigation. */
+		indicatorKey?: string;
 	}
 >;

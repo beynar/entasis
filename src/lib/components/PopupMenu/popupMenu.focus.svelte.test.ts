@@ -37,6 +37,19 @@ const pointerClick = async (element: HTMLElement) => {
 /** What Enter or Space on a button dispatches: a click with no detail. */
 const keyboardClick = (element: HTMLElement) => fireEvent.click(element, { detail: 0 });
 
+test('a single custom trigger works without an attachment and returns focus on Escape', async () => {
+	const onOpenChange = vi.fn();
+	mount({ snippetTrigger: 'auto', onOpenChange });
+	expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
+	await pointerClick(trigger());
+	await waitFor(() => expect(menus()).toHaveLength(1));
+	expect(onOpenChange).toHaveBeenCalledTimes(1);
+	expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+	await fireEvent.keyDown(menus()[0], { key: 'Escape' });
+	await waitFor(() => expect(trigger()).toHaveFocus());
+	expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+});
+
 describe('initial focus follows how the menu opened', () => {
 	test('a11y:popup-menu.initial-focus a keyboard click on the button highlights the first row', async () => {
 		mount();

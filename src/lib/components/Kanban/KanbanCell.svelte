@@ -86,13 +86,17 @@
 						{@render cardGrip()}
 						<div class="min-w-0 flex-1">
 							<div class={classes.cardTitle()}>{item.title ?? item.id}</div>
-							{#if item.description}<div class={classes.cardDescription()}>
+							{#if item.description}<div
+									class={classes.cardDescription({ clamp: (c.descriptionLines ?? 2) > 0 })}
+								>
 									{item.description}
 								</div>{/if}
 						</div>
 					{:else}
 						<div class={classes.cardTitle()}>{item.title ?? item.id}</div>
-						{#if item.description}<div class={classes.cardDescription()}>
+						{#if item.description}<div
+								class={classes.cardDescription({ clamp: (c.descriptionLines ?? 2) > 0 })}
+							>
 								{item.description}
 							</div>{/if}
 					{/if}

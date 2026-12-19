@@ -62,6 +62,11 @@ during component initialization for automatic cleanup.
 {/snippet}
 \`\`\`
 
+## Layout tokens
+
+Set \`designTokens.light.components.pageShell\` on \`Theme\` to \`{maxWidth:'97.5rem', gutter:'clamp(1rem, 3vw, 3rem)'}\` for a centered page. The maximum width includes both gutters. The header, footer and content use the same settings. You can also set \`--page-shell-max-width\` and \`--page-shell-gutter\` on a subtree.
+Use \`<Empty mode="page" title="No results" />\` directly inside the shell to center an empty page between its header and footer.
+
 ## Props
 
 - **eyebrow**: string | Snippet<[PageShellApi]> - Small metadata above the title. Ignored when breadcrumbs are set.

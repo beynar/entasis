@@ -68,6 +68,8 @@ export type StackProps = WithAttachments<
 			scrollable?: boolean;
 			/** Explicit width. Numbers are interpreted as pixels. */
 			width?: StackSizeValue;
+			/** Disable inline-size containment for a content-sized stack. Responsive axes use their base values. @default true */
+			container?: boolean;
 			/** Explicit height. Numbers are interpreted as pixels. */
 			height?: StackSizeValue;
 			/** Maximum width. Numbers are interpreted as pixels. */

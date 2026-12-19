@@ -2,13 +2,13 @@ import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 
 // A palette is sized by whatever hosts it — a `max-w-xl` dialog, an 18rem mention popover, an
-// inline card — so it reads its OWN width rather than the viewport. `@container` is safe on the
+// inline card — so it reads its OWN width rather than the viewport. `@container/command` is safe on the
 // root because it is always `w-full`/`h-full` inside a host with a definite width; it never sizes
 // to its own content. Breakpoint: `@sm` (>= 24rem / 384px) is where an item row still has room for
 // its label after the right-aligned shortcut; a phone-width palette (~21.5rem) stays below it and
 // hides the shortcut.
 const defaultCommand = cva({
-	base: '@container bg-transparent text-neutral flex h-full w-full flex-col overflow-hidden rounded-lg p-xs',
+	base: '@container/command bg-transparent text-neutral flex h-full w-full flex-col overflow-hidden rounded-lg p-xs',
 	variants: {
 		size: {
 			small: '',
@@ -141,7 +141,7 @@ const defaultCommandItem = cva({
 });
 
 const defaultCommandShortcut = cva({
-	base: 'ml-auto hidden tracking-widest @sm:inline',
+	base: 'ml-auto hidden tracking-widest @sm/command:inline',
 	variants: {
 		size: {
 			small: 'text-xs',

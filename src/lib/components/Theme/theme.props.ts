@@ -6,6 +6,7 @@ import type { ThemeTransitionInput } from './themeTransition.js';
 import type { ThemeDesignTokenMap } from './theme.designTokens.js';
 import type { WebMCPOptions } from '$lib/utils/webmcp/webmcp.types.js';
 import type { DeepPartial, MotionTokens } from '$lib/tailwind/scales.js';
+import type { ThemeClassGroups } from '$lib/utils/cva/merge.js';
 import type { ComponentThemeRegistry } from '$lib/utils/cva/theme.js';
 
 export type ThemeProps<T extends readonly string[] = readonly string[]> = Omit<
@@ -55,6 +56,8 @@ export type ThemeProps<T extends readonly string[] = readonly string[]> = Omit<
 	 * A `set<Component>Theme` call or an instance `theme` prop still wins.
 	 */
 	components?: ComponentThemeRegistry;
+	/** Application utility names by merge group, e.g. `{px:['page-gutter'], p:['page-padding']}`. */
+	classGroups?: ThemeClassGroups;
 	/**
 	 * Content-Security-Policy nonce. Applied to every `<script>` and `<style>` the Theme and the
 	 * components below it inject (the theme and viewport boot scripts, design-token CSS, and the

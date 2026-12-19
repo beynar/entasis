@@ -50,6 +50,7 @@
 		paddingBlock,
 		wrap,
 		scrollable = false,
+		container = true,
 		width,
 		height,
 		maxWidth,
@@ -131,11 +132,12 @@
 		paddingInline: spacingKey(resolvedPaddingInline),
 		paddingBlock: spacingKey(resolvedPaddingBlock),
 		scrollable,
+		container,
 		className
 	})}
 	{...attributes}
 >
-	<div data-slot="stack-layout" class={classes.inner()} style={layoutStyle}>
+	<div data-slot="stack-layout" class={classes.inner({ container })} style={layoutStyle}>
 		<Slot render={children} />
 	</div>
 </svelte:element>

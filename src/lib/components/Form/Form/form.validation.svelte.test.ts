@@ -686,3 +686,28 @@ describe('FD-9 · error transition', () => {
 		expect(keyframesOf(animate).some((frames) => frames[0]?.opacity === 0)).toBe(false);
 	});
 });
+
+test('unmounting the form does not read a schema the parent has already discarded', async () => {
+	const reads = vi.fn(Reflect.ownKeys);
+	const inputs = new Proxy<FormInputs>(
+		{ name: { type: 'text', label: 'Name' } },
+		{ ownKeys: reads }
+	);
+	const { unmount } = mount(inputs);
+	expect(box('Name')).toBeInTheDocument();
+	reads.mockClear();
+	await unmount();
+	expect(reads).not.toHaveBeenCalled();
+});
+
+test('removing a field from a live schema discards its draft before the name is reused', async () => {
+	const inputs = $state<FormInputs>({ name: { type: 'text', label: 'Name' } });
+	const { form } = mount(inputs);
+	await type('Name', 'Previous draft');
+	delete inputs.name;
+	await tick();
+	expect(form().value).not.toHaveProperty('name');
+	inputs.name = { type: 'text', label: 'Replacement', defaultValue: 'Fresh' };
+	await tick();
+	expect(box('Replacement')).toHaveValue('Fresh');
+});

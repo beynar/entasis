@@ -69,9 +69,10 @@ type ThemeSource = (Record<string, SlotOverride> & { override?: boolean }) | nul
 
 // `<Theme components>` is the registry every subtree inherits. Read through the Theme
 // context key so this module stays free of Theme imports.
-const registryTheme = (component: string) =>
-	getContext<{ componentThemes?: Record<string, ThemeSource> } | null | undefined>('entasisTheme')
-		?.componentThemes?.[component];
+const themeContext = () =>
+	getContext<{ componentThemes?: Record<string, ThemeSource>; classMerge?: typeof cx } | undefined>(
+		'entasisTheme'
+	);
 
 /** The resolver `useComponentTheme` returns: the theme's class slots, optionally pre-bound. */
 export type UseComponentTheme<T extends ComponentTheme> = {
@@ -95,8 +96,10 @@ export const useComponentTheme = <T extends ComponentTheme>(
 	const slotKeys = Object.keys(defaultTheme).filter((slot) => slot !== 'motion');
 	const resolve = (rawTheme?: InferComponentTheme<T>): T => {
 		const ctx = getContext<ThemeSource>(ctxKey);
-		const registry = registryTheme(component);
-		if (!ctx && !registry && !rawTheme) return defaultTheme;
+		const provider = themeContext();
+		const registry = provider?.componentThemes?.[component];
+		const merge = provider?.classMerge ?? cx;
+		if (merge === cx && !ctx && !registry && !rawTheme) return defaultTheme;
 
 		const localOverride = rawTheme?.override;
 		const override = localOverride ?? ctx?.override ?? registry?.override ?? false;
@@ -107,14 +110,14 @@ export const useComponentTheme = <T extends ComponentTheme>(
 			const registrySlot = registry?.[slot];
 			const ctxSlot = ctx?.[slot];
 			const localSlot = (rawTheme as Record<string, SlotOverride | undefined> | undefined)?.[slot];
-			if (!registrySlot && !ctxSlot && !localSlot) continue;
+			if (merge === cx && !registrySlot && !ctxSlot && !localSlot) continue;
 			if (!theme) theme = { ...defaultTheme };
 			const defaultSlot = defaultTheme[slot] as ReturnType<typeof cva>;
 			theme[slot] = (props?: Record<string, unknown>) => {
 				// Instance class/className must land after theme overrides.
 				const { class: klass, className, ...variants } = props ?? {};
-				return cx(
-					override ? null : defaultSlot(variants),
+				return merge(
+					override && (registrySlot || ctxSlot || localSlot) ? null : defaultSlot(variants),
 					pick(registrySlot, variants),
 					pick(ctxSlot, variants),
 					pick(localSlot, variants),

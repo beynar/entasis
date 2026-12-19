@@ -5,7 +5,7 @@ import {
 	type InferComponentTheme
 } from '$lib/utils/cva/index.js';
 const defaultRoot = cva({
-	base: '@container grid min-w-0 w-full gap-sm text-neutral tabular-nums'
+	base: '@container/bullet-chart grid min-w-0 w-full gap-sm text-neutral tabular-nums'
 });
 const defaultHeader = cva({
 	base: 'flex flex-wrap items-baseline justify-between gap-x-md gap-y-xs overflow-x-clip'
@@ -91,7 +91,8 @@ const defaultFooter = cva({
 	variants: {
 		stacked: {
 			true: 'grid-cols-2',
-			false: 'grid-cols-[minmax(0,1fr)_minmax(0,3fr)_minmax(0,1fr)] @max-[20rem]:grid-cols-2'
+			false:
+				'grid-cols-[minmax(0,1fr)_minmax(0,3fr)_minmax(0,1fr)] @max-[20rem]/bullet-chart:grid-cols-2'
 		}
 	}
 });
@@ -100,7 +101,8 @@ const defaultGoal = cva({
 	variants: {
 		stacked: {
 			true: 'col-span-full row-start-2',
-			false: 'col-start-2 @max-[20rem]:col-span-full @max-[20rem]:row-start-2'
+			false:
+				'col-start-2 @max-[20rem]/bullet-chart:col-span-full @max-[20rem]/bullet-chart:row-start-2'
 		}
 	}
 });

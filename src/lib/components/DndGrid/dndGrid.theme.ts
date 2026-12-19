@@ -11,7 +11,7 @@ const nesw = 'size-4 cursor-nesw-resize rtl:cursor-nwse-resize';
 const h = 'hidden';
 
 const defaultDndGrid = b(
-	'relative w-full min-w-0 @container [overflow-anchor:none] data-[interacting]:select-none'
+	'relative w-full min-w-0 @container/dnd-grid [overflow-anchor:none] data-[interacting]:select-none'
 );
 
 const defaultDndGridCanvas = b('relative w-full min-w-0');
@@ -34,7 +34,9 @@ const defaultDndGridItem = cva({
 	defaultVariants: { variant: 'surface', animated: true }
 });
 
-const defaultDndGridContent = b('size-full min-w-0 overflow-hidden rounded-[inherit] @container');
+const defaultDndGridContent = b(
+	'size-full min-w-0 overflow-hidden rounded-[inherit] @container/dnd-grid-item'
+);
 
 const defaultDndGridLabel = cva({
 	base: 'text-neutral flex size-full items-start text-sm font-medium',

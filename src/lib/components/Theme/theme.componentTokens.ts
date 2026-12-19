@@ -5,6 +5,11 @@
  * default as the fallback, so an unset token changes nothing.
  */
 export type ThemeComponentTokens = {
+	/** Shared outer width (padding included) and inline padding of the page and its chrome. */
+	pageShell?: {
+		maxWidth?: string;
+		gutter?: string;
+	};
 	/** Text no component colours, and headings. */
 	text?: {
 		/** Body ink on `html`. */
@@ -239,6 +244,7 @@ type Group = keyof ThemeComponentTokens;
 const componentVariableNames: {
 	[G in Group]-?: Record<keyof NonNullable<ThemeComponentTokens[G]>, string>;
 } = {
+	pageShell: { maxWidth: '--page-shell-max-width', gutter: '--page-shell-gutter' },
 	text: {
 		color: '--body-color',
 		size: '--body-font-size',

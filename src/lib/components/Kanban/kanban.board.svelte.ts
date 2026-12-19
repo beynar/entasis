@@ -27,6 +27,8 @@ export const KANBAN_I18N = {
 	dragCancelled: (i: Arg) => `Move cancelled. ${i} is back in place.`,
 	dragCannotMove: (i: Arg) => `${i} cannot be moved.`,
 	kanbanBoard: 'Kanban board',
+	previous: 'Previous',
+	next: 'Next',
 	kanbanPickedUpCards: (n: Arg) => `Picked up ${n} cards.`,
 	kanbanDroppedCards: (n: Arg) => `Dropped ${n} cards.`,
 	kanbanPlace: (c: Arg, p: Arg, n: Arg) => `${c}, position ${p} of ${n}.`,
@@ -106,6 +108,12 @@ export function createKanbanBoard<C extends KanbanCard, L extends KanbanLane>(
 			setCols(next);
 			cfg().onColumnMove?.({ column: d.item, from: d.from, to: d.to });
 		}
+	});
+	// The DnD preview carries the object captured on pickup. It must not
+	// reinsert a column that the parent filtered out during the drag.
+	$effect.pre(() => {
+		const id = colDnd.dragging;
+		if (id !== null && !cols().some((column) => column.id === id)) colDnd.cancel();
 	});
 	const rendered = $derived(
 		cfg().indicator || !colDnd.over ? cols() : spliceOver(cols(), colDnd.over)

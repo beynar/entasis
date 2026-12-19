@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Stack } from '$lib/components/Stack/index.js';
+	import { Stack } from 'entasis/stack';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
@@ -8,6 +8,7 @@
 	const stackAligns = ['start', 'center', 'end', 'stretch'] as const;
 	const layoutGaps = ['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const;
 	const controls = createComponentControls([
+		{ name: 'container', type: 'switch', label: 'Size container', value: true },
 		{
 			name: 'orientation',
 			type: 'segmented',
@@ -47,8 +48,8 @@
 >
 	<ComponentCard
 		{controls}
-		description="A vertical content stack containing a wrapping horizontal action row."
-		code={`<Stack orientation="${controls.value.orientation}" gap="${controls.value.gap}" align="${controls.value.align}" padding="xl">
+		description="Turn off the size container in a row that should fit its content. Responsive values then use the base step."
+		code={`<Stack container={${controls.value.container}} orientation="${controls.value.orientation}" gap="${controls.value.gap}" align="${controls.value.align}" padding="xl">
 	<h2>Account</h2>
 	<Stack orientation="horizontal" align="center" gap="md" wrap="wrap">
 		<button>Profile</button>
@@ -57,6 +58,7 @@
 </Stack>`}
 	>
 		<Stack
+			container={controls.value.container}
 			orientation={controls.value.orientation}
 			gap={controls.value.gap}
 			align={controls.value.align}

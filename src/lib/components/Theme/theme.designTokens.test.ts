@@ -183,3 +183,11 @@ describe('defaultDensity', () => {
 		expect(() => compile({ defaultDensity: 'large' })).toThrow('Unknown defaultDensity "large".');
 	});
 });
+
+it('publishes the shared PageShell width and inline gutter', () => {
+	const css = compile({
+		components: { pageShell: { maxWidth: '97.5rem', gutter: 'clamp(1rem, 3vw, 3rem)' } }
+	});
+	expect(css).toContain('--page-shell-max-width:97.5rem;');
+	expect(css).toContain('--page-shell-gutter:clamp(1rem, 3vw, 3rem);');
+});

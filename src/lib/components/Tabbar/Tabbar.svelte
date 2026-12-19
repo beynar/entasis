@@ -43,6 +43,7 @@
 		theme,
 		fullWidth = false,
 		scrollFade = true,
+		indicatorKey,
 		...attachments
 	}: TabbarProps = $props();
 	const origin = untrack(() => getTabValueOrigin(value, defaultValue));
@@ -195,8 +196,11 @@
 
 	const indicator = useSlidingIndicator({
 		activeIndex: () => selectedIndex,
+		continuityKey: () =>
+			indicatorKey && JSON.stringify([indicatorKey, variant, position, orientation]),
 		observe: () => [
 			items,
+			indicatorKey,
 			size,
 			variant,
 			position,
@@ -255,6 +259,7 @@
 		<!-- Measured, animated indicator (client only). -->
 		<div
 			data-slot="tabbar-indicator"
+			{@attach indicatorKey ? indicator.indicatorReference : undefined}
 			class={classes.indicator({ variant })}
 			style={indicator.style}
 			data-color={resolvedColor}

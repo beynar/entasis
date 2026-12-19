@@ -195,8 +195,8 @@
 			     at which a Cancel + Confirm pair sits side by side without either button wrapping. -->
 			<!-- Confirm marks itself `loading`, never natively `disabled`, while the form submits: the
 			     pressed button keeps keyboard focus, and Button still refuses activation. -->
-			<div class="@container w-full">
-				<div class="flex flex-col gap-2 @sm:flex-row @sm:justify-end">
+			<div class="@container/ask w-full">
+				<div class="flex flex-col gap-2 @sm/ask:flex-row @sm/ask:justify-end">
 					<Button
 						color="neutral"
 						tool={false}

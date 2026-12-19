@@ -28,6 +28,7 @@
 <div
 	data-size={size}
 	data-mode={mode}
+	data-empty-page={mode === 'page' ? '' : undefined}
 	data-bordered={bordered}
 	class={classes.root({ size, mode, bordered, className })}
 	{...attachments}

@@ -1,4 +1,6 @@
 export const kanbanDataAttributes = {
+	'data-kanban-bleed': 'Frame of an edge-to-edge board.',
+	'data-kanban-scroll': 'Scroll button, previous or next in reading order.',
 	'data-kanban': 'Root: board id.',
 	'data-density': 'Root: density.',
 	'data-kanban-column': 'Column shell (lanes: header and cells): column id.',
@@ -20,8 +22,11 @@ export const kanbanDataAttributes = {
 export type KanbanDataAttribute = keyof typeof kanbanDataAttributes;
 
 export const kanbanCssVariables = {
-	'--kanban-column-min': 'Min lane column track width (`15rem`).',
-	'--kanban-column-max': 'Max lane column track width (`20rem`).'
+	'--kanban-bleed-start': 'Measured inline-start gutter.',
+	'--kanban-bleed-end': 'Measured inline-end gutter.',
+	'--kanban-description-lines': 'Default card description line limit.',
+	'--kanban-column-min': 'Minimum column width (`17rem`, capped at the available width).',
+	'--kanban-column-max': 'Maximum column width (`1fr`).'
 } as const;
 
 export type KanbanCssVariable = keyof typeof kanbanCssVariables;

@@ -7,12 +7,12 @@
 		type KanbanCardMove,
 		type KanbanColumnData,
 		type KanbanLane
-	} from '$lib/components/Kanban/index.js';
-	import Chip from '$lib/components/Chip/Chip.svelte';
-	import { Avatar } from '$lib/components/Avatar/index.js';
-	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
-	import Switch from '$lib/components/Form/Switch/Switch.svelte';
-	import type { Density } from '$lib/types/theme.js';
+	} from 'entasis/kanban';
+	import { Chip } from 'entasis/chip';
+	import { Avatar } from 'entasis/avatar';
+	import { SegmentedControl } from 'entasis/segmented-control';
+	import { Switch } from 'entasis/switch';
+	import type { Density } from 'entasis/types';
 
 	type Card = {
 		id: string;
@@ -28,7 +28,12 @@
 			title: 'Backlog',
 			color: 'info',
 			cards: [
-				{ id: 'k1', title: 'Audit color contrast', description: 'WCAG AA across themes' },
+				{
+					id: 'k1',
+					title: 'Audit color contrast',
+					description:
+						'Check the text, icons and focus rings in light and dark themes against the WCAG AA contrast requirements.'
+				},
 				{ id: 'k2', title: 'Write onboarding guide' },
 				{ id: 'k3', title: 'Refactor form validation', description: 'Move to schema-first' }
 			]
@@ -70,6 +75,29 @@
 			label: 'Density',
 			value: 'normal',
 			options: ['compact', 'normal', 'comfortable']
+		},
+		{ name: 'bleed', type: 'switch', label: 'Edge to edge', value: true },
+		{ name: 'scrollButtons', type: 'switch', label: 'Scroll buttons', value: true },
+		{ name: 'scrollFade', type: 'switch', label: 'Edge fade', value: false },
+		{
+			name: 'columnMinWidth',
+			type: 'slider',
+			label: 'Minimum width',
+			value: 272,
+			min: 160,
+			max: 400,
+			step: 8,
+			showValue: true
+		},
+		{
+			name: 'descriptionLines',
+			type: 'slider',
+			label: 'Description lines',
+			value: 2,
+			min: 0,
+			max: 5,
+			step: 1,
+			showValue: true
 		},
 		{ name: 'cardHandle', type: 'switch', label: 'Card handle', value: false },
 		{ name: 'disabled', type: 'switch', label: 'Disabled', value: false }
@@ -298,19 +326,31 @@
 >
 	<ComponentCard
 		{controls}
-		title="Live preview or indicator"
-		description="Switch between animated card displacement and a stable board with insertion lines. The same mode applies to card and column reordering."
-		code={`<Kanban
+		title="Scrolling and drag feedback"
+		description="Drag cards between columns or scroll one column at a time. Set the line limit to zero to show full descriptions."
+		code={`<div class="px-xl">
+<Kanban
 	bind:columns
+	bleed={${controls.value.bleed}}
+	scrollButtons={${controls.value.scrollButtons}}
+	scrollFade={${controls.value.scrollFade}}
+	columnMinWidth="${controls.value.columnMinWidth}px"
+	descriptionLines={${controls.value.descriptionLines}}
 	indicator={${controls.value.feedback === 'indicator'}}
 	density="${controls.value.density}"
 	cardHandle={${controls.value.cardHandle}}
 	disabled={${controls.value.disabled}}
-/>`}
+/>
+</div>`}
 	>
-		<div class="flex w-full flex-col gap-5">
+		<div class="px-xl flex w-full min-w-0 flex-col gap-5">
 			<Kanban
 				bind:columns
+				bleed={controls.value.bleed}
+				scrollButtons={controls.value.scrollButtons}
+				scrollFade={controls.value.scrollFade}
+				columnMinWidth={`${controls.value.columnMinWidth}px`}
+				descriptionLines={controls.value.descriptionLines}
 				indicator={controls.value.feedback === 'indicator'}
 				density={controls.value.density}
 				cardHandle={controls.value.cardHandle}

@@ -1,21 +1,22 @@
 <script lang="ts">
+	import { Button } from 'entasis/button';
 	import { tick } from 'svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
-	import { PopupMenu, type MenuItem } from '$lib/components/PopupMenu/index.js';
+	import { PopupMenu, type MenuItem } from 'entasis/popup-menu';
 	import { densities, sizes } from '$lib/utils/tokens.js';
-	import { userIcon } from '$lib/components/Icons/user.js';
-	import { gearIcon } from '$lib/components/Icons/gear.js';
-	import { signOutIcon } from '$lib/components/Icons/signOut.js';
-	import { questionIcon } from '$lib/components/Icons/question.js';
-	import { checkIcon } from '$lib/components/Icons/check.js';
-	import { caretRightIcon } from '$lib/components/Icons/caretRight.js';
-	import { trashIcon } from '$lib/components/Icons/trash.js';
-	import { bellIcon } from '$lib/components/Icons/bell.js';
-	import { lockIcon } from '$lib/components/Icons/lock.js';
-	import { houseIcon } from '$lib/components/Icons/house.js';
-	import { dotsThreeVerticalIcon } from '$lib/components/Icons/dotsThreeVertical.js';
+	import { userIcon } from 'entasis/icons/user';
+	import { gearIcon } from 'entasis/icons/gear';
+	import { signOutIcon } from 'entasis/icons/signOut';
+	import { questionIcon } from 'entasis/icons/question';
+	import { checkIcon } from 'entasis/icons/check';
+	import { caretRightIcon } from 'entasis/icons/caretRight';
+	import { trashIcon } from 'entasis/icons/trash';
+	import { bellIcon } from 'entasis/icons/bell';
+	import { lockIcon } from 'entasis/icons/lock';
+	import { houseIcon } from 'entasis/icons/house';
+	import { dotsThreeVerticalIcon } from 'entasis/icons/dotsThreeVertical';
 
 	let clickCount = $state(0);
 	let lastChosen = $state('nothing yet');
@@ -300,6 +301,17 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Custom trigger"
+			description="A single button in the snippet automatically opens the menu. For multiple controls, attach popover.trigger to the intended one."
+			code={`<PopupMenu menu={{items}}>
+	{#snippet trigger()}<Button variant="outline">Actions</Button>{/snippet}
+</PopupMenu>`}
+		>
+			<PopupMenu menu={{ items: basicItems }}>
+				{#snippet trigger()}<Button variant="outline">Actions</Button>{/snippet}
+			</PopupMenu>
+		</ComponentCard>
 		<ComponentCard description="File, edit, and view dropdown menus.">
 			<div class="flex gap-4">
 				<PopupMenu

@@ -191,3 +191,13 @@
 		<PageShellFooter api={shell.api} {theme} />
 	{/if}
 </div>
+
+<style>
+	/* Stretch only for a page-level empty state. A normal page keeps its own content layout. */
+	main:has(> [data-slot='page-shell-content-inner'] > :global([data-empty-page])),
+	[data-slot='page-shell-content-inner']:has(> :global([data-empty-page])) {
+		display: flex;
+		flex-direction: column;
+		flex: 1 0 auto;
+	}
+</style>

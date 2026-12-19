@@ -6,7 +6,7 @@ import {
 } from '$lib/utils/cva/index.js';
 
 const defaultRoot = cva({
-	base: '@container relative flex w-full min-w-0 flex-col text-neutral',
+	base: '@container/resource-list relative flex w-full min-w-0 flex-col text-neutral',
 	variants: {
 		variant: {
 			plain: 'bg-transparent',
@@ -186,15 +186,15 @@ const defaultMedia = cva({
 });
 
 const defaultContent = cva({
-	base: 'flex min-w-0 flex-1 flex-col gap-micro @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-md'
+	base: 'flex min-w-0 flex-1 flex-col gap-micro @lg/resource-list:flex-row @lg/resource-list:items-center @lg/resource-list:justify-between @lg/resource-list:gap-md'
 });
 
 const defaultTextGroup = cva({
-	base: 'flex min-w-0 flex-1 flex-col gap-micro @lg:basis-40'
+	base: 'flex min-w-0 flex-1 flex-col gap-micro @lg/resource-list:basis-40'
 });
 
 const defaultMetaGroup = cva({
-	base: 'flex min-w-0 max-w-full flex-wrap items-center gap-x-md gap-y-micro @lg:max-w-2/5 @lg:flex-nowrap @lg:justify-end'
+	base: 'flex min-w-0 max-w-full flex-wrap items-center gap-x-md gap-y-micro @lg/resource-list:max-w-2/5 @lg/resource-list:flex-nowrap @lg/resource-list:justify-end'
 });
 
 const defaultTitle = cva({

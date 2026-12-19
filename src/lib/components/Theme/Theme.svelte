@@ -19,6 +19,9 @@
 	import { mergeMotionTokens } from '$lib/tailwind/scales.js';
 	import { REDUCED_MOTION_ATTRIBUTE, REDUCED_MOTION_QUERY } from '$lib/utils/motion.svelte.js';
 	import { onMount, untrack } from 'svelte';
+	import { DEV } from 'esm-env';
+	import { createThemeMerge } from '$lib/utils/cva/merge.js';
+	import { componentThemeSlots } from '$lib/generated/componentThemeSlots.js';
 	import { installFocusHistory } from '$lib/utils/focusHistory.js';
 
 	let {
@@ -39,6 +42,7 @@
 		reduceMotion,
 		motion,
 		components,
+		classGroups,
 		nonce,
 		portalContainer,
 		webmcp
@@ -134,6 +138,27 @@
 		baseDensity = isThemeDensity(density) ? density : 'normal';
 	});
 
+	// One merge engine per configuration. No process-wide registration or SSR state.
+	const classMerge = $derived(classGroups && createThemeMerge(classGroups));
+
+	if (DEV) {
+		$effect(() => {
+			for (const [key, theme] of Object.entries(components ?? {})) {
+				const slots = componentThemeSlots[key];
+				if (!Object.hasOwn(componentThemeSlots, key)) {
+					console.warn(`[entasis] Unknown theme component "${key}".`);
+					continue;
+				}
+				for (const slot of Object.keys(theme ?? {})) {
+					if (slot !== 'override' && !slots.includes(slot))
+						console.warn(
+							`[entasis] Unknown theme part "${key}.${slot}". Available parts include ${slots.join(', ')}.`
+						);
+				}
+			}
+		});
+	}
+
 	const entasisTheme = new ThemeState(
 		{
 			get spinnerVariant() {
@@ -155,6 +180,9 @@
 						? (designTokens as Record<string, ThemeDesignTokens | undefined>)[resolved]?.motion
 						: undefined;
 				return mergeMotionTokens(motion, themeMotion);
+			},
+			get classMerge() {
+				return classMerge;
 			},
 			get componentThemes() {
 				return components;

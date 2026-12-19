@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { flushSync, mount, unmount } from 'svelte';
 import { userEvent } from 'vitest/browser';
 import { tab } from '$lib/testing/browser.test-helper.js';
+import Funnel from './Funnel/Funnel.svelte';
 import HeatMap from './HeatMap/HeatMap.svelte';
 import RadialBar from './RadialBar/RadialBar.svelte';
 import BulletChart from './BulletChart/BulletChart.svelte';
@@ -246,4 +247,21 @@ test('BulletChart wraps the header before a long reading squeezes its label', as
 	expect(number.top).toBeGreaterThanOrEqual(label.bottom);
 	expect(root.clientWidth).toBe(140);
 	expect(container.scrollWidth).toBe(140);
+});
+
+test('Funnel follows its named container when a theme introduces another size container', async () => {
+	const { container } = await render(Funnel, {
+		props: {
+			label: 'Signup',
+			data: [{ id: 'opened', label: 'Opened', value: 42 }],
+			theme: { list: { base: '@container w-64' } }
+		}
+	});
+	const root = container.querySelector<HTMLElement>('[data-slot=funnel]')!;
+	const stage = root.querySelector('[data-slot=funnel-stage]')!;
+	const tracks = () => getComputedStyle(stage).gridTemplateColumns.split(' ').length;
+	root.style.width = '560px';
+	expect(tracks()).toBe(2);
+	root.style.width = '280px';
+	expect(tracks()).toBe(1);
 });

@@ -65,6 +65,7 @@ The Tabbar component is a flexible navigation component that displays a list of 
   - Whether the tabbar should be full width
   - When true, the tabbar and individual tabs will expand to fill the available width
 
+- **indicatorKey** is an optional string. Give replacing tab bars the same unique key across client-side pages to animate from the previous position. Both bars must use the same variant, position and orientation. The handoff expires after one second and respects reduced motion.
 - **scrollFade**: boolean (default: true)
   - Applies the shared logical-axis scroll fade only while the tab list overflows
 

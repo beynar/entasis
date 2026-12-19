@@ -1,14 +1,23 @@
 <script lang="ts">
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import { FileInput } from '$lib/components/Form/File/index.js';
-	import Form from '$lib/components/Form/Form/Form.svelte';
+	import { FileInput } from 'entasis/file-input';
+	import { Form } from 'entasis/form';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let single = $state<File | null>(null);
 	let multiple = $state<File[] | null>(null);
+	let attachment = $state<File | null>(null);
 	const controls = createComponentControls([
+		{
+			name: 'variant',
+			type: 'segmented',
+			label: 'Variant',
+			value: 'dropzone',
+			options: ['dropzone', 'button']
+		},
+		{ name: 'showFiles', type: 'switch', label: 'File list', value: true },
 		{
 			name: 'size',
 			type: 'segmented',
@@ -49,8 +58,10 @@
 >
 	<ComponentCard
 		{controls}
-		description="Click or drag a single image file"
+		description="Pick an image with a button or drop it into the upload area."
 		code={`<FileInput
+	variant="${controls.value.variant}"
+	showFiles={${controls.value.showFiles}}
 	size="${controls.value.size}"
 	density="${controls.value.density}"
 	labelPosition="${controls.value.labelPosition}"
@@ -65,6 +76,8 @@
 	>
 		<div class="w-full max-w-md">
 			<FileInput
+				variant={controls.value.variant}
+				showFiles={controls.value.showFiles}
 				size={controls.value.size}
 				density={controls.value.density}
 				labelPosition={controls.value.labelPosition}
@@ -80,6 +93,21 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Attach a file"
+			description="An icon-only picker for a toolbar. The caller displays the selected name."
+			code={`<FileInput variant="button" button={{variant:'ghost', squared:true, label:'Attach a file'}} types={[]} bind:value={attachment} />`}
+		>
+			<div class="gap-md flex items-center">
+				<FileInput
+					variant="button"
+					button={{ variant: 'ghost', squared: true, label: 'Attach a file' }}
+					types={[]}
+					bind:value={attachment}
+				/>
+				<span class="text-neutral/70 text-sm">{attachment?.name ?? 'No file attached'}</span>
+			</div>
+		</ComponentCard>
 		<ComponentCard description="Click or drag a single file">
 			<div class="w-full max-w-md">
 				<FileInput label="Avatar" mode="single" types={['image/*']} bind:value={single} />

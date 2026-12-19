@@ -15,6 +15,15 @@ The FileInput component provides file upload functionality with drag-and-drop su
 
 ## Props
 
+- **variant** defaults to \`dropzone\`. Use \`button\` to open a file picker without a drop target.
+- **button** adjusts the button color, variant, label, icon-only shape (\`squared\`), class and theme. The \`placeholder\` supplies the text and \`placeholderIcon\` replaces the paperclip.
+- **showFiles** defaults to true in a dropzone and false with a button. Both variants use the same type, size and count validation and notify \`onReject\` and \`onValueChange\`.
+
+\`\`\`svelte
+<FileInput variant="button" types={[]} button={{ squared: true, label: 'Attach a file', variant: 'ghost' }} bind:value={attachment} />
+\`\`\`
+
+
 Extends all Field component props plus:
 
 ### Core Props

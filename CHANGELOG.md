@@ -6,6 +6,26 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Kanban** can scroll through page gutters with `bleed`. Enable `scrollButtons` to move one column at a time or `scrollFade` to hint at offscreen columns. All three are opt-in. The buttons stay centered in the visible part of the board and follow the reading direction.
+- **Theme** accepts custom utilities grouped by the classes they replace, for example `classGroups={{ px: ['page-gutter'], p: ['page-padding'] }}`. Registration stays local to the provider. Development builds warn about unknown component and part names in `components`.
+- **PageShell** shares `components.pageShell.maxWidth` and `components.pageShell.gutter` design tokens across the header, content and footer. Place `<Empty mode="page" />` directly inside the shell to center it in the remaining space.
+- **FileInput** supports `variant="button"`, with button styling and an optional file list via `showFiles`. It uses the same file acceptance rules as the drop zone.
+- **Tabbar** can continue an indicator animation across client-side page changes. Give the bars the same `indicatorKey`, or pass it through `Tabs` with `tabbar={{ indicatorKey: 'settings' }}`.
+
+### Changed
+
+- **Kanban** columns now share the available width with a default minimum of `17rem`, capped at the board width. Empty columns stretch to the tallest column for easier drops. Default card descriptions show two lines. Use `columnMinWidth` to change the minimum, `columnHeight="auto"` for independent heights and `descriptionLines={0}` to show full descriptions.
+- **Sidebar** uses double-click to toggle a combined rail and resize handle. Dragging from icon mode now meets elastic resistance until the expansion threshold. Releasing early springs back to icons.
+- **Responsive layouts** use named container queries so an intermediate size container cannot change which width they measure. Use `<Stack container={false}>` for a content-sized stack that uses its base layout.
+
+### Fixed
+
+- **Kanban** now positions retained columns immediately when the column count changes and cancels a drag preview if its column disappears.
+- **Form** no longer reads the parent's field definitions again while unmounting.
+- **PopupMenu** automatically connects a single custom trigger. When a snippet contains several controls, use `{@attach popover.trigger}` on the intended one.
+
 ## 0.33.3 — 2026-12-17
 
 ### Fixed

@@ -187,8 +187,8 @@
 				/>
 			</div>
 			{#snippet defaultDayHeader()}
-				<span class="hidden @[32rem]:inline">{defaultLabel}</span>
-				<span class="@[32rem]:hidden">{fmt.narrowWd.format(inst)}</span>
+				<span class="hidden @[32rem]/event-calendar:inline">{defaultLabel}</span>
+				<span class="@[32rem]/event-calendar:hidden">{fmt.narrowWd.format(inst)}</span>
 			{/snippet}
 		{/each}
 	</div>

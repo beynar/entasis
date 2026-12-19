@@ -65,7 +65,7 @@ describe('DndGrid server rendering', () => {
 		});
 		expect(body).toContain('data-columns="12"');
 		expect(body).toContain('data-dnd-grid-canvas=""');
-		expect(body).toContain('@container (min-width:800px)');
+		expect(body).toContain('@container dnd-grid (min-width:800px)');
 		expect(body).toContain('--dg-rh:56px');
 		expect(body).toContain('--dg-rh:64px');
 		expect(body).toContain('--x0:0;--y0:0;--w0:1;--h0:2');

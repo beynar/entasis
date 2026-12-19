@@ -9,6 +9,10 @@ test('only charts with additional detail take a tab stop, support arrow navigati
 	const view = await render(Harness);
 	const start = page.getByRole('button', { name: 'Before' });
 	const meter = view.container.querySelector('[data-slot=bullet-chart]')!;
+	// A pointer left over a cell at mount can open the shared tooltip. Let that
+	// surface finish exiting before testing the meter's own hover behavior.
+	await userEvent.hover(page.getByTestId('charts'), { position: { x: 4, y: 4 } });
+	await expect.poll(hint).toBeUndefined();
 	await userEvent.hover(meter);
 	expect(hint()).toBeUndefined();
 	expect(meter).not.toHaveAttribute('tabindex');

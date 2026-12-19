@@ -10,7 +10,7 @@ export type EmptyAction = ButtonProps & { content?: string };
 
 export type EmptyMediaVariant = 'default' | 'icon';
 
-export type EmptyMode = 'normal' | 'card';
+export type EmptyMode = 'normal' | 'card' | 'page';
 
 export type EmptyProps = WithAttachments<
 	WithSlot<
@@ -24,7 +24,7 @@ export type EmptyProps = WithAttachments<
 			 */
 			mediaVariant?: EmptyMediaVariant;
 			/**
-			 * Presentation mode. `normal` is a transparent placeholder (default); `card` renders it on a raised surface.
+			 * Presentation mode. `normal` is a transparent placeholder (default); `card` renders it on a raised surface. `page` centers the content in the space left by a PageShell header and footer.
 			 */
 			mode?: EmptyMode;
 			/**

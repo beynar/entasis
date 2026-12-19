@@ -60,8 +60,9 @@ const responsiveWrap =
  * it shrinks the space the children get.
  */
 const defaultStack = cva({
-	base: '@container/stack flex w-full min-w-0',
+	base: 'flex min-w-0',
 	variants: {
+		container: { true: '@container/stack w-full', false: 'w-auto' },
 		paddingInline: layoutPaddingInlineClasses,
 		paddingBlock: layoutPaddingBlockClasses,
 		scrollable: {
@@ -70,6 +71,7 @@ const defaultStack = cva({
 		}
 	},
 	defaultVariants: {
+		container: true,
 		scrollable: false
 	}
 });
@@ -80,14 +82,21 @@ const defaultStack = cva({
  * the root still governs where `justify` distributes and `align` aligns.
  */
 const defaultStackInner = cva({
-	base: [
-		'flex min-w-0 flex-1',
-		responsiveDirection,
-		responsiveGap,
-		responsiveAlign,
-		responsiveJustify,
-		responsiveWrap
-	].join(' ')
+	base: 'flex min-w-0 flex-1',
+	variants: {
+		container: {
+			true: [
+				responsiveDirection,
+				responsiveGap,
+				responsiveAlign,
+				responsiveJustify,
+				responsiveWrap
+			].join(' '),
+			false:
+				'[flex-direction:var(--stack-direction-xs)] [gap:var(--stack-gap-xs)] [align-items:var(--stack-align-xs)] [justify-content:var(--stack-justify-xs)] [flex-wrap:var(--stack-wrap-xs)]'
+		}
+	},
+	defaultVariants: { container: true }
 });
 
 export const stackTheme = {

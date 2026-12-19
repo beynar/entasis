@@ -615,6 +615,11 @@ export const useNavigation = (opts: NavigationOptions) => {
 							queueMicrotask(() => {
 								if (focusHolder === holder && holder?.isConnected) focusHolder = null;
 							});
+							// Removing a focused tab bar can emit focusout while its owner is
+							// being destroyed. Let the live sync effect resolve the next tab
+							// stop without reading a departing owner's selection here.
+							setFocused(null, null);
+							return;
 						} else {
 							focusHolder = null;
 						}

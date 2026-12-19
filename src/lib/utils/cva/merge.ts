@@ -32,7 +32,13 @@
  * falsy values, so no separate clsx pass is needed.
  */
 
-import { createCn, validators, type CreateCnInput } from 'cn/config';
+import {
+	createCn,
+	validators,
+	type CreateCnInput,
+	type ClassGroupDef,
+	type DefaultClassGroupIds
+} from 'cn/config';
 import type { ClassValue } from './types.js';
 
 const isConcentric = (value: string) => /^(?:xs|sm|md|lg|xl|2xl|3xl|4xl)-concentric$/.test(value);
@@ -131,3 +137,18 @@ const merge = createCn(mergeConfig);
 
 export const cn = (...inputs: ClassValue[]): string =>
 	merge(...(inputs as Parameters<typeof merge>));
+
+/** Additional literal utilities in Tailwind or Entasis class groups, scoped to a Theme. */
+export type ThemeClassGroups = Partial<
+	Record<DefaultClassGroupIds | keyof typeof mergeConfig.extend.classGroups, readonly string[]>
+>;
+
+export function createThemeMerge(groups: ThemeClassGroups) {
+	const { classGroups, ...rest } = mergeConfig.extend;
+	const combined: Record<string, ClassGroupDef[]> = { ...classGroups };
+	for (const [group, names] of Object.entries(groups)) {
+		if (names?.length) combined[group] = [...(combined[group] ?? []), ...names];
+	}
+	const scoped = createCn({ extend: { ...rest, classGroups: combined } });
+	return (...inputs: ClassValue[]) => scoped(...(inputs as Parameters<typeof scoped>));
+}

@@ -31,6 +31,9 @@ Use items for the tab collection and a single children snippet for the repeated 
 
 ## Props
 
+For a bar that remounts when navigating within a section, pass \`tabbar={{ indicatorKey: 'settings' }}\` on each page. The shared indicator moves across client-side page changes.
+
+
 - items: required array of TabItem values. Each item is used by Tabbar and passed to children as item. A string item is its own value; an object item resolves to its \`value\`, else its string label, else its index as a string.
 - children: repeated panel renderer called with { api, item, index }.
 - value: bindable string value of the active tab (defaults to the first enabled tab's value).

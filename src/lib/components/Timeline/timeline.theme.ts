@@ -24,7 +24,7 @@ const pointerPassThrough =
 // title/surface offsets so the connector, marker and content parts line up on one midline.
 // `orientation` and `size` drive them; they are not a consumer hook.
 const defaultRoot = cva({
-	base: 'relative min-w-0 list-none p-0 text-neutral outline-none [container-type:inline-size] focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'relative min-w-0 list-none p-0 text-neutral outline-none @container/timeline focus-visible:ring-2 focus-visible:ring-focus/50',
 	variants: {
 		orientation: {
 			vertical: 'grid w-full overflow-visible',
@@ -114,7 +114,7 @@ const defaultItem = cva({
 			orientation: 'vertical',
 			placement: 'alternate',
 			class:
-				'grid-cols-[minmax(0,1fr)_var(--timeline-marker-size)_minmax(0,1fr)] gap-x-[var(--timeline-space)] @max-[40rem]:grid-cols-[var(--timeline-marker-size)_minmax(0,1fr)]'
+				'grid-cols-[minmax(0,1fr)_var(--timeline-marker-size)_minmax(0,1fr)] gap-x-[var(--timeline-space)] @max-[40rem]/timeline:grid-cols-[var(--timeline-marker-size)_minmax(0,1fr)]'
 		},
 		{
 			orientation: 'vertical',
@@ -138,7 +138,7 @@ const defaultItem = cva({
 			orientation: 'vertical',
 			placement: 'alternate',
 			variant: ['card', 'outline', 'soft'],
-			class: '@max-[40rem]:[--timeline-surface-offset:0rem]'
+			class: '@max-[40rem]/timeline:[--timeline-surface-offset:0rem]'
 		},
 		{
 			orientation: 'vertical',
@@ -182,27 +182,32 @@ const defaultOpposite = cva({
 		{
 			orientation: 'vertical',
 			side: 'start',
-			class: 'col-start-3 row-start-1 text-start @max-[40rem]:col-start-2 @max-[40rem]:text-start'
+			class:
+				'col-start-3 row-start-1 text-start @max-[40rem]/timeline:col-start-2 @max-[40rem]/timeline:text-start'
 		},
 		{
 			orientation: 'vertical',
 			side: 'end',
-			class: 'col-start-1 row-start-1 text-end @max-[40rem]:col-start-2 @max-[40rem]:text-start'
+			class:
+				'col-start-1 row-start-1 text-end @max-[40rem]/timeline:col-start-2 @max-[40rem]/timeline:text-start'
 		},
 		{
 			orientation: 'vertical',
 			density: 'compact',
-			class: '@max-[40rem]:min-h-[calc(var(--timeline-marker-size)+0.375rem)] @max-[40rem]:pb-sm'
+			class:
+				'@max-[40rem]/timeline:min-h-[calc(var(--timeline-marker-size)+0.375rem)] @max-[40rem]/timeline:pb-sm'
 		},
 		{
 			orientation: 'vertical',
 			density: 'normal',
-			class: '@max-[40rem]:min-h-[calc(var(--timeline-marker-size)+0.5rem)] @max-[40rem]:pb-md'
+			class:
+				'@max-[40rem]/timeline:min-h-[calc(var(--timeline-marker-size)+0.5rem)] @max-[40rem]/timeline:pb-md'
 		},
 		{
 			orientation: 'vertical',
 			density: 'comfortable',
-			class: '@max-[40rem]:min-h-[calc(var(--timeline-marker-size)+0.75rem)] @max-[40rem]:pb-lg'
+			class:
+				'@max-[40rem]/timeline:min-h-[calc(var(--timeline-marker-size)+0.75rem)] @max-[40rem]/timeline:pb-lg'
 		},
 		{
 			orientation: 'horizontal',
@@ -267,7 +272,7 @@ const defaultAxis = cva({
 		{
 			orientation: 'vertical',
 			placement: 'alternate',
-			class: 'col-start-2 @max-[40rem]:col-start-1 @max-[40rem]:row-span-2'
+			class: 'col-start-2 @max-[40rem]/timeline:col-start-1 @max-[40rem]/timeline:row-span-2'
 		},
 		{
 			orientation: 'vertical',
@@ -404,13 +409,15 @@ const defaultContent = cva({
 			orientation: 'vertical',
 			placement: 'alternate',
 			side: 'start',
-			class: 'col-start-1 row-start-1 @max-[40rem]:col-start-2 @max-[40rem]:row-start-2'
+			class:
+				'col-start-1 row-start-1 @max-[40rem]/timeline:col-start-2 @max-[40rem]/timeline:row-start-2'
 		},
 		{
 			orientation: 'vertical',
 			placement: 'alternate',
 			side: 'end',
-			class: 'col-start-3 row-start-1 @max-[40rem]:col-start-2 @max-[40rem]:row-start-2'
+			class:
+				'col-start-3 row-start-1 @max-[40rem]/timeline:col-start-2 @max-[40rem]/timeline:row-start-2'
 		},
 		{
 			orientation: 'horizontal',
@@ -469,7 +476,7 @@ const defaultContent = cva({
 			side: 'start',
 			variant: 'ghost',
 			selectable: true,
-			class: '-me-sm @max-[40rem]:me-0 @max-[40rem]:-ms-sm'
+			class: '-me-sm @max-[40rem]/timeline:me-0 @max-[40rem]/timeline:-ms-sm'
 		},
 		{ orientation: 'horizontal', variant: 'ghost', selectable: true, class: '-ms-sm' },
 		// A selected surface also rings in the selected role, so it still reads as selected where the

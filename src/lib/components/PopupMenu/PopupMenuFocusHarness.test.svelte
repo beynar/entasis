@@ -20,7 +20,7 @@
 		menu?: Partial<PopupMenuProps['menu']>;
 		open?: boolean;
 		/** Render the trigger as a snippet instead of button props. */
-		snippetTrigger?: boolean;
+		snippetTrigger?: boolean | 'auto';
 	} & Partial<Omit<PopupMenuProps, 'menu'>> = $props();
 </script>
 
@@ -38,7 +38,11 @@
 					{...props}
 				>
 					{#snippet trigger(popover)}
-						<Button {@attach popover.reference} onclick={() => popover.toggle()}>File</Button>
+						{#if snippetTrigger === 'auto'}
+							<Button>File</Button>
+						{:else}
+							<Button {@attach popover.reference} onclick={() => popover.toggle()}>File</Button>
+						{/if}
 					{/snippet}
 				</PopupMenu>
 			{:else}

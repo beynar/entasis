@@ -27,6 +27,9 @@ alignment.
 
 ## Responsive props
 
+The root defines the named \`stack\` size container. Use \`container={false}\` in a content-sized flex row. The stack then sizes naturally and uses the base values of its responsive props, even under another named stack.
+
+
 \`orientation\`, \`gap\`, \`align\`, \`justify\` and \`wrap\` each take a plain value or a
 per-breakpoint record:
 

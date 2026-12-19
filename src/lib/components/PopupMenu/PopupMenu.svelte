@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { BROWSER, DEV } from 'esm-env';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import {
 		closeMenuTree,
@@ -26,7 +26,7 @@
 	import { createOpenChangeDetails, type OpenChangeDetails } from '$lib/utils/openChange.js';
 	import { getTabbableElements } from '$lib/utils/focus.js';
 	import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
-	import { triggerFocusTarget } from '$lib/utils/trigger.js';
+	import { POPUP_CONTROL, triggerFocusTarget } from '$lib/utils/trigger.js';
 
 	let {
 		menu,
@@ -221,6 +221,38 @@
 		snippetPopover = popoverInternals(popover);
 		return popover;
 	};
+	// A single plain snippet trigger gets the same attachment as an explicitly
+	// wired trigger. Explicit references (including one of several controls) win.
+	const wireSnippet = (popover: PopoverApi) => (host: HTMLElement) => {
+		const state = popoverInternals(popover);
+		let candidate = $state.raw<HTMLElement | null>(null);
+		const sync = () => {
+			const controls = host.querySelectorAll<HTMLElement>(POPUP_CONTROL);
+			const only =
+				controls.length === 1
+					? controls[0]
+					: controls.length === 0 && host.childElementCount === 1
+						? host.firstElementChild
+						: null;
+			candidate = only instanceof HTMLElement ? only : null;
+			if (DEV && controls.length > 1 && !state.triggerReference)
+				console.warn(
+					'[entasis] PopupMenu has several trigger controls. Attach popover.trigger to the intended control.'
+				);
+		};
+		// Nested attachments run first so the fallback never double-wires a manual trigger.
+		$effect(() => {
+			untrack(sync);
+			const observer = new MutationObserver(sync);
+			observer.observe(host, { childList: true, subtree: true });
+			return () => observer.disconnect();
+		});
+		$effect(() => {
+			const node = candidate;
+			if (!node || untrack(() => state.referenceElement)) return;
+			return popover.trigger(node);
+		});
+	};
 	const usesSnippetTrigger = $derived(typeof trigger === 'function');
 	if (BROWSER) {
 		$effect(() => {
@@ -257,7 +289,9 @@
 
 {#snippet snippetTrigger(popover: PopoverApi)}
 	{@const remembered = rememberSnippetPopover(popover)}
-	{@render (trigger as Snippet<[PopoverApi]>)(remembered)}
+	<span class="contents" {@attach wireSnippet(remembered)}>
+		{@render (trigger as Snippet<[PopoverApi]>)(remembered)}
+	</span>
 {/snippet}
 
 <Popover

@@ -5,7 +5,7 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 // container and every breakpoint inside the form (group columns, the action row) is a container
 // query, so a form in a 400px drawer stacks even on a 27" screen.
 const defaultForm = cva({
-	base: `@container grid gap-y-xl gap-x-md grid-cols-2 [&>*:not(.col-span-1)]:col-span-2`,
+	base: `@container/form grid gap-y-xl gap-x-md grid-cols-2 [&>*:not(.col-span-1)]:col-span-2`,
 	variants: {
 		variant: {
 			plain: '',
@@ -147,9 +147,9 @@ const defaultFormGroupFields = cva({
 		// (56rem) and 4 for `@6xl` (72rem), stepping through 2 columns on the way up.
 		columns: {
 			1: 'grid-cols-1',
-			2: '@2xl:grid-cols-2',
-			3: '@2xl:grid-cols-2 @4xl:grid-cols-3',
-			4: '@2xl:grid-cols-2 @6xl:grid-cols-4'
+			2: '@2xl/form:grid-cols-2',
+			3: '@2xl/form:grid-cols-2 @4xl/form:grid-cols-3',
+			4: '@2xl/form:grid-cols-2 @6xl/form:grid-cols-4'
 		},
 		density: {
 			compact: 'mt-md gap-xs',

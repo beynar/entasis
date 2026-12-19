@@ -12,6 +12,7 @@
 	import { slide } from 'svelte/transition';
 	import { useRevealSlide } from '$lib/utils/motion/index.js';
 	import Slot from '../../Slot/Slot.svelte';
+	import { paperclipIcon } from '../../Icons/paperclip.js';
 	import { fileIcon } from '../../Icons/file.js';
 	import { plusIcon } from '../../Icons/plus.js';
 	import { xIcon } from '../../Icons/x.js';
@@ -23,6 +24,9 @@
 		errors = $bindable([]),
 		focused = $bindable(false),
 		mode = 'single' as Mode,
+		variant = 'dropzone',
+		button,
+		showFiles,
 		onValueChange,
 		onReject,
 		types = ['image/*'],
@@ -35,7 +39,7 @@
 		fileClass,
 		placeholder,
 		placeholderClass,
-		placeholderIcon = fileIcon,
+		placeholderIcon,
 		required = false,
 		theme,
 		disabled,
@@ -52,7 +56,11 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	const t = $derived(useI18n());
-	const resolvedPlaceholder = $derived(placeholder ?? t.fileDropzone);
+	const isButton = $derived(variant === 'button');
+	const resolvedPlaceholder = $derived(
+		placeholder ?? (isButton ? t.aiComposerAttach : t.fileDropzone)
+	);
+	const icon = $derived(placeholderIcon ?? (isButton ? paperclipIcon : fileIcon));
 
 	const field = createFieldState({
 		id,
@@ -142,24 +150,27 @@
 
 <Field
 	as="fieldset"
-	{@attach dropzone.zone}
+	{@attach isButton ? undefined : dropzone.zone}
 	{field}
 	size={rest.size}
 	theme={{
 		...(theme || {}),
 		inputContainer: {
 			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				state: dropzone.state,
-				disabled: field.disabled,
-				size: rest.size
-			})
+			base: isButton
+				? classes.buttonContainer({ class: theme?.inputContainer?.base })
+				: classes.inputContainer({
+						class: theme?.inputContainer?.base,
+						state: dropzone.state,
+						disabled: field.disabled,
+						size: rest.size
+					})
 		}
 	}}
 	fieldAttrs={{
 		'data-state': dropzone.state,
-		'data-clickable': clickable
+		'data-clickable': clickable,
+		'data-variant': variant
 	}}
 	{...rest}
 >
@@ -171,18 +182,35 @@
 		type="file"
 		disabled={field.disabled}
 	/>
-	{#if dropzone.files.length === 0}
+	{#if isButton}
+		<Button
+			tool={false}
+			type="button"
+			variant="outline"
+			size={rest.size}
+			{...button}
+			label={button?.label ?? (button?.squared ? resolvedPlaceholder : undefined)}
+			disabled={field.disabled || field.readOnly || !clickable}
+			focusableWhenDisabled={field.readOnly && !field.disabled}
+			{@attach field.control}
+			onclick={() => dropzone.open()}
+		>
+			{#snippet prefix()}{@render icon({ size: 16 })}{/snippet}
+			{#if !button?.squared}{resolvedPlaceholder}{/if}
+		</Button>
+	{:else if dropzone.files.length === 0 || showFiles === false}
 		<div
 			in:slide={reveal().in}
 			out:slide={reveal().out}
 			class={classes.placeholder({ class: placeholderClass, size: rest.size })}
 		>
-			{@render placeholderIcon({ size: 40 })}
+			{@render icon({ size: 40 })}
 			{#if resolvedPlaceholder}
 				<span class="mt-2">{resolvedPlaceholder}</span>
 			{/if}
 		</div>
-	{:else}
+	{/if}
+	{#if (showFiles ?? !isButton) && dropzone.files.length > 0}
 		<div in:slide={reveal().in} out:slide={reveal().out} class="h-fit w-full">
 			<Slot render={fileList} class={classes.fileList({ class: fileListClass, size: rest.size })}>
 				{#each dropzone.files as fil (fil.name + fil.size)}
@@ -216,7 +244,7 @@
 						</Slot>
 					</div>
 				{/each}
-				{#if mode === 'multiple' && dropzone.files.length > 0 && dropzone.files.length < maxFiles}
+				{#if !isButton && mode === 'multiple' && dropzone.files.length > 0 && dropzone.files.length < maxFiles}
 					<Button
 						tool={false}
 						variant="soft"

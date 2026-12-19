@@ -331,13 +331,13 @@
 			aria-disabled={disabled || undefined}
 			data-color={resolvedColor}
 			class={[
-				'gap-micro p-xs relative isolate hidden w-fit max-w-full items-center overflow-visible rounded-[var(--segmented-radius,var(--radius-md))] bg-[color:var(--segmented-fill,var(--color-surface-recessed))] @[40rem]:inline-flex [&>*]:[--radius-parent:var(--segmented-radius,var(--radius-md))]',
+				'gap-micro p-xs relative isolate hidden w-fit max-w-full items-center overflow-visible rounded-[var(--segmented-radius,var(--radius-md))] bg-[color:var(--segmented-fill,var(--color-surface-recessed))] @[40rem]/event-calendar:inline-flex [&>*]:[--radius-parent:var(--segmented-radius,var(--radius-md))]',
 				disabled && 'opacity-50'
 			]}
 		>
 			{@render viewBtns(false)}
 		</div>
-		<div class="@[40rem]:hidden">
+		<div class="@[40rem]/event-calendar:hidden">
 			<Button
 				bind:ref={menuAnchor}
 				type="button"

@@ -1,3 +1,4 @@
+import type { ButtonProps } from '../../Button/index.js';
 import type { InputProps } from '../Field/field.js';
 import type { FileInputThemeProps } from './fileInput.theme.js';
 import type { Snippet } from 'svelte';
@@ -13,6 +14,12 @@ export type FileInputProps<Mode extends FileInputMode = 'single'> = Omit<
 	InputProps<FileInputType<Mode>>,
 	'value' | 'defaultValue' | 'placeholder'
 > & {
+	/** Choose a drop target or a compact native file picker trigger. @default 'dropzone' */
+	variant?: 'dropzone' | 'button';
+	/** Appearance and accessible name of the trigger in button mode. Use squared for a paperclip. */
+	button?: Pick<ButtonProps, 'squared' | 'variant' | 'color' | 'label' | 'class' | 'theme'>;
+	/** Show the built-in selection list. Defaults to true for a dropzone and false for a button. */
+	showFiles?: boolean;
 	/** Selects single-file or multiple-file upload mode. */
 	mode?: Mode;
 	/** Bindable selected file in single mode, or file array in multiple mode. */
@@ -31,7 +38,7 @@ export type FileInputProps<Mode extends FileInputMode = 'single'> = Omit<
 	clickable?: boolean;
 	/** Maximum file size in bytes; files larger than this are rejected. */
 	maxSize?: number;
-	/** Text shown in the empty dropzone before any files are selected. */
+	/** Text on the button or in the empty dropzone. */
 	placeholder?: string;
 	/**
 	 * Icon drawn in the empty dropzone, called with `{ size: 40 }`: an icon from

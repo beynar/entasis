@@ -67,7 +67,10 @@ const defaultFile = cva({
 	}
 });
 
+const defaultButtonContainer = cva({ base: 'w-fit flex-col items-start justify-start' });
+
 export const fileInputTheme = {
+	buttonContainer: defaultButtonContainer,
 	inputContainer: defaultInputContainer,
 	placeholder: defaultPlaceholder,
 	fileList: defaultFileList,

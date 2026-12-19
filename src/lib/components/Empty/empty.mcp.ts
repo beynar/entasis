@@ -26,8 +26,9 @@ The Empty component displays an empty state: a centered composition of media (ic
   - default: Renders the media bare (transparent background), for illustrations or custom visuals
   - icon: Wraps the media in a small muted rounded square, sized to the empty state size
 
-- **mode**: 'normal' | 'card' (default: 'normal')
+- **mode**: 'normal' | 'card' | 'page' (default: 'normal')
   - normal: Transparent placeholder (current behavior)
+  - page centers the empty state between the header and footer when placed directly in a \`PageShell\`.
   - card: Renders on a raised surface (bg-surface + raised-sm), matching the Card component
 
 - **bordered**: boolean (default: false)

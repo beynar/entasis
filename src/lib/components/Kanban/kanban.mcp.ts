@@ -37,7 +37,19 @@ together. A board without them renders and behaves exactly as before.
 - **canDrag**: ({ card, column }) => boolean - Per-card drag gate; return false to keep a card in place
 - **cardHandle**: boolean (default: false) - Cards drag only from an element marked \`data-dnd-handle\` — for cards with interactive content. The default card renders a grip; custom card snippets receive it as the \`handle\` param (\`{@render handle()}\`) or mark their own element
 - **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing token scaling header, list and card paddings/gaps; also stamped as data-density on the root
-- **columnHeight**: string - Fixed column height (any CSS length, e.g. '28rem'). Card lists scroll inside it and auto-scroll while a drag hovers near their edges, so cards can be dropped anywhere in a long column. Omit for auto height.
+- **columnHeight**: string - Fixed column height (any CSS length, e.g. '28rem'). Card lists scroll inside it and auto-scroll while a drag hovers near their edges, so cards can be dropped anywhere in a long column. Columns stretch to the tallest by default so an empty column remains a drop target. Pass \`columnHeight="auto"\` for individual heights.
+- **columnMinWidth** sets the minimum width of each column (default \`17rem\`, capped at the available width). Columns divide extra space evenly.
+- **descriptionLines** limits default descriptions to two lines. Use zero to show everything.
+- **bleed** moves the page padding inside the scroll area on a full-width board. Ancestors that clip paint must allow overflow up to the page edge.
+- **scrollButtons** shows a button on each side with more columns, centered on the visible board. It follows reading direction and reduced motion.
+- **scrollFade** enables the optional horizontal fade. All three switches default to false.
+
+\`\`\`svelte
+<div class="px-xl">
+  <Kanban bind:columns bleed scrollButtons columnMinWidth="17rem" descriptionLines={2} />
+</div>
+\`\`\`
+
 - **indicator**: boolean (default: false) - Keeps cards and columns in place during drag and draws the shared insertion line. When false, the dragged card/column renders as a dimmed placeholder at its prospective slot.
 - **animated**: boolean (default: true) - Enables FLIP movement for the live preview and final settling after drop. The bound columns state only changes at drop. Automatically disabled under prefers-reduced-motion.
 
@@ -45,7 +57,7 @@ together. A board without them renders and behaves exactly as before.
 - **lanes**: KanbanLane[] - Rows crossing every column under one shared header row. KanbanLane: { id, title, open?, defaultOpen? }. Each card names its lane with \`laneId\` (missing or unknown → first lane); a move into another lane rewrites the card's \`laneId\` in \`columns\` (a new card object). An empty array means no lanes.
   - **limit with lanes**: a column \`limit\` is a WIP limit for the whole column, across lanes. A full column refuses cards from other columns in every lane; a lane change inside a column never hits its own limit. The header count stays "n / limit" for the column.
   - **open state** follows the disclosure law per lane: leave \`open\` out and the board keeps it (from \`defaultOpen\`, default true); set \`open\` to control it yourself from \`onLaneOpenChange\`.
-  - One scroll container for the whole board: give the board a height (\`class="h-[40rem]"\`) to scroll lanes under the sticky header row; lane titles stick to the inline start when it scrolls sideways. \`columnHeight\` and the \`column\` slot do not apply with lanes. Track widths come from \`--kanban-column-min\`/\`--kanban-column-max\` (15rem / 20rem).
+  - One scroll container for the whole board: give the board a height (\`class="h-[40rem]"\`) to scroll lanes under the sticky header row; lane titles stick to the inline start when it scrolls sideways. \`columnHeight\` and the \`column\` slot do not apply with lanes. Track widths come from \`--kanban-column-min\`/\`--kanban-column-max\` (17rem / 1fr).
 - **onLaneOpenChange**: ({ lane, index, open, details }) => void - Before a lane expands or collapses. \`details.reason\` is \`trigger-press\` from the header (or \`api.toggle(event)\`), \`imperative-action\` from \`api.setOpen(open)\` without an event; \`details.cancel()\` keeps the lane as it is
 - **laneHeader**: Slot<KanbanLanePayload> — a snippet taking { lane, index, count, open, api } - Replaces the default lane toggle (chevron, title, card count). \`api\` is a KanbanLaneApi: { open, triggerAttributes, toggle(event?), setOpen(open, event?) }; render your own button with \`{...api.triggerAttributes}\` (aria-expanded, aria-controls) and \`onclick={api.toggle}\`
 
@@ -216,6 +228,8 @@ Attributes are presence attributes (set while the state holds, omitted otherwise
 
 **Data attributes**
 - \`data-kanban\`: On the root: the board's id.
+- \`data-kanban-bleed\` marks the frame of a board with inner scroll padding.
+- \`data-kanban-scroll\` identifies the \`previous\` and \`next\` buttons. Style them through \`theme.scrollButton\`. The outer positioning element uses \`theme.frame\`.
 - \`data-density\`: On the root: the resolved \`density\`.
 - \`data-kanban-column\`: On a column shell (with \`lanes\`: the header shell and every lane cell): the column id.
 - \`data-color\`: On a column shell: the column \`color\` (\`primary\` when unset).
@@ -233,8 +247,10 @@ Attributes are presence attributes (set while the state holds, omitted otherwise
 - \`data-dnd-handle\`: On a column header with \`sortableColumns\`, and on the card grip with \`cardHandle\`.
 
 **CSS variables**
-- \`--kanban-column-min\`: With \`lanes\`, on the board or an ancestor: the narrowest a column track gets (default \`15rem\`).
-- \`--kanban-column-max\`: With \`lanes\`, on the board or an ancestor: the widest a column track gets (default \`20rem\`).
+- \`--kanban-column-min\`: Minimum column width on any board (default \`17rem\`).
+- \`--kanban-column-max\`: Maximum column width on any board (default \`1fr\`).
+- \`--kanban-bleed-start\` and \`--kanban-bleed-end\` are the measured gutters.
+- \`--kanban-description-lines\` is the line limit applied to built-in cards.
 
 The maps are exported as \`kanbanDataAttributes\` and \`kanbanCssVariables\`.
 

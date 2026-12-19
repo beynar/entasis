@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Tabbar from '$lib/components/Tabbar/Tabbar.svelte';
-	import { Button } from '$lib/components/Button/index.js';
-	import { userIcon } from '$lib/components/Icons/user.js';
-	import { houseIcon } from '$lib/components/Icons/house.js';
-	import { gearIcon } from '$lib/components/Icons/gear.js';
+	import { Tabbar } from 'entasis/tabbar';
+	import { Button } from 'entasis/button';
+	import { userIcon } from 'entasis/icons/user';
+	import { houseIcon } from 'entasis/icons/house';
+	import { gearIcon } from 'entasis/icons/gear';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
@@ -34,6 +34,8 @@
 		}
 	]);
 
+	let page = $state('Overview');
+	const pages = ['Overview', 'Activity', 'Members'];
 	let simpleActiveTab = $state('Home');
 	let iconActiveTab = $state('Home');
 	let disabledActiveTab = $state('Enabled');
@@ -137,6 +139,22 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Across pages"
+			description="This example remounts the bar on every change. Give related pages the same indicatorKey to keep the indicator moving."
+			code={`{#key page}
+	<Tabbar items={pages} indicatorKey="project" value={page} onValueChange={({value}) => page = value} />
+{/key}`}
+		>
+			{#key page}
+				<Tabbar
+					items={pages}
+					indicatorKey="project"
+					value={page}
+					onValueChange={({ value }) => (page = value)}
+				/>
+			{/key}
+		</ComponentCard>
 		<ComponentCard
 			description="Use Arrow keys (Left/Right for horizontal, Up/Down for vertical) to move to a tab and select it; Home/End jump to the first/last tab."
 		>

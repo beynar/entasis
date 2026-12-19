@@ -84,7 +84,7 @@ const defaultVariants = {
 // The `--event-calendar-*` properties on the root are INTERNAL geometry the grid, gutter and
 // item parts read back. Density and the props drive them; they are not a consumer hook.
 const root = cva({
-	base: 'relative isolate flex min-w-0 flex-col rounded-lg border border-neutral-muted/80 bg-surface text-neutral motion-reduce:scroll-auto motion-reduce:[&_*]:!transition-none motion-reduce:[&_*]:!animate-none data-[interaction-kind]:[&_[data-event-calendar-part=resize-handle]]:!opacity-0 [container-type:inline-size] [--event-calendar-slot-height:3rem] [--event-calendar-time-gutter-width:4rem] [--event-calendar-day-min-width:8rem] [--event-calendar-month-day-min-width:4.5rem] [--event-calendar-resource-min-width:10rem] [--event-calendar-item-min-height:1.5rem] [--event-calendar-sticky-offset:0px] [--event-calendar-item-color:var(--color)]',
+	base: 'relative isolate flex min-w-0 flex-col rounded-lg border border-neutral-muted/80 bg-surface text-neutral motion-reduce:scroll-auto motion-reduce:[&_*]:!transition-none motion-reduce:[&_*]:!animate-none data-[interaction-kind]:[&_[data-event-calendar-part=resize-handle]]:!opacity-0 @container/event-calendar [--event-calendar-slot-height:3rem] [--event-calendar-time-gutter-width:4rem] [--event-calendar-day-min-width:8rem] [--event-calendar-month-day-min-width:4.5rem] [--event-calendar-resource-min-width:10rem] [--event-calendar-item-min-height:1.5rem] [--event-calendar-sticky-offset:0px] [--event-calendar-item-color:var(--color)]',
 	variants: {
 		...eventCalendarVariants,
 		density: {
@@ -99,7 +99,7 @@ const root = cva({
 });
 
 const header = cva({
-	base: 'flex min-w-0 flex-wrap items-center border-b border-neutral-muted bg-surface-raised @max-[32rem]:items-start',
+	base: 'flex min-w-0 flex-wrap items-center border-b border-neutral-muted bg-surface-raised @max-[32rem]/event-calendar:items-start',
 	variants: {
 		...eventCalendarVariants,
 		density: {
@@ -125,7 +125,7 @@ const navigation = cva({
 });
 
 const title = cva({
-	base: 'min-w-0 flex-1 truncate font-semibold @max-[32rem]:order-3 @max-[32rem]:w-full @max-[32rem]:basis-full',
+	base: 'min-w-0 flex-1 truncate font-semibold @max-[32rem]/event-calendar:order-3 @max-[32rem]/event-calendar:w-full @max-[32rem]/event-calendar:basis-full',
 	variants: {
 		...eventCalendarVariants,
 		density: {

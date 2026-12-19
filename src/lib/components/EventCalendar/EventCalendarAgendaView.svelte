@@ -184,7 +184,7 @@
 							</li>
 							{#snippet defaultContent()}
 								<span
-									class="grid min-w-0 grid-cols-[8rem_0.5rem_minmax(0,1fr)] items-center gap-x-3 @max-[28rem]:grid-cols-[5.5rem_0.5rem_minmax(0,1fr)]"
+									class="grid min-w-0 grid-cols-[8rem_0.5rem_minmax(0,1fr)] items-center gap-x-3 @max-[28rem]/event-calendar:grid-cols-[5.5rem_0.5rem_minmax(0,1fr)]"
 								>
 									{@render timeContent()}{@render markerContent()}{@render titleContent()}
 								</span>

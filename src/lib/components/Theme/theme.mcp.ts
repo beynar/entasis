@@ -210,6 +210,25 @@ prop covers motion as well as classes:
 
 ## Component theme registry
 
+In development, unknown names and part keys in \`components\` produce warnings. To register your own Tailwind utilities, group their literal names by the core or Entasis utility group they replace. This applies only to component classes inside the current Theme. The app supplies their CSS. Modifiers such as \`md:\` form separate groups.
+
+\`\`\`svelte
+<Theme
+	classGroups={{px:['page-gutter'], p:['page-padding']}}
+	components={{
+		'page-shell': {
+			headerInner:{base:'page-gutter'},
+			contentInner:{padding:{normal:'page-padding'}}
+		}
+	}}
+>
+	{@render children()}
+</Theme>
+\`\`\`
+
+For a shared width and side padding, use \`designTokens.light.components.pageShell\` with \`maxWidth\` and \`gutter\`. Both accept CSS lengths.
+
+
 \`components\` sets app-wide component theme defaults without a wrapper component per component:
 it is keyed by theme name (\`dialog\`, \`button\`, ...) and each entry takes the same slots as that
 component's \`theme\` prop, the \`motion\` slot included. A \`set<Component>Theme\` call in a subtree
