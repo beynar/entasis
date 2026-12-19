@@ -1,6 +1,9 @@
 test-results
 node_modules
 
+# Independent local checkout. The docs and package build from Entasis alone.
+/svelte-pro/
+
 # Output
 .output
 .vercel

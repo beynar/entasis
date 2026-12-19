@@ -346,9 +346,18 @@ npm run release patch
 moves the CHANGELOG's "Unreleased" section under the new version, bumps `package.json`, commits,
 tags `v<version>` and pushes. The tag triggers `.github/workflows/release.yml`, which re-runs
 type-checking, the unit and end-to-end suites and the gate on CI, then publishes to npm with
-provenance through trusted publishing, so no token is stored anywhere. Public contracts run on every
-push (`contracts.yml`); the docs app deploys to Cloudflare on every push to `master`
-(`deploy-docs.yml`, needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets).
+provenance through trusted publishing. Public contracts run on every push (`contracts.yml`).
+
+## Documentation deployment
+
+Cloudflare Workers Builds watches `master` on `beynar/entasis` and publishes
+[the docs](https://entasis.beynar.workers.dev) to the `entasis` Worker in the BEYNAR account.
+The production branch, Node 24, pnpm 11 and the deployment token are configured in Workers Builds.
+`wrangler.jsonc` selects the Worker and account. GitHub Actions needs no Cloudflare credentials.
+
+The docs build runs `pnpm exec svelte-kit sync && pnpm exec vite build` from the repository root.
+The deploy command runs `pnpm exec wrangler deploy`. Check the build log and deployed commit in
+Cloudflare under **Workers & Pages → entasis → Builds**.
 
 ## License
 
