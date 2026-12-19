@@ -1,8 +1,7 @@
 name: Deploy docs
 
-# The docs app (this SvelteKit project with adapter-cloudflare, see wrangler.jsonc) deploys on
-# every push to master. Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets;
-# the resulting URL is the `homepage` in package.json.
+# wrangler.jsonc selects the BEYNAR account and the entasis Worker.
+# Set CLOUDFLARE_API_TOKEN in repository secrets with Editor access to that Worker.
 on:
   push:
     branches:
@@ -15,7 +14,17 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Check Cloudflare configuration
+        env:
+          HAS_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_DEPLOY_TOKEN" != "true" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN repository secret for the entasis Worker, then rerun this job."
+            exit 1
+          fi
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -24,7 +33,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec svelte-kit sync
       - run: pnpm exec vite build
-      - run: pnpm exec wrangler deploy
+      - run: pnpm exec wrangler deploy --message "Entasis docs (${GITHUB_SHA::8})"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
