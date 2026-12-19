@@ -303,7 +303,7 @@
 		}
 		resize.handleKeydown(event);
 	};
-	const onResizeHandleClick = () => {
+	const onResizeHandleDoubleClick = () => {
 		if (!hasRail || !resize.consumeClickAfterResize()) return;
 		toggle();
 	};
@@ -427,7 +427,7 @@
 			data-appearance={hasRail ? railAppearance : undefined}
 			data-dragging={resize.isDragging ? 'true' : undefined}
 			onkeydown={onResizeHandleKeydown}
-			onclick={onResizeHandleClick}
+			ondblclick={onResizeHandleDoubleClick}
 			{@attach resize.handleAttachment}
 			class={classes.resizeHandle({
 				variant,

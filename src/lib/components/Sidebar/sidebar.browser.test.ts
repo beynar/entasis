@@ -406,4 +406,99 @@ describe('drag-to-collapse elastic content settle', () => {
 		expect(panel.style.paddingLeft).toBe('');
 		expect(panel.style.transition).toContain('padding-left');
 	});
+
+	test('single-clicking the combined rail handle leaves state alone while double-clicking collapses and reopens', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 360 } }
+		});
+		const wrapper = document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+
+		await userEvent.click(grip);
+		await tick();
+		expect(wrapper.dataset.displayState).toBe('expanded');
+
+		await userEvent.dblClick(grip);
+		await expect.poll(() => wrapper.dataset.displayState).toBe('collapsed');
+		await animationsSettled();
+
+		await userEvent.click(grip);
+		await tick();
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+
+		await userEvent.dblClick(grip);
+		await expect.poll(() => wrapper.dataset.displayState).toBe('expanded');
+	});
+
+	test('dragging out of icon mode stretches elastically until the threshold, springs back on early release, and opens smoothly past it', async () => {
+		render(SidebarResizeHarness, {
+			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 360 } }
+		});
+		const wrapper = document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+		const container = document.querySelector<HTMLElement>('[data-slot="sidebar-container"]')!;
+		const panel = document.querySelector<HTMLElement>('[data-slot="sidebar-panel"]')!;
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+
+		// Collapse to icons first via double-click.
+		await userEvent.dblClick(grip);
+		await expect.poll(() => wrapper.dataset.displayState).toBe('collapsed');
+		await animationsSettled();
+
+		const collapsedRect = container.getBoundingClientRect();
+		const collapsedWidth = collapsedRect.width;
+		const dispatch = (type: string, clientX: number) =>
+			grip.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					button: 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX,
+					clientY: collapsedRect.top + 40
+				})
+			);
+
+		// Pull outward by +40px (below default expand threshold ~124px): stays collapsed with elastic stretch.
+		dispatch('pointerdown', collapsedRect.right);
+		dispatch('pointermove', collapsedRect.right + 40);
+		await tick();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+		const stretchedWidth = container.getBoundingClientRect().width;
+		expect(stretchedWidth).toBeGreaterThan(collapsedWidth);
+		expect(stretchedWidth).toBeLessThan(collapsedWidth + 40);
+		expect(Number.parseFloat(panel.style.paddingLeft)).toBeGreaterThan(0);
+
+		// Releasing before the threshold springs back to icon width cleanly.
+		dispatch('pointerup', collapsedRect.right + 40);
+		await tick();
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+		expect(panel.style.paddingLeft).toBe('');
+		expect(panel.style.transition).toContain('padding-left');
+		await animationsSettled();
+		expect(container.getBoundingClientRect().width).toBeCloseTo(collapsedWidth, 0);
+
+		// Pull again past the expand threshold (+100px -> ~148px >= 124px): pops open smoothly!
+		dispatch('pointerdown', collapsedRect.right);
+		dispatch('pointermove', collapsedRect.right + 40);
+		await tick();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		expect(wrapper.dataset.displayState).toBe('collapsed');
+
+		dispatch('pointermove', collapsedRect.right + 100);
+		await tick();
+		expect(wrapper.dataset.displayState).toBe('expanded');
+		expect(panel.style.paddingLeft).toBe('');
+		expect(panel.style.transition).toContain('padding-left');
+		const padAnim = panel
+			.getAnimations()
+			.find((a) => 'transitionProperty' in a && a.transitionProperty === 'padding-left');
+		expect(padAnim).toBeDefined();
+
+		dispatch('pointerup', collapsedRect.right + 100);
+		await animationsSettled();
+		expect(wrapper.dataset.displayState).toBe('expanded');
+		expect(container.getBoundingClientRect().width).toBeGreaterThanOrEqual(200);
+	});
 });

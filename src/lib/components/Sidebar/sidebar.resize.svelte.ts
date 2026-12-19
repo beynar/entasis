@@ -30,13 +30,14 @@ type SidebarResizeStateOptions = {
 
 const DEFAULT_KEYBOARD_STEP = 16;
 const DEFAULT_COLLAPSE_DRAG_RATIO = 0.75;
-/** The furthest the panel follows a drag past `minWidth` or `maxWidth`, in px. */
+const DEFAULT_EXPAND_DRAG_RATIO = 0.5;
+/** The furthest the panel follows a drag past `minWidth`, `maxWidth`, or from icons before opening, in px. */
 const OVERDRAG_EXTENT = 48;
 /** How long the spring back after an overdrag runs: the panel's `duration-normal`. */
 const SETTLE_DURATION = 220;
 /** How much of an inward overdrag (toward collapse) the panel's content follows. */
 const CONTENT_FOLLOW = 0.4;
-/** How much of an outward overdrag (past maxWidth) the anchored edge gives without clipping the far side. */
+/** How much of an outward overdrag (past maxWidth or pulling from icons) the anchored edge gives without clipping the far side. */
 const CONTENT_STRETCH_FOLLOW = 0.25;
 
 export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>() {
@@ -61,10 +62,9 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	 * the container take the live width as their own `width` instead (`liveWidth`).
 	 */
 	private resizeStartWidth = $state<string | null>(null);
-	/** The panel and spacer follow the pointer from the icon rail to the expanded minimum.
-	 * The threshold switches the content. The stored width stays within the expanded bounds. */
-	private openingWidth = $state<number | null>(null);
-	private startedAtIcons = false;
+	private startedAtIcons = $state(false);
+	/** Set once a drag from the icon rail crosses the expand threshold, letting the open transition run until the pointer catches up to the expanded edge or collapses back. */
+	private didExpandFromIcons = $state(false);
 	private startWidth = 0;
 	private didDrag = false;
 	private suppressNextClick = false;
@@ -125,8 +125,12 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 
 	/** The width the panel follows while a resize runs, set on the spacer and container. */
 	get liveWidth() {
-		if (this.openingWidth !== null) return `${this.openingWidth}px`;
+		if (this.displayState === 'collapsed') {
+			if (!this.startedAtIcons || this.overdrag <= 0) return undefined;
+			return `${Math.round(this.startWidth + this.overdrag)}px`;
+		}
 		if (this.resizeStartWidth === null || this.displayState !== 'expanded') return undefined;
+		if (this.didExpandFromIcons) return undefined;
 		if (this.overdrag === 0) return this.width;
 		const offset = Math.round(this.overdrag);
 		return `calc(${this.width} ${offset < 0 ? '-' : '+'} ${Math.abs(offset)}px)`;
@@ -210,6 +214,7 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 			this.startWidth = panelNode.getBoundingClientRect().width;
 			// A hover peek is already full width even though its state is still collapsed.
 			this.startedAtIcons = this.displayState === 'collapsed' && this.startWidth < this.minWidth;
+			this.didExpandFromIcons = false;
 			this.isStateTransitioning = false;
 			this.didDrag = false;
 			this.suppressNextClick = false;
@@ -275,14 +280,57 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 		this.didDrag = true;
 		const delta = this.side === 'left' ? deltaX : -deltaX;
 		const requestedWidth = this.startWidth + delta;
+
+		if (this.displayState === 'collapsed' && this.startedAtIcons) {
+			const expandThreshold = this.getExpandThreshold(this.startWidth);
+			if (requestedWidth < expandThreshold) {
+				if (requestedWidth > this.startWidth) {
+					this.clearStateTransition();
+					this.overdrag = rubberBand(requestedWidth - this.startWidth, OVERDRAG_EXTENT);
+				} else {
+					this.overdrag = 0;
+				}
+				return;
+			}
+			const expandedWidth = Math.max(this.getCurrentWidth(), this.minWidth);
+			this.didExpandFromIcons = true;
+			this.startStateTransition();
+			if (this.overdrag !== 0) this.settle();
+			this.setDisplayState('expanded');
+			if (expandedWidth !== this.getCurrentWidth()) {
+				this.setWidthPixels(expandedWidth, false);
+			}
+			if (requestedWidth >= expandedWidth) {
+				this.didExpandFromIcons = false;
+				this.clearStateTransition();
+				this.setWidthPixels(requestedWidth, false);
+			}
+			const { max } = this.getBounds();
+			this.overdrag =
+				!this.didExpandFromIcons && requestedWidth > max
+					? rubberBand(requestedWidth - max, OVERDRAG_EXTENT)
+					: 0;
+			return;
+		}
+
+		if (this.didExpandFromIcons && this.displayState === 'expanded') {
+			if (this.shouldCollapse(requestedWidth)) {
+				this.didExpandFromIcons = false;
+				this.collapseFromExpanded();
+				return;
+			}
+			if (requestedWidth < this.getCurrentWidth()) {
+				return;
+			}
+			this.didExpandFromIcons = false;
+			this.clearStateTransition();
+		}
+
 		this.resizeToRequestedWidth(requestedWidth, false);
 
 		const { min, max } = this.getBounds();
-		const opening =
-			this.startedAtIcons && (this.displayState === 'collapsed' || requestedWidth < min);
-		this.openingWidth = opening ? clamp(requestedWidth, this.startWidth, max) : null;
 		this.overdrag =
-			this.displayState === 'expanded' && !opening
+			this.displayState === 'expanded'
 				? rubberBand(requestedWidth - clamp(requestedWidth, min, max), OVERDRAG_EXTENT)
 				: 0;
 	}
@@ -291,9 +339,9 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 		if (!this.isDragging) return;
 
 		this.isDragging = false;
-		if (this.openingWidth !== null || this.overdrag !== 0) this.settle();
-		this.openingWidth = null;
+		if (this.overdrag !== 0) this.settle();
 		this.startedAtIcons = false;
+		this.didExpandFromIcons = false;
 		if (!this.isKeyboardResizing) this.resizeStartWidth = null;
 		this.suppressNextClick = this.didDrag;
 		if (this.didDrag) this.commitWidth();
@@ -329,23 +377,34 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	private resizeToRequestedWidth(requestedWidth: number, commit: boolean) {
 		const collapse = this.shouldCollapse(requestedWidth);
 		if (this.displayState === 'collapsed') {
-			if (!collapse) this.expandFromCollapsed(requestedWidth, commit);
+			const iconWidth = this.displayWidth;
+			const threshold =
+				this.isDragging && this.startWidth >= this.minWidth && iconWidth < this.minWidth
+					? this.getExpandThreshold(iconWidth)
+					: this.collapseThreshold;
+			if (!collapse && requestedWidth >= threshold) {
+				this.expandFromCollapsed(requestedWidth, commit);
+			}
 			return;
 		}
 
 		if (this.displayState === 'expanded' && collapse) {
-			const collapsedState = this.collapsedState;
-			if (this.isDragging && collapsedState === 'hidden') {
-				this.isEdgeRevealSuppressed = true;
-			}
-			this.startStateTransition();
-			if (this.overdrag !== 0) this.settle();
-			this.setDisplayState(collapsedState);
-			this.commitWidth();
+			this.collapseFromExpanded();
 			return;
 		}
 
 		this.setWidthPixels(requestedWidth, commit);
+	}
+
+	private collapseFromExpanded() {
+		const collapsedState = this.collapsedState;
+		if (this.isDragging && collapsedState === 'hidden') {
+			this.isEdgeRevealSuppressed = true;
+		}
+		this.startStateTransition();
+		if (this.overdrag !== 0) this.settle();
+		this.setDisplayState(collapsedState);
+		this.commitWidth();
 	}
 
 	private expandFromCollapsed(requestedWidth: number, commit: boolean) {
@@ -396,7 +455,6 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	}
 
 	private startStateTransition() {
-		if (this.startedAtIcons) return;
 		this.isStateTransitioning = true;
 		if (this.stateTransitionTimeout) {
 			clearTimeout(this.stateTransitionTimeout);
@@ -405,6 +463,14 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 			this.isStateTransitioning = false;
 			this.stateTransitionTimeout = null;
 		}, 220);
+	}
+
+	private clearStateTransition() {
+		this.isStateTransitioning = false;
+		if (this.stateTransitionTimeout) {
+			clearTimeout(this.stateTransitionTimeout);
+			this.stateTransitionTimeout = null;
+		}
 	}
 
 	private getBounds() {
@@ -440,6 +506,22 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 		}
 
 		return Math.max(1, Math.round(this.minWidth * (1 - DEFAULT_COLLAPSE_DRAG_RATIO)));
+	}
+
+	private getExpandThreshold(iconWidth: number) {
+		const min = this.minWidth;
+		const configuredThreshold = this.resizeOptions?.collapseThreshold;
+		if (configuredThreshold !== undefined) {
+			const resolved = Math.round(
+				resolveLengthToPixels(configuredThreshold, this.panelNode, 'collapseThreshold')
+			);
+			if (resolved > iconWidth) return Math.min(resolved, min);
+		}
+
+		return Math.min(
+			min,
+			Math.round(iconWidth + Math.max(0, min - iconWidth) * DEFAULT_EXPAND_DRAG_RATIO)
+		);
 	}
 
 	private get resizeOptions(): SidebarResizableOptions | undefined {
