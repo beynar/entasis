@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.35.1 — 2026-12-20
+
 This release includes the changes from the unpublished `v0.35.0` tag.
 
 ### Added
