@@ -13,11 +13,13 @@ export function projectRow(distance: number, geometry: ReturnType<typeof wheelGe
 	const tilt = distance * angle;
 	const y = radius * Math.sin(tilt);
 	const depth = Math.max(0, Math.cos(tilt));
-	// The outer row leaves the window at half a step. Fade it to zero there
-	// so recycling a row while rolling doesn't flash at the horizon.
-	const fade = Math.min(1, (half + 0.5 - Math.abs(distance)) * 1.6);
+	// Keep every resting label legible. Only fade a row out as it rolls past
+	// the last stop, reaching zero where the window recycles it half a step later.
+	const steps = Math.abs(distance);
+	const opacity = 1 - 0.28 * Math.min(1, steps / half);
+	const fade = Math.max(0, Math.min(1, (half + 0.5 - steps) * 2));
 	return {
 		transform: `translateY(${(y - 0.5) * 100}%) rotateX(${-tilt}rad) scaleX(${0.9 + depth * 0.1})`,
-		opacity: depth * fade * (1 - 0.36 * Math.min(1, Math.abs(distance)))
+		opacity: opacity * fade
 	};
 }

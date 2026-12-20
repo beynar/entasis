@@ -173,7 +173,9 @@ describe('law 12 · styling hooks (R1 · CX-6)', () => {
 		expectHook('popover', panel, 'data-entering', false);
 		expectHook('popover', panel, 'data-exiting', false);
 		expectHook('popover', trigger, 'data-popup-side', 'bottom');
-		expect(panel!.querySelector('[aria-hidden="true"]')).toHaveAttribute('data-side', 'bottom');
+		const arrow = panel!.querySelector('[aria-hidden="true"]');
+		expectHook('popover', arrow, 'data-arrow', 'triangle');
+		expectHook('popover', arrow, 'data-side', 'bottom');
 
 		await pressOutside();
 		await waitFor(() =>

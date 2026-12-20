@@ -241,16 +241,18 @@ describe('sibling and nested submenus', () => {
 		await expect.poll(() => menus().length).toBe(1);
 
 		const share = page.getByRole('menuitem', { name: 'Share' }).element() as HTMLElement;
-		const move = page.getByRole('menuitem', { name: 'Move' });
+		const move = page.getByRole('menuitem', { name: 'Move' }).element();
 
-		// Arm Share's 60ms hover-open timer without waiting for it to fire, then immediately click Move.
+		// Dispatch both events in the same task. A browser round trip for the click can take
+		// longer than Share's 60ms delay and test its exit animation instead of cancellation.
 		share.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, clientX: 20, clientY: 20 }));
-		await userEvent.click(move);
+		move.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 		await expect.element(page.getByRole('menuitem', { name: 'Inbox' })).toBeVisible();
 
 		// Wait past Share's 60ms hover delay: Share must NOT pop open beside Move.
 		await sleep(120);
 		expect(menus()).toHaveLength(2);
+		await expect.element(page.getByRole('menuitem', { name: 'Inbox' })).toBeVisible();
 		expect(document.body.textContent).not.toContain('Email');
 	});
 });
