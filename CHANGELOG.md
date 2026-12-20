@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.35.0 — 2026-12-20
+
 ### Added
 
 - **WheelPicker** (`entasis/wheel-picker`) lets people drag, flick, scroll, tap or use the keyboard to pick a value. It renders only the visible rows and supports both looping and bounded lists.
