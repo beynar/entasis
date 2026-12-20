@@ -496,6 +496,11 @@
 			"svelte": "./dist/components/Form/VoiceInput/index.js",
 			"default": "./dist/components/Form/VoiceInput/index.js"
 		},
+		"./wheel-picker": {
+			"types": "./dist/components/Form/WheelPicker/index.d.ts",
+			"svelte": "./dist/components/Form/WheelPicker/index.js",
+			"default": "./dist/components/Form/WheelPicker/index.js"
+		},
 		"./address": {
 			"types": "./dist/components/Address/index.d.ts",
 			"svelte": "./dist/components/Address/index.js",
@@ -1186,6 +1191,9 @@
 			],
 			"voice-input": [
 				"dist/components/Form/VoiceInput/index.d.ts"
+			],
+			"wheel-picker": [
+				"dist/components/Form/WheelPicker/index.d.ts"
 			],
 			"address": [
 				"dist/components/Address/index.d.ts"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -284,7 +285,7 @@
 		);
 
 	const onKeydown = (event: KeyboardEvent) => {
-		if (event.defaultPrevented || event.isComposing) return;
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		const input = event.currentTarget as HTMLInputElement;
 		// Backspace on an empty input removes the last tag.
 		if (event.key === 'Backspace') {

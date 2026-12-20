@@ -3,6 +3,7 @@ import { usePopoverContext as usePopoverStateContext } from './popover.state.sve
 
 export { default as Popover } from './Popover.svelte';
 export type {
+	PopoverArrow,
 	PopoverOpenReason,
 	PopoverPlacement,
 	PopoverProps,

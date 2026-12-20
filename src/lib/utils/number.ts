@@ -39,14 +39,12 @@ export const formatNumber = (
 	options?: Intl.NumberFormatOptions
 ): string => (value == null ? '' : getNumberFormatter(locale, options).format(value));
 
-const DIGIT_ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0e50, 0xff10];
 const HAN_DIGITS = '〇一二三四五六七八九';
 const HAN_ZERO = '零';
-const digitRanges = DIGIT_ZEROS.map(
-	(z) => `\\u${z.toString(16).padStart(4, '0')}-\\u${(z + 9).toString(16).padStart(4, '0')}`
-).join('');
-const NON_ASCII_DIGIT_RE = new RegExp(`[${digitRanges}${HAN_DIGITS}${HAN_ZERO}]`, 'gu');
-const DIGIT_RE = new RegExp(`^[0-9${digitRanges}${HAN_DIGITS}${HAN_ZERO}]$`, 'u');
+const DECIMAL_DIGIT = /^\p{Nd}$/u;
+const NON_ASCII_DIGIT_RE = /(?![0-9])[\p{Nd}〇一二三四五六七八九零]/gu;
+const DIGIT_RE = /^[\p{Nd}〇一二三四五六七八九零]$/u;
+const GROUPING_SPACE = /(?<=\p{Nd})\p{Zs}(?=\p{Nd})/gu;
 const ARABIC_SCRIPT_DIGIT_RE = /[\u0660-\u0669\u06f0-\u06f9]/u;
 const HAN_DIGIT_RE = new RegExp(`[${HAN_DIGITS}${HAN_ZERO}]`, 'u');
 
@@ -54,9 +52,12 @@ const digitValue = (ch: string) => {
 	if (ch === HAN_ZERO) return '0';
 	const han = HAN_DIGITS.indexOf(ch);
 	if (han !== -1) return String(han);
-	const code = ch.charCodeAt(0);
-	const zero = DIGIT_ZEROS.find((s) => code >= s && code <= s + 9);
-	return zero === undefined ? ch : String(code - zero);
+	// Unicode decimal digits occur in ordered sets of ten. Several sets can be
+	// adjacent (mathematical digits), including outside the BMP.
+	const code = ch.codePointAt(0)!;
+	let first = code;
+	while (DECIMAL_DIGIT.test(String.fromCodePoint(first - 1))) first--;
+	return String((code - first) % 10);
 };
 
 export const normalizeDigits = (text: string): string =>
@@ -98,9 +99,10 @@ const SPACE_SEPARATORS = [
 ];
 const APOSTROPHES = ["'", '\u2019'];
 
-export type NumberSymbols = {
-	decimal: string;
-	group?: string;
+type Separators = { decimal: string; group?: string };
+
+export type NumberSymbols = Separators & {
+	plain?: Separators;
 	currencies: string[];
 	units: string[];
 	exponentSeparator?: string;
@@ -110,6 +112,22 @@ export type NumberSymbols = {
 };
 
 const SAMPLE_VALUE = -11111.1;
+
+// Grouping and fractions can be hidden for display. A paste still uses both separators.
+// Currency can have its own punctuation, e.g. en-BE uses 1.234,56 and €1,234.56.
+const separators = (locale: NumberLocale, options?: Intl.NumberFormatOptions): Separators => {
+	const parts = getNumberFormatter(locale, {
+		numberingSystem: options?.numberingSystem,
+		style: options?.style === 'currency' ? 'currency' : 'decimal',
+		currency: options?.currency,
+		useGrouping: true,
+		minimumFractionDigits: 1
+	}).formatToParts(SAMPLE_VALUE);
+	return {
+		decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
+		group: parts.find((p) => p.type === 'group')?.value
+	};
+};
 const PLURAL_SAMPLES = [0, 1, 2, 3, 5, 6, 7, 11, 21, 100, 1_000_000, 0.5, 1.5];
 
 const addOnce = (list: string[], value: string) => {
@@ -138,7 +156,11 @@ export const getNumberSymbols = (
 			)
 		];
 		const symbols: NumberSymbols = {
-			decimal: '.',
+			...separators(locale, options),
+			plain:
+				options?.style === 'currency'
+					? separators(locale, { numberingSystem: options.numberingSystem })
+					: undefined,
 			currencies: [],
 			units: [],
 			literals: [],
@@ -146,15 +168,11 @@ export const getNumberSymbols = (
 		};
 		for (const p of parts) {
 			const val = stripBidiMarks(p.value);
-			if (p.type === 'group') symbols.group = p.value;
-			else if (p.type === 'currency') addOnce(symbols.currencies, val);
+			if (p.type === 'currency') addOnce(symbols.currencies, val);
 			else if (p.type === 'unit') addOnce(symbols.units, val);
 			else if (p.type === 'exponentSeparator') symbols.exponentSeparator = p.value;
 			else if (p.type === 'percentSign') symbols.percentSign = p.value;
 			else if (p.type === 'literal') addOnce(symbols.literals, val);
-		}
-		for (const p of getNumberFormatter(locale).formatToParts(0.1)) {
-			if (p.type === 'decimal') symbols.decimal = p.value;
 		}
 		return symbols;
 	});
@@ -202,7 +220,11 @@ export const parseNumber = (
 		if (!/^[\p{Zs}()]*$/u.test(lit)) input = input.split(lit).join('');
 	}
 
-	const { group, decimal, exponentSeparator } = symbols;
+	const { exponentSeparator } = symbols;
+	const { group, decimal } =
+		symbols.plain && !symbols.currencies.some((label) => text.includes(label))
+			? symbols.plain
+			: symbols;
 	if (group && !SPACE_CHAR_RE.test(group)) {
 		input = input.replace(
 			group === "'" || group === '\u2019' ? /['\u2019]/g : new RegExp(escapeRegExp(group), 'g'),
@@ -261,7 +283,14 @@ export const getNumberCharacters = (
 				}
 			}
 		}
-		chars.add(getNumberSymbols(locale, options).decimal);
+		const symbols = getNumberSymbols(locale, options);
+		for (const { decimal, group } of symbols.plain ? [symbols, symbols.plain] : [symbols]) {
+			chars.add(decimal);
+			if (group) {
+				chars.add(group);
+				if (APOSTROPHES.includes(group)) for (const a of APOSTROPHES) chars.add(a);
+			}
+		}
 		const style = options?.style;
 		if (style === 'percent' || (style === 'unit' && options?.unit === 'percent')) {
 			for (const c of PERCENT_SIGNS) chars.add(c);
@@ -284,7 +313,7 @@ export const isNumberText = (
 	characterOptions?: NumberCharacterOptions
 ): boolean => {
 	const allowed = getNumberCharacters(locale, options, characterOptions);
-	for (const ch of text) {
+	for (const ch of text.replace(GROUPING_SPACE, '')) {
 		if (!isDigitCharacter(ch) && !allowed.has(ch) && !FORMAT_CONTROL_CHAR_RE.test(ch)) return false;
 	}
 	return true;

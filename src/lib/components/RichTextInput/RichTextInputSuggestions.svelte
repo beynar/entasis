@@ -109,6 +109,7 @@
 {/snippet}
 
 <Popover
+	arrow={false}
 	bind:open={popoverOpen}
 	ref={anchor}
 	position="bottom-start"

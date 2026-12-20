@@ -1,3 +1,4 @@
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { createBindableValue } from '$lib/utils/state.svelte.js';
 import type { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 import type { MenuFilter, MenuFilterOptions, MenuItem } from './menu.props.js';
@@ -134,7 +135,7 @@ export const createSearchKeys = (options: {
 	};
 
 	return (event: KeyboardEvent) => {
-		if (event.defaultPrevented || event.isComposing) return;
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const field = event.currentTarget as HTMLInputElement;
 		switch (event.key) {

@@ -122,6 +122,32 @@ describe('a wrapping trigger', () => {
 });
 
 describe('arrow', () => {
+	test('a curved pointer shares the floating surface and leaves the inner card borderless', async () => {
+		await render(HoverCardHarness, {
+			props: {
+				scenario: 'single',
+				card: {
+					arrow: 'tail',
+					position: 'bottom',
+					delay: 0,
+					popover: { class: '[--popover-fill:var(--color-primary)]' }
+				}
+			}
+		});
+		await userEvent.hover(trigger());
+		await expect.element(body()).toBeVisible();
+		const arrow = document.querySelector<HTMLElement>('[data-arrow="tail"]')!;
+		const panel = arrow.parentElement!;
+		const card = body().element().closest('[role="presentation"]')!.firstElementChild!;
+		expect(getComputedStyle(card).borderTopWidth).toBe('0px');
+		expect(getComputedStyle(arrow.querySelector('path')!).fill).toBe(
+			getComputedStyle(panel).backgroundColor
+		);
+		expect(
+			Math.abs(panel.getBoundingClientRect().top - trigger().getBoundingClientRect().bottom - 12)
+		).toBeLessThan(1.5);
+	});
+
 	test('arrow draws a pointer on the card that reports its side', async () => {
 		render(HoverCardHarness, {
 			props: { scenario: 'single', card: { arrow: true, delay: 0, position: 'bottom' } }

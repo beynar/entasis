@@ -3,6 +3,7 @@
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { tab } from '$lib/testing/browser.test-helper.js';
 import SelectHarness from './SelectHarness.test.svelte';
 
 const items = Array.from({ length: 30 }, (_, index) => ({
@@ -121,4 +122,25 @@ test('a list opened from outside measures its own session (SC-8)', async () => {
 
 	await userEvent.keyboard('{Escape}');
 	await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
+});
+
+test('search focus, keyboard selection and Tab follow the trigger in document order', async () => {
+	await render(SelectHarness, { props: { label: 'Fruit', items, filter: true } });
+	await userEvent.click(trigger());
+	const search = page.getByRole('searchbox');
+	await expect.element(search).toHaveFocus();
+	await userEvent.keyboard('2');
+	await userEvent.keyboard('{ArrowDown}{Enter}');
+	await expect.element(trigger()).toHaveTextContent('Item 12');
+	await expect.element(trigger()).toHaveFocus();
+	await userEvent.keyboard('{ArrowDown}');
+	await expect.element(search).toHaveFocus();
+	await tab();
+	await expect.element(page.getByRole('button', { name: 'External change' })).toHaveFocus();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	await userEvent.click(trigger());
+	await expect.element(search).toHaveFocus();
+	await tab({ shift: true });
+	await expect.element(trigger()).toHaveFocus();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
 });

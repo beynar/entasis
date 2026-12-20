@@ -36,6 +36,7 @@
 		attribute = 'data-theme',
 		value = undefined,
 		spinnerVariant = 'default',
+		popover,
 		designTokens,
 		transition,
 		colorScheme,
@@ -163,6 +164,9 @@
 		{
 			get spinnerVariant() {
 				return spinnerVariant;
+			},
+			get popover() {
+				return popover;
 			},
 			get themeTransition() {
 				return transition;

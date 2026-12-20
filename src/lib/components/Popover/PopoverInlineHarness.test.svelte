@@ -7,8 +7,9 @@
 	let {
 		inline = false,
 		open = true,
+		arrow,
 		positionPanel
-	}: { inline?: boolean; open?: boolean; positionPanel?: PopoverProps['positionPanel'] } = $props();
+	}: Pick<PopoverProps, 'inline' | 'open' | 'arrow' | 'positionPanel'> = $props();
 
 	const zero = { in: { duration: 0 }, out: { duration: 0 } };
 </script>
@@ -17,6 +18,7 @@
 	<div data-testid="host">
 		<Popover
 			{inline}
+			{arrow}
 			{open}
 			{positionPanel}
 			transition={zero}

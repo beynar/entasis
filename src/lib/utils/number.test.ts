@@ -258,3 +258,29 @@ describe('commit rounding', () => {
 		expect(cleanFloatingPoint(1.0000000001)).toBe(1.0000000001);
 	});
 });
+
+describe('International edits', () => {
+	test.each(['my', 'en-u-nu-mathbold', 'pa-Guru-u-nu-guru', 'en-u-nu-khmr'])(
+		'reads formatted decimal digits in %s',
+		(locale) => {
+			const text = formatNumber(-1234.5, locale);
+			expect(parseNumber(text, locale)).toBe(-1234.5);
+			expect(isNumberText(text, locale)).toBe(true);
+		}
+	);
+	test('reads grouped paste when the display turns grouping off', () => {
+		expect(parseNumber('1,234.56', 'en-US', { useGrouping: false })).toBe(1234.56);
+		expect(parseNumber('1.234,56', 'de', { useGrouping: false })).toBe(1234.56);
+	});
+	test('distinguishes currency punctuation from plain decimal input in the same locale', () => {
+		const options = { style: 'currency', currency: 'EUR' } as const;
+		for (const source of [undefined, options]) {
+			const text = formatNumber(-12345.67, 'en-BE', source);
+			expect(parseNumber(text, 'en-BE', options), text).toBe(-12345.67);
+		}
+	});
+	test('supports grouping spaces inside numbers without accepting arbitrary spaces', () => {
+		expect(isNumberText('1\u202f234.5', 'en-US')).toBe(true);
+		expect(isNumberText('1\u202f-', 'en-US')).toBe(false);
+	});
+});

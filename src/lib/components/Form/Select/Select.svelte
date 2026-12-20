@@ -2,6 +2,10 @@
 	const SELECT_I18N = {
 		selectOption: 'Select an option',
 		options: 'Options',
+		locale: 'en',
+		search: 'Search',
+		searchEllipsis: 'Search…',
+		noResults: 'No results found.',
 		close: 'Close',
 		clear: 'Clear',
 		selection: 'selection'
@@ -30,6 +34,7 @@
 	import ScrollArea from '../../ScrollArea/ScrollArea.svelte';
 	import { caretDownIcon } from '../../Icons/caretDown.js';
 	import { checkIcon } from '../../Icons/check.js';
+	import { magnifyingGlassIcon } from '../../Icons/magnifyingGlass.js';
 	import { xIcon } from '../../Icons/x.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -59,6 +64,10 @@
 		onValueChange,
 		visible,
 		items,
+		filter,
+		search = $bindable(),
+		defaultSearch,
+		onSearchChange,
 		multiple = false as Multiple,
 		formatValue,
 		clearable = false,
@@ -81,6 +90,21 @@
 	let viewportEl = $state<HTMLDivElement | null>(null);
 	let contentEl = $state<HTMLDivElement | null>(null);
 	const t = $derived(useScopedI18n(SELECT_I18N, i18n));
+	const filterOptions = $derived(filter === true ? {} : filter || undefined);
+	let searchEl = $state<HTMLInputElement | null>(null);
+	const keepSearch = untrack(() => search !== undefined);
+	const query = createBindableValue(
+		() => search,
+		(next) => {
+			search = next;
+		},
+		() => defaultSearch ?? ''
+	);
+	const editSearch = (next: string) => {
+		if (next === query.value) return;
+		query.value = next;
+		onSearchChange?.(next);
+	};
 	const openState = createBindableValue(
 		() => open,
 		(next) => {
@@ -146,6 +170,15 @@
 
 	const select = new SelectState({
 		id,
+		get filter() {
+			return filterOptions;
+		},
+		get search() {
+			return query.value;
+		},
+		get locale() {
+			return t.locale;
+		},
 		get items() {
 			return items;
 		},
@@ -252,6 +285,7 @@
 	haspopup="listbox"
 	closeOnClickOutside={false}
 	closeOnEscape={false}
+	focusOnOpen={filterOptions ? 'first' : false}
 	fitTrigger
 	position="bottom"
 	ref={field.node?.parentElement}
@@ -263,24 +297,64 @@
 	}}
 	open={select.isOpen}
 	onAfterOpen={() => onAfterOpen?.()}
-	onAfterClose={() => onAfterClose?.()}
+	onAfterClose={() => {
+		if (filterOptions && !keepSearch && !select.isOpen) query.value = '';
+		onAfterClose?.();
+	}}
 >
-	<!-- Virtual focus: DOM focus stays on the combobox trigger; the listbox is a programmatic
-	     target only (tabindex=-1), and focus that a screen reader moves into the panel keeps it
-	     open. -->
+	<!-- The trigger or search field owns virtual focus. A screen reader can also move
+	     focus directly into the listbox without closing the panel. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		bind:this={contentEl}
-		class={classes.content({ size })}
+		class={classes.content({ size, filter: !!filterOptions })}
 		onmousedown={(event) => {
-			// Keep DOM focus on the trigger for ANY press inside the panel (group labels,
-			// separators, padding, scrollbar) — otherwise the trigger blurs and the dropdown
-			// closes before the click lands.
-			event.preventDefault();
+			// Keep virtual focus while clicking rows or scrolling. The input owns its caret.
+			if (event.target !== searchEl) event.preventDefault();
 		}}
-		onfocusout={select.onPanelFocusOut}
+		onfocusin={() => {
+			field.focused = true;
+		}}
+		onfocusout={(event) => {
+			if (!select.contains(event.relatedTarget)) field.focused = false;
+			select.onPanelFocusOut(event);
+		}}
 		onkeydown={select.onPanelKeydown}
 	>
+		{#if filterOptions}
+			<div class={classes.search({ size })}>
+				{@render magnifyingGlassIcon({ class: classes.searchIcon({ size }) })}
+				<input
+					bind:this={searchEl}
+					class={classes.searchInput({ size })}
+					type="text"
+					role="searchbox"
+					data-1p-ignore
+					autocomplete="off"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					aria-label={filterOptions.label ?? filterOptions.placeholder ?? t.search}
+					aria-controls={select.listboxId}
+					aria-activedescendant={select.nav.activeDescendant}
+					placeholder={filterOptions.placeholder ?? t.searchEllipsis}
+					value={query.value}
+					oninput={(event) => editSearch(event.currentTarget.value)}
+					onkeydown={select.onSearchKeydown}
+				/>
+				{#if query.value}
+					<FieldActionButton
+						{size}
+						label={t.clear}
+						prefix={xIcon}
+						onclick={() => {
+							editSearch('');
+							searchEl?.focus({ preventScroll: true });
+						}}
+					/>
+				{/if}
+			</div>
+		{/if}
 		<!-- The scroll viewport is the listbox: it owns the scrolling and its options are the nodes
 		     the accessibility tree lists under it (groups only for labelled sets). The trigger's
 		     active-descendant navigation scrolls the highlighted option into view, so the viewport
@@ -333,6 +407,9 @@
 				</div>
 			{/each}
 		</ScrollArea>
+		{#if filterOptions && !select.renderGroups.some((group) => group.items.length)}
+			<div role="status" class={classes.empty({ density })}>{t.noResults}</div>
+		{/if}
 		<!-- For touch screen-reader users, who have no Escape key and reach the panel by swiping. -->
 		<button type="button" tabindex="-1" class="sr-only" onclick={select.onCloseButton}>
 			{t.close}
@@ -367,7 +444,9 @@
 				aria-haspopup="listbox"
 				aria-expanded={select.isOpen}
 				aria-controls={select.isOpen ? select.listboxId : undefined}
-				aria-activedescendant={select.isOpen ? select.nav.activeDescendant : undefined}
+				aria-activedescendant={select.isOpen && !filterOptions
+					? select.nav.activeDescendant
+					: undefined}
 				aria-label={triggerLabel}
 				{...field.ariaAttrs({ role: 'combobox', label: triggerLabel, attrs: triggerAttrs })}
 				data-placeholder={hasValue ? undefined : ''}
@@ -395,7 +474,7 @@
 					triggerAttrs?.onfocus?.(event);
 				}}
 				onblur={(event) => {
-					field.focused = false;
+					if (!select.contains(event.relatedTarget)) field.focused = false;
 					select.onTriggerBlur(event);
 					triggerAttrs?.onblur?.(event);
 				}}

@@ -2,6 +2,7 @@
 // form through the form's default button, as a text field does. Checkbox, CheckboxesInput and
 // RadioInput are buttons, so they mirror that here: inside an entasis Form Enter moves on to the
 // next field (the last one submits), and inside a plain <form> it requests the native submission.
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { requestNativeSubmit } from '$lib/utils/requestNativeSubmit.js';
 import type { FieldType } from '../Field/field.js';
 import type { FieldState } from '../Field/field.state.svelte.js';
@@ -20,7 +21,7 @@ export const continueFormFromChoice = <T extends FieldType>(
 	event.preventDefault();
 	if (
 		event.repeat ||
-		event.isComposing ||
+		isCompositionKey(event) ||
 		event.shiftKey ||
 		event.altKey ||
 		event.ctrlKey ||

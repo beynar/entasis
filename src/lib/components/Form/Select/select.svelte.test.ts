@@ -820,3 +820,144 @@ describe('Select multiple (SC-7)', () => {
 		expect(trigger()).toHaveTextContent('Cherry');
 	});
 });
+
+describe('Select input method', () => {
+	test('leaves composing letters and Enter to the input method', async () => {
+		mount();
+		await key('b', { isComposing: true });
+		expect(value()).toBeNull();
+		await open();
+		await key('Enter', { isComposing: true });
+		expect(value()).toBeNull();
+		expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+	});
+});
+
+describe('Select filtering', () => {
+	const search = () => screen.getByRole('searchbox') as HTMLInputElement;
+	const filterBy = (text: string) => fireEvent.input(search(), { target: { value: text } });
+	const active = () =>
+		document
+			.getElementById(search().getAttribute('aria-activedescendant') ?? '')
+			?.textContent?.trim();
+
+	test('a11y:select.filter narrows groups without losing selected values or submitting the search', async () => {
+		const onValueChange = vi.fn();
+		mount({
+			filter: true,
+			items: grouped,
+			multiple: true,
+			name: 'produce',
+			defaultValue: ['apple'],
+			onValueChange
+		});
+		const list = await open();
+		expect(search()).toHaveAttribute('aria-controls', list.id);
+		expect(list).not.toContainElement(search());
+		await filterBy('  LEE  ');
+		expect(screen.queryByRole('group', { name: 'Fruit' })).toBeNull();
+		expect(screen.getByRole('group', { name: 'Vegetables' })).toBeInTheDocument();
+		expect(active()).toBe('Leek');
+		expect(trigger()).toHaveTextContent('Apple');
+		expect(onValueChange).not.toHaveBeenCalled();
+		await fireEvent.keyDown(search(), { key: 'Enter' });
+		expect(new FormData(form()).getAll('produce')).toEqual(['apple', 'leek']);
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith(['apple', 'leek']);
+		expect(search()).toHaveValue('  LEE  ');
+		await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+		expect(search()).toHaveValue('');
+		expect(screen.getAllByRole('option')).toHaveLength(4);
+		expect(value()).toEqual(['apple', 'leek']);
+	});
+
+	test('search respects accents, text editing, disabled rows and empty results', async () => {
+		mount({
+			filter: true,
+			items: [...countries, ...fruits],
+			i18n: { search: 'Rechercher', noResults: 'Aucun résultat' }
+		});
+		await open();
+		expect(search()).toHaveAccessibleName('Rechercher');
+		await filterBy('cote');
+		expect(active()).toBe('Côte d’Ivoire');
+		for (const k of ['Home', 'End', ' ', 'ArrowLeft', 'ArrowRight']) {
+			const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+			await fireEvent(search(), e);
+			expect(e.defaultPrevented).toBe(false);
+		}
+		await filterBy('dur');
+		expect(screen.getByRole('option', { name: 'Durian' })).toBeDisabled();
+		expect(search()).not.toHaveAttribute('aria-activedescendant');
+		await filterBy('xyz');
+		expect(screen.getByText('Aucun résultat')).toHaveAttribute('role', 'status');
+		await fireEvent.keyDown(search(), { key: 'Enter' });
+		expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+		expect(value()).toBeNull();
+	});
+
+	test('a custom match, initial text and bound changes are separate from read-only selection', async () => {
+		const onSearchChange = vi.fn();
+		const onValueChange = vi.fn();
+		const view = mount({
+			filter: {
+				placeholder: 'Find code',
+				match: (item: { value: string }, q: string) => item.value === q
+			},
+			defaultSearch: 'ca',
+			items: countries,
+			readOnly: true,
+			defaultValue: 'us',
+			onSearchChange,
+			onValueChange
+		});
+		await open();
+		expect(search()).toHaveAttribute('placeholder', 'Find code');
+		expect(active()).toBe('Canada');
+		await filterBy('uk');
+		expect(onSearchChange).toHaveBeenCalledExactlyOnceWith('uk');
+		await fireEvent.keyDown(search(), { key: 'Enter' });
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(value()).toBe('us');
+		await view.rerender({ search: 'ci' });
+		expect(active()).toBe('Côte d’Ivoire');
+		expect(onSearchChange).toHaveBeenCalledOnce();
+	});
+
+	test('Escape may be refused, the next open has a fresh search', async () => {
+		let veto = true;
+		mount({
+			filter: true,
+			onOpenChange: (next: boolean, details: { cancel: () => void }) => {
+				if (!next && veto) details.cancel();
+			}
+		});
+		await open();
+		await filterBy('ba');
+		await fireEvent.keyDown(search(), { key: 'Escape' });
+		expect(search()).toHaveValue('ba');
+		veto = false;
+		await fireEvent.keyDown(search(), { key: 'Escape' });
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+		await open();
+		expect(search()).toHaveValue('');
+	});
+});
+
+test('a filtered list keeps the keyboard highlight by value when results are refreshed', async () => {
+	const view = mount({ filter: true, items: countries, search: 'united' });
+	await open();
+	const search = screen.getByRole('searchbox');
+	await fireEvent.keyDown(search, { key: 'ArrowDown' });
+	const active = () => document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
+	expect(active()).toHaveTextContent('United States');
+	await view.rerender({ items: [...countries].reverse() });
+	expect(active()).toHaveTextContent('United States');
+	await view.rerender({ items: [countries[0]] });
+	expect(active()).toHaveTextContent('United Kingdom');
+	await fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
+	expect(value()).toBeNull();
+	await fireEvent.keyDown(search, { key: 'Escape' });
+	await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+	await open();
+	expect(screen.getByRole('searchbox')).toHaveValue('united');
+});

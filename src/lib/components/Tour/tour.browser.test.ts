@@ -56,6 +56,32 @@ afterEach(() => {
 });
 
 describe('Tour', () => {
+	test('the theme can change or hide the default pointer on a targeted step', async () => {
+		const props = { steps: basic, open: true, reduceMotion: true };
+		const { rerender } = await render(Harness, { props });
+		const arrow = () => popup()?.querySelector<HTMLElement>('[data-arrow]')?.dataset.arrow;
+		await expect.poll(arrow).toBe('triangle');
+		await rerender({ ...props, themeArrow: 'rounded' });
+		await expect.poll(arrow).toBe('rounded');
+		await rerender({ ...props, themeArrow: false });
+		await expect.poll(arrow).toBeUndefined();
+		expect(popupTitle()).toBe('First step');
+	});
+
+	test('a chat tail follows targeted steps and disappears on a centred step', async () => {
+		await render(Harness, {
+			steps: [basic[0], basic[2]],
+			open: true,
+			arrow: 'tail',
+			reduceMotion: true
+		});
+		await expect.poll(popupTitle).toBe('First step');
+		expect(popup()?.querySelector('[data-arrow="tail"] svg')).not.toBeNull();
+		await userEvent.click(button('Next'));
+		await expect.poll(popupTitle).toBe('Third step');
+		expect(popup()?.querySelector('[data-arrow]')).toBeNull();
+	});
+
 	test('the spotlight matches the target rect, and follows a scroll', async () => {
 		await render(Harness, { steps: basic, open: true, padding: 8, reduceMotion: true });
 		await expect.poll(popupTitle).toBe('First step');

@@ -4,6 +4,7 @@
 	// async source and announcements are Combobox's controller; this file adds what only free
 	// text needs: the text as the value, and inline completion that previews the highlighted
 	// suggestion in the input without committing it.
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -303,9 +304,9 @@
 
 	const onkeydown = (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
 		inputAttrs?.onkeydown?.(event);
-		if (event.defaultPrevented) return;
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
-		if (previewing && !event.isComposing) {
+		if (previewing) {
 			if (event.key === 'Escape') {
 				// One Escape puts the typed text back and closes the list.
 				restorePreview();

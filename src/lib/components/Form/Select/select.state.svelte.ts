@@ -1,7 +1,9 @@
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { BROWSER } from 'esm-env';
 import { onDestroy, untrack } from 'svelte';
 import { bind } from '$lib/utils/state.svelte.js';
 import { createOptionIds, useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
+import { createOptionMatcher } from '../Combobox/combobox.items.js';
 import { createTypeahead } from '$lib/utils/typeahead.js';
 import {
 	createOpenChangeDetails,
@@ -11,7 +13,12 @@ import {
 	type OpenChangeInit
 } from '$lib/utils/openChange.js';
 import { alignItemWithTrigger, SELECT_ALIGN_MARGIN } from './select.align.js';
-import type { SelectItems, SelectOption, SelectOptionGroup } from './select.props.js';
+import type {
+	SelectFilterOptions,
+	SelectItems,
+	SelectOption,
+	SelectOptionGroup
+} from './select.props.js';
 import { elementById } from '$lib/utils/id.js';
 
 /** Inline-start edge of an element's first text: what lines up between the value and an option. */
@@ -46,6 +53,9 @@ interface SelectStateOptions {
 	id: string;
 	/** Items list — reactive getter bridged from the component props. */
 	items: SelectItems | undefined;
+	filter?: SelectFilterOptions;
+	search?: string;
+	locale?: string;
 	/**
 	 * Selected value — reactive getter/setter bridged to the field state: a string or `null`, or
 	 * the array of values when `multiple`.
@@ -75,6 +85,9 @@ interface SelectStateOptions {
 export class SelectState {
 	declare id: string;
 	declare items: SelectItems | undefined;
+	declare filter: SelectFilterOptions | undefined;
+	declare search: string | undefined;
+	declare locale: string | undefined;
 	declare value: SelectValue;
 	declare multiple: boolean | undefined;
 	declare disabled: boolean | undefined;
@@ -125,11 +138,11 @@ export class SelectState {
 	}
 
 	/**
-	 * The list is a dropdown below the trigger rather than item-aligned: the prop says so, or a
-	 * finger opened it (the alignment is for mouse and keyboard).
+	 * Touch, a search field or an explicit opt-out opens a dropdown. The search field needs a
+	 * stable position as the number of matching rows changes.
 	 */
 	get dropdown(): boolean {
-		return !this.alignItemWithTrigger || this.#touch;
+		return !!this.filter || !this.alignItemWithTrigger || this.#touch;
 	}
 
 	/** All options, flattened across groups — render order. */
@@ -138,7 +151,7 @@ export class SelectState {
 	);
 
 	/** Options as rendered: consecutive bare options bundled into one unlabeled group. */
-	renderGroups = $derived.by(() => {
+	#groups = $derived.by(() => {
 		const groups: { label?: string; items: readonly SelectOption[] }[] = [];
 		let bare: { label?: string; items: SelectOption[] } | null = null;
 		for (const entry of this.items ?? []) {
@@ -156,10 +169,27 @@ export class SelectState {
 		return groups;
 	});
 
-	/** The enabled values in render order: what the highlight and the typeahead move over. */
-	enabledValues = $derived.by(() =>
-		this.flatOptions.filter((option) => !option.disabled).map((option) => option.value)
-	);
+	// Keep the full option set for labels, autofill, form submission and selection order.
+	// Only the rendered rows and the keyboard cursor follow the search.
+	#query = $derived.by(() => (this.filter ? (this.search?.trim() ?? '') : ''));
+	renderGroups = $derived.by(() => {
+		const query = this.#query;
+		if (!query) return this.#groups;
+		const match = this.filter?.match ?? createOptionMatcher(this.locale ?? 'en');
+		return this.#groups.flatMap((group) => {
+			const items = group.items.filter((item) => match(item, query));
+			return items.length ? [{ label: group.label, items }] : [];
+		});
+	});
+
+	/** Only enabled options can receive the highlight or match typeahead. */
+	#enabledOptions = $derived.by(() => {
+		const options = this.#query
+			? this.renderGroups.flatMap((group) => group.items)
+			: this.flatOptions;
+		return options.filter((option) => !option.disabled);
+	});
+	enabledValues = $derived(this.#enabledOptions.map((option) => option.value));
 
 	/** The selected values, in the order the value holds them. */
 	selectedValues = $derived.by((): string[] => {
@@ -195,9 +225,10 @@ export class SelectState {
 		);
 	});
 
-	/** Keyboard navigation: value-driven virtual focus — DOM focus stays on the trigger. */
+	/** Keyboard navigation: value-driven virtual focus — DOM focus stays on the trigger or search field. */
 	nav = useListNavigation({
 		values: () => this.enabledValues,
+		query: () => this.#query,
 		optionId: (value) => this.optionId(value),
 		onSelect: (value) => this.activate(value),
 		open: () => this.isOpen,
@@ -208,16 +239,16 @@ export class SelectState {
 	// One search session for the open list (moves the highlight) and the closed trigger (picks the
 	// match, as a native select does). Space belongs to the search while it has characters.
 	#keyEvent: KeyboardEvent | undefined;
-	#typeahead: ReturnType<typeof createTypeahead<string>> | null = null;
+	#typeahead: ReturnType<typeof createTypeahead<SelectOption>> | null = null;
 	#getTypeahead() {
-		return (this.#typeahead ??= createTypeahead<string>({
-			getItems: () => this.enabledValues,
-			getText: (value) => this.flatOptions.find((option) => option.value === value)?.label ?? value,
+		return (this.#typeahead ??= createTypeahead<SelectOption>({
+			getItems: () => this.#enabledOptions,
+			getText: (option) => option.label,
 			getCurrentIndex: () => {
 				const current = this.isOpen ? this.nav.highlighted : this.selectedValues[0];
 				return current === undefined ? -1 : this.enabledValues.indexOf(current);
 			},
-			onMatch: (_index, value) => {
+			onMatch: (_index, { value }) => {
 				if (this.isOpen) this.nav.highlight(value, { reason: 'keyboard', event: this.#keyEvent });
 				else this.#commitSingle(value);
 			}
@@ -232,6 +263,7 @@ export class SelectState {
 		// Before the DOM updates, so the panel positions against the clean state.
 		$effect.pre(() => {
 			if (!this.isOpen) {
+				if (this.#sessionStarted) this.#typeahead?.reset();
 				this.#sessionStarted = false;
 				return;
 			}
@@ -470,8 +502,7 @@ export class SelectState {
 			return;
 		}
 		this.#commitSingle(option.value);
-		this.close({ reason: 'item-press', event });
-		this.triggerEl?.focus();
+		if (this.close({ reason: 'item-press', event })) this.triggerEl?.focus();
 	};
 
 	/** @deprecated Use `activate`. */
@@ -530,9 +561,39 @@ export class SelectState {
 		} else this.close({ reason: 'focus-out', event });
 	}
 
+	/** The search keeps its own text editing keys, including Space, Home and End. */
+	onSearchKeydown = (event: KeyboardEvent) => {
+		if (
+			event.defaultPrevented ||
+			isCompositionKey(event) ||
+			event.ctrlKey ||
+			event.metaKey ||
+			(event.altKey && event.key !== 'Tab')
+		)
+			return;
+		switch (event.key) {
+			case 'ArrowDown':
+			case 'ArrowUp':
+				this.nav.onKeydown(event);
+				break;
+			case 'Enter':
+				event.preventDefault();
+				if (!event.repeat && this.nav.highlighted !== undefined)
+					this.activate(this.nav.highlighted, event);
+				break;
+			case 'Tab':
+				// Resume the document's tab sequence at the trigger, outside the portal.
+				if (this.close({ reason: 'focus-out', event })) {
+					this.triggerEl?.focus({ preventScroll: true });
+					if (event.shiftKey) event.preventDefault();
+				}
+				break;
+		}
+	};
+
 	/** Keys while focus rests in the panel (a screen reader moved it onto an option). */
 	onPanelKeydown = (event: KeyboardEvent) => {
-		if (event.key !== 'Escape') return;
+		if (event.defaultPrevented || isCompositionKey(event) || event.key !== 'Escape') return;
 		if (this.close({ reason: 'escape-key', event })) {
 			event.preventDefault();
 			this.triggerEl?.focus();
@@ -541,14 +602,13 @@ export class SelectState {
 
 	/** The visually hidden close button, for touch screen-reader users with no Escape key. */
 	onCloseButton = (event: MouseEvent) => {
-		this.close({ reason: 'close-press', event });
-		this.triggerEl?.focus();
+		if (this.close({ reason: 'close-press', event })) this.triggerEl?.focus();
 	};
 
 	/** Keydown handler for the trigger — closed: open on ArrowUp/Down/Enter/Space and type to pick;
 	 *  open: Escape/Tab close, Enter/Space choose, arrows/Home/End/typing move the highlight. */
 	onTriggerKeydown = (event: KeyboardEvent) => {
-		if (this.disabled) return;
+		if (this.disabled || event.defaultPrevented || isCompositionKey(event)) return;
 		this.#pointerType = null;
 		const open = this.isOpen;
 

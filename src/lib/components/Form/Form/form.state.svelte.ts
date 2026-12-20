@@ -1,3 +1,4 @@
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { setContext, tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
@@ -787,7 +788,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 			event.key !== 'Enter' ||
 			event.defaultPrevented ||
 			event.repeat ||
-			event.isComposing ||
+			isCompositionKey(event) ||
 			event.shiftKey ||
 			event.altKey ||
 			event.ctrlKey ||

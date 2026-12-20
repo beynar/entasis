@@ -61,6 +61,26 @@ A native form submits one hidden input per value under the same \`name\` (read t
 \`FormData.getAll\`), and a required multiple Select needs at least one value. In a Form, use
 \`type: 'select-multiple'\`.
 
+## Filtering
+
+\`\`\`svelte
+<Select
+	label="Delivery areas"
+	multiple
+	filter={{ placeholder: 'Find a city' }}
+	items={[
+		{ value: 'berlin', label: 'Berlin' },
+		{ value: 'zurich', label: 'Zürich' },
+		{ value: 'madrid', label: 'Madrid' }
+	]}
+	defaultValue={['berlin']}
+/>
+\`\`\`
+
+Search for Zürich with \`zur\` and press Enter. Both cities remain selected. Clearing the
+search brings back every row and leaves the selection alone. An empty result is announced
+outside the listbox. The catalog supplies \`search\`, \`searchEllipsis\`, \`noResults\` and \`clear\`.
+
 ## Props
 
 Extends all Field component props plus:
@@ -75,6 +95,10 @@ Extends all Field component props plus:
 - **autocomplete**: string - Autofill token (\`country\`, \`address-level1\`...). Renders a visually hidden text input the browser can autofill; the filled text selects the option whose value matches, else whose label matches (ignoring case and accents). Autofill never opens the list and is ignored while disabled or read-only
 - **items**: readonly (SelectOption | SelectOptionGroup)[] - Flat \`{ value, label, disabled? }\` options and/or \`{ label, items }\` groups; readonly arrays and \`as const\` data are accepted
 - **placeholder**: string (default: 'Select an option') - Trigger text when no selection
+- **filter** (boolean or SelectFilterOptions) adds a search field above the list and opens a dropdown even when item alignment is enabled. Matching uses the catalog locale and ignores case and accents. Pass an object with optional \`label\`, \`placeholder\` and \`match(option, search)\` to customize it. Empty searches show every option.
+- **search** (bindable string) holds the query independently from the selection. Supply an initial string to retain it across openings. A local query clears after the panel finishes closing.
+- **defaultSearch** (string) seeds the first search.
+- **onSearchChange** receives the new string when the user types or clears the search.
 - **separators**: boolean (default: true) - Render separators between consecutive groups
 - **alignItemWithTrigger**: boolean (default: true) - Open over the trigger with the selected option (the first enabled one when nothing is selected) on the trigger's middle and its text on the value text. A list taller than the viewport is capped 8px from the edges and pre-scrolled so the option stays on the trigger, and a \`max-height\` the theme puts on the \`list\` slot caps it further; a trigger too close to the bottom for four rows gives up the alignment and the panel rises into view. Wheel and touch scrolling outside the panel are blocked while it is open, so the trigger cannot move away from it. Only a mouse or keyboard open aligns: a list opened by touch is a dropdown below the trigger. \`false\` opens a dropdown below the trigger always, capped at 240px or the room left beside the trigger
 
@@ -103,12 +127,13 @@ Extends all Field component props plus:
 
 ### Advanced Props
 - **triggerAttrs**: native attributes for the trigger button (handlers run before the built-in ones; \`preventDefault()\` cancels them)
-- **theme**: SelectThemeProps - Theme overrides (input, inputContainer, value, triggerIcon, content, list, listbox, group, groupLabel, separator). The \`list\` slot is the scrolling list: its \`dropdown\` variant carries the 240px cap of a dropdown, and a \`max-height\` you put on it caps an item-aligned list too
+- **theme**: SelectThemeProps - Theme overrides (input, inputContainer, value, triggerIcon, content, list, listbox, group, groupLabel, separator, search, searchIcon, searchInput, empty). The \`list\` slot is the scrolling list: its \`dropdown\` variant carries the 240px cap of a dropdown, and a \`max-height\` you put on it caps an item-aligned list too
 
 ## Keyboard
 
 - Closed: ArrowDown / ArrowUp / Enter / Space open the dropdown, anchored on the selected option (the first selected one with \`multiple\`)
-- Open: ArrowDown / ArrowUp move the highlight (wrap-around), Home / End jump, Enter / Space select (toggle with \`multiple\`), Escape closes, Tab closes and moves focus on
+- With \`filter\`, focus moves into the search field. Up and Down move the highlight, Enter chooses it, Escape closes and Tab moves on. Shift+Tab returns to the trigger. Space, Home, End and horizontal arrows edit the text.
+- Open without a filter: ArrowDown / ArrowUp move the highlight (wrap-around), Home / End jump, Enter / Space select (toggle with \`multiple\`), Escape closes, Tab closes and moves focus on
 - Type-ahead: typing letters while the trigger has focus moves the highlight to the next option whose label starts with the typed text. Space continues the search while characters are buffered (\`united s\` reaches United States) and selects only when the search is over. The buffer clears after a second and whenever the list closes
 - Typing on a closed trigger picks the matching option without opening the list, as a native select does, with one \`onValueChange\` (not with \`multiple\` or \`readOnly\`)
 - Disabled options are skipped by the highlight and the type-ahead
@@ -146,7 +171,7 @@ The typed maps \`selectDataAttributes\` and \`selectCssVariables\` (from \`entas
 
 ARIA 1.2 select-only combobox pattern: the trigger is a \`role="combobox"\` button with
 \`aria-haspopup="listbox"\`, \`aria-expanded\`, and \`aria-controls\`; DOM focus stays on the
-trigger while \`aria-activedescendant\` tracks the highlighted \`role="option"\` (virtual focus).
+trigger or moves into the optional search field. The focused control uses \`aria-activedescendant\` to track the highlighted \`role="option"\` (virtual focus).
 The selected option shows a check indicator and \`aria-selected\`.
 
 The scrolling viewport is the listbox (\`role="listbox"\`, \`tabindex="-1"\`), so the list scrolls
@@ -156,7 +181,7 @@ it, a group exists only for a labelled set. Group separators are \`role="present
 labels are \`aria-hidden\` (each group is named through \`aria-label\`), and the scrollbars are
 \`aria-hidden\` and sit outside the listbox. \`multiple\` adds \`aria-multiselectable\`.
 
-The trigger is the only tab stop; the label focuses it without opening the list. Touch
+With the list closed, the trigger is the only tab stop. The label focuses it without opening the list. Touch
 screen readers move focus onto options instead of using the virtual cursor, so focus entering the
 panel keeps the list open (it closes when focus leaves both the trigger and the panel), Escape on a
 focused option closes it and returns focus to the trigger, and a visually hidden "Close" button at
@@ -170,14 +195,14 @@ rather than repeating the placeholder.
 
 ## Notes
 
-- Selection re-focuses the trigger (matches native select behavior); with \`multiple\` the list stays open and focus stays on the trigger
-- Clicking outside closes via trigger blur; option rows prevent mousedown so the click can land. A list opened from outside (\`open\`, \`defaultOpen\`) moves focus to the trigger, so Escape, the arrow keys and clicking away work the same, and it is measured afresh each time it opens
+- A single selection returns focus to the trigger when the list closes. With \`multiple\`, the list stays open and keyboard focus stays in the search field if present, or on the trigger otherwise.
+- Clicking outside closes the list when focus leaves both the trigger and the panel. A list opened through \`open\` or \`defaultOpen\` follows the same focus rules and is measured afresh each time it opens.
 - A \`<label for>\` pointing at \`id\` names the trigger and focuses it on click
 - The list scrolls (ScrollArea) beyond the viewport when item-aligned, beyond 240px as a dropdown (less when there is less room beside the trigger: the dropdown list is capped by the Popover's \`--available-height\`, so it never runs under an on-screen keyboard or over its trigger); the highlight scrolls into view on keyboard nav
 - While the dropdown is open, the input container carries \`data-popup-side\` (\`bottom\`, \`top\`, or \`none\` when item-aligned) and the panel \`data-side\`, so a theme can flatten the corner where they meet
 - The trigger carries \`data-placeholder\` while nothing is selected and \`data-readonly\` while read-only
 - Option rows are lean: a titled row with a check, using MenuOption's theme, and each option's id comes from a map, so a list of a thousand options opens without a search per row. Option ids are numbered in the order they are first needed, so values that would collide once sanitised (\`a.b\`, \`a_b\`) never share an id
-- The panel covers the trigger while open, so clicking outside (not the trigger) closes it, as with a native select
+- An item-aligned panel covers the trigger. A dropdown leaves it visible, including when \`filter\` is enabled.
 
 ## State contract
 

@@ -217,3 +217,29 @@ describe('outside presses that match intent (OV-5)', () => {
 		);
 	});
 });
+
+describe('Input method dismissal', () => {
+	test.each([{ isComposing: true }, { keyCode: 229 }])(
+		'Escape belongs to an IME (%j), then dismisses normally',
+		async (init) => {
+			const onOpenChange = vi.fn();
+			mount({ scenario: 'dialog', onOpenChange });
+			const dialog = await openDialog();
+			onOpenChange.mockClear();
+			const composing = new KeyboardEvent('keydown', {
+				bubbles: true,
+				cancelable: true,
+				key: 'Escape',
+				...init
+			});
+			await fireEvent(dialog, composing);
+			expect(composing.defaultPrevented).toBe(false);
+			expect(onOpenChange).not.toHaveBeenCalled();
+			await fireEvent.keyDown(dialog, { key: 'Escape' });
+			expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(
+				false,
+				expect.objectContaining({ reason: 'escape-key' })
+			);
+		}
+	);
+});

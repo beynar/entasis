@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Tour from '$lib/components/Tour/Tour.svelte';
-	import { tourTarget } from '$lib/components/Tour/tour.targets.svelte.js';
-	import type { TourStep } from '$lib/components/Tour/tour.props.js';
-	import Button from '$lib/components/Button/Button.svelte';
-	import Dialog from '$lib/components/Dialog/Dialog.svelte';
+	import { Tour, tourTarget, type TourStep } from 'entasis/tour';
+	import { Button } from 'entasis/button';
+	import { Dialog } from 'entasis/dialog';
 	import ComponentCard from '../../ComponentCard.svelte';
+	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 
@@ -32,7 +31,7 @@
 			options: ['skip', 'center', 'stop']
 		},
 		{ name: 'modal', type: 'switch', label: 'Modal', value: false },
-		{ name: 'arrow', type: 'switch', label: 'Arrow', value: true }
+		arrowControl
 	]);
 
 	let usageOpen = $state(false);
@@ -178,7 +177,7 @@ ${'</' + 'script>'}
 	bind:open
 	size="${controls.value.size}"
 	progress="${controls.value.progress}"
-	missingTarget="${controls.value.missingTarget}"${controls.value.modal ? '\n\tmodal' : ''}${controls.value.arrow ? '' : '\n\tarrow={false}'}
+	missingTarget="${controls.value.missingTarget}"${controls.value.modal ? '\n\tmodal' : ''}${arrowCode(controls.value.arrow)}
 />`}
 	>
 		<div class="flex w-full max-w-xl flex-col gap-6">
@@ -215,7 +214,7 @@ ${'</' + 'script>'}
 			progress={controls.value.progress}
 			missingTarget={controls.value.missingTarget}
 			modal={controls.value.modal}
-			arrow={controls.value.arrow}
+			arrow={arrowProp(controls.value.arrow)}
 			targetTimeout={800}
 			onOpenChange={(open, details) =>
 				(lastEvent = `${open ? 'open' : 'close'}: ${details.reason}`)}

@@ -202,6 +202,7 @@
 </div>
 
 <PopupMenu
+	arrow={false}
 	{...popup}
 	tool={tool === true ? true : openState.value ? (tool ?? true) : false}
 	class={classes.panel({ class: popup?.class })}

@@ -13,7 +13,7 @@
 	untrack(() => playground.restore(saved ?? {}));
 </script>
 
-<Theme forcedTheme="light" designTokens={playground.designTokens}>
+<Theme forcedTheme="light" designTokens={playground.designTokens} popover={playground.popover}>
 	<TokenControls />
 	<Card data-snapshot={JSON.stringify(playground.snapshot)}>Preview</Card>
 </Theme>

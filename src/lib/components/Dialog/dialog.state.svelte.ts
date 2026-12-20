@@ -387,6 +387,7 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		$effect.pre(() => {
 			const open = this.isOpen;
 			untrack(() => {
+				if (open) this.focusScope.reopen();
 				if (this.#appliedOpen !== open) {
 					this.lastOpenChange = null;
 					if (open) {
@@ -739,25 +740,27 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		const ownsGesture = (target: EventTarget | null): boolean => {
 			let el = target instanceof Element ? target : null;
 			while (el) {
-				if (el.hasAttribute('data-no-swipe')) return true;
+				const ignore = el.getAttribute('data-no-swipe');
+				// A bare attribute (and legacy values) reserves every direction.
+				if (ignore !== null && ignore !== (this.swipeAxis === 'x' ? 'y' : 'x')) return true;
 				if (DialogState.NO_SWIPE_TAGS.includes(el.tagName) || (el as HTMLElement).isContentEditable)
 					return true;
 				const style = getComputedStyle(el);
 				const overflow = this.swipeAxis === 'y' ? style.overflowY : style.overflowX;
 				if (overflow === 'auto' || overflow === 'scroll') {
-					if (this.swipeAxis === 'y') {
-						if (this.swipeSign > 0 && el.scrollTop > 0) return true;
-						if (this.swipeSign < 0 && el.scrollTop < el.scrollHeight - el.clientHeight - 1)
-							return true;
-					} else {
-						// `scrollLeft` counts from the start edge: negative in a right-to-left scroller.
-						// Read as the distance from the physical left edge, dragging right (+) can scroll
-						// back while it is past 0, and dragging left (−) while the far end is out of reach.
-						const maxScroll = el.scrollWidth - el.clientWidth;
-						const fromLeft = style.direction === 'rtl' ? el.scrollLeft + maxScroll : el.scrollLeft;
-						if (this.swipeSign > 0 && fromLeft > 0) return true;
-						if (this.swipeSign < 0 && fromLeft < maxScroll - 1) return true;
-					}
+					// scrollLeft/Top are fractional, the dimensions are rounded. A reversed
+					// flex row also flips which physical edge has scrollLeft = 0, even in RTL.
+					const horizontal = this.swipeAxis === 'x';
+					const flex = style.display === 'flex' || style.display === 'inline-flex';
+					const reversed = horizontal
+						? (style.direction === 'rtl') !== (flex && style.flexDirection === 'row-reverse')
+						: flex && style.flexDirection === 'column-reverse';
+					const range = horizontal
+						? el.scrollWidth - el.clientWidth
+						: el.scrollHeight - el.clientHeight;
+					const offset = horizontal ? el.scrollLeft : el.scrollTop;
+					const position = reversed ? range + offset : offset;
+					if ((this.swipeSign > 0 ? position : range - position) > 1) return true;
 				}
 				if (el === node) break;
 				el = el.parentElement;

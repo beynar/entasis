@@ -58,7 +58,7 @@ A guided walkthrough anchored to elements of the page. Each step dims the page a
 - **progress**: 'count' | 'dots' | false (default: 'count') - "2 of 5", dots, or nothing
 - **skippable**: boolean (default: true) - A Skip button on every step but the last
 - **closeButton**: boolean (default: true) - A close button in the popup header
-- **arrow**: boolean (default: true) - An arrow from the popup to the target
+- **arrow** (boolean or PopoverArrow) inherits \`Theme.popover.arrow\` and falls back to \`true\`. Set \`arrow={false}\` to hide the pointer locally. Use \`true\` or \`"triangle"\` for the classic arrow, \`"rounded"\` for a symmetric curve or \`"tail"\` for a chat bubble. Centred steps without a target omit the pointer.
 - **scrollIntoView**: boolean (default: true) - A target that is not fully visible is scrolled into view (\`block: 'nearest'\`, smooth unless motion is reduced) and the step waits for the scroll to end
 - **labels**: { next?, previous?, done?, skip?, close?, progress?: (current, total) => string } - Replace the I18n catalog's labels (\`tourNext\`, \`tourPrevious\`, \`tourDone\`, \`tourSkip\`, \`tourClose\`, \`tourProgress\`) for this tour
 - **children**: Snippet<[TourApi]> - Replaces the whole popup body; render the title with \`id={tour.titleId}\` so it still names the dialog

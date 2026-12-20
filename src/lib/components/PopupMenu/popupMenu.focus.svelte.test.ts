@@ -260,6 +260,17 @@ describe('submenus', () => {
 		return share;
 	};
 
+	test('only the root menu points at its trigger when Theme sets a default arrow', async () => {
+		mount({ themeArrow: 'tail' });
+		const share = await openShare();
+		const pointer = document.querySelector('[data-arrow="tail"]');
+		expect(pointer).toBeInTheDocument();
+		await keyboardClick(share);
+		await waitFor(() => expect(menus()).toHaveLength(2));
+		expect(document.querySelectorAll('[data-arrow]')).toHaveLength(1);
+		expect(pointer).toBeInTheDocument();
+	});
+
 	test('a11y:popup-menu.submenu-toggle pressing an open submenu trigger again with the keyboard closes the submenu', async () => {
 		mount();
 		const share = await openShare();

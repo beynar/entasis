@@ -1,3 +1,4 @@
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { normalizeDigits, stripBidiMarks } from '$lib/utils/number.js';
@@ -227,9 +228,7 @@ export class PinInputState {
 	handleKeydown = (event: KeyboardEvent) => {
 		if (
 			this.#composition ||
-			event.isComposing ||
-			// 229 marks a keystroke the input method consumes; its text is checked on compositionend.
-			event.keyCode === 229 ||
+			isCompositionKey(event) ||
 			event.ctrlKey ||
 			event.metaKey ||
 			KEYS_TO_IGNORE.has(event.key)

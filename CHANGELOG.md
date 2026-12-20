@@ -6,6 +6,23 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **WheelPicker** (`entasis/wheel-picker`) lets people drag, flick, scroll, tap or use the keyboard to pick a value. It renders only the visible rows and supports both looping and bounded lists.
+- **Popover**, **PopupMenu**, **HoverCard**, **LinkPreview** and **Tour** accept `arrow="triangle"`, `arrow="rounded"` or `arrow="tail"`. Set `<Theme popover={{ arrow: 'tail' }}>` for the whole app. A local `arrow` takes precedence, including `arrow={false}`. Existing defaults stay in place when the setting is omitted.
+- **Select** supports an optional `filter` field, custom matching and a bindable `search` query. Multiple selections survive filtering. The keyboard highlight follows the option when results change.
+
+### Changed
+
+- **TimeInput** now uses independent wheels for each segment in the popover, including seconds, milliseconds and AM/PM when present in the format. Full ranges wrap and custom ranges stop at their bounds. Opening an empty picker leaves its value empty until a choice is made.
+
+### Fixed
+
+- **Popovers** restore keyboard focus when reopened during their exit transition. Curved pointers follow the trigger when a panel shifts or flips and share the panel's border and shadow.
+- **Keyboard handling** leaves composition keystrokes to the input method so accepting text cannot accidentally dismiss an overlay, select a row or advance a form.
+- **NumberInput** parses pasted numbers with spaces and locale-specific currency separators and preserves fractional steps written in scientific notation. **NumberInput** and **PinInput** recognize more decimal digit systems.
+- **Drawers** handle fractional scroll boundaries and reversed flex layouts. Use `data-no-swipe="x"` or `data-no-swipe="y"` to reserve one gesture axis for a child control.
+
 ## 0.34.0 — 2026-12-19
 
 ### Added

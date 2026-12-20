@@ -2,6 +2,7 @@
 	import { Button } from 'entasis/button';
 	import { tick } from 'svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
+	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import { PopupMenu, type MenuItem } from 'entasis/popup-menu';
@@ -39,7 +40,8 @@
 			label: 'Density',
 			value: 'normal',
 			options: densities
-		}
+		},
+		arrowControl
 	]);
 
 	// Basic menu items
@@ -268,7 +270,7 @@
 		code={`<PopupMenu
 	trigger={{ content: 'File', variant: 'outline' }}
 	position="bottom-start"
-	size="${controls.value.size}"
+	size="${controls.value.size}"${arrowCode(controls.value.arrow)}
 	menu={{
 		density: '${controls.value.density}',
 		items: [
@@ -296,6 +298,7 @@
 			trigger={{ content: 'File', variant: 'outline' }}
 			position="bottom-start"
 			size={controls.value.size}
+			arrow={arrowProp(controls.value.arrow)}
 			menu={{ items: basicItems, density: controls.value.density }}
 		/>
 	</ComponentCard>

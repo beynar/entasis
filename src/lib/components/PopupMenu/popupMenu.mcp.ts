@@ -52,7 +52,8 @@ The PopupMenu component is a wrapper around Popover that renders a Menu inside. 
 - **position**: ResponsiveProps<Placement> - Popover position relative to trigger
   - Values: 'top', 'bottom', 'left', 'right', 'top-start', 'bottom-start', etc.
   
-- **offset**: number - Distance from trigger in pixels
+- **arrow** (boolean or PopoverArrow) inherits \`Theme.popover.arrow\` and falls back to \`false\`. Set \`arrow={false}\` to hide the pointer locally. Use \`true\` or \`"triangle"\` for the classic arrow, \`"rounded"\` for a symmetric curve or \`"tail"\` for a chat bubble. The pointer follows the trigger when the menu flips or shifts.
+- **offset** sets the distance in pixels from the trigger to the panel. Curved arrows default to 12px.
 
 - **size**: ResponsiveProps<'small' | 'normal' | 'large'> - Popover size
 

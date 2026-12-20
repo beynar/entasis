@@ -125,6 +125,7 @@ export const ar: Messages = {
 	resize: 'تغيير الحجم',
 	hour: 'ساعة',
 	minute: 'دقيقة',
+	second: 'ثانية',
 	copy: 'نسخ',
 	copied: 'تم النسخ',
 	and: 'و',

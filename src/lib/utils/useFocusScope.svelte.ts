@@ -145,6 +145,14 @@ export function useFocusScope(options: FocusScopeOptions) {
 	let returnPlace: { element: HTMLElement; place: PlaceLevel[] } | null = null;
 	let restored = false;
 	let initialFocusDone = false;
+	let opening = $state(0);
+	// The panel's effects pause during an outro. Its owner still sees a new open,
+	// unlike a covered scope that merely becomes the top layer again.
+	const reopen = () => {
+		if (!node) return;
+		initialFocusDone = false;
+		opening++;
+	};
 	let lastFocusedInside: HTMLElement | null = null;
 	let releaseSiblings: () => void = () => {};
 
@@ -286,6 +294,7 @@ export function useFocusScope(options: FocusScopeOptions) {
 			];
 
 			$effect(() => {
+				void opening;
 				if (!options.isActive()) return;
 				restored = false;
 				const pos = scopes.indexOf(record);
@@ -335,5 +344,5 @@ export function useFocusScope(options: FocusScopeOptions) {
 			};
 		});
 
-	return { attachment, restore };
+	return { attachment, restore, reopen };
 }

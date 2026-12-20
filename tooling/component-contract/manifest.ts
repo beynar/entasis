@@ -309,10 +309,13 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		related: ['text-input', 'rich-text-input']
 	}),
 	component('time-input', 'components/Form/TimeInput', 'Forms', 'Time input', {
-		related: ['date-input']
+		related: ['date-input', 'wheel-picker']
 	}),
 	component('voice-input', 'components/Form/VoiceInput', 'Forms', 'Voice input', {
 		related: ['text-input', 'ai-composer']
+	}),
+	component('wheel-picker', 'components/Form/WheelPicker', 'Forms', 'Wheel picker', {
+		related: ['time-input', 'select', 'slider']
 	}),
 
 	component('address', 'components/Address', 'Data display', 'Address', {
@@ -1840,6 +1843,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'Select',
 		'SelectCssVariable',
 		'SelectDataAttribute',
+		'SelectFilterOptions',
 		'SelectItems',
 		'SelectOption',
 		'SelectOptionGroup',
@@ -1933,6 +1937,20 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'setTimeInputTheme',
 		'timeInputTheme',
 		'useTimeInputTheme'
+	],
+	'wheel-picker': [
+		'WheelPicker',
+		'WheelPickerCssVariable',
+		'WheelPickerDataAttribute',
+		'WheelPickerItem',
+		'WheelPickerProps',
+		'WheelPickerTheme',
+		'WheelPickerThemeProps',
+		'setWheelPickerTheme',
+		'useWheelPickerTheme',
+		'wheelPickerCssVariables',
+		'wheelPickerDataAttributes',
+		'wheelPickerTheme'
 	],
 	annotation: [
 		'Annotation',
@@ -3144,6 +3162,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'FocusOnClose',
 		'Popover',
 		'PopoverApi',
+		'PopoverArrow',
 		'PopoverCssVariable',
 		'PopoverDataAttribute',
 		'PopoverOpenReason',

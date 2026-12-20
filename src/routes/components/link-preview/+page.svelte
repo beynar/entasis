@@ -1,7 +1,8 @@
 <script lang="ts">
-	import LinkPreview from '$lib/components/LinkPreview/LinkPreview.svelte';
+	import { LinkPreview } from 'entasis/link-preview';
 	import { sizes } from '$lib/utils/tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
+	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 
@@ -13,7 +14,7 @@
 			value: 'normal',
 			options: sizes
 		},
-		{ name: 'arrow', type: 'switch', label: 'Arrow', value: false }
+		arrowControl
 	]);
 
 	const entasisMetadata = {
@@ -41,12 +42,12 @@
 	<ComponentCard
 		{controls}
 		description="Hover or focus the link to load metadata through the default endpoint."
-		code={`<LinkPreview href="https://svelte.dev" size="${controls.value.size}"${controls.value.arrow ? ' arrow' : ''}>Svelte</LinkPreview>`}
+		code={`<LinkPreview href="https://svelte.dev" size="${controls.value.size}"${arrowCode(controls.value.arrow, ' ')}>Svelte</LinkPreview>`}
 	>
 		<LinkPreview
 			href="https://svelte.dev"
 			size={controls.value.size}
-			arrow={controls.value.arrow as boolean}
+			arrow={arrowProp(controls.value.arrow)}
 		>
 			Svelte
 		</LinkPreview>

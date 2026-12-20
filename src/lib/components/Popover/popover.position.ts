@@ -23,6 +23,7 @@ import {
 	type Strategy,
 	type VirtualElement
 } from '@floating-ui/dom';
+import { placeTail } from './popover.geometry.js';
 import type { PopupAlign, PopupSide } from '$lib/utils/stateAttributes.js';
 import type {
 	PopoverAnchorTo,
@@ -389,26 +390,60 @@ export type ArrowData = { x?: number; y?: number; centerOffset: number };
 /**
  * Places the arrow on the edge of the panel that faces the reference, along the cross axis where
  * `arrow` put it, and records the physical side as `data-side`. `data-uncentered` marks an arrow
- * pushed off the middle of the panel by a shift. The edge offset is half the arrow's own size:
- * a rotated square then pokes out by half its diagonal's overhang.
+ * pushed off the middle of the panel by a shift. Curved pointers meet the centre of the border.
  */
 export const writeArrowPosition = (
 	arrow: HTMLElement,
 	placement: Placement,
-	data: ArrowData | undefined
+	data: ArrowData | undefined,
+	direction: PanelDirection = 'ltr'
 ) => {
 	const side = placement.split('-')[0] as Side;
 	const edge = ARROW_STATIC_SIDE[side];
-	const half = (arrow.offsetWidth || 0) / 2;
+	const size = arrow.offsetWidth;
+	const shape = arrow.dataset.arrow;
+	const panel = arrow.parentElement;
+	const curved = shape === 'rounded' || shape === 'tail';
+	const horizontal = side === 'top' || side === 'bottom';
+	let cross = horizontal ? data?.x : data?.y;
+	// Some elevations draw their edge as an exterior shadow ring. Its centre
+	// is half a pixel outside the padding box, just like a 1px CSS border.
+	const border = curved && panel ? (horizontal ? panel.clientTop : panel.clientLeft) : 0;
+	const outline = curved ? border || 1 : 0;
+	// Layout rounds fractional insets. Translate the half-stroke separately to
+	// keep the ends of the curve aligned with the centre of the panel edge.
+	const shift = (edge === 'top' || edge === 'left' ? -outline : outline) / 2;
+	let ratio = 1;
+	let scale = '';
+	let uncentered = !!data?.centerOffset;
+	if (panel && cross != null && size) {
+		const span = horizontal ? panel.clientWidth : panel.clientHeight;
+		// Keep the base between the corners. The triangle spans the diagonal
+		// of its square. Scaling leaves Floating UI's measuring box stable.
+		const base = curved ? size : size * Math.SQRT2;
+		ratio = Math.min(1, Math.max(0.4, (span - 2 * ARROW_PADDING) / base));
+		if (ratio < 1) scale = String(ratio);
+		if (shape === 'tail') {
+			const target = cross + size / 2 + (data?.centerOffset ?? 0);
+			const tail = placeTail(target, span, size * ratio, ARROW_PADDING, side, direction);
+			cross = tail.center - size / 2;
+			if (tail.mirror) scale = `-${ratio} ${ratio}`;
+			uncentered = tail.uncentered;
+		}
+	}
 	Object.assign(arrow.style, {
-		left: data?.x != null ? `${data.x}px` : '',
-		top: data?.y != null ? `${data.y}px` : '',
+		left: horizontal && cross != null ? `${cross}px` : '',
+		top: !horizontal && cross != null ? `${cross}px` : '',
 		right: '',
 		bottom: '',
-		[edge]: `${-half}px`
+		[edge]: `${-size / 2}px`,
+		translate: curved ? (horizontal ? `0 ${shift}px` : `${shift}px 0`) : '',
+		scale,
+		stroke: curved && !border ? 'var(--elevation-3-outline, transparent)' : '',
+		strokeWidth: curved ? String(outline / ratio) : ''
 	});
 	arrow.setAttribute('data-side', side);
-	if (data && data.centerOffset !== 0) arrow.setAttribute('data-uncentered', '');
+	if (uncentered) arrow.setAttribute('data-uncentered', '');
 	else arrow.removeAttribute('data-uncentered');
 };
 
@@ -618,7 +653,7 @@ export const createPanelPositioner = (options: PanelPositionerOptions): PanelPos
 		const anchorHidden =
 			!!middlewareData?.hide?.referenceHidden && canReportHidden(reference, anchor.rect);
 		writePanelPosition(panel, x, y, strategy, { anchorHidden });
-		if (arrow?.isConnected) writeArrowPosition(arrow, placement, middlewareData?.arrow);
+		if (arrow?.isConnected) writeArrowPosition(arrow, placement, middlewareData?.arrow, direction);
 		panel.style.setProperty('--transform-origin', transformOriginFor(placement, direction));
 		options.onPlace({
 			panel,

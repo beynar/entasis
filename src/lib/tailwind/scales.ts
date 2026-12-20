@@ -325,7 +325,10 @@ export const elevationVariables = (elevation: ThemeElevation, scheme: 'light' | 
 			])
 		),
 		'--elevation-bleed-x': `${bleedX}px`,
-		'--elevation-bleed-y': `${bleedY}px`
+		'--elevation-bleed-y': `${bleedY}px`,
+		// The panel casts the broad shadow. Its pointer only needs the short,
+		// soft layer around its silhouette, including on the sides of the panel.
+		'--elevation-3-contact': `0 0 ${2 * blur}px rgb(0 0 0 / ${round(0.1 * alpha * (scheme === 'dark' ? 1.8 : 1))})`
 	};
 };
 

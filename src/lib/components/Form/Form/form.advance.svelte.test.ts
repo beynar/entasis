@@ -92,3 +92,13 @@ describe('FormState.advanceFrom', () => {
 		expect(subscribe()).toHaveFocus();
 	});
 });
+
+test('the Enter that commits an input method candidate keeps focus in the field', async () => {
+	mount();
+	nameInput().focus();
+	await fireEvent.input(nameInput(), { target: { value: '京' } });
+	await fireEvent.keyDown(nameInput(), { key: 'Enter', keyCode: 229 });
+	expect(nameInput()).toHaveFocus();
+	await fireEvent.keyDown(nameInput(), { key: 'Enter' });
+	expect(subscribe()).toHaveFocus();
+});

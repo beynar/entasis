@@ -136,6 +136,7 @@
      the surface both need to, since the wrapper is the box that hugs the surface. -->
 <Popover
 	{id}
+	arrow={false}
 	bind:open={() => !!theme.tooltip, () => {}}
 	ref={currentTooltip?.ref}
 	lockScroll={false}

@@ -18,6 +18,9 @@ import type { FocusOnClose } from '$lib/utils/useFocusScope.svelte.js';
  */
 export type PopoverOpenReason = 'hover' | 'press' | 'keyboard' | 'programmatic';
 
+/** The outline of the pointer connecting a floating panel to its trigger. */
+export type PopoverArrow = 'triangle' | 'rounded' | 'tail';
+
 /**
  * A side named by reading direction: `inline-start` is the left side in a left-to-right document
  * and the right side in a right-to-left one; `inline-end` is the other.
@@ -70,7 +73,7 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	onAfterClose?: (payload: PopoverApi<Payload>) => void;
 	/** Popover panel size variant; supports responsive values. */
 	size?: ResponsiveProps<Sizes>;
-	/** Gap in pixels between the reference element and the popover panel. */
+	/** Gap in pixels from the reference to the panel. Defaults to 4 without a pointer, 8 with a triangle and 12 with a curve. */
 	offset?: number;
 	/**
 	 * External positioning reference instead of the built-in trigger. An HTMLElement, or a
@@ -237,13 +240,13 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	 */
 	closeOnFocusOut?: boolean;
 	/**
-	 * Draws an arrow from the panel toward its trigger. It is placed with floating-ui's `arrow`
-	 * middleware, so it stays on the trigger when the panel shifts to fit the viewport, and
-	 * reports the side it sits on as `data-side` (`data-uncentered` when the trigger is not
-	 * under its middle). Style it with `theme.arrow`. Only a floating panel has one.
+	 * Points a floating panel at its trigger. Use `true` or `'triangle'` for the classic
+	 * pointer, `'rounded'` for a soft, symmetric curve or `'tail'` for a chat bubble.
+	 * Inherits `Theme.popover.arrow` unless this is a listbox or uses `positionPanel`.
+	 * Use `false` to opt out. Style the pointer with `theme.arrow`.
 	 * @default false
 	 */
-	arrow?: boolean;
+	arrow?: boolean | PopoverArrow;
 	/**
 	 * `false` refuses every dismissal by the user's gesture: Escape, a press outside, the Android
 	 * Back gesture (`close-watcher`), the mobile sheet's swipe and focus moving away (`focus-out`).

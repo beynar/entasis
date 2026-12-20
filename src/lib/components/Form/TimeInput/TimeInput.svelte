@@ -8,14 +8,7 @@
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import type { TimeInputProps } from './timeInput.props.js';
 	import { useTimeInputTheme } from './timeInput.theme.js';
-	import {
-		HOUR_IN_MILLISECONDS,
-		MINUTE_IN_MILLISECONDS,
-		createTimeOptions,
-		denormalizeTimeValue,
-		getActiveTimeOption,
-		normalizeTimeValue
-	} from './timeInputValue.js';
+	import { denormalizeTimeValue, normalizeTimeValue } from './timeInputValue.js';
 	import { Maskito } from '@maskito/core';
 	import {
 		maskitoTimeOptionsGenerator,
@@ -99,13 +92,8 @@
 		set name(v: string | undefined) {
 			name = v;
 		},
-		onValidate: (value) => {
-			const string = maskitoStringifyTime(normalizeTimeValue(value, as), params);
-			const parsed = maskitoParseTime(string, params);
-			if (parsed === 0) {
-				return true;
-			}
-			return onValidate?.(value) || false;
+		get onValidate() {
+			return onValidate;
 		},
 		get visible() {
 			return visible;
@@ -117,16 +105,6 @@
 		value === null || value === undefined ? null : normalizeTimeValue(value, as)
 	);
 
-	const selectedHour = $derived(
-		normalizedValue === null ? null : Math.floor(normalizedValue / HOUR_IN_MILLISECONDS)
-	);
-
-	const selectedMinute = $derived(
-		normalizedValue === null
-			? null
-			: Math.floor((normalizedValue % HOUR_IN_MILLISECONDS) / MINUTE_IN_MILLISECONDS)
-	);
-
 	const classes = $derived(useTimeInputTheme(theme));
 
 	const params = $derived({
@@ -135,53 +113,36 @@
 		mode: format
 	} satisfies MaskitoTimeParams);
 
-	const hourOptions = $derived(createTimeOptions(minValues?.hours ?? 0, maxValues?.hours ?? 23));
-
-	const minuteOptions = $derived(
-		createTimeOptions(minValues?.minutes ?? 0, maxValues?.minutes ?? 59)
+	// Segment bounds constrain the mask. Passing them to the conversion functions
+	// would also change the length of an hour when e.g. minutes are capped at 45.
+	const clock = $derived({ mode: format });
+	const columns = $derived(format.split(/[:. ]/).length as 1 | 2 | 3 | 4 | 5);
+	const display = $derived(
+		normalizedValue === null ? null : maskitoStringifyTime(normalizedValue, clock)
 	);
 
-	const setPickerValue = (hour: number, minute: number) => {
-		const subMinuteMilliseconds = (normalizedValue ?? 0) % MINUTE_IN_MILLISECONDS;
-		const nextMilliseconds =
-			hour * HOUR_IN_MILLISECONDS + minute * MINUTE_IN_MILLISECONDS + subMinuteMilliseconds;
-		const nextDisplayValue = maskitoStringifyTime(nextMilliseconds, params);
-		const input = field.node instanceof HTMLInputElement ? field.node : null;
-
-		if (!input) {
-			const parsedValue = maskitoParseTime(nextDisplayValue, params);
-			field.value = denormalizeTimeValue(parsedValue, as);
+	function setPickerValue(text: string) {
+		const input = field.node;
+		if (field.readOnly || field.disabled || !pickerOpen || !(input instanceof HTMLInputElement))
 			return;
-		}
-
-		input.value = nextDisplayValue;
+		input.value = text;
 		input.dispatchEvent(new Event('input', { bubbles: true }));
-		input.focus();
-	};
+	}
 
-	const selectHour = (hour: number) => {
-		setPickerValue(hour, getActiveTimeOption(minuteOptions, selectedMinute));
-	};
-
-	const selectMinute = (minute: number) => {
-		setPickerValue(getActiveTimeOption(hourOptions, selectedHour), minute);
-	};
-
-	// The value the input's own text last gave. That text stays as typed: "08", or empty for the
-	// 0 an emptied input gives.
+	// Leave incomplete text (for example "08") alone when the field loses focus.
 	let typedValue: unknown;
 
 	const maskAction = (input: HTMLInputElement) => {
+		const mask = maskitoTimeOptionsGenerator(params);
 		return untrack(() => {
-			const mask = maskitoTimeOptionsGenerator(params);
+			typedValue = undefined;
 			const maskedElement = new Maskito(input, mask);
 
-			if (value !== null && value !== undefined && typeof value === 'number') {
-				input.value = maskitoStringifyTime(normalizeTimeValue(value, as), params);
-			}
+			input.value = display ?? '';
 			const off = on(input, 'input', () => {
-				const parsed = maskitoParseTime(input.value, params);
-				field.value = denormalizeTimeValue(parsed, as);
+				field.setValue(
+					input.value ? denormalizeTimeValue(maskitoParseTime(input.value, clock), as) : null
+				);
 				typedValue = field.value;
 			});
 
@@ -199,8 +160,7 @@
 		if (field.focused || !(input instanceof HTMLInputElement) || Object.is(next, typedValue))
 			return;
 		typedValue = undefined;
-		input.value =
-			typeof next === 'number' ? maskitoStringifyTime(normalizeTimeValue(next, as), params) : '';
+		input.value = display ?? '';
 	});
 </script>
 
@@ -210,18 +170,17 @@
 	focusOnClose={() => field.node ?? true}
 	position="bottom-start"
 	size="small"
-	class={classes.popover({ class: theme?.popover?.base })}
+	class={classes.popover({ columns })}
 >
 	<TimeInputPicker
 		id={`${id}-time-picker`}
-		{hourOptions}
-		{minuteOptions}
-		{selectedHour}
-		{selectedMinute}
+		{params}
+		{display}
+		disabled={field.disabled || !pickerOpen}
+		readOnly={field.readOnly}
 		size={rest.size}
 		{theme}
-		onSelectHour={selectHour}
-		onSelectMinute={selectMinute}
+		onSelect={setPickerValue}
 	/>
 	{#snippet trigger(popover)}
 		<Field
@@ -261,10 +220,7 @@
 					if (event.key !== 'ArrowDown' || event.defaultPrevented || field.disabled) return;
 					event.preventDefault();
 					if (!pickerOpen) popover.open();
-					focusIntoPopup(
-						() => document.getElementById(`${id}-time-picker`),
-						'[aria-pressed="true"]'
-					);
+					focusIntoPopup(() => document.getElementById(`${id}-time-picker`));
 				}}
 				{@attach maskAction}
 			/>

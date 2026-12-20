@@ -1086,12 +1086,16 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 	segmentedControl: ['indicator', 'item', 'root', 'staticIndicator'],
 	select: [
 		'content',
+		'empty',
 		'group',
 		'groupLabel',
 		'input',
 		'inputContainer',
 		'list',
 		'listbox',
+		'search',
+		'searchIcon',
+		'searchInput',
 		'separator',
 		'triggerIcon',
 		'value'
@@ -1264,9 +1268,11 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'inputContainer',
 		'picker',
 		'pickerColumn',
+		'pickerIndicator',
 		'pickerLabel',
 		'pickerOption',
 		'pickerScrollArea',
+		'pickerSeparator',
 		'popover'
 	],
 	timeline: [
@@ -1376,5 +1382,6 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'root',
 		'step',
 		'value'
-	]
+	],
+	'wheel-picker': ['indicator', 'item', 'root']
 };

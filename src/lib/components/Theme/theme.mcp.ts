@@ -150,6 +150,31 @@ scale with it).
 
 \`spinnerVariant\` sets the global default spinner animation. The children snippet is required.
 
+## Popover arrows
+
+Set \`popover.arrow\` on Theme once for all colour schemes. Choose \`'triangle'\` (or \`true\`),
+\`'rounded'\`, \`'tail'\` or \`false\`. The setting applies to floating Popover, PopupMenu, HoverCard,
+LinkPreview, targeted Tour steps and anchored confirmations. Changing it updates open panels.
+An explicit \`arrow\` prop wins, including \`false\`. With no setting, targeted tours and anchored
+confirmations retain their triangles and the other panels have no pointer.
+
+\`\`\`svelte
+<script lang="ts">
+	import { Theme } from 'entasis/theme';
+	import { Popover } from 'entasis/popover';
+</script>
+
+<Theme popover={{ arrow: 'tail' }}>
+	<Popover trigger={{ content: 'Message' }}>You have a new reply.</Popover>
+	<Popover arrow="rounded" trigger={{ content: 'Status' }}>Saved</Popover>
+	<Popover arrow={false} trigger={{ content: 'Details' }}>Last updated today.</Popover>
+</Theme>
+\`\`\`
+
+Listboxes, tooltips, context menus, submenus and panels with custom positioning skip the
+theme default. Inline panels, mobile sheets and centred tour steps have no pointer.
+Use \`components.popover.arrow\` for CSS classes on the pointer.
+
 ## Motion tokens
 
 Motion is a token scale like spacing and radius: six duration steps, four easing roles and four

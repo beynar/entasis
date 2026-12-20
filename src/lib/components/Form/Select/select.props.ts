@@ -44,6 +44,16 @@ export type SelectOptionGroup = {
  */
 export type SelectItems = readonly (SelectOption | SelectOptionGroup)[];
 
+/** Settings for the search field in a Select dropdown. */
+export type SelectFilterOptions = {
+	/** Text shown in the empty search field. */
+	placeholder?: string;
+	/** Accessible name of the search field. Defaults to the placeholder or the catalog's Search. */
+	label?: string;
+	/** Match an option against the trimmed query. An empty query always shows every option. */
+	match?: (option: SelectOption, search: string) => boolean;
+};
+
 /** Props shared by the single and the multiple Select. */
 type SelectSharedProps = {
 	/** Text shown in the trigger when no value is selected. */
@@ -55,6 +65,14 @@ type SelectSharedProps = {
 	id?: string;
 	/** Items to display — flat `{ value, label }` entries and/or `{ label, items }` groups. */
 	items?: SelectItems;
+	/** Search the dropdown by label, ignoring case and accents. A searchable list always opens as a dropdown. */
+	filter?: boolean | SelectFilterOptions;
+	/** Bind the filter text independently of the selected value. A supplied search persists across openings. */
+	search?: string;
+	/** Initial search text. A local search clears after the panel has closed. */
+	defaultSearch?: string;
+	/** Called once per edit of the search field, including its clear button. */
+	onSearchChange?: (search: string) => void;
 	/**
 	 * Spacing density forwarded to the dropdown option rows (paddings, gaps, min-height).
 	 * Inherits `Theme.defaultDensity`.

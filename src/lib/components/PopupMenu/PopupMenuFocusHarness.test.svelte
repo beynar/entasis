@@ -13,6 +13,7 @@
 		menu = {},
 		open = $bindable(false),
 		snippetTrigger = false,
+		themeArrow,
 		...props
 	}: {
 		items?: MenuItem[];
@@ -21,13 +22,14 @@
 		open?: boolean;
 		/** Render the trigger as a snippet instead of button props. */
 		snippetTrigger?: boolean | 'auto';
+		themeArrow?: PopupMenuProps['arrow'];
 	} & Partial<Omit<PopupMenuProps, 'menu'>> = $props();
 </script>
 
 <I18n {dir} manageDocument={false}>
 	<!-- The subtree is laid out in `dir`, as a page in that locale would be: arrow keys follow layout. -->
 	<div {dir}>
-		<Theme>
+		<Theme popover={{ arrow: themeArrow }}>
 			<input aria-label="Search" />
 			<button type="button">Before</button>
 			{#if snippetTrigger}

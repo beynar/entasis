@@ -93,6 +93,7 @@ const accessibleNameProps = new Map([
 		'SegmentedControlProps',
 		'Names the radiogroup; each segment names itself from its own `label`.'
 	],
+	['WheelPickerProps', 'Names the listbox for each independently focusable wheel.'],
 	['PaginationProps', 'Names the navigation landmark around the page controls.'],
 	['ScrollAreaProps', 'Names the scrolling viewport, which is focusable and paints no text.'],
 	['ChartProps', 'A plot is a graphics role with no text of its own; the name is required.'],

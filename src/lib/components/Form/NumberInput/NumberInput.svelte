@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
@@ -196,9 +197,8 @@
 	);
 
 	const countDecimalPlaces = (number: number) => {
-		const text = String(number);
-		if (text.includes('e-')) return Number(text.split('e-')[1]) || 0;
-		return text.split('.')[1]?.length ?? 0;
+		const [coefficient, exponent = '0'] = String(number).split('e');
+		return Math.max(0, (coefficient.split('.')[1]?.length ?? 0) - Number(exponent));
 	};
 
 	const clampValue = (number: number) => {
@@ -208,26 +208,29 @@
 	};
 
 	const computeStep = (base: number, direction: 1 | -1, amount: number) => {
-		let next: number;
-		const origin = min ?? 0;
-		if (snapOnStep) {
-			const position = (base - origin) / amount;
-			const tolerance = 1e-9;
-			const index =
-				direction > 0 ? Math.floor(position + tolerance) + 1 : Math.ceil(position - tolerance) - 1;
-			next = origin + index * amount;
-		} else {
-			next = base + direction * amount;
-		}
-		const precision = Math.min(
-			Math.max(
-				countDecimalPlaces(amount),
-				countDecimalPlaces(base),
-				snapOnStep ? countDecimalPlaces(origin) : 0
-			),
-			12
+		const origin = snapOnStep ? (min ?? 0) : 0;
+		const precision = Math.max(
+			countDecimalPlaces(amount),
+			countDecimalPlaces(base),
+			countDecimalPlaces(origin)
 		);
-		return clampValue(Number(next.toFixed(precision)));
+		// Move on an integer grid while it fits. This keeps both directions exact at a
+		// boundary and preserves tiny increments such as 2.5e-7.
+		const scale = 10 ** precision;
+		const start = Math.round(base * scale);
+		const step = Math.round(amount * scale);
+		const offset = Math.round(origin * scale);
+		if ([start, step, offset, start - offset].every(Number.isSafeInteger) && step > 0) {
+			const position = (start - offset) / step;
+			const next = snapOnStep
+				? offset + (direction > 0 ? Math.floor(position) + 1 : Math.ceil(position) - 1) * step
+				: start + direction * step;
+			if (Number.isSafeInteger(next)) return clampValue(next / scale);
+		}
+		if (!snapOnStep) return clampValue(base + direction * amount);
+		const position = (base - origin) / amount;
+		const index = direction > 0 ? Math.floor(position + 1e-9) + 1 : Math.ceil(position - 1e-9) - 1;
+		return clampValue(origin + index * amount);
 	};
 
 	const emptyBase = (direction: 1 | -1, amount: number) => {
@@ -321,7 +324,7 @@
 	};
 
 	const handleKeydown = (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
-		if (event.isComposing || event.ctrlKey || event.metaKey) return;
+		if (isCompositionKey(event) || event.ctrlKey || event.metaKey) return;
 		switch (event.key) {
 			case 'ArrowUp':
 			case 'ArrowDown':

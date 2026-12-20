@@ -71,6 +71,7 @@ export const componentAliases = {
 	'entasis/text-area': './src/lib/components/Form/TextArea/index.ts',
 	'entasis/time-input': './src/lib/components/Form/TimeInput/index.ts',
 	'entasis/voice-input': './src/lib/components/Form/VoiceInput/index.ts',
+	'entasis/wheel-picker': './src/lib/components/Form/WheelPicker/index.ts',
 	'entasis/address': './src/lib/components/Address/index.ts',
 	'entasis/animated-number': './src/lib/components/AnimatedNumber/index.ts',
 	'entasis/avatar': './src/lib/components/Avatar/index.ts',

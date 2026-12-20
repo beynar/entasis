@@ -477,3 +477,15 @@ describe('Combobox read-only', () => {
 		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-readonly');
 	});
 });
+
+test('input method navigation leaves the list and selection untouched', async () => {
+	mount();
+	input().focus();
+	await key('ArrowDown', { keyCode: 229 });
+	expect(input()).toHaveAttribute('aria-expanded', 'false');
+	await key('ArrowDown');
+	await screen.findByRole('listbox');
+	await key('Enter', { keyCode: 229 });
+	expect(input()).toHaveAttribute('aria-expanded', 'true');
+	expect(value()).toBeNull();
+});

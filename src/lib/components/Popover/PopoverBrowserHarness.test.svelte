@@ -3,6 +3,7 @@
 	// ColorInput, MediaVolume), a modal popover and arrow placements, with controls around them.
 	import Theme from '../Theme/Theme.svelte';
 	import Popover from './Popover.svelte';
+	import type { PopoverProps } from './popover.props.js';
 	import Dialog from '../Dialog/Dialog.svelte';
 	import DateSelector from '../Form/DateSelector/DateSelector.svelte';
 	import ColorInput from '../Form/ColorInput/ColorInput.svelte';
@@ -10,8 +11,10 @@
 	import { tooltip } from '../Tooltip/tooltip.attachment.svelte.js';
 
 	let {
-		scenario
+		scenario,
+		themeArrow
 	}: {
+		themeArrow?: PopoverProps['arrow'];
 		scenario:
 			| 'date-selector'
 			| 'color-input'
@@ -28,7 +31,7 @@
 	let editing = $state(false);
 </script>
 
-<Theme>
+<Theme popover={{ arrow: themeArrow }}>
 	<button type="button">Before</button>
 	{#if scenario === 'date-selector'}
 		<DateSelector />

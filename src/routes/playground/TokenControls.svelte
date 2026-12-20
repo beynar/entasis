@@ -6,6 +6,8 @@
 	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
 	import type { Density } from 'entasis/types';
 	import { useDefaultDensity } from 'entasis/theme';
+	import { Popover } from 'entasis/popover';
+	import { arrowControl } from '../components/popover/arrowControl.js';
 	import type { SpacingStep } from '$lib/tailwind/spacing.js';
 	import type {
 		ThemeElevation,
@@ -24,6 +26,10 @@
 	let { embedded = false }: { embedded?: boolean } = $props();
 	const playground = useRuntimeThemePlayground();
 	const activeDensity = $derived(useDefaultDensity());
+	const arrowItems = arrowControl.options.map((value) => ({
+		value,
+		label: value[0].toUpperCase() + value.slice(1)
+	}));
 	const densityItems = [
 		{ value: 'auto', label: 'Auto' },
 		{ value: 'compact', label: 'Compact' },
@@ -65,6 +71,9 @@ const { light, dark } = themeBrandPresets.${playground.selectedBrand};
 			? ''
 			: `    defaultDensity: '${playground.densityOverride}',\n`
 	);
+	const popoverSetting = $derived(
+		playground.popover ? `popover={{ arrow: ${JSON.stringify(playground.popover.arrow)} }}\n` : ''
+	);
 	const configuration = $derived(
 		brandConfiguration ||
 			`/* Runtime CSS variables */
@@ -72,7 +81,7 @@ const { light, dark } = themeBrandPresets.${playground.selectedBrand};
 --color-secondary: ${runtimeColorPalettes[playground.palette].secondary};
 
 /* Theme component prop */
-designTokens={{
+${popoverSetting}designTokens={{
   light: {
 ${densitySetting}    spacing: ${playground.spacing},
     spacingScale: ${JSON.stringify(playground.spacingScale)},
@@ -199,6 +208,23 @@ ${densitySetting}    spacing: ${playground.spacing},
 			/>
 		</div>
 		<Switch label="Raised borders" bind:value={playground.raisedWithBorder} />
+		<div class="gap-md grid">
+			<div class="flex items-center justify-between">
+				<span class="text-sm font-medium">Popover arrow</span>
+				<Popover
+					trigger={{ content: 'Preview arrow', size: 'small', variant: 'outline', tool: false }}
+				>
+					<p>Auto keeps each component’s default. None hides the pointer.</p>
+				</Popover>
+			</div>
+			<SegmentedControl
+				items={arrowItems}
+				bind:value={playground.popoverArrow}
+				size="small"
+				label="Popover arrow"
+				class="w-full"
+			/>
+		</div>
 		<div class="gap-md grid">
 			<span class="text-sm font-medium">Drawer inset</span>
 			<SegmentedControl

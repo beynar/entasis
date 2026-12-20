@@ -290,6 +290,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/voice-input',
 				text: 'Voice input'
+			},
+			{
+				href: '/components/wheel-picker',
+				text: 'Wheel picker'
 			}
 		]
 	},

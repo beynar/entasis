@@ -125,6 +125,7 @@ export const pt: Messages = {
 	resize: 'Redimensionar',
 	hour: 'Hora',
 	minute: 'Minuto',
+	second: 'Segundo',
 	copy: 'Copiar',
 	copied: 'Copiado',
 	and: 'e',

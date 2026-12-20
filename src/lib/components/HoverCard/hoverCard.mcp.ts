@@ -34,7 +34,7 @@ HoverCard previews supplemental content when a trigger is hovered or focused. It
 
 ### Behavior Props
 - **position**: Placement (default: 'top') - Preferred placement relative to the trigger.
-- **offset**: number (default: 8) - Gap between trigger and card.
+- **offset** is the gap in pixels between the trigger and the card. It defaults to 12 with a rounded or tail arrow and 8 otherwise.
 - **delay**: number (default: 150) - Delay before opening on hover or focus. Skipped right after another hover card, tooltip or hover-opened popover was open (within 400ms of it closing, or while one is still open), so moving between neighbouring cards does not wait at each one. Also skipped for this card itself from the moment it starts closing until its close transition has ended: pointing at the trigger again during the transition reopens it at once.
 - **closeDelay**: number (default: 100) - Delay before closing after pointer/focus leaves.
 - **openOnFocus**: boolean (default: true) - Opens when focus enters the trigger or card.
@@ -42,7 +42,7 @@ HoverCard previews supplemental content when a trigger is hovered or focused. It
 - **disabled**: boolean (default: false) - Prevents opening and disables Button triggers.
 - **wrap**: boolean (default: false) - Lets the trigger wrap across lines like text, for a link inside a paragraph: it renders \`display: inline\` with \`box-decoration-break: clone\` instead of inline-flex, and the card anchors to the line the pointer entered. Applies to a snippet or button trigger; a string trigger is a button, which is one box
 - **anchorTo**: 'box' | 'line' (default: 'line' with \`wrap\`, else 'box') - What the card anchors to when its trigger wraps: the whole bounding box, or the line the pointer entered, kept while the card is open. A keyboard open takes the first line above the trigger and the last one below it
-- **arrow**: boolean (default: false) - Draws an arrow from the card toward its trigger; style it with \`popover.theme.arrow\`
+- **arrow** (boolean or PopoverArrow) inherits \`Theme.popover.arrow\` and falls back to \`false\`. Set \`arrow={false}\` to hide the pointer locally. Use \`true\` or \`"triangle"\` for the classic arrow, \`"rounded"\` for a symmetric curve or \`"tail"\` for a chat bubble. Style it with \`popover.theme.arrow\`.
 
 ### Dismissal and Transition Props
 - **closeOnEscape**: boolean (default: true) - Escape closes the hover card.

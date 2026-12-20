@@ -1,3 +1,4 @@
+import { isCompositionKey } from './keyboard.js';
 import { on } from 'svelte/events';
 import { getContext, hasContext, setContext, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
@@ -225,7 +226,11 @@ export class LayerStack {
 		if (event.key !== 'Escape' || event.defaultPrevented) return;
 		const top = this.open.at(-1);
 		if (!top?.options.dismissOnEscape?.()) return;
-		if (top.options.onDismiss?.({ reason: 'escape-key', event }) === false) {
+		// A native CloseWatcher may see the same uncancelled keystroke after dispatch.
+		if (
+			isCompositionKey(event) ||
+			top.options.onDismiss?.({ reason: 'escape-key', event }) === false
+		) {
 			this.#cancelledEscape = event;
 			setTimeout(() => {
 				if (this.#cancelledEscape === event) this.#cancelledEscape = null;

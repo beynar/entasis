@@ -11,6 +11,7 @@
 		steps,
 		log = [],
 		reduceMotion = false,
+		themeArrow,
 		dialog = false,
 		open = $bindable(false),
 		step = $bindable(),
@@ -18,13 +19,14 @@
 	}: Omit<TourProps, 'open' | 'step'> & {
 		log?: string[];
 		reduceMotion?: boolean;
+		themeArrow?: TourProps['arrow'];
 		dialog?: boolean;
 		open?: boolean;
 		step?: number;
 	} = $props();
 </script>
 
-<Theme {reduceMotion}>
+<Theme {reduceMotion} popover={{ arrow: themeArrow }}>
 	<div id="page" class="flex flex-col items-start gap-6 p-12">
 		<button id="opener" type="button" onclick={() => (open = true)}>Start tour</button>
 		<button

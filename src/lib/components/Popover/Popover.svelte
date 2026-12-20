@@ -36,7 +36,9 @@
 	import { BROWSER } from 'esm-env';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import type { PopoverProps } from './popover.props.js';
+	import { arrowCurves, arrowGap } from './popover.geometry.js';
 	import { usePopoverTheme } from './popover.theme.js';
+	import { usePopoverArrow } from '../Theme/theme.state.svelte.js';
 	import { PopoverState } from './popover.state.svelte.js';
 	import PopoverSession from './PopoverSession.svelte';
 	import Button from '../Button/Button.svelte';
@@ -89,7 +91,7 @@
 		closeOnFocusOut,
 		dismissible = true,
 		onDismissAttempt,
-		arrow = false,
+		arrow: localArrow,
 		class: className,
 		trigger,
 		theme,
@@ -104,6 +106,11 @@
 	);
 
 	const id = $props.id();
+	// Listboxes align with their field. Custom placement has no side to point from.
+	const arrow = $derived(
+		haspopup === 'listbox' || positionPanel ? (localArrow ?? false) : usePopoverArrow(localArrow)
+	);
+	const arrowShape = $derived(arrow === true ? 'triangle' : arrow);
 	const t = $derived(useScopedI18n(POPOVER_I18N));
 	const popover = new PopoverState<Payload>({
 		get id() {
@@ -137,7 +144,7 @@
 			return position;
 		},
 		get offset() {
-			return offset;
+			return offset ?? arrowGap(arrow);
 		},
 		get externalRef() {
 			return ref;
@@ -302,7 +309,7 @@
 		class={classes.popover({
 			size: popover.computedSize,
 			mode: popover.computedMode,
-			arrow: arrow && popover.computedMode === 'floating',
+			arrow: !!arrowShape && popover.computedMode === 'floating',
 			className
 		})}
 		style:transform-origin={popover.transformOrigin}
@@ -316,8 +323,24 @@
 		onintroend={popover.lifecycle.introEnd}
 		onoutroend={popover.lifecycle.outroEnd}
 	>
-		{#if arrow && popover.computedMode === 'floating'}
-			<div {@attach popover.arrowRef} aria-hidden="true" class={classes.arrow()}></div>
+		{#if arrowShape && popover.computedMode === 'floating'}
+			<div
+				{@attach popover.arrowRef}
+				aria-hidden="true"
+				data-arrow={arrowShape}
+				class={classes.arrow({ shape: arrowShape })}
+			>
+				{#if arrowShape !== 'triangle'}
+					{@const curve = arrowCurves[arrowShape]}
+					<!-- Paint the surface under the full stroke so a translucent outline
+					     never doubles up with the panel's ring where the two curves meet. -->
+					<svg viewBox="0 0 24 24" class="size-full" focusable="false">
+						<path d={curve + 'V24H0Z'} stroke="currentColor" vector-effect="non-scaling-stroke" />
+						<path d={curve + 'V24H0Z'} fill="var(--elevation-tint-3)" stroke="none" />
+						<path d={curve} fill="none" vector-effect="non-scaling-stroke" />
+					</svg>
+				{/if}
+			</div>
 		{/if}
 		{@render children?.(popover)}
 		{#if popover.isModal && (closeOnEscape || closeOnClickOutside)}

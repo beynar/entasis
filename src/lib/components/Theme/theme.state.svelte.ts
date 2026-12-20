@@ -3,6 +3,8 @@ import { getContext, onDestroy, onMount, setContext, tick, untrack, type Compone
 import { BROWSER as browser } from 'esm-env';
 import { MediaQuery } from 'svelte/reactivity';
 import type { SpinnerVariant } from '../Spinner/spinner.props.js';
+import type { ThemeProps } from './theme.props.js';
+import type { PopoverProps } from '../Popover/popover.props.js';
 import type { ResponsiveProps, Breakpoint } from './theme.js';
 import { resolveResponsive } from './responsive.js';
 import type { Easing } from '$lib/transitions/easingFunctions.js';
@@ -45,6 +47,7 @@ type ThemeEventListener = (event: never) => void;
 
 interface ThemeOptions {
 	readonly spinnerVariant: SpinnerVariant;
+	readonly popover?: ThemeProps['popover'];
 	readonly themeTransition?: ThemeTransitionInput;
 	readonly defaultColor?: Colors;
 	readonly defaultDensity?: Density;
@@ -366,6 +369,10 @@ export const useDefaultColor = (color?: Colors): Colors => {
 /** Use an explicit density or the active theme’s spacing-derived default. Call inside `$derived`. */
 export const useDefaultDensity = (density?: Density): Density =>
 	density ?? getContext<ThemeState | undefined>('entasisTheme')?.defaultDensity ?? 'normal';
+
+/** Targeted tours and confirmations default to a triangle. An explicit false wins at either level. */
+export const usePopoverArrow = (arrow?: PopoverProps['arrow'], fallback = false) =>
+	arrow ?? getContext<ThemeState | undefined>('entasisTheme')?.popover?.arrow ?? fallback;
 
 /**
  * Resolve the fill colour of a value indicator (Slider, Progress, ProgressCircle): what is on or

@@ -1,5 +1,6 @@
 import { createContext } from 'svelte';
 import type { Density } from 'entasis/types';
+import { arrowControl, arrowProp, type ArrowChoice } from './components/popover/arrowControl.js';
 import type {
 	ThemeDesignTokenMap,
 	ThemeDesignTokens,
@@ -155,6 +156,11 @@ class RuntimeThemePlayground {
 	raisedWithBorder = $state(true);
 	/** How far drawer dialogs stand off the screen edge; presets leave it at the library default. */
 	drawerInset = $state<SpacingStep | 'none'>('layout-md');
+	popoverArrow = $state<ArrowChoice>('auto');
+	get popover() {
+		const arrow = arrowProp(this.popoverArrow);
+		return arrow === undefined ? undefined : { arrow };
+	}
 	palette = $state<RuntimeColorPaletteName>('default');
 	/** The brand look (colours, fonts, exact sizes) under the sliders; null for the engine's own. */
 	brand = $state<ThemeBrandPresetName | null>(null);
@@ -176,6 +182,7 @@ class RuntimeThemePlayground {
 			scales.elevation === this.elevation &&
 			scales.raisedWithBorder === this.raisedWithBorder &&
 			this.drawerInset === 'layout-md' &&
+			this.popoverArrow === 'auto' &&
 			this.hasDefaultMotion
 			? this.brand
 			: undefined;
@@ -194,6 +201,7 @@ class RuntimeThemePlayground {
 				preset.elevation === this.elevation &&
 				preset.raisedWithBorder === this.raisedWithBorder &&
 				this.drawerInset === 'layout-md' &&
+				this.popoverArrow === 'auto' &&
 				preset.palette === this.palette &&
 				this.hasDefaultMotion
 			);
@@ -292,6 +300,7 @@ class RuntimeThemePlayground {
 		this.elevation = preset.elevation;
 		this.raisedWithBorder = preset.raisedWithBorder;
 		this.drawerInset = 'layout-md';
+		this.popoverArrow = 'auto';
 		this.palette = preset.palette;
 		this.motionSpeed = 1;
 		this.motionEasing = 'standard';
@@ -313,6 +322,7 @@ class RuntimeThemePlayground {
 			elevation: this.elevation,
 			raisedWithBorder: this.raisedWithBorder,
 			drawerInset: this.drawerInset,
+			popoverArrow: this.popoverArrow,
 			palette: this.palette,
 			brand: this.brand,
 			motionSpeed: this.motionSpeed,
@@ -339,6 +349,8 @@ class RuntimeThemePlayground {
 			(snapshot.drawerInset === 'none' || snapshot.drawerInset in spacingValues)
 		)
 			this.drawerInset = snapshot.drawerInset;
+		if (snapshot.popoverArrow && arrowControl.options.includes(snapshot.popoverArrow))
+			this.popoverArrow = snapshot.popoverArrow;
 		if (
 			snapshot.palette &&
 			(runtimeColorPaletteNames as readonly string[]).includes(snapshot.palette)
@@ -380,6 +392,7 @@ export type RuntimeThemePlaygroundSnapshot = {
 	elevation: ThemeElevation;
 	raisedWithBorder: boolean;
 	drawerInset: SpacingStep | 'none';
+	popoverArrow: ArrowChoice;
 	palette: RuntimeColorPaletteName;
 	brand?: ThemeBrandPresetName | null;
 	motionSpeed: number;

@@ -1,3 +1,4 @@
+import { isCompositionKey } from './keyboard.js';
 import { untrack } from 'svelte';
 import { createTypeahead } from './typeahead.js';
 import { elementById } from './id.js';
@@ -204,6 +205,7 @@ export const useListNavigation = <Value extends string = string>(
 	});
 
 	const onKeydown = (event: KeyboardEvent) => {
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		const details: HighlightDetails = { reason: 'keyboard', event };
 		if (typeahead) {
 			keyEvent = event;

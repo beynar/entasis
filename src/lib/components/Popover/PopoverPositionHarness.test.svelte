@@ -11,7 +11,10 @@
 	import Popover from './Popover.svelte';
 	import type { PopoverProps } from './popover.props.js';
 
-	type PlacementInputs = Pick<PopoverProps, 'position' | 'offset' | 'fitTrigger' | 'open'>;
+	type PlacementInputs = Pick<
+		PopoverProps,
+		'position' | 'offset' | 'fitTrigger' | 'open' | 'arrow'
+	>;
 	type HarnessProps = PlacementInputs &
 		Pick<
 			PopoverProps,
@@ -25,12 +28,17 @@
 			| 'fallbackAxisSide'
 		> & {
 			dir?: 'ltr' | 'rtl';
+			themeArrow?: PopoverProps['arrow'];
+			haspopup?: PopoverProps['haspopup'];
 			inset?: number;
 			/** Start closed and open when the pointer rests on the trigger, instead of open. */
 			openedByHover?: boolean;
 		};
 	let {
 		position = 'bottom-start',
+		arrow,
+		themeArrow,
+		haspopup,
 		offset,
 		fitTrigger = false,
 		open = true,
@@ -57,13 +65,15 @@
 	}
 </script>
 
-<Theme>
+<Theme popover={{ arrow: themeArrow }}>
 	<div style:padding="{inset}px" {dir}>
 		<Popover
+			{haspopup}
 			open={openedByHover ? undefined : 'open' in changed ? changed.open : open}
 			openOnHover={openedByHover}
 			delay={0}
 			position={'position' in changed ? changed.position : position}
+			arrow={'arrow' in changed ? changed.arrow : arrow}
 			offset={'offset' in changed ? changed.offset : offset}
 			fitTrigger={'fitTrigger' in changed ? changed.fitTrigger : fitTrigger}
 			{directedTransition}

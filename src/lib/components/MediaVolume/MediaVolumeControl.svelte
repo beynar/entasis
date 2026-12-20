@@ -15,7 +15,7 @@
 	} from './mediaVolumeControl.props.js';
 	import { useMediaVolumeControlTheme } from './mediaVolumeControl.theme.js';
 	import { getMediaVolumeControlSliderTheme } from './mediaVolumeControl.slider.theme.js';
-	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { useDefaultColor, usePopoverArrow } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
@@ -35,7 +35,7 @@
 		onAfterOpen,
 		onAfterClose,
 		position = 'bottom',
-		offset = 8,
+		offset,
 		popover,
 		mobileSheet = true,
 		unmuteOnTrigger = true,
@@ -63,6 +63,7 @@
 	);
 
 	const classes = $derived(useMediaVolumeControlTheme(theme));
+	const arrow = $derived(usePopoverArrow());
 	const resolvedColor = $derived(useDefaultColor(color));
 	const resolvedOrientation = $derived(
 		orientation ?? (mode === 'popover' ? 'vertical' : 'horizontal')
@@ -204,7 +205,7 @@
 			{onAfterOpen}
 			{onAfterClose}
 			{position}
-			{offset}
+			offset={offset ?? (arrow ? undefined : 8)}
 			size={popover?.size}
 			lockScroll={false}
 			closeOnClickOutside

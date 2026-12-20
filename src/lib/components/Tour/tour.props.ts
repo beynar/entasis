@@ -2,7 +2,7 @@ import type { Snippet } from 'svelte';
 import type { Sizes } from '$lib/types/theme.js';
 import type { WithAttachments } from '$lib/types/props.js';
 import type { OpenChangeHandler, OpenChangeInteraction } from '$lib/utils/openChange.js';
-import type { PopoverPlacement } from '../Popover/popover.props.js';
+import type { PopoverPlacement, PopoverProps } from '../Popover/popover.props.js';
 import type { TourApi } from './tour.api.js';
 import type { TourThemeProps } from './tour.theme.js';
 
@@ -186,8 +186,8 @@ export type TourProps = WithAttachments<{
 	skippable?: boolean;
 	/** Shows a close button in the popup header. @default true */
 	closeButton?: boolean;
-	/** Draws an arrow from the popup to the target. @default true */
-	arrow?: boolean;
+	/** Targeted steps inherit `Theme.popover.arrow` and otherwise show a triangle. @default true */
+	arrow?: PopoverProps['arrow'];
 	/** Scrolls a target that is not fully visible into view before its step shows. @default true */
 	scrollIntoView?: boolean;
 	/** Labels that replace the I18n catalog's for this tour. */

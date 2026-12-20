@@ -1,3 +1,4 @@
+import { isCompositionKey } from './keyboard.js';
 import { on } from 'svelte/events';
 
 export type KeyDownSource = 'element' | 'window';
@@ -12,7 +13,7 @@ export const useKeyDown = (opts: {
 	ignoreModifiers?: boolean;
 }) => {
 	const handle = (event: KeyboardEvent, source: KeyDownSource) => {
-		if (!opts.keys.includes(event.key) || !opts.isActive()) return;
+		if (isCompositionKey(event) || !opts.keys.includes(event.key) || !opts.isActive()) return;
 		if (opts.ignoreModifiers && hasShortcutModifier(event)) return;
 		if (opts.preventDefault !== false) event.preventDefault();
 		opts.callback(event, source);

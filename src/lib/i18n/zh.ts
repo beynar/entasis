@@ -125,6 +125,7 @@ export const zh: Messages = {
 	resize: '调整大小',
 	hour: '小时',
 	minute: '分钟',
+	second: '秒',
 	copy: '复制',
 	copied: '已复制',
 	and: '和',

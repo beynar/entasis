@@ -81,7 +81,7 @@ export type HoverCardProps = WithAttachments<{
 	 */
 	anchorTo?: PopoverProps['anchorTo'];
 	/**
-	 * Draws an arrow from the card toward its trigger. Style it with `popover.theme.arrow`.
+	 * Inherits `Theme.popover.arrow`. Use `false` to hide the pointer or style it with `popover.theme.arrow`.
 	 * @default false
 	 */
 	arrow?: PopoverProps['arrow'];

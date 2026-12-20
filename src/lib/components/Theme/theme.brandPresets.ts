@@ -1281,7 +1281,8 @@ export const themeBrandPresets = {
 				'--raised-border': '0 solid transparent',
 				'--elevation-2':
 					'1px 0 0 0 rgba(204,204,204,.08) inset, -1px 0 0 0 rgba(204,204,204,.08) inset, 0 -1px 0 0 rgba(204,204,204,.08) inset, 0 1px 0 0 rgba(204,204,204,.16) inset',
-				'--elevation-3': '0 8px 16px -4px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08)',
+				'--elevation-3-outline': 'rgba(255,255,255,.08)',
+				'--elevation-3': '0 8px 16px -4px rgba(0,0,0,.5), 0 0 0 1px var(--elevation-3-outline)',
 				'--elevation-4': '0 12px 20px -8px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08)',
 				'--elevation-5': '0 20px 20px -8px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08)',
 				'--elevation-tint-1': 'transparent',
@@ -1420,8 +1421,9 @@ export const themeBrandPresets = {
 				'--elevation-1': '0 2px 2px rgba(0,0,0,0.04)',
 				'--elevation-2': '0 0 0 1px rgba(0,0,0,0.08), 0px 1px 1px rgba(0,0,0,0.02)',
 				'--raised-border': '0 solid transparent',
+				'--elevation-3-outline': 'rgba(0,0,0,0.08)',
 				'--elevation-3':
-					'0 0 0 1px rgba(0,0,0,0.08), 0px 1px 1px rgba(0,0,0,0.02), 0px 4px 8px -4px rgba(0,0,0,0.04), 0px 16px 24px -8px rgba(0,0,0,0.06)',
+					'0 0 0 1px var(--elevation-3-outline), 0px 1px 1px rgba(0,0,0,0.02), 0px 4px 8px -4px rgba(0,0,0,0.04), 0px 16px 24px -8px rgba(0,0,0,0.06)',
 				'--elevation-4':
 					'0 0 0 1px rgba(0,0,0,0.08), 0px 2px 2px rgba(0,0,0,0.04), 0px 8px 16px -4px rgba(0,0,0,0.04)',
 				'--elevation-5':
@@ -1544,8 +1546,9 @@ export const themeBrandPresets = {
 				'--elevation-1': '0 0 #0000',
 				'--raised-border': '0 solid transparent',
 				'--elevation-2': '0 0 0 1px rgba(255,255,255,0.145)',
+				'--elevation-3-outline': 'rgba(255,255,255,0.145)',
 				'--elevation-3':
-					'0 0 0 1px rgba(255,255,255,0.145), 0px 1px 1px rgba(0,0,0,0.02), 0px 4px 8px -4px rgba(0,0,0,0.04), 0px 16px 24px -8px rgba(0,0,0,0.06)',
+					'0 0 0 1px var(--elevation-3-outline), 0px 1px 1px rgba(0,0,0,0.02), 0px 4px 8px -4px rgba(0,0,0,0.04), 0px 16px 24px -8px rgba(0,0,0,0.06)',
 				'--elevation-4':
 					'0 0 0 1px rgba(255,255,255,0.145), 0px 2px 2px rgba(0,0,0,0.04), 0px 8px 16px -4px rgba(0,0,0,0.04)',
 				'--elevation-5':

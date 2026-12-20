@@ -68,7 +68,7 @@ By default, LinkPreview requests \`/api/link-metadata?url=<href>\` when the card
 - **loadingLabel**: string - Accessible label for the loading region.
 - **errorLabel**: string - Heading shown when metadata loading fails.
 - **position**: Popover placement - Preferred card placement.
-- **offset**: number - Gap between trigger and card.
+- **offset** is the gap in pixels between the trigger and the card. It defaults to 12 with a rounded or tail arrow and 8 otherwise.
 - **delay**: number - Open delay in milliseconds. Skipped right after another preview, hover card, tooltip or hover-opened popover was open, as for HoverCard.
 - **closeDelay**: number - Close delay in milliseconds.
 - **openOnFocus**: boolean - Open when focus enters trigger or card.
@@ -81,7 +81,7 @@ By default, LinkPreview requests \`/api/link-metadata?url=<href>\` when the card
 - **disabled**: boolean - Disable opening and link navigation.
 - **wrap**: boolean (default: true) - The link flows with the text around it (\`display: inline\`, \`box-decoration-break: clone\`) and breaks across lines; the card anchors to the line the pointer entered and stays there while it is open, and a keyboard open takes the first line above the link and the last one below it. \`false\` keeps the link one \`inline-flex\` box
 - **anchorTo**: 'box' | 'line' (default: 'line' with \`wrap\`) - What the card anchors to when the link wraps
-- **arrow**: boolean (default: false) - Draws an arrow from the card toward the link
+- **arrow** (boolean or PopoverArrow) inherits \`Theme.popover.arrow\` and falls back to \`false\`. Set \`arrow={false}\` to hide the pointer locally. Use \`true\` or \`"triangle"\` for the classic arrow, \`"rounded"\` for a symmetric curve or \`"tail"\` for a chat bubble. Style it with \`popover.theme.arrow\`.
 - **class**: string - Trigger anchor classes.
 - **card**: Props forwarded to the inner Card as one object - \`{ class, color, variant, theme }\` (defaults: color 'neutral', variant 'solid').
 - **popover**: Props forwarded to the Popover panel as one object - \`{ class, theme }\`.

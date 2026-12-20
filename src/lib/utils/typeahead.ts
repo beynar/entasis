@@ -1,3 +1,4 @@
+import { isCompositionKey } from './keyboard.js';
 export interface TypeaheadOptions<Item> {
 	getItems: () => Item[];
 	getText: (item: Item) => string;
@@ -27,7 +28,14 @@ export function createTypeahead<Item>(options: TypeaheadOptions<Item>) {
 	};
 
 	const handleKey = (event: KeyboardEvent): boolean => {
-		if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return false;
+		if (
+			isCompositionKey(event) ||
+			event.key.length !== 1 ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.altKey
+		)
+			return false;
 		if (isTextEntry(event.target) || (event.key === ' ' && !buffer)) return false;
 
 		const items = options.getItems();

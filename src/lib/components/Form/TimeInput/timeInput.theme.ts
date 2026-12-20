@@ -1,6 +1,5 @@
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
-import { selectedSolid } from '$lib/components/Theme/theme.recipes.js';
 
 const defaultInput = cva({
 	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] autofill:text-neutral appearance-none text-sm leading-normal',
@@ -39,11 +38,21 @@ const defaultInputContainer = cva({
 });
 
 const defaultPopover = cva({
-	base: 'w-48 max-w-[calc(100vw-2rem)]'
+	base: 'max-w-[calc(100vw-2rem)] p-md',
+	variants: {
+		columns: {
+			1: 'w-28',
+			2: 'w-48',
+			3: 'w-60',
+			4: 'w-72',
+			5: 'w-80'
+		}
+	},
+	defaultVariants: { columns: 2 }
 });
 
 const defaultPicker = cva({
-	base: 'grid w-full grid-cols-2 gap-md'
+	base: 'grid w-full grid-flow-col auto-cols-fr'
 });
 
 const defaultPickerColumn = cva({
@@ -51,7 +60,7 @@ const defaultPickerColumn = cva({
 });
 
 const defaultPickerLabel = cva({
-	base: 'text-neutral/70 px-sm pb-xs font-medium',
+	base: 'truncate text-center text-neutral/70 px-xs pb-sm font-medium',
 	variants: {
 		size: {
 			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
@@ -65,26 +74,27 @@ const defaultPickerLabel = cva({
 });
 
 const defaultPickerScrollArea = cva({
-	base: 'flex max-h-44 flex-col'
+	base: 'focus-visible:ring-inset'
 });
 
 const defaultPickerOption = cva({
-	base: 'state-layer w-full rounded-md font-mono text-center tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'px-xs',
 	variants: {
-		size: {
-			small: 'px-sm py-xs text-xs',
-			normal: 'px-md py-xs text-sm',
-			large: 'px-md py-sm text-sm'
-		},
-		selected: {
-			true: selectedSolid,
-			false: 'text-neutral'
-		}
-	},
-	defaultVariants: {
-		size: 'normal',
-		selected: false
+		size: { small: '', normal: '', large: '' },
+		selected: { true: '', false: '' }
 	}
+});
+
+const defaultPickerIndicator = cva({
+	base: 'rounded-none',
+	variants: {
+		start: { true: 'rounded-s-md' },
+		end: { true: 'rounded-e-md' }
+	}
+});
+
+const defaultPickerSeparator = cva({
+	base: 'pointer-events-none absolute start-0 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-base font-semibold text-selected-muted-readable rtl:translate-x-1/2'
 });
 
 export const timeInputTheme = {
@@ -95,7 +105,9 @@ export const timeInputTheme = {
 	pickerColumn: defaultPickerColumn,
 	pickerLabel: defaultPickerLabel,
 	pickerScrollArea: defaultPickerScrollArea,
-	pickerOption: defaultPickerOption
+	pickerOption: defaultPickerOption,
+	pickerIndicator: defaultPickerIndicator,
+	pickerSeparator: defaultPickerSeparator
 };
 
 export type TimeInputTheme = typeof timeInputTheme;

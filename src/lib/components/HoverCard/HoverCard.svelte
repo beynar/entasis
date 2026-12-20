@@ -6,11 +6,12 @@
 	import Button from '../Button/Button.svelte';
 	import Card from '../Card/Card.svelte';
 	import Popover from '../Popover/Popover.svelte';
+	import { arrowGap } from '../Popover/popover.geometry.js';
 	import Slot from '../Slot/Slot.svelte';
 	import type { ButtonProps } from '../Button/index.js';
 	import type { HoverCardProps, HoverCardTrigger } from './hoverCard.props.js';
 	import { useHoverCardMotion, useHoverCardTheme } from './hoverCard.theme.js';
-	import { useDefaultDensity, useTheme } from '../Theme/theme.state.svelte.js';
+	import { useDefaultDensity, usePopoverArrow, useTheme } from '../Theme/theme.state.svelte.js';
 	import { popoverInternals, type PopoverState } from '../Popover/popover.state.svelte.js';
 	import type { PopoverApi } from '../Popover/popover.api.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -26,7 +27,7 @@
 		description,
 		footer,
 		position = 'top',
-		offset = 8,
+		offset,
 		delay = 150,
 		closeDelay = 100,
 		openOnFocus = true,
@@ -40,7 +41,7 @@
 		disabled = false,
 		wrap = false,
 		anchorTo,
-		arrow = false,
+		arrow: localArrow,
 		class: className,
 		triggerClass,
 		popover,
@@ -76,6 +77,7 @@
 	let openTimer: ReturnType<typeof setTimeout> | null = null;
 	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 	const themeState = useTheme();
+	const arrow = $derived(usePopoverArrow(localArrow));
 	let triggerElement = $state<HTMLElement | null>(null);
 	let cardElement = $state<HTMLElement | null>(null);
 	// The popover behind this card, for the cards opened from inside it (see `hasChildOpen`).
@@ -223,7 +225,7 @@
 	open={isOpen}
 	{id}
 	{position}
-	{offset}
+	offset={offset ?? arrowGap(arrow, 8)}
 	transition={hoverCardTransition}
 	{closeOnEscape}
 	{closeOnClickOutside}
@@ -236,7 +238,7 @@
 	closeOnMouseLeave={false}
 	lockScroll={false}
 	{size}
-	class={classes.popover({ className: popover?.class })}
+	class={classes.popover({ arrow: !!arrow, className: popover?.class })}
 	theme={popover?.theme}
 	onOpenChange={setOpen}
 	onAfterOpen={() => onAfterOpen?.(payload)}
@@ -348,7 +350,7 @@
 			color={card?.color ?? 'neutral'}
 			variant={card?.variant ?? 'solid'}
 			{showBorders}
-			class={classes.card({ size, className })}
+			class={classes.card({ size, arrow: !!arrow, className })}
 			theme={card?.theme}
 			cover={cover ? cardCover : undefined}
 			title={title ? cardTitle : undefined}

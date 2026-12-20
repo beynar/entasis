@@ -126,6 +126,7 @@ export const de: Messages = {
 	resize: 'Größe ändern',
 	hour: 'Stunde',
 	minute: 'Minute',
+	second: 'Sekunde',
 	copy: 'Kopieren',
 	copied: 'Kopiert',
 	and: 'und',

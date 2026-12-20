@@ -111,6 +111,7 @@
 ></span>
 
 <Popover
+	arrow={false}
 	bind:open={() => open, setOpen}
 	ref={selectionMenu.anchor}
 	trigger={false}

@@ -2,6 +2,7 @@
 // the option source (a static array filtered here, or an async function with abort and a latest
 // response wins rule), results frozen while the list closes, the highlight model, live
 // announcements. The components own what a selection means and how it renders.
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { untrack } from 'svelte';
 import type { Messages } from '$lib/i18n/en.js';
 import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
@@ -420,7 +421,7 @@ export class ComboboxController {
 	 * the typed text. ArrowDown/ArrowUp open a closed list, and the rest move the highlight.
 	 */
 	onKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || event.isComposing) return;
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		const options = this.#options;
 		if (event.key === 'Escape') {
 			if (this.visible) {

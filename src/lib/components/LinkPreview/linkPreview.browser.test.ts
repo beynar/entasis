@@ -64,6 +64,16 @@ describe('a link that wraps (OV-20b)', () => {
 });
 
 describe('arrow', () => {
+	test('a theme pointer reaches the hover card and reserves space for the curve', async () => {
+		mount({ themeArrow: 'tail', link: { offset: undefined } });
+		const first = lines()[0];
+		await hoverLine(0);
+		await expect
+			.poll(() => card()?.querySelector('[data-arrow="tail"][data-side="bottom"]'))
+			.toBeTruthy();
+		expect(Math.abs(card()!.getBoundingClientRect().top - first.bottom - 12)).toBeLessThan(2);
+	});
+
 	test('arrow draws a pointer on the card that reports its side', async () => {
 		mount({ link: { arrow: true } });
 		await userEvent.hover(link());

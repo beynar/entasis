@@ -7,6 +7,7 @@
 	import { fso } from '$lib/transitions/transition.js';
 	import { openStateAttributes, transitionStatusAttributes } from '$lib/utils/stateAttributes.js';
 	import Popover from '../Popover/Popover.svelte';
+	import { usePopoverArrow } from '../Theme/theme.state.svelte.js';
 	import Button from '../Button/Button.svelte';
 	import Stepper from '../Stepper/Stepper.svelte';
 	import { xIcon } from '../Icons/x.js';
@@ -41,7 +42,7 @@
 		progress = 'count',
 		skippable = true,
 		closeButton = true,
-		arrow = true,
+		arrow,
 		scrollIntoView = true,
 		labels,
 		children,
@@ -68,6 +69,7 @@
 	const uid = $props.id();
 	const t = $derived(useI18n());
 	const classes = $derived(useTourTheme(theme));
+	const targetArrow = $derived(usePopoverArrow(arrow, true));
 	const resolveMotion = useTourMotion();
 	const motion = $derived({
 		backdrop: resolveMotion({ part: 'backdrop' }, { motion: theme?.motion }),
@@ -379,7 +381,7 @@
 		bind:open={popup.open}
 		position={steps[popup.index]?.position ?? position}
 		{size}
-		arrow={arrow && !!popup.target}
+		arrow={popup.target ? targetArrow : false}
 		focusOnOpen="first"
 		focusOnClose={false}
 		closeOnClickOutside={false}

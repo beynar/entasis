@@ -1,11 +1,9 @@
 <script lang="ts">
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import { Select } from '$lib/components/Form/Select/index.js';
-	import Form from '$lib/components/Form/Form/Form.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-
-	import type { SelectItems } from '$lib/components/Form/Select/index.js';
+	import { Select, type SelectItems } from 'entasis/select';
+	import { Form } from 'entasis/form';
+	import { Button } from 'entasis/button';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
@@ -131,13 +129,14 @@
 		},
 		{ name: 'disabled', type: 'switch', label: 'Disabled', value: false },
 		{ name: 'readOnly', type: 'switch', label: 'Read only', value: false },
+		{ name: 'filter', type: 'switch', label: 'Search', value: false },
 		{ name: 'alignItemWithTrigger', type: 'switch', label: 'Align item', value: true }
 	]);
 </script>
 
 <DocPage
 	title="Select"
-	subtitle="A dropdown for choosing one option from a list."
+	subtitle="Choose one or more options from a list, with optional search."
 	component="Select"
 	features={[
 		'Styling hooks: data-popup-open and data-disabled on the trigger, data-highlighted, data-selected and data-disabled on options (selectDataAttributes)',
@@ -145,6 +144,7 @@
 		{ label: 'Arrow keys, Enter, Escape navigation', test: 'a11y:select.keyboard' },
 		'Opens over the trigger on the selected option',
 		'Grouped options with separators',
+		{ label: 'Search across groups while keeping previous selections', test: 'a11y:select.filter' },
 		{ label: 'Listbox owns only options and groups', test: 'a11y:select.listbox-children' },
 		'Bindable value with field validation',
 		{ label: 'Virtual focus stays on trigger', test: 'a11y:select.virtual-focus' },
@@ -176,6 +176,7 @@
 	density="${controls.value.density}"
 	labelPosition="${controls.value.labelPosition}"
 	disabled={${controls.value.disabled}}
+	filter={${controls.value.filter}}
 	readOnly={${controls.value.readOnly}}${controls.value.alignItemWithTrigger ? '' : '\n\talignItemWithTrigger={false}'}
 	label="Role"
 	description="Controls what this member can see and do"
@@ -195,6 +196,7 @@
 				density={controls.value.density}
 				labelPosition={controls.value.labelPosition}
 				disabled={controls.value.disabled}
+				filter={controls.value.filter}
 				readOnly={controls.value.readOnly}
 				alignItemWithTrigger={controls.value.alignItemWithTrigger}
 				label="Role"
@@ -207,6 +209,28 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Search within groups"
+			description="Type “tok” and press Enter to add Tokyo. Clear the search to see all time zones again. Paris stays selected throughout."
+			code={`<Select
+	label="Time zones"
+	multiple
+	filter={{ placeholder: 'Find a city' }}
+	items={timezones}
+	defaultValue={['paris']}
+/>`}
+		>
+			<div class="w-full max-w-md">
+				<Select
+					label="Time zones"
+					multiple
+					filter={{ placeholder: 'Find a city' }}
+					items={timezones}
+					defaultValue={['paris']}
+				/>
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			description="Opens over the trigger with the selected option on the value, like a native select. A list taller than the viewport is capped and pre-scrolled so the option still lands on the trigger; scroll to reach the rest."
 			code={`<Select label="Country" placeholder="Select a country" items={countries} bind:value={country} />`}

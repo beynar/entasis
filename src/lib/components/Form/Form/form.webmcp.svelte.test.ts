@@ -146,6 +146,30 @@ describe('Form under <Theme webmcp>', () => {
 		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
+	test('a searchable Select exposes only the actual field and its enabled choices', async () => {
+		const onSubmit = vi.fn();
+		const onSearchChange = vi.fn();
+		const fields = {
+			city: {
+				type: 'select',
+				label: 'City',
+				filter: true,
+				onSearchChange,
+				items: [
+					{ value: 'zur', label: 'Zürich' },
+					{ value: 'brn', label: 'Bern', disabled: true }
+				]
+			}
+		} as const satisfies FormInputs;
+		const tool = await mount({ inputs: fields, onSubmit });
+		expect(Object.keys(tool.inputSchema.properties)).toEqual(['city']);
+		expect(tool.inputSchema.properties.city.enum).toEqual(['zur']);
+		const result = await tool.execute({ city: 'zur' }, {});
+		expect(result.status).toBe('submitted');
+		expect(onSubmit.mock.calls[0][0]).toEqual({ city: 'zur' });
+		expect(onSearchChange).not.toHaveBeenCalled();
+	});
+
 	test('a disabled option already in a list stays there: the agent can neither drop nor add one', async () => {
 		const onSubmit = vi.fn();
 		const tags = {

@@ -139,6 +139,7 @@
      before any paint), and nothing hidden can take focus; edytor focuses a menu's field as it
      mounts. The anchor-hidden state stays on the panel above. -->
 <Popover
+	arrow={false}
 	open
 	trigger={false}
 	topLayer

@@ -546,6 +546,7 @@ export class PopoverState<Payload = unknown>
 			$effect.pre(() => {
 				const open = this.isOpen;
 				untrack(() => {
+					if (open) this.#currentSession?.focusScope.reopen();
 					if (this.#appliedOpen !== open) this.lastOpenChange = null;
 					this.#appliedOpen = open;
 					const committed = this.#committed;

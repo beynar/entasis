@@ -125,6 +125,7 @@ export const ja: Messages = {
 	resize: 'サイズ変更',
 	hour: '時',
 	minute: '分',
+	second: '秒',
 	copy: 'コピー',
 	copied: 'コピーしました',
 	and: 'と',

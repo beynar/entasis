@@ -68,6 +68,7 @@ import { textInputDescription } from '$lib/components/Form/TextInput/textInput.m
 import { textAreaDescription } from '$lib/components/Form/TextArea/textArea.mcp.js';
 import { timeInputDescription } from '$lib/components/Form/TimeInput/timeInput.mcp.js';
 import { voiceInputDescription } from '$lib/components/Form/VoiceInput/voiceInput.mcp.js';
+import { wheelPickerDescription } from '$lib/components/Form/WheelPicker/wheelPicker.mcp.js';
 import { addressDescription } from '$lib/components/Address/address.mcp.js';
 import { animatedNumberDescription } from '$lib/components/AnimatedNumber/animatedNumber.mcp.js';
 import { avatarDescription } from '$lib/components/Avatar/avatar.mcp.js';
@@ -237,6 +238,7 @@ export const componentMcpRegistry = {
 	'text-area': textAreaDescription,
 	'time-input': timeInputDescription,
 	'voice-input': voiceInputDescription,
+	'wheel-picker': wheelPickerDescription,
 	address: addressDescription,
 	'animated-number': animatedNumberDescription,
 	avatar: avatarDescription,

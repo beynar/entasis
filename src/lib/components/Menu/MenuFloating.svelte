@@ -486,6 +486,7 @@
 			<PopupMenu
 				submenuOf={menuTree}
 				isSubmenu
+				arrow={false}
 				size={panelSize?.() ?? 'small'}
 				position={submenuPosition}
 				fallbackAxisSide="end"

@@ -9,10 +9,13 @@
 		value: initial = null,
 		formStart,
 		as,
-		format
-	}: Pick<TimeInputProps, 'as' | 'format'> & {
+		format,
+		reduceMotion,
+		...rest
+	}: Pick<TimeInputProps, 'as' | 'format' | 'minValues' | 'maxValues' | 'readOnly'> & {
 		value?: number | null;
 		formStart?: number;
+		reduceMotion?: boolean;
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	let value = $state<number | null | undefined>(initial);
@@ -26,7 +29,7 @@
 	};
 </script>
 
-<Theme>
+<Theme {reduceMotion}>
 	<button type="button" data-testid="noon" onclick={() => (value = 12 * 3600000)}>Noon</button>
 	<button type="button" data-testid="midnight" onclick={() => (value = 0)}>Midnight</button>
 	<button type="button" data-testid="clear" onclick={() => (value = null)}>Clear</button>
@@ -38,6 +41,6 @@
 		Now
 	</button>
 	<output data-testid="value">{String(value)}</output>
-	<TimeInput label="Field" bind:value {as} {format} />
+	<TimeInput label="Field" bind:value {as} {format} {...rest} />
 	<Form {inputs} bind:value={form} />
 </Theme>

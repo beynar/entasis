@@ -2,11 +2,11 @@ import { cva, type InferComponentTheme } from '$lib/utils/cva/index.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 
 const defaultPopover = cva({
-	base: 'w-auto max-w-[calc(100vw-2rem)] overflow-hidden p-0'
+	base: 'w-auto max-w-[calc(100vw-2rem)] p-0'
 });
 
 const defaultRoot = cva({
-	base: 'grid max-w-full items-stretch',
+	base: 'grid max-w-full items-stretch overflow-hidden rounded-[inherit]',
 	variants: {
 		withPresets: {
 			true: 'sm:grid-cols-[9rem_minmax(0,1fr)]',

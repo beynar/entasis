@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteThemeProps } from 'svelte-themes';
+import type { PopoverProps } from '../Popover/popover.props.js';
 import type { SpinnerVariant } from '../Spinner/spinner.props.js';
 import type { ThemeState } from './theme.state.svelte.js';
 import type { ThemeTransitionInput } from './themeTransition.js';
@@ -32,6 +33,11 @@ export type ThemeProps<T extends readonly string[] = readonly string[]> = Omit<
 	transitionOnChange?: boolean;
 	/** Global default animation for loading indicators. */
 	spinnerVariant?: SpinnerVariant;
+	/**
+	 * Defaults for anchored popups. Set `arrow` to `'triangle'`, `'rounded'`, `'tail'` or
+	 * `false`. A local `arrow` takes precedence. Omit to keep each component's own default.
+	 */
+	popover?: Pick<PopoverProps, 'arrow'>;
 	/** Runtime design tokens keyed by logical theme name. */
 	designTokens?: ThemeDesignTokenMap<T>;
 	/**

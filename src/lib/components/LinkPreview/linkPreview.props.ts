@@ -132,7 +132,7 @@ export type LinkPreviewProps = WithAttachments<{
 	 * on. Defaults to `'line'` with `wrap`.
 	 */
 	anchorTo?: PopoverProps['anchorTo'];
-	/** Draws an arrow from the card toward the link. */
+	/** Points at the link. Inherits `Theme.popover.arrow` unless explicitly set. */
 	arrow?: PopoverProps['arrow'];
 	/** Additional CSS classes merged onto the trigger anchor. */
 	class?: string;

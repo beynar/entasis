@@ -410,6 +410,7 @@
 
 <Theme
 	transition={themeTransition}
+	popover={runtimeThemePlayground.popover}
 	{designTokens}
 	motion={motionTokens}
 	webmcp={page.url.pathname.startsWith('/__webmcp-lab') || page.url.pathname === '/docs/webmcp'}

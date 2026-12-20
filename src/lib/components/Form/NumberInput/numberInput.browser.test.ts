@@ -111,3 +111,19 @@ test('Enter in the input submits the form without stepping, and a stepper click 
 	expect(valueOf()).toBe('6');
 	expect(onSubmit).toHaveBeenCalledTimes(1);
 });
+
+test('pasting grouped amounts and stepping publishes one plain native form value', async () => {
+	await mount({ locale: 'en-US', step: 0.01, format: { useGrouping: false } });
+	await userEvent.click(inputOf());
+	const clipboardData = new DataTransfer();
+	clipboardData.setData('text/plain', '1\u202f234.56');
+	inputOf()
+		.element()
+		.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+	expect(valueOf()).toBe('1\u202f234.56');
+	await userEvent.keyboard('{ArrowUp}');
+	await expect.element(inputOf()).toHaveValue('1234.57');
+	expect(new FormData(page.getByTestId('form').element() as HTMLFormElement).getAll('qty')).toEqual(
+		['1234.57']
+	);
+});

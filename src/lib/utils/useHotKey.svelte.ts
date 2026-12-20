@@ -1,3 +1,4 @@
+import { isCompositionKey } from './keyboard.js';
 import { untrack } from 'svelte';
 import { on } from 'svelte/events';
 
@@ -64,6 +65,7 @@ export const useHotKey = (opts: HotKeysOptions) => {
 	let offRef: (() => void) | null;
 
 	const isHotkey = (event: KeyboardEvent) => {
+		if (event.defaultPrevented || isCompositionKey(event)) return;
 		const key = event.key.toLowerCase();
 		const combo = (
 			(event.ctrlKey || event.metaKey ? 'mod+' : '') +

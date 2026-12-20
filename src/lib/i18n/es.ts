@@ -125,6 +125,7 @@ export const es: Messages = {
 	resize: 'Redimensionar',
 	hour: 'Hora',
 	minute: 'Minuto',
+	second: 'Segundo',
 	copy: 'Copiar',
 	copied: 'Copiado',
 	and: 'y',

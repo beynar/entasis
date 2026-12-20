@@ -19,6 +19,7 @@ const law12Categories = new Set(['Overlays', 'Menus']);
 const law12NotOwners = new Set(['menu-option']);
 const law12Owners = new Set([
 	'select',
+	'wheel-picker',
 	'combobox',
 	'autocomplete',
 	'command',

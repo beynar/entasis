@@ -1,9 +1,10 @@
 <script lang="ts">
-	import Avatar from '$lib/components/Avatar/Avatar.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import HoverCard from '$lib/components/HoverCard/HoverCard.svelte';
+	import { Avatar } from 'entasis/avatar';
+	import { Button } from 'entasis/button';
+	import { HoverCard } from 'entasis/hover-card';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
+	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 
@@ -24,7 +25,7 @@
 			value: 'normal',
 			options: densities
 		},
-		{ name: 'arrow', type: 'switch', label: 'Arrow', value: false }
+		arrowControl
 	]);
 	const stats = [
 		{ label: 'Components', value: '70+' },
@@ -70,7 +71,7 @@
 		code={`<HoverCard
 	trigger={{ content: '@entasis', variant: 'link' }}
 	size="${controls.value.size}"
-	density="${controls.value.density}"${controls.value.arrow ? '\n\tarrow' : ''}
+	density="${controls.value.density}"${arrowCode(controls.value.arrow)}
 	title="@entasis"
 	description="Configuration-first Svelte components."
 >
@@ -81,7 +82,7 @@
 			trigger={{ content: '@entasis', variant: 'link' }}
 			size={controls.value.size}
 			density={controls.value.density}
-			arrow={controls.value.arrow as boolean}
+			arrow={arrowProp(controls.value.arrow)}
 			title="@entasis"
 			description="Configuration-first Svelte components."
 		>

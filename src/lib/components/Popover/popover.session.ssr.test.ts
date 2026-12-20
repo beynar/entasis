@@ -16,4 +16,10 @@ describe('Popover on the server', () => {
 		expect(body).toContain('Open popover');
 		expect(body).not.toContain('Inside popover');
 	});
+
+	test('an inline panel omits the pointer even when a tail is requested', () => {
+		const { body } = render(PopoverInlineHarness, { props: { inline: true, arrow: 'tail' } });
+		expect(body).toContain('Inside popover');
+		expect(body).not.toContain('data-arrow=');
+	});
 });

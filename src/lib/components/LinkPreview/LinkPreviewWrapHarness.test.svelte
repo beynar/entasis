@@ -4,11 +4,14 @@
 	import LinkPreview from './LinkPreview.svelte';
 	import type { LinkPreviewProps } from './linkPreview.props.js';
 
-	let { link = {} }: { link?: Partial<LinkPreviewProps> } = $props();
+	let {
+		link = {},
+		themeArrow
+	}: { link?: Partial<LinkPreviewProps>; themeArrow?: LinkPreviewProps['arrow'] } = $props();
 	const zero = { in: { duration: 0 }, out: { duration: 0 } };
 </script>
 
-<Theme>
+<Theme popover={{ arrow: themeArrow }}>
 	<p style="width: 220px; font: 16px/24px sans-serif; margin: 160px 40px">
 		Read the
 		<LinkPreview

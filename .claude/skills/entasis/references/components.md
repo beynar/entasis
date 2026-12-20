@@ -89,8 +89,9 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Tags input](https://entasis.beynar.workers.dev/components/tags-input.md) `entasis/tags-input` — A multi-value tag input.
 - [Text input](https://entasis.beynar.workers.dev/components/text-input.md) `entasis/text-input` — The TextInput component is a versatile text input field with support for different input types (text, email, URL), validation, and consistent styling.
 - [Textarea](https://entasis.beynar.workers.dev/components/text-area.md) `entasis/text-area` — The TextArea component provides a multi-line text input field with a configurable row count, a maximum length, and validation.
-- [Time input](https://entasis.beynar.workers.dev/components/time-input.md) `entasis/time-input` — Masked time entry composed with Field, with a popover list of time options.
+- [Time input](https://entasis.beynar.workers.dev/components/time-input.md) `entasis/time-input` — Masked time entry with a WheelPicker for each segment in the popover.
 - [Voice input](https://entasis.beynar.workers.dev/components/voice-input.md) `entasis/voice-input` — VoiceInput records microphone audio into a bindable Blob, renders live microphone feedback, and previews the finalized recording with a seekable waveform.
+- [Wheel picker](https://entasis.beynar.workers.dev/components/wheel-picker.md) `entasis/wheel-picker` — Pick a string or number on a vertical drum.
 
 ## Data display
 

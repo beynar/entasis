@@ -19,6 +19,20 @@ const panelOpen = () => !!panel();
 const insidePanel = () => !!panel()?.contains(document.activeElement);
 
 describe('pickers that hold dialog content (OV-14b audit)', () => {
+	test('a date picker clips its calendar corners without clipping the theme pointer', async () => {
+		await render(PopoverBrowserHarness, {
+			props: { scenario: 'date-selector', themeArrow: 'tail' }
+		});
+		await userEvent.click(element(/choose dates/i));
+		const arrow = () => panel()?.querySelector<HTMLElement>('[data-arrow="tail"][data-side]');
+		await expect.poll(arrow).toBeTruthy();
+		const surface = arrow()!.parentElement!;
+		expect(getComputedStyle(surface).overflow).toBe('visible');
+		const calendar = arrow()!.nextElementSibling!;
+		expect(getComputedStyle(calendar).overflow).toBe('hidden');
+		expect(getComputedStyle(calendar).borderRadius).toBe(getComputedStyle(surface).borderRadius);
+	});
+
 	test('DateSelector: Tab on the open trigger enters the calendar, Shift+Tab returns, Tab past it moves on', async () => {
 		mount('date-selector');
 		const trigger = element(/choose dates/i);

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import { TimeInput } from '$lib/components/Form/TimeInput/index.js';
-	import Form from '$lib/components/Form/Form/Form.svelte';
+	import { TimeInput } from 'entasis/time-input';
+	import { Form } from 'entasis/form';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
@@ -36,10 +36,11 @@
 
 <DocPage
 	title="Time input"
-	subtitle="Typed time entry with formatting and constraints."
+	subtitle="Type a time or roll each segment into place."
 	component="TimeInput"
 	features={[
-		'Maskito time masking (@maskito/kit)',
+		'Wheel picker',
+		'Masked entry',
 		'HH:MM or HH:MM:SS formats',
 		'Value as minutes/seconds/ms since midnight',
 		'Per-segment min/max constraints'
@@ -47,8 +48,9 @@
 >
 	<ComponentCard
 		{controls}
-		description="A masked time input, value as minutes since midnight"
+		description="Click the field to type, or press ↓ to focus the hour wheel. Tab moves to minutes and Escape returns to the field."
 		code={`<TimeInput
+	as="minuteSinceMidnight"
 	size="${controls.value.size}"
 	density="${controls.value.density}"
 	labelPosition="${controls.value.labelPosition}"
@@ -61,6 +63,7 @@
 	>
 		<div class="w-full max-w-md">
 			<TimeInput
+				as="minuteSinceMidnight"
 				size={controls.value.size}
 				density={controls.value.density}
 				labelPosition={controls.value.labelPosition}
@@ -74,24 +77,35 @@
 	</ComponentCard>
 
 	{#snippet examples()}
-		<ComponentCard description="A masked time input, value as minutes since midnight">
+		<ComponentCard
+			title="Bounds"
+			description="Hours stop at 08 and 18. Minutes wrap independently."
+			code={`<TimeInput label="Appointment" as="minuteSinceMidnight" defaultValue={570}
+	minValues={{ hours: 8 }} maxValues={{ hours: 18 }} />`}
+		>
 			<div class="w-full max-w-md">
 				<TimeInput
 					as="minuteSinceMidnight"
-					value={1439}
-					label="Time"
-					format="HH:MM"
-					placeholder="HH:MM"
-					onValueChange={(value) => {
-						console.log('value', value);
-					}}
+					defaultValue={570}
+					label="Appointment"
+					minValues={{ hours: 8 }}
+					maxValues={{ hours: 18 }}
 				/>
 			</div>
 		</ComponentCard>
 
-		<ComponentCard description="Use the HH:MM:SS format">
+		<ComponentCard
+			title="Seconds and AM/PM"
+			description="The popover follows the segments in the mask."
+			code={`<TimeInput label="Start time" as="secondSinceMidnight" defaultValue={48905} format="HH:MM:SS AA" />`}
+		>
 			<div class="w-full max-w-md">
-				<TimeInput as="secondSinceMidnight" label="Time" format="HH:MM:SS" placeholder="HH:MM:SS" />
+				<TimeInput
+					as="secondSinceMidnight"
+					label="Start time"
+					defaultValue={48905}
+					format="HH:MM:SS AA"
+				/>
 			</div>
 		</ComponentCard>
 

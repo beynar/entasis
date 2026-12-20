@@ -137,6 +137,7 @@ export const en = {
 	resize: 'Resize',
 	hour: 'Hour',
 	minute: 'Minute',
+	second: 'Second',
 	copy: 'Copy',
 	copied: 'Copied',
 	and: 'and',

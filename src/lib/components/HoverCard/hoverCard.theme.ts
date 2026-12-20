@@ -22,18 +22,20 @@ const defaultHoverCardTrigger = cva({
 	}
 });
 
+// With a pointer the Popover owns the surface, so its border runs continuously around
+// the arrow. A second border on the inner Card would draw a line across the join.
 const defaultHoverCardPopover = cva({
-	base: 'bg-transparent p-0 shadow-none ring-0'
+	base: 'p-0 ring-0',
+	variants: {
+		arrow: { true: '', false: 'bg-transparent shadow-none' }
+	},
+	defaultVariants: { arrow: false }
 });
 
-// A hover card is a floating panel, so it wears the Popover's surface — `raised-3` on
-// `bg-surface-floating` — not an in-page Card's `lift-1` + ring: the Popover shell above has its
-// chrome stripped and the Card carries the panel look instead, which keeps the Card's title /
-// description / footer structure. Widths come from the shell's own size step, so a hover card
-// is exactly as wide as a Popover of the same size.
 const defaultHoverCardCard = cva({
-	base: 'w-full raised-3 bg-surface-floating ring-0',
+	base: 'w-full ring-0',
 	variants: {
+		arrow: { true: 'bg-transparent shadow-none', false: 'raised-3 bg-surface-floating' },
 		size: {
 			small: null,
 			normal: null,
@@ -41,6 +43,7 @@ const defaultHoverCardCard = cva({
 		}
 	},
 	defaultVariants: {
+		arrow: false,
 		size: 'normal'
 	}
 });

@@ -536,3 +536,45 @@ describe('NumberInput steppers inside a native form', () => {
 		expect(input).toHaveAttribute('inputmode', 'tel');
 	});
 });
+
+describe('NumberInput international edits', () => {
+	test.each([' ', '\u202f', '\u00a0'])(
+		'accepts pasted space groups (%j) in English before a step',
+		async (space) => {
+			const { input, lastValue } = await setup({ locale: 'en-US', step: 0.1 });
+			await paste(input, `1${space}234.5`);
+			expect(lastValue()).toBe(1234.5);
+			await key(input, 'ArrowUp');
+			expect(lastValue()).toBe(1234.6);
+		}
+	);
+	test('keeps the coefficient of a small step in exponential notation', async () => {
+		const { input, lastValue } = await setup({ value: 0, step: 2.5e-7 });
+		await key(input, 'ArrowUp');
+		expect(lastValue()).toBe(2.5e-7);
+	});
+	test('reads the numbering system passed to Intl including its decimal mark', async () => {
+		const { input, lastValue } = await setup({
+			locale: 'en-US',
+			format: { numberingSystem: 'arab' }
+		});
+		await paste(input, '١٬٢٣٤٫٥');
+		expect(lastValue()).toBe(1234.5);
+	});
+	test('keeps the native form owner on the editor and its submitted value', async () => {
+		const { input, container } = await setup({ name: 'amount', form: 'order', value: 12 });
+		const form = document.createElement('form');
+		form.id = 'order';
+		container.append(form);
+		expect(input.form).toBe(form);
+		expect(new FormData(form).getAll('amount')).toEqual(['12']);
+	});
+});
+
+test('a snapped step can cross a large decimal boundary in either direction', async () => {
+	const { input, lastValue } = await setup({ min: 0, value: 16384, step: 0.01, snapOnStep: true });
+	await key(input, 'ArrowUp');
+	expect(lastValue()).toBe(16384.01);
+	await key(input, 'ArrowDown');
+	expect(lastValue()).toBe(16384);
+});

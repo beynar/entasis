@@ -144,6 +144,106 @@ test('a Popover with no room above its trigger flips below and scales from the t
 	expect(panel).toHaveAttribute('data-side', 'bottom');
 });
 
+for (const dir of ['ltr', 'rtl'] as const) {
+	test(`a tail flips below the trigger and its curved tip follows the trigger in ${dir}`, async () => {
+		render(PopoverPositionHarness, { props: { arrow: 'tail', position: 'top', dir } });
+		const inside = page.getByRole('button', { name: 'Inside popover' });
+		await expect.element(inside).toBeVisible();
+		await animationsSettled();
+		const trigger = page
+			.getByRole('button', { name: 'Open popover' })
+			.element()
+			.getBoundingClientRect();
+		const arrow = document.querySelector<HTMLElement>('[data-arrow="tail"]')!;
+		expect(arrow).toHaveAttribute('aria-hidden', 'true');
+		expect(arrow).toHaveAttribute('data-side', 'bottom');
+		const panel = arrow.parentElement!.getBoundingClientRect();
+		expectWithinPixel(panel.top - trigger.bottom, 12);
+		// Check the visible tip after rotation and mirroring, not just its measuring box.
+		const path = arrow.querySelector('path')!;
+		const tip = new DOMPoint(2, 2).matrixTransform(path.getScreenCTM()!);
+		expect(tip.y).toBeGreaterThan(trigger.bottom);
+		expect(tip.y).toBeLessThan(panel.top);
+		expect(Math.abs(tip.x - (trigger.left + trigger.width / 2))).toBeLessThan(2);
+		expect(tip.x < arrow.getBoundingClientRect().left + arrow.offsetWidth / 2).toBe(dir === 'ltr');
+	});
+}
+
+test('a live Theme change repositions the same panel and local arrows take priority', async () => {
+	const props = { position: 'bottom', inset: 100 } as const;
+	const { rerender } = await render(PopoverPositionHarness, { props });
+	const inside = page.getByRole('button', { name: 'Inside popover' });
+	await expect.element(inside).toBeVisible();
+	await animationsSettled();
+	const panel = inside.element().parentElement!;
+	const trigger = page.getByRole('button', { name: 'Open popover' }).element();
+	const arrow = () => panel.querySelector<HTMLElement>('[data-arrow]');
+	const gap = () =>
+		Math.round(panel.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom);
+	expect(arrow()).toBeNull();
+	const initialGap = gap();
+	await rerender({ ...props, themeArrow: 'rounded' });
+	await expect.poll(() => arrow()?.dataset.side).toBe('bottom');
+	expect(arrow()?.dataset.arrow).toBe('rounded');
+	expectWithinPixel(gap(), 12);
+	const center = arrow()!.getBoundingClientRect().left;
+	await rerender({ ...props, themeArrow: 'tail' });
+	await expect.poll(() => arrow()?.getBoundingClientRect().left).toBeGreaterThan(center + 8);
+	expect(arrow()?.dataset.arrow).toBe('tail');
+	await rerender({ ...props, themeArrow: 'tail', arrow: true });
+	await expect.poll(gap).toBe(8);
+	expect(arrow()?.dataset.arrow).toBe('triangle');
+	await rerender({ ...props, themeArrow: 'tail', arrow: false });
+	await expect.poll(gap).toBe(initialGap);
+	expect(arrow()).toBeNull();
+	await rerender({ ...props, themeArrow: false, arrow: 'rounded' });
+	await expect.poll(() => arrow()?.dataset.arrow).toBe('rounded');
+	await rerender({ ...props, themeArrow: 'tail', arrow: undefined });
+	await expect.poll(() => arrow()?.dataset.arrow).toBe('tail');
+	await rerender({ ...props, themeArrow: undefined });
+	await expect.poll(gap).toBe(initialGap);
+	expect(arrow()).toBeNull();
+	expect(panel.isConnected).toBe(true);
+});
+
+test('a listbox stays aligned to its field when the theme sets a pointer', async () => {
+	await render(PopoverPositionHarness, { props: { themeArrow: 'tail', haspopup: 'listbox' } });
+	await expect.element(page.getByRole('button', { name: 'Inside popover' })).toBeVisible();
+	expect(document.querySelector('[data-arrow]')).toBeNull();
+});
+
+test('switching arrow shapes on an open panel preserves its offset and resets the previous geometry', async () => {
+	const { component } = await render(PopoverPositionHarness, {
+		props: { arrow: 'tail', position: 'top', offset: 18, inset: 130 }
+	});
+	await expect.element(page.getByRole('button', { name: 'Inside popover' })).toBeVisible();
+	await animationsSettled();
+	const arrow = () => document.querySelector<HTMLElement>('[data-arrow]');
+	expect(arrow()?.dataset.arrow).toBe('tail');
+	component.update({ arrow: 'rounded', position: 'bottom' });
+	await expect.poll(() => arrow()?.dataset.side).toBe('bottom');
+	const rounded = arrow()!;
+	expect(rounded.dataset.arrow).toBe('rounded');
+	expect(rounded.style.scale).toBe('');
+	expect(rounded.style.bottom).toBe('');
+	const trigger = page
+		.getByRole('button', { name: 'Open popover' })
+		.element()
+		.getBoundingClientRect();
+	const panel = rounded.parentElement!;
+	expectWithinPixel(panel.getBoundingClientRect().top - trigger.bottom, 18);
+	expect(getComputedStyle(rounded.querySelector('path')!).fill).toBe(
+		getComputedStyle(panel).backgroundColor
+	);
+	component.update({ arrow: true });
+	await expect.poll(() => arrow()?.style.top).toBe('-5px');
+	expect(arrow()?.dataset.arrow).toBe('triangle');
+	expect(arrow()?.querySelector('svg')).toBeNull();
+	component.update({ arrow: false });
+	await expect.poll(arrow).toBeNull();
+	expect(panel.isConnected).toBe(true);
+});
+
 test('the panel learns the room on its side and the snapped size of its reference', async () => {
 	const reference = fixedBox({ top: 100, left: 100.3, width: 80.3, height: 32 });
 	const panel = panelBox();

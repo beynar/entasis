@@ -2052,6 +2052,7 @@ export const componentInventory = [
 			'Select',
 			'SelectCssVariable',
 			'SelectDataAttribute',
+			'SelectFilterOptions',
 			'SelectItems',
 			'SelectOption',
 			'SelectOptionGroup',
@@ -2296,7 +2297,7 @@ export const componentInventory = [
 			}
 		],
 		capabilities: ['svelte', 'component', 'forms'],
-		relatedComponents: ['date-input'],
+		relatedComponents: ['date-input', 'wheel-picker'],
 		visibility: 'public'
 	},
 	{
@@ -2325,6 +2326,36 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'forms'],
 		relatedComponents: ['text-input', 'ai-composer'],
+		visibility: 'public'
+	},
+	{
+		id: 'wheel-picker',
+		subpath: 'entasis/wheel-picker',
+		sourceIndex: 'src/lib/components/Form/WheelPicker/index.ts',
+		exportedSymbols: [
+			'WheelPicker',
+			'WheelPickerCssVariable',
+			'WheelPickerDataAttribute',
+			'WheelPickerItem',
+			'WheelPickerProps',
+			'WheelPickerTheme',
+			'WheelPickerThemeProps',
+			'setWheelPickerTheme',
+			'useWheelPickerTheme',
+			'wheelPickerCssVariables',
+			'wheelPickerDataAttributes',
+			'wheelPickerTheme'
+		],
+		docs: [
+			{
+				id: 'wheel-picker',
+				route: '/components/wheel-picker',
+				category: 'Forms',
+				label: 'Wheel picker'
+			}
+		],
+		capabilities: ['svelte', 'component', 'forms'],
+		relatedComponents: ['time-input', 'select', 'slider'],
 		visibility: 'public'
 	},
 	{
@@ -4465,6 +4496,7 @@ export const componentInventory = [
 			'FocusOnClose',
 			'Popover',
 			'PopoverApi',
+			'PopoverArrow',
 			'PopoverCssVariable',
 			'PopoverDataAttribute',
 			'PopoverOpenReason',
@@ -5622,8 +5654,9 @@ export const relatedComponents = {
 	'tags-input': ['tag-group', 'combobox'],
 	'text-input': ['text-area', 'number-input'],
 	'text-area': ['text-input', 'rich-text-input'],
-	'time-input': ['date-input'],
+	'time-input': ['date-input', 'wheel-picker'],
 	'voice-input': ['text-input', 'ai-composer'],
+	'wheel-picker': ['time-input', 'select', 'slider'],
 	address: ['address-input'],
 	'animated-number': ['number-ticker', 'stat', 'countdown', 'meter'],
 	avatar: [],

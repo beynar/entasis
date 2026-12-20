@@ -147,7 +147,8 @@ export type DialogProps = WithSlot<
 		 *  speed alone. A mouse or pen drags only from the handles (the thumb and the header), so
 		 *  dragging over the body selects text; a finger drags from anywhere unless text is selected
 		 *  in the panel, buttons and links included (a field, a select or a media element keeps its
-		 *  own gesture). Opt elements out with `data-no-swipe`. A dialog above another keeps the one
+		 *  own gesture). Opt out with `data-no-swipe` on a child, or reserve just one axis with
+		 *  `data-no-swipe="x"` or `data-no-swipe="y"`. A dialog above another keeps the one
 		 *  beneath moving with its swipe. */
 		swipeToDismiss?: boolean;
 		/** Show the drag thumb bar on swipe-dismissable drawers; set false to hide. Default true. */

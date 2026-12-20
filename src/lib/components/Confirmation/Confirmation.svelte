@@ -8,7 +8,7 @@
 	import { registerConfirmationHost } from './confirmation.state.svelte.js';
 	import type { ConfirmationProps } from './confirmation.props.js';
 	import { useConfirmationTheme } from './confirmation.theme.js';
-	import { useTheme } from '../Theme/theme.state.svelte.js';
+	import { usePopoverArrow, useTheme } from '../Theme/theme.state.svelte.js';
 	import { onMount } from 'svelte';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import type { OpenChangeDetails } from '$lib/utils/openChange.js';
@@ -18,6 +18,7 @@
 
 	const classes = $derived(useConfirmationTheme(theme));
 	const themeState = useTheme();
+	const arrow = $derived(usePopoverArrow(undefined, true));
 	const t = $derived(useI18n());
 
 	// Requests the user has not answered yet. A plain set, not `$state`: the unmount teardown
@@ -182,7 +183,7 @@
 			bind:open={confirmation.isOpen}
 			position={confirmation.position ?? 'top'}
 			size="small"
-			arrow
+			{arrow}
 			focusOnOpen="first"
 			focusOnClose={confirmation.anchor}
 			labelledBy={titleId(confirmation)}

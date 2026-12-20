@@ -1,18 +1,16 @@
 <script lang="ts">
-	import Popover from '$lib/components/Popover/Popover.svelte';
+	import { Popover, type PopoverPlacement, type PopoverApi } from 'entasis/popover';
 	import type { Snippet } from 'svelte';
 	import { createRawSnippet } from 'svelte';
 
-	import {} from 'svelte/compiler';
 	import ComponentCard from '../../ComponentCard.svelte';
+	import { arrowControl, arrowCode, arrowProp } from './arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import { tooltip } from '$lib/components/Tooltip/tooltip.attachment.svelte.js';
+	import { Button } from 'entasis/button';
+	import { tooltip } from 'entasis/tooltip';
 	import { sizes } from '$lib/utils/tokens.js';
-	import type { OpenChangeDetails } from '$lib/types/index.js';
-	import type { PopoverPlacement } from '$lib/components/Popover/popover.props.js';
-	import type { PopoverApi } from '$lib/components/Popover/popover.api.js';
+	import type { OpenChangeDetails } from 'entasis/types';
 
 	type Person = { id: number; name: string; role: string };
 	const people: Person[] = [
@@ -37,7 +35,7 @@
 			value: 'bottom',
 			options: placements
 		},
-		{ name: 'arrow', type: 'switch', label: 'Arrow', value: false }
+		arrowControl
 	]);
 
 	const panelText =
@@ -136,23 +134,23 @@
 			label: 'Closes when focus moves on to something else',
 			test: 'a11y:popover.focus-out'
 		},
-		'Optional arrow that follows the trigger',
+		'Triangle, rounded pointer or chat tail that follows the trigger',
 		'One popup shared by many triggers, each with its own payload'
 	]}
 >
 	<ComponentCard
 		{controls}
-		description="A floating panel opened from a trigger button."
+		description={"Set <Theme popover={{ arrow: 'tail' }}> once for your app. Auto follows the theme, and None hides the pointer here."}
 		code={`<Popover
 	trigger={{
 		content: 'Open',
 		color: 'primary'
 	}}
 	size="${controls.value.size}"
-	position="${controls.value.position}"${controls.value.arrow ? '\n\tarrow' : ''}
+	position="${controls.value.position}"${arrowCode(controls.value.arrow)}
 >
 	<div>
-		<p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Quisquam, quos. Lorem ipsum dolor</p>
+		<p>I left a comment on your draft.</p>
 	</div>
 </Popover>`}
 	>
@@ -163,15 +161,56 @@
 			}}
 			size={controls.value.size}
 			position={controls.value.position}
-			arrow={controls.value.arrow as boolean}
+			arrow={arrowProp(controls.value.arrow)}
 		>
 			<div>
-				<p>{text}</p>
+				<p>I left a comment on your draft.</p>
 			</div>
 		</Popover>
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Arrow shapes"
+			description="Open each message to compare the three shapes. The tail curves toward the trigger and mirrors when the panel changes sides. A bare arrow gives you the triangle."
+			code={`<Popover arrow="triangle" position="top" offset={10} trigger={{ content: 'Triangle', variant: 'outline' }}>
+	Your draft is ready.
+</Popover>
+
+<Popover arrow="rounded" position="top" trigger={{ content: 'Rounded', variant: 'outline' }}>
+	Your draft is ready.
+</Popover>
+
+<Popover arrow="tail" position="right-end" trigger={{ content: 'Tail', variant: 'outline' }}>
+	Your draft is ready.
+</Popover>`}
+		>
+			<div class="gap-lg flex flex-wrap items-center justify-center">
+				<Popover
+					arrow="triangle"
+					position="top"
+					offset={10}
+					trigger={{ content: 'Triangle', variant: 'outline' }}
+				>
+					Your draft is ready.
+				</Popover>
+				<Popover
+					arrow="rounded"
+					position="top"
+					trigger={{ content: 'Rounded', variant: 'outline' }}
+				>
+					Your draft is ready.
+				</Popover>
+				<Popover
+					arrow="tail"
+					position="right-end"
+					trigger={{ content: 'Tail', variant: 'outline' }}
+				>
+					Your draft is ready.
+				</Popover>
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			title="Styling hooks"
 			description="State attributes style each part without reading component state: the trigger carries data-popup-open while the panel is open, the panel data-open, data-side and data-align, and data-entering / data-exiting while its transition plays. popoverDataAttributes and popoverCssVariables list them all."
@@ -771,26 +810,6 @@ ${'</' + 'script>'}
 					</div>
 				{/snippet}
 			</Popover>
-		</ComponentCard>
-
-		<ComponentCard
-			title="Arrow"
-			description="arrow draws a small pointer from the panel toward the trigger. It is placed after the panel has shifted to fit the viewport, so it keeps pointing at the trigger, and it reports the side it sits on as data-side (data-uncentered when the trigger is not under the middle of the panel). Style it with theme.arrow."
-			code={`<Popover arrow position="bottom" offset={10} trigger={{ content: 'Bottom' }}>
-	<div>Arrow points up at the trigger</div>
-</Popover>
-
-<Popover arrow position="right" offset={10} trigger={{ content: 'Right' }}>
-	<div>Arrow points left</div>
-</Popover>`}
-		>
-			<div class="flex flex-wrap items-center justify-center gap-4">
-				{#each ['top', 'right', 'bottom', 'left'] as const as side (side)}
-					<Popover arrow offset={10} position={side} trigger={{ content: side, variant: 'soft' }}>
-						{@render panelContent(`Arrow on the ${side} side`, 'It follows the trigger.')}
-					</Popover>
-				{/each}
-			</div>
 		</ComponentCard>
 
 		<ComponentCard

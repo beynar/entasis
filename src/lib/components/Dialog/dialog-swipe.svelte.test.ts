@@ -898,3 +898,40 @@ describe('Dialog snap points (DLG-5)', () => {
 		expect(readout('offset')).toBe('0');
 	});
 });
+
+describe('Drawer gesture boundaries', () => {
+	test.each([
+		['rtl', 'row', -199.5, true],
+		['ltr', 'row', 0.25, true],
+		['ltr', 'row-reverse', 0, false],
+		['rtl', 'row-reverse', 0, true],
+		['ltr', 'row', 5, false]
+	] as const)(
+		'a right drawer at %s %s scrollLeft=%s',
+		async (dir, flexDirection, left, expected) => {
+			const node = setup({ type: 'drawerRight' });
+			const scroller = screen.getByTestId('x-scroller');
+			Object.assign(scroller.style, { display: 'flex', direction: dir, flexDirection });
+			Object.defineProperties(scroller, {
+				scrollWidth: { value: 300 },
+				clientWidth: { value: 100 },
+				scrollLeft: { value: left }
+			});
+			await firePointer(scroller, 'pointerdown', { pos: 0, axis: 'x', t: 0 });
+			await firePointer(node, 'pointermove', { pos: 80, axis: 'x', t: 100 });
+			expect(readout('dragging')).toBe(String(expected));
+		}
+	);
+	test.each([
+		['x', true],
+		['y', false],
+		['', false]
+	] as const)('data-no-swipe="%s" on a child in a bottom drawer', async (axis, expected) => {
+		const node = setup();
+		const child = screen.getByTestId('opted-out');
+		child.setAttribute('data-no-swipe', axis);
+		await firePointer(child, 'pointerdown', { pos: 0, t: 0 });
+		await firePointer(node, 'pointermove', { pos: 80, t: 100 });
+		expect(readout('dragging')).toBe(String(expected));
+	});
+});

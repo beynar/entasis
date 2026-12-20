@@ -3,6 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import MapHtmlText from './MapHtmlText.svelte';
 	import Popover from '../Popover/Popover.svelte';
+	import { usePopoverArrow } from '../Theme/theme.state.svelte.js';
 	import type { MapMarkerPopupContentArg, MapMarkerSnippetArg } from './map-types.js';
 	import { useMapClasses } from './map.theme.js';
 
@@ -15,6 +16,7 @@
 
 	let { args, content, open = $bindable(false), children }: Props<TData> = $props();
 	const mapClasses = useMapClasses();
+	const arrow = $derived(usePopoverArrow());
 
 	function close(): void {
 		open = false;
@@ -30,7 +32,7 @@
 <Popover
 	bind:open
 	position="top"
-	offset={10}
+	offset={arrow ? undefined : 10}
 	openOnClick
 	closeOnClickOutside
 	closeOnEscape

@@ -32,7 +32,7 @@ The Popover component displays floating content positioned relative to a trigger
 - **shiftBoundary**: HTMLElement | null - An element the panel also stays within along its side (it shifts back inside it as well as the viewport), such as the editor under a selection toolbar. Flipping and \`--available-*\` still use the viewport; a panel wider than the element still overflows it
 - **fallbackAxisSide**: 'start' | 'end' | 'none' (default: 'none') - When the panel fits neither on its side nor the opposite one, also try the perpendicular sides: \`'end'\` tries bottom (or the inline end) first, \`'start'\` top (or the inline start). A panel placed beside its reference (left or right) tries only the side asked for, so it never jumps over the reference's own row and menu. Submenus use \`'end'\`, so a submenu with no room beside its menu opens below its row, sliding back into the viewport if that is still too tight
 - **anchorTo**: 'box' | 'line' (default: 'box') - What the panel anchors to when its trigger wraps across lines (a link in prose): the whole bounding box, or the line the pointer was on when the panel opened, kept while it stays open. A keyboard open takes the first line above the trigger and the last one below it
-- **offset**: number - Distance in pixels from the reference element
+- **offset** is the gap in pixels between the reference and the panel edge. It defaults to 4 without a pointer, 8 for a triangle and 12 for rounded and tail arrows. An explicit offset always wins.
 - **fitTrigger**: boolean (default: false) - Whether popover should match the width of the trigger element (the trigger width snapped to the device pixel grid, also published as \`--anchor-width\`)
 - **positionPanel**: ({ panel, reference }) => { x: number; y: number; minWidth?: number } | null - Place the panel yourself instead of floating-ui: return its viewport coordinates (the panel is \`position: fixed\`) and optionally a \`minWidth\` in px that replaces \`fitTrigger\`'s, or \`null\` to fall back to \`position\`. Called when the panel mounts and whenever floating-ui would reposition it. Select uses it to open over its trigger
 - **mobileSheet**: boolean (default: false) - On mobile viewports (<768px), render as a bottom sheet instead of an anchored floating panel
@@ -94,7 +94,7 @@ The Popover component displays floating content positioned relative to a trigger
   - small: Compact popover size
   - normal: Standard popover size
   - large: Larger popover size
-- **arrow**: boolean (default: false) - Draws an arrow from a floating panel toward its trigger, inside the panel behind its content. It is placed by floating-ui's \`arrow\` middleware after \`shift\`, so it keeps pointing at the trigger when the panel slides to fit the viewport, stays 10px from the panel's corners, and writes \`data-side\` (the physical side it sits on) and \`data-uncentered\` (the trigger is not under the middle of the panel). Style it with \`theme.arrow\`; it takes the panel colour (\`bg-surface-floating\`)
+- **arrow** (boolean or PopoverArrow) inherits \`Theme.popover.arrow\` and falls back to \`false\`. Set \`arrow={false}\` to hide the pointer locally. Use \`true\` or \`"triangle"\` for the classic arrow, \`"rounded"\` for a symmetric curve or \`"tail"\` for a chat bubble. The tail mirrors to face the trigger after a shift or flip. The pointer exposes \`data-arrow\`, \`data-side\` and \`data-uncentered\`. Import \`PopoverArrow\` from \`entasis/popover\`.
 - **transition**: TransitionConfig - Custom transition animation
 - **directedTransition**: boolean (default: true) - Transition direction follows position
 
@@ -118,7 +118,8 @@ A floating panel is placed before it shows: it stays hidden until its first plac
 - \`data-align\`: On the panel: \`start\`, \`center\` or \`end\`, how it lines up with the trigger (absent with \`data-side="none"\`).
 - \`data-anchor-hidden\`: On the panel: present while the trigger is scrolled out of view; the panel is hidden meanwhile.
 - \`data-modality\`: On the panel: \`keyboard\` or \`pointer\`, the last input that drove the popup: a key pressed while focus is in the panel, on its trigger or in a combobox input, or a press or a real move of the pointer over the panel. Written on the element without re-rendering. \`:focus-visible\` never matches an option under virtual focus (\`aria-activedescendant\`), so pair it with \`data-highlighted\` to show a keyboard ring only while the keyboard drives the list: \`[data-modality=keyboard] [data-highlighted]\`.
-- \`data-uncentered\`: On the arrow: present while the trigger is not under the middle of the panel (a shift moved the panel).
+- \`data-arrow\` on the pointer identifies \`triangle\`, \`rounded\` or \`tail\`.
+- \`data-uncentered\` is present when the pointer cannot be centred on its trigger.
 - \`data-popup-open\`: On the element the panel is anchored to (the trigger that opened it, or the \`ref\` element): present while the popover is open.
 - \`data-popup-side\`: On the element the panel is anchored to: the panel's \`data-side\` while it is placed, so a theme can flatten the corner the panel attaches to.
 
@@ -208,6 +209,18 @@ activation; write \`role="button"\` yourself and spread \`triggerAttributes\` (\
 	{/snippet}
 
 	<p>Profile details</p>
+</Popover>
+\`\`\`
+
+### Arrow shapes
+
+\`\`\`svelte
+<Popover arrow="tail" position="right-end" trigger={{ content: 'Message' }}>
+	Your draft is ready.
+</Popover>
+
+<Popover arrow="rounded" position="top" trigger={{ content: 'Details' }}>
+	Updated a minute ago.
 </Popover>
 \`\`\`
 
@@ -549,7 +562,7 @@ The theme object contains the following parts:
   sheet slides up). Takes \`in\` / \`out\` FSO params plus a \`duration\` / \`easing\` motion token;
   the \`transition\` prop wins over it
 - **popover**: Main popover container styles
-- **arrow**: The arrow (\`arrow\` prop): a rotated square in the panel colour, absolutely positioned inside the panel behind its content (\`-z-10\`); its position is written inline by the placement
+- **arrow** styles the pointer behind the content. The \`shape\` variant selects \`triangle\`, \`rounded\` or \`tail\`. Curved arrows use SVG fill and stroke. Set \`--popover-fill\` on the panel to colour both the panel and its pointer together.
 
 ### Theme Type Definition
 

@@ -1,3 +1,4 @@
+import { menuTheme } from '../../Menu/menu.theme.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 
@@ -75,6 +76,7 @@ const defaultTriggerIcon = cva({
 const defaultContent = cva({
 	base: 'flex flex-col',
 	variants: {
+		filter: { true: 'max-h-[calc(var(--available-height,100dvh)_-_2*var(--space-xs))]' },
 		size: {
 			small: '',
 			normal: '',
@@ -149,6 +151,10 @@ export const selectTheme = {
 	value: defaultValue,
 	triggerIcon: defaultTriggerIcon,
 	content: defaultContent,
+	search: menuTheme.search,
+	searchIcon: menuTheme.searchIcon,
+	searchInput: menuTheme.searchInput,
+	empty: menuTheme.empty,
 	list: defaultList,
 	listbox: defaultListbox,
 	group: defaultGroup,

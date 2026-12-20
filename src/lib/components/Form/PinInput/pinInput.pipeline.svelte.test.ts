@@ -403,3 +403,26 @@ describe('grouped cells', () => {
 		expect(separators(container)).toHaveLength(0);
 	});
 });
+
+test('a pasted code with Myanmar decimal digits completes once as ASCII', async () => {
+	const { input, onComplete } = setup();
+	input.focus();
+	await paste(input, '၁၂၃-၄၅၆');
+	expect(input).toHaveValue('123456');
+	expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+});
+
+test('shortening a controlled code puts the caret in the first empty cell without a user edit', async () => {
+	const { input, rerender, onValueChange } = setup({ value: '123456' });
+	input.focus();
+	await rerender({ value: '12' });
+	await tick();
+	expect(input).toHaveFocus();
+	expect(input.selectionStart).toBe(2);
+	expect(input.selectionEnd).toBe(2);
+	expect(document.querySelectorAll('[data-slot="pin-input-cell"]')[2]).toHaveAttribute(
+		'data-active',
+		'true'
+	);
+	expect(onValueChange).not.toHaveBeenCalled();
+});
