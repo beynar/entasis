@@ -3,12 +3,9 @@
 		MultiStepForm,
 		type FormStep,
 		type MergedMultiStepFormInputs
-	} from '$lib/components/Form/MultiStepForm/index.js';
-	import type {
-		FormInputs,
-		InferFormValue,
-		LiveFormValue
-	} from '$lib/components/Form/Form/index.js';
+	} from 'entasis/multi-step-form';
+	import type { FormInputs, InferFormValue, LiveFormValue } from 'entasis/form';
+	import { colors } from '$lib/utils/tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
@@ -88,7 +85,21 @@
 			value: 'plain',
 			options: ['plain', 'sectioned', 'card']
 		},
-		{ name: 'showMeter', type: 'switch', label: 'Meter', value: true }
+		{
+			name: 'progress',
+			type: 'segmented',
+			label: 'Progress',
+			value: 'meter',
+			options: ['meter', 'steps', 'none']
+		},
+		{
+			name: 'meterColor',
+			type: 'segmented',
+			label: 'Progress color',
+			value: 'neutral',
+			options: colors,
+			visible: (v) => v.progress !== 'none'
+		}
 	]);
 </script>
 
@@ -110,7 +121,7 @@
 		class="!items-start"
 		code={`<MultiStepForm
 	variant="${controls.value.variant}"
-	showMeter={${controls.value.showMeter}}
+	progress="${controls.value.progress}"${controls.value.progress === 'none' ? '' : `\n\tmeterColor="${controls.value.meterColor}"`}
 	items={steps}
 	bind:value
 	onSubmitForm={(validatedValue) => {
@@ -121,7 +132,8 @@
 		<div class="grid w-full max-w-xl gap-4">
 			<MultiStepForm
 				variant={controls.value.variant}
-				showMeter={controls.value.showMeter}
+				progress={controls.value.progress}
+				meterColor={controls.value.meterColor}
 				items={steps}
 				bind:value
 				onSubmitForm={(validatedValue) => {
@@ -138,6 +150,17 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Named steps"
+			description="Choose Security with an empty email to see validation. Once you advance, choose any completed step to go back. Arrow keys move focus and Enter activates a step."
+			class="!items-start"
+			code={`<MultiStepForm items={steps} progress="steps" meterColor="primary" variant="card" />`}
+		>
+			<div class="w-full max-w-xl">
+				<MultiStepForm items={steps} progress="steps" meterColor="primary" variant="card" />
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			description="The same flow without the default progress meter"
 			class="!items-start"

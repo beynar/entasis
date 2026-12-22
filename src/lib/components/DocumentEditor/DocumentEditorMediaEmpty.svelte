@@ -250,7 +250,14 @@
 					[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
 				}}
 			/>
-			<Button variant="soft" color="primary" size="small" tool={false} onclick={submitUrl}>
+			<Button
+				type="button"
+				variant="soft"
+				color="primary"
+				size="small"
+				tool={false}
+				onclick={submitUrl}
+			>
 				{own.submit}
 			</Button>
 			{#if canUpload}

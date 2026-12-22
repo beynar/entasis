@@ -71,6 +71,7 @@
 				<PopupMenu menu={{ items: overflowItems }} position="bottom-end" fitTrigger={false}>
 					{#snippet trigger(popover)}
 						<Button
+							type="button"
 							variant="outline"
 							squared
 							label={t.moreActions}

@@ -95,6 +95,8 @@ export type ComboboxListProps = {
 	onAfterOpen?: () => void;
 	/** Called once per close, after the close transition finishes. */
 	onAfterClose?: () => void;
+	/** Present the picker in a bottom sheet on small screens. Defaults to false. */
+	mobileSheet?: boolean;
 	/**
 	 * Open the list when the input receives focus, even before anything is typed: static arrays
 	 * list every option, `items` functions are called with an empty search.

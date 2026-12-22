@@ -8,6 +8,18 @@ import type { FieldState } from './field.state.svelte.js';
 
 type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+// Reset empties even a read-only file input. Its FileList is live and has no
+// defaultValue, so restore it from the accepted files, never from that live list.
+const fileMirrors = new WeakMap<object, () => void>();
+
+export function mirrorFieldFiles(field: object, sync: () => void) {
+	sync();
+	fileMirrors.set(field, sync);
+	return () => {
+		fileMirrors.delete(field);
+	};
+}
+
 const formAttributes = new WeakMap<object, () => string | undefined>();
 
 /** @internal Field registers the `form` prop it received for its controller. */
@@ -109,6 +121,7 @@ const registerResetEntry = (doc: Document, entry: ResetEntry) => {
 					if (item.field.hasError) item.field.errors = [];
 					item.field.touched = false;
 					item.field.setValue(item.getInitial() as never);
+					fileMirrors.get(item.field)?.();
 				});
 			}
 		};

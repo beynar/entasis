@@ -8,18 +8,32 @@ const FOCUSABLE =
  * until it appears. The field's own action button stays out of the Tab order; this is the
  * keyboard's way into the picker.
  */
-export function focusIntoPopup(panel: () => HTMLElement | null, preferred?: string): void {
+export function focusIntoPopup(
+	input: HTMLInputElement,
+	panel: () => HTMLElement | null,
+	preferred?: string
+): void {
+	// The pending hand-off belongs to this keypress. A click can close and reopen
+	// the same panel before its first frame, so checking the panel id alone is unsafe.
+	const pending = new AbortController();
+	const cancel = () => pending.abort();
+	for (const type of ['blur', 'pointerdown', 'click', 'keydown', 'input']) {
+		input.addEventListener(type, cancel, { signal: pending.signal });
+	}
 	let frames = 0;
 	const attempt = () => {
+		if (pending.signal.aborted || input.ownerDocument.activeElement !== input) return cancel();
 		const node = panel();
 		const target =
 			(preferred ? node?.querySelector<HTMLElement>(preferred) : null) ??
 			node?.querySelector<HTMLElement>(FOCUSABLE);
 		if (target) {
+			cancel();
 			target.focus();
 			return;
 		}
 		if (++frames < 30) requestAnimationFrame(attempt);
+		else cancel();
 	};
 	requestAnimationFrame(attempt);
 }

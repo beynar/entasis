@@ -57,6 +57,7 @@
 	{#if !readonly && (canAccept || canReject)}
 		{#if canAccept}
 			<Button
+				type="button"
 				variant="ghost"
 				size="small"
 				tool={false}
@@ -71,6 +72,7 @@
 		{/if}
 		{#if canReject}
 			<Button
+				type="button"
 				variant="ghost"
 				size="small"
 				tool={false}
@@ -94,6 +96,7 @@
 	{/if}
 	{#if onRetry && !readonly}
 		<Button
+			type="button"
 			variant="ghost"
 			size="small"
 			tool={false}

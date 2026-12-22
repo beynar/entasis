@@ -172,6 +172,7 @@
 					</span>
 					{#each searching as control (control.name)}
 						<Button
+							type="button"
 							variant="ghost"
 							size="small"
 							squared
@@ -204,6 +205,7 @@
 							}}
 						/>
 						<Button
+							type="button"
 							variant="ghost"
 							size="small"
 							tool={false}
@@ -214,6 +216,7 @@
 							{t.documentEditorReplace}
 						</Button>
 						<Button
+							type="button"
 							variant="ghost"
 							size="small"
 							tool={false}

@@ -87,20 +87,20 @@ export const applyRadiusEngine = (
 		}
 	);
 
-	// A flush header or footer only rounds on its open edge.
+	// Tailwind also sends arbitrary values such as var(--drawer-edge-radius) here.
+	// Only named concentric steps should override the core edge radius.
+	const edge =
+		(side: 'top' | 'bottom') =>
+		(step: string): Publish =>
+			steps.includes(step)
+				? {
+						[`border-${side}-left-radius`]: concentric(step),
+						[`border-${side}-right-radius`]: concentric(step),
+						...publish(step)
+					}
+				: {};
 	matchUtilities(
-		{
-			'rounded-t': (step: string): Publish => ({
-				'border-top-left-radius': concentric(step),
-				'border-top-right-radius': concentric(step),
-				...publish(step)
-			}),
-			'rounded-b': (step: string): Publish => ({
-				'border-bottom-left-radius': concentric(step),
-				'border-bottom-right-radius': concentric(step),
-				...publish(step)
-			})
-		},
+		{ 'rounded-t': edge('top'), 'rounded-b': edge('bottom') },
 		{ values: concentricValues }
 	);
 };

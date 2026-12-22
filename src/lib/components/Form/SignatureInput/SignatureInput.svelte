@@ -344,6 +344,7 @@
 			<div data-slot="signature-actions" class={classes.actions()}>
 				{#if strokes.length > 0}
 					<Button
+						type="button"
 						tool={false}
 						variant="ghost"
 						color="neutral"
@@ -357,6 +358,7 @@
 					</Button>
 				{/if}
 				<Button
+					type="button"
 					tool={false}
 					variant="ghost"
 					color="neutral"

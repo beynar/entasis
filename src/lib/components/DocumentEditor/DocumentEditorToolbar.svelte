@@ -284,6 +284,7 @@
 			>
 				{#if canTurnInto}
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						tool={false}
@@ -298,6 +299,7 @@
 					<span class={classes.divider()} aria-hidden="true"></span>
 				{/if}
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					tool={false}
@@ -313,6 +315,7 @@
 				{#each MARKS as item (item.mark)}
 					{@const active = Boolean(ctrlState.marks[item.mark])}
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						squared
@@ -332,6 +335,7 @@
 				{/each}
 				<span class={classes.divider()} aria-hidden="true"></span>
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					tool={false}
@@ -351,6 +355,7 @@
 				{#if onComment}
 					<span class={classes.divider()} aria-hidden="true"></span>
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						squared
@@ -441,6 +446,7 @@
 							node.querySelector('input')?.focus({ preventScroll: true })}
 					/>
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						tool={false}
@@ -450,6 +456,7 @@
 						{t.documentEditorApply}
 					</Button>
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						tool={false}

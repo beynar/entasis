@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -297,6 +298,14 @@
 		if (parsed !== null || text.trim() === '') field.setValue(parsed);
 	};
 
+	const text = inputValue(
+		() => inputText,
+		(input) => {
+			if (input.ownerDocument.activeElement === input) handleFocus();
+			applyInputText(input);
+		}
+	);
+
 	const handleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
 		// An input method owns the text until compositionend.
 		if ((event as unknown as InputEvent).isComposing) return;
@@ -464,7 +473,7 @@
 		{id}
 		bind:this={field.node}
 		{@attach wheel}
-		value={inputText}
+		{...text}
 		{placeholder}
 		disabled={field.disabled}
 		aria-required={field.required || undefined}

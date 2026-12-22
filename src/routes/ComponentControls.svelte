@@ -30,7 +30,7 @@
 					}
 					size={control.size ?? 'small'}
 					color={control.color}
-					variant={control.variant ?? 'pill'}
+					variant={control.variant ?? 'normal'}
 					disabled={control.disabled}
 					label={control.label}
 					class={[

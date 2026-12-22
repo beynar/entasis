@@ -56,6 +56,7 @@
 				<span class="truncate">{href}</span>
 			</span>
 			<Button
+				type="button"
 				variant="ghost"
 				size="small"
 				squared
@@ -68,6 +69,7 @@
 			</Button>
 			{#if onEdit}
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					tool={false}
@@ -79,6 +81,7 @@
 			{/if}
 			{#if onRemove}
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					tool={false}

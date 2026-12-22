@@ -1,13 +1,10 @@
 <script lang="ts">
+	import { delay } from '../exampleDelay.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import Combobox from '$lib/components/Form/Combobox/Combobox.svelte';
-	import type {
-		ComboboxItems,
-		ComboboxItemsRequest,
-		ComboboxOption
-	} from '$lib/components/Form/Combobox/combobox.props.js';
+	import { Button } from 'entasis/button';
+	import { Combobox } from 'entasis/combobox';
+	import type { ComboboxItems, ComboboxItemsRequest, ComboboxOption } from 'entasis/combobox';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
@@ -40,16 +37,6 @@
 
 	// Example 1: Array options (non-async, filtered client-side)
 	const arrayOptions = countries;
-
-	// Waits `ms`, rejecting as soon as the request is aborted by a newer search.
-	const delay = (ms: number, signal?: AbortSignal) =>
-		new Promise<void>((resolve, reject) => {
-			const timer = setTimeout(resolve, ms);
-			signal?.addEventListener('abort', () => {
-				clearTimeout(timer);
-				reject(new DOMException('Aborted', 'AbortError'));
-			});
-		});
 
 	// Example 2: Async function with simulated delay. `signal` is aborted when a newer search
 	// replaces this request, so a slow answer never overwrites a newer list.
@@ -184,6 +171,7 @@
 	labelPosition="${controls.value.labelPosition}"
 	disabled={${controls.value.disabled}}
 	readOnly={${controls.value.readOnly}}
+	mobileSheet
 	label="Country"
 	description="Used to localize dates and currency"
 	openOnFocus
@@ -203,6 +191,7 @@
 				labelPosition={controls.value.labelPosition}
 				disabled={controls.value.disabled}
 				readOnly={controls.value.readOnly}
+				mobileSheet
 				label="Country"
 				description="Used to localize dates and currency"
 				openOnFocus

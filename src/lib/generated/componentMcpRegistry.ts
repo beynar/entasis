@@ -67,6 +67,7 @@ import { tagsInputDescription } from '$lib/components/Form/TagsInput/tagsInput.m
 import { textInputDescription } from '$lib/components/Form/TextInput/textInput.mcp.js';
 import { textAreaDescription } from '$lib/components/Form/TextArea/textArea.mcp.js';
 import { timeInputDescription } from '$lib/components/Form/TimeInput/timeInput.mcp.js';
+import { transferListDescription } from '$lib/components/TransferList/transferList.mcp.js';
 import { voiceInputDescription } from '$lib/components/Form/VoiceInput/voiceInput.mcp.js';
 import { wheelPickerDescription } from '$lib/components/Form/WheelPicker/wheelPicker.mcp.js';
 import { addressDescription } from '$lib/components/Address/address.mcp.js';
@@ -77,6 +78,7 @@ import { chartDescription } from '$lib/components/Chart/chart.mcp.js';
 import { chipDescription } from '$lib/components/Chip/chip.mcp.js';
 import { countdownDescription } from '$lib/components/Countdown/countdown.mcp.js';
 import { eventCalendarDescription } from '$lib/components/EventCalendar/eventCalendar.mcp.js';
+import { filterBarDescription } from '$lib/components/FilterBar/filterBar.mcp.js';
 import { funnelDescription } from '$lib/components/Funnel/funnel.mcp.js';
 import { ganttChartDescription } from '$lib/components/GanttChart/ganttChart.mcp.js';
 import { heatMapDescription } from '$lib/components/HeatMap/heatMap.mcp.js';
@@ -94,6 +96,7 @@ import { statDescription } from '$lib/components/Stat/stat.mcp.js';
 import { tableDescription } from '$lib/components/Table/table.mcp.js';
 import { dataTableDescription } from '$lib/components/DataTable/dataTable.mcp.js';
 import { timelineDescription } from '$lib/components/Timeline/timeline.mcp.js';
+import { traceDescription } from '$lib/components/Trace/trace.mcp.js';
 import { treeDescription } from '$lib/components/Tree/tree.mcp.js';
 import { waterfallDescription } from '$lib/components/Waterfall/waterfall.mcp.js';
 import { alertDescription } from '$lib/components/Alert/alert.mcp.js';
@@ -125,6 +128,7 @@ import { menuDescription } from '$lib/components/Menu/menu.mcp.js';
 import { menuBarDescription } from '$lib/components/MenuBar/menuBar.mcp.js';
 import { menuOptionDescription } from '$lib/components/MenuOption/menuOption.mcp.js';
 import { popupMenuDescription } from '$lib/components/PopupMenu/popupMenu.mcp.js';
+import { commentPinDescription } from '$lib/components/CommentPin/commentPin.mcp.js';
 import { dialogDescription } from '$lib/components/Dialog/dialog.mcp.js';
 import { floatingWindowDescription } from '$lib/components/FloatingWindow/floatingWindow.mcp.js';
 import { hoverCardDescription } from '$lib/components/HoverCard/hoverCard.mcp.js';
@@ -137,6 +141,7 @@ import { audioPlayerDescription } from '$lib/components/AudioPlayer/audioPlayer.
 import { beforeAfterDescription } from '$lib/components/BeforeAfter/beforeAfter.mcp.js';
 import { carouselDescription } from '$lib/components/Carousel/carousel.mcp.js';
 import { imageGalleryDescription } from '$lib/components/ImageGallery/imageGallery.mcp.js';
+import { imageCropperDescription } from '$lib/components/ImageCropper/imageCropper.mcp.js';
 import { imageZoomDescription } from '$lib/components/ImageZoom/imageZoom.mcp.js';
 import { mediaVolumeDescription } from '$lib/components/MediaVolume/mediaVolume.mcp.js';
 import { documentViewerDescription } from '$lib/components/DocumentViewer/documentViewer.mcp.js';
@@ -237,6 +242,7 @@ export const componentMcpRegistry = {
 	'text-input': textInputDescription,
 	'text-area': textAreaDescription,
 	'time-input': timeInputDescription,
+	'transfer-list': transferListDescription,
 	'voice-input': voiceInputDescription,
 	'wheel-picker': wheelPickerDescription,
 	address: addressDescription,
@@ -248,6 +254,7 @@ export const componentMcpRegistry = {
 	chip: chipDescription,
 	countdown: countdownDescription,
 	'event-calendar': eventCalendarDescription,
+	'filter-bar': filterBarDescription,
 	funnel: funnelDescription,
 	'gantt-chart': ganttChartDescription,
 	'heat-map': heatMapDescription,
@@ -265,6 +272,7 @@ export const componentMcpRegistry = {
 	table: tableDescription,
 	'data-table': dataTableDescription,
 	timeline: timelineDescription,
+	trace: traceDescription,
 	tree: treeDescription,
 	waterfall: waterfallDescription,
 	alert: alertDescription,
@@ -296,6 +304,7 @@ export const componentMcpRegistry = {
 	'menu-bar': menuBarDescription,
 	'menu-option': menuOptionDescription,
 	'popup-menu': popupMenuDescription,
+	'comment-pin': commentPinDescription,
 	dialog: dialogDescription,
 	'floating-window': floatingWindowDescription,
 	'hover-card': hoverCardDescription,
@@ -308,6 +317,7 @@ export const componentMcpRegistry = {
 	'before-after': beforeAfterDescription,
 	carousel: carouselDescription,
 	'image-gallery': imageGalleryDescription,
+	'image-cropper': imageCropperDescription,
 	'image-zoom': imageZoomDescription,
 	'media-volume': mediaVolumeDescription,
 	'document-viewer': documentViewerDescription,

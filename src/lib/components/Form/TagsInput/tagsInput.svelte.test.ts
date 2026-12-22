@@ -345,6 +345,12 @@ describe('TagsInput items wiring', () => {
 		await waitFor(() => expect(optionLabels()).toEqual(['Svelte']));
 		// The chosen tag never comes back as an option.
 		await fireEvent.input(input(), { target: { value: 'J' } });
+		const previous = screen.getByRole('option');
+		expect(previous).toHaveAttribute('aria-disabled', 'true');
+		await fireEvent.click(previous);
+		await fireEvent.keyDown(input(), { key: 'Enter' });
+		expect(value()).toEqual(['js']);
+		expect(input()).toHaveValue('J');
 		await waitFor(() => expect(requests).toHaveLength(3));
 		requests[2].resolve();
 		await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0));

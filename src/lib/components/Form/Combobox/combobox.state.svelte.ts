@@ -2,6 +2,9 @@
 // the option source (a static array filtered here, or an async function with abort and a latest
 // response wins rule), results frozen while the list closes, the highlight model, live
 // announcements. The components own what a selection means and how it renders.
+import { useTheme } from '$lib/components/Theme/theme.state.svelte.js';
+import { isRestoringFocus } from '$lib/utils/useFocusScope.svelte.js';
+import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
 import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { untrack } from 'svelte';
 import type { Messages } from '$lib/i18n/en.js';
@@ -58,6 +61,7 @@ export type ComboboxControllerOptions = {
 	loading: Accessor<boolean>;
 	open: Accessor<boolean>;
 	onOpenChange: () => OpenChangeHandler | undefined;
+	mobileSheet: () => boolean;
 	openOnFocus: () => boolean;
 	autoHighlight: () => boolean | 'always';
 	loop: () => ListLoop | undefined;
@@ -72,6 +76,7 @@ export type ComboboxControllerOptions = {
 type ComboboxView = {
 	items: ComboboxItems;
 	hasOptions: boolean;
+	stale: boolean;
 	count: number;
 	error: string | null;
 	loading: boolean;
@@ -89,31 +94,47 @@ export class ComboboxController {
 	#options: ComboboxControllerOptions;
 	/** `typing` opened the list by typing: emptying the text closes it again. `browse` shows every option. */
 	#mode = $state<'typing' | 'browse'>('browse');
-	#fetched = $state.raw<ComboboxItems>([]);
+	#result = $state.raw<{ source: ComboboxItemsSource; query: string; items: ComboboxItems } | null>(
+		null
+	);
 	#error = $state<string | null>(null);
 	#frozen = $state.raw<ComboboxView | null>(null);
 	#abort: AbortController | null = null;
-	#sequence = 0;
 	/** A search is waiting out its debounce: nothing has been asked yet. */
 	#queued = $state(false);
 	#searchTimer: ReturnType<typeof setTimeout> | undefined;
 	#announceTimer: ReturnType<typeof setTimeout> | undefined;
 	#lastEvent: Event | undefined;
 	#wasFocused = false;
+	#layout = useTheme();
+	sheetFocused = $state(false);
+	sheetInput = $state<HTMLInputElement>();
+	get sheet() {
+		return this.#options.mobileSheet() && this.#layout.isMobile;
+	}
+	get readOnly() {
+		return this.#options.field.readOnly;
+	}
+	get activeInput() {
+		return this.sheetInput ?? this.#options.field.node;
+	}
+	restoreFocus = () => this.#options.field.node ?? true;
 	/** The element that scrolls the options (the ScrollArea viewport), for highlight scrolling. */
 	viewport = $state<HTMLDivElement | null>(null);
 
+	readonly input;
 	readonly announcer;
 	readonly nav;
 
 	constructor(options: ComboboxControllerOptions) {
 		this.#options = options;
+		this.input = createSearchInput(options.query.get, options.query.set);
 		this.id = options.id;
 		this.listboxId = `${options.id}-listbox`;
 		this.announcer = useLiveAnnouncer(options.id, 'live');
 
 		this.nav = useListNavigation<string>({
-			values: () => selectableOptions(this.#live.items).map((option) => option.value),
+			values: () => this.#choices.map((option) => option.value),
 			idPrefix: options.id,
 			get autoHighlight() {
 				return options.autoHighlight();
@@ -128,7 +149,7 @@ export class ComboboxController {
 			onHighlightChange: (value, details) =>
 				options.onHighlightChange()?.({ value, reason: details.reason, event: details.event }),
 			onSelect: (value) => {
-				const option = flattenItems(this.#live.items).find((entry) => entry.value === value);
+				const option = this.#choices.find((entry) => entry.value === value);
 				if (option) this.selectOption(option, this.#lastEvent);
 			}
 		});
@@ -151,7 +172,7 @@ export class ComboboxController {
 		$effect(() => {
 			const focused = options.field.focused;
 			untrack(() => {
-				if (wasFocused && !focused && options.open.get()) {
+				if (wasFocused && !focused && !this.sheet && options.open.get()) {
 					this.close({ reason: 'focus-out' });
 				}
 			});
@@ -182,7 +203,6 @@ export class ComboboxController {
 
 		$effect(() => () => {
 			this.#abort?.abort();
-			this.#sequence += 1;
 			clearTimeout(this.#searchTimer);
 			clearTimeout(this.#announceTimer);
 		});
@@ -214,7 +234,7 @@ export class ComboboxController {
 		let items: ComboboxItems = [];
 		if (source !== undefined && this.#wantsResults) {
 			const async = typeof source === 'function';
-			items = narrowItems(async ? this.#fetched : source, async ? '' : query, {
+			items = narrowItems(async ? (this.#result?.items ?? []) : source, async ? '' : query, {
 				// The collator behind the default matcher is cached per locale.
 				match: options.filter() ?? createOptionMatcher(options.messages().locale),
 				exclude: options.exclude,
@@ -225,6 +245,12 @@ export class ComboboxController {
 		return {
 			items,
 			hasOptions: flat.length > 0,
+			// A retained row belongs to the source and query that produced it. It may
+			// keep the list steady, but must never become the new search's choice.
+			stale:
+				typeof source === 'function' &&
+				this.#result !== null &&
+				(this.#result.source !== source || this.#result.query !== query),
 			count: flat.length,
 			error: this.#error,
 			// A search that has not started yet counts as loading while there is nothing to show,
@@ -233,6 +259,8 @@ export class ComboboxController {
 			query
 		};
 	});
+
+	#choices = $derived(this.#live.stale ? [] : selectableOptions(this.#live.items));
 
 	/** The live async error: the input's validity follows it, not the frozen exit snapshot. */
 	get error(): string | null {
@@ -250,17 +278,15 @@ export class ComboboxController {
 		wanted: boolean
 	) {
 		clearTimeout(this.#searchTimer);
-		this.#queued = false;
+		// Invalidate at the edit, before the next request's debounce starts.
+		const pending = this.#abort;
+		pending?.abort();
+		this.#abort = null;
+		if (pending) this.#options.loading.set(false);
+		this.#error = null;
 		if (!fn || !wanted) {
-			// Nothing to ask: whatever is in flight no longer matters.
-			if (this.#abort || this.#fetched.length > 0 || this.#error) {
-				this.#abort?.abort();
-				this.#abort = null;
-				this.#sequence += 1;
-				this.#fetched = [];
-				this.#error = null;
-				if (this.#options.loading.get()) this.#options.loading.set(false);
-			}
+			this.#queued = false;
+			this.#result = null;
 			return;
 		}
 		this.#queued = true;
@@ -271,24 +297,21 @@ export class ComboboxController {
 		fn: Extract<ComboboxItemsSource, (...args: never[]) => unknown>,
 		query: string
 	): Promise<void> {
-		this.#abort?.abort();
 		const controller = new AbortController();
 		this.#abort = controller;
-		const sequence = ++this.#sequence;
 		this.#queued = false;
-		this.#error = null;
 		this.#options.loading.set(true);
 		try {
 			const result = await fn(query, { signal: controller.signal });
-			if (sequence !== this.#sequence || controller.signal.aborted) return;
-			this.#fetched = result ?? [];
+			if (controller.signal.aborted) return;
+			this.#result = { source: fn, query, items: result ?? [] };
 		} catch (error) {
-			if (sequence !== this.#sequence || controller.signal.aborted) return;
-			this.#fetched = [];
+			if (controller.signal.aborted) return;
+			this.#result = null;
 			this.#error =
 				error instanceof Error ? error.message : this.#options.messages().failedToLoadOptions;
 		} finally {
-			if (sequence === this.#sequence) {
+			if (this.#abort === controller) {
 				this.#abort = null;
 				this.#options.loading.set(false);
 			}
@@ -297,7 +320,7 @@ export class ComboboxController {
 
 	/** Options already resolved by an async source, for label lookups. */
 	get fetchedOptions(): ComboboxOption[] {
-		return flattenItems(this.#fetched);
+		return flattenItems(this.#result?.items ?? []);
 	}
 
 	// -- Open state -------------------------------------------------------------------------
@@ -319,7 +342,9 @@ export class ComboboxController {
 		const options = this.#options;
 		if (!this.hasSource || !options.open.get() || options.field.disabled) return false;
 		const live = this.#live;
-		return live.hasOptions || live.error !== null || live.loading || live.query !== '';
+		return (
+			this.sheet || live.hasOptions || live.error !== null || live.loading || live.query !== ''
+		);
 	}
 
 	/** Whether the option list itself is showing: `aria-expanded` of the input. */
@@ -328,7 +353,7 @@ export class ComboboxController {
 	}
 
 	get activeDescendant(): string | undefined {
-		return this.expanded ? this.nav.activeDescendant : undefined;
+		return this.expanded && !this.#live.stale ? this.nav.activeDescendant : undefined;
 	}
 
 	/** What the status row says while no options are listed, or while loading. */
@@ -339,7 +364,7 @@ export class ComboboxController {
 			return { kind: 'loading', text: this.#options.loadingText() ?? messages.loadingEllipsis };
 		}
 		if (view.error !== null) return { kind: 'error', text: view.error };
-		if (!view.hasOptions && view.query !== '') {
+		if (!view.hasOptions && (this.sheet || view.query !== '')) {
 			return { kind: 'empty', text: this.#options.noOptionsText() ?? messages.noOptions };
 		}
 		return null;
@@ -350,7 +375,7 @@ export class ComboboxController {
 		if (!this.visible) return '';
 		const live = this.#live;
 		const messages = this.#options.messages();
-		if (live.loading) return this.#options.loadingText() ?? messages.loadingEllipsis;
+		if (live.loading || live.stale) return this.#options.loadingText() ?? messages.loadingEllipsis;
 		if (live.error !== null) return live.error;
 		if (live.hasOptions) return messages.resultsCount(live.count);
 		return this.#options.noOptionsText() ?? messages.noOptions;
@@ -391,14 +416,20 @@ export class ComboboxController {
 
 	/** The text changed because the user typed: open the list for it. */
 	onInput(event: Event) {
-		if (this.#options.field.readOnly) return;
-		this.#mode = 'typing';
+		if (this.#options.field.readOnly || this.input.composing) return;
+		this.#mode = this.sheet ? 'browse' : 'typing';
 		this.setOpen(true, { reason: 'input-change', event });
+	}
+
+	endComposition(event: CompositionEvent & { currentTarget: HTMLInputElement }) {
+		const changed = event.currentTarget.value !== this.#options.query.get();
+		this.input.end(event);
+		if (changed) this.onInput(event);
 	}
 
 	onFocus(event: FocusEvent) {
 		const options = this.#options;
-		if (options.openOnFocus() && !options.open.get())
+		if (!isRestoringFocus() && options.openOnFocus() && !options.open.get())
 			this.browse({ reason: 'trigger-focus', event });
 	}
 
@@ -411,7 +442,12 @@ export class ComboboxController {
 	onClick(event: MouseEvent) {
 		const wasFocused = this.#wasFocused;
 		this.#wasFocused = false;
-		if (!wasFocused || this.#options.field.disabled) return;
+		if (this.#options.field.disabled) return;
+		if (this.sheet) {
+			if (!this.visible) this.browse({ reason: 'trigger-press', event });
+			return;
+		}
+		if (!wasFocused) return;
 		if (this.visible) this.close({ reason: 'trigger-press', event });
 		else this.browse({ reason: 'trigger-press', event });
 	}
@@ -421,9 +457,10 @@ export class ComboboxController {
 	 * the typed text. ArrowDown/ArrowUp open a closed list, and the rest move the highlight.
 	 */
 	onKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || isCompositionKey(event)) return;
+		if (event.defaultPrevented || this.input.composing || isCompositionKey(event)) return;
 		const options = this.#options;
 		if (event.key === 'Escape') {
+			if (this.sheet && this.visible) return; // Dialog owns dismissal, including cancellation.
 			if (this.visible) {
 				if (this.close({ reason: 'escape-key', event })) event.preventDefault();
 			} else if (options.query.get() !== '' && !options.field.readOnly) {
@@ -442,6 +479,10 @@ export class ComboboxController {
 				return;
 			}
 		}
+		if (this.expanded && this.#live.stale && event.key === 'Enter') {
+			event.preventDefault();
+			return;
+		}
 		if (this.expanded) {
 			this.#lastEvent = event;
 			this.nav.onKeydown(event);
@@ -452,7 +493,9 @@ export class ComboboxController {
 	/** Chooses an option: a click, or Enter on the highlighted one. */
 	selectOption(option: ComboboxOption, event?: Event) {
 		const field = this.#options.field;
-		if (option.disabled || field.disabled || field.readOnly) return;
+		// A delayed pointer event can belong to a row replaced by an even newer response.
+		if (!this.visible || this.input.composing || field.readOnly || !this.#choices.includes(option))
+			return;
 		this.#options.onSelect(option, event);
 	}
 

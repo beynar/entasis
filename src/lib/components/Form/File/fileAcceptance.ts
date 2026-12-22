@@ -42,7 +42,7 @@ export function isAcceptedFileType(
 	});
 }
 
-function fileIdentity(file: File): string {
+export function fileIdentity(file: File): string {
 	return `${file.name}:${file.size}:${file.lastModified}`;
 }
 

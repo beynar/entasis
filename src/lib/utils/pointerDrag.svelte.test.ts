@@ -205,3 +205,24 @@ describe('createPointerDrag', () => {
 		});
 	});
 });
+test('explicit cancellation releases capture, ignores pointerup and permits the next drag', () => {
+	const node = document.createElement('div');
+	const release = vi.fn(),
+		onEnd = vi.fn(),
+		onCancel = vi.fn();
+	node.hasPointerCapture = () => true;
+	node.releasePointerCapture = release;
+	const drag = createPointerDrag({ onEnd, onCancel });
+	const detach = drag(node);
+	pointer(node, 'pointerdown');
+	drag.cancel();
+	drag.cancel();
+	pointer(node, 'pointerup');
+	expect(release).toHaveBeenCalledOnce();
+	expect(onCancel).toHaveBeenCalledOnce();
+	expect(onEnd).not.toHaveBeenCalled();
+	pointer(node, 'pointerdown');
+	pointer(node, 'pointerup');
+	expect(onEnd).toHaveBeenCalledOnce();
+	detach?.();
+});

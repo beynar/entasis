@@ -1,5 +1,11 @@
 export { default as Toast } from './Toast.svelte';
 export { toast } from './toast.state.svelte.js';
+export {
+	toastDataAttributes,
+	toastCssVariables,
+	type ToastDataAttribute,
+	type ToastCssVariable
+} from './toast.attributes.js';
 export { default as Toaster } from './Toaster.svelte';
 export {
 	setToastTheme,

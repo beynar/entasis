@@ -357,6 +357,8 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 					if (!int.focusWithin) enterFocus(this, int, root);
 				};
 				root.addEventListener('focusin', onFocusIn);
+				// A user may already be editing this field when hydration attaches the listener.
+				if (root.contains(root.ownerDocument.activeElement)) untrack(onFocusIn);
 				return () => {
 					root.removeEventListener('focusin', onFocusIn);
 					queueMicrotask(() => releaseStaleFocus(this, int));

@@ -42,7 +42,20 @@ Extends all Field component props plus:
 - **file**: Snippet - Custom rendering of each selected file row
 - **fileListClass** / **fileClass** / **placeholderClass**: string - Extra classes for those parts
 
+### Forms and keyboard
+
+Give the field a name to submit accepted files as File objects. Use FormData.getAll(name) in
+multiple mode. The same selection survives re-opening the picker, supports removal and resets
+to the initial files with its form. An empty field submits no file. Files with the same name
+and size but different lastModified dates are distinct.
+
+Enter or Space opens the picker from the add button. Each remove button includes the filename
+in its accessible name. Removing the focused row moves focus to the next row, the preceding
+one at the end of the list, or the add button when the list is empty.
+
 ### Field Props (inherited)
+- **name** sets the submitted field name.
+- **form** links the field to a native form by id, including when it sits outside that form.
 - **label**: string | Snippet - Field label
 - **description**: string | Snippet - Helper text
 - **required**: boolean - Mark as required

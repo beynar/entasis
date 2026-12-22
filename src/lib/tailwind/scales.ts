@@ -264,15 +264,6 @@ const elevationFactors: Record<ThemeElevation, { alpha: number; blur: number }> 
 	high: { alpha: 1.5, blur: 1.3 }
 };
 
-const tintAlpha: Record<ElevationLevel, number> = {
-	0: 0,
-	1: 0.03,
-	2: 0.05,
-	3: 0.07,
-	4: 0.09,
-	5: 0.11
-};
-
 /** An empty stack still has to be a shadow value — `none` cannot sit in a shadow list. */
 const EMPTY_SHADOW = '0 0 #0000';
 
@@ -297,10 +288,10 @@ const shadowStack = (level: ElevationLevel, elevation: ThemeElevation, dark: boo
 /**
  * `--elevation-N` shadows and `--elevation-tint-N` overlays for one colour scheme.
  *
- * The tint is a plain `rgb()` with an alpha channel rather than a `color-mix()` of the
- * theme neutral: Tailwind rewrites `color-mix()` into an unguarded fallback that drops
- * the percentage, which would paint every dark raised surface fully opaque on engines
- * without `color-mix` support.
+ * Dark-mode surface separation comes from the 5-step `surface-*` ladder, and `--color-neutral-muted`
+ * sits one perceptual step above `surface-floating`. Adding an opaque white veil on `raised-*`/`lift-*`
+ * double-elevated floating panels onto `neutral-muted` and erased borders inside popovers and dialogs,
+ * so `--elevation-tint-*` defaults to `transparent` while keeping the variable hook for themes.
  */
 export const elevationVariables = (elevation: ThemeElevation, scheme: 'light' | 'dark') => {
 	const { alpha, blur } = elevationFactor(elevation);
@@ -316,12 +307,7 @@ export const elevationVariables = (elevation: ThemeElevation, scheme: 'light' | 
 		...Object.fromEntries(
 			elevationLevels.flatMap((level) => [
 				[`--elevation-${level}`, shadowStack(level, elevation, scheme === 'dark')],
-				[
-					`--elevation-tint-${level}`,
-					scheme === 'dark' && tintAlpha[level] > 0 && elevation !== 'flat'
-						? `rgb(255 255 255 / ${tintAlpha[level]})`
-						: 'transparent'
-				]
+				[`--elevation-tint-${level}`, 'transparent']
 			])
 		),
 		'--elevation-bleed-x': `${bleedX}px`,

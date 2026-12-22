@@ -178,6 +178,7 @@ const defaultCommandTrigger = cva({
 
 export const commandTheme = {
 	root: defaultCommand,
+	path: cva({ base: 'px-md py-xs text-xs' }),
 	inputWrapper: defaultCommandInputWrapper,
 	inputGroup: defaultCommandInputGroup,
 	inputIcon: defaultCommandInputIcon,

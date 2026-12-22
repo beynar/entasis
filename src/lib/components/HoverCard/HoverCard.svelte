@@ -294,6 +294,7 @@
 						...buttonProps
 					} = triggerContent}
 					<Button
+						type="button"
 						{...buttonProps}
 						disabled={disabled || isTriggerDisabled}
 						haspopup="dialog"

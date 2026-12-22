@@ -29,6 +29,8 @@ export type FieldHiddenInputsProps<T extends FieldType = FieldType> = {
 	value?: FieldHiddenInputValue | readonly FieldHiddenInputValue[] | null;
 	/** Renders one checkbox input that submits `value` only while checked, like a native checkbox. */
 	checked?: boolean;
+	/** Mirror an accepted selection as native files. An empty list submits no entry. */
+	files?: readonly File[];
 	/**
 	 * Submitted name. Defaults to the field's name when the app gave one, directly or through
 	 * Form; a field without a name submits nothing.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -87,6 +88,10 @@
 		}
 	});
 
+	const text = inputValue(
+		() => field.value ?? '',
+		(input) => field.setValue(input.value)
+	);
 	const classes = $derived(useTextInputTheme(theme));
 </script>
 
@@ -113,10 +118,10 @@
 		{type}
 		{id}
 		name={field.name}
-		value={field.value ?? ''}
+		{...text}
 		oninput={(event) => {
-			field.value = event.currentTarget.value;
 			inputAttrs?.oninput?.(event);
+			if (!event.defaultPrevented) field.setValue(event.currentTarget.value);
 		}}
 		bind:this={field.node}
 		onfocus={(event) => {

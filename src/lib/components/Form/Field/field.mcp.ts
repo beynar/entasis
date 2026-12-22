@@ -176,7 +176,8 @@ to the field's control, which shows the field's own error instead of the browser
 autocomplete renders the single value as a text input the browser can autofill; the filled text
 is matched against options (by value, then label, then label ignoring case and accents) and
 committed with field.setValue, or handed to onAutofill. Read-only and disabled fields ignore
-autofill.
+autofill. For file controls, pass files (a readonly array of File objects) instead of value
+or checked. An empty array keeps native required validation and omits the entry from FormData.
 
 \`\`\`svelte
 <script lang="ts">

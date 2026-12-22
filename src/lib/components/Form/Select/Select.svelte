@@ -13,7 +13,8 @@
 </script>
 
 <script lang="ts" generics="Multiple extends boolean = false">
-	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
+	import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
+	import { useDefaultDensity, useTheme } from '$lib/components/Theme/theme.state.svelte.js';
 	import { BROWSER } from 'esm-env';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 	import { untrack } from 'svelte';
@@ -49,6 +50,7 @@
 		onOpenChange,
 		onAfterOpen,
 		onAfterClose,
+		mobileSheet = false,
 		required = false,
 		placeholder,
 		i18n,
@@ -64,6 +66,7 @@
 		onValueChange,
 		visible,
 		items,
+		item,
 		filter,
 		search = $bindable(),
 		defaultSearch,
@@ -105,6 +108,7 @@
 		query.value = next;
 		onSearchChange?.(next);
 	};
+	const searchInput = createSearchInput(() => query.value, editSearch);
 	const openState = createBindableValue(
 		() => open,
 		(next) => {
@@ -168,7 +172,12 @@
 		type: untrack(() => multiple) ? 'select-multiple' : 'select'
 	});
 
+	const layout = useTheme();
+	const sheet = $derived(mobileSheet && layout.isMobile);
 	const select = new SelectState({
+		get sheet() {
+			return sheet;
+		},
 		id,
 		get filter() {
 			return filterOptions;
@@ -204,7 +213,7 @@
 			// field.node is owned by the bind:this below.
 		},
 		get alignItemWithTrigger() {
-			return alignItemWithTrigger;
+			return !sheet && alignItemWithTrigger;
 		},
 		get valueEl() {
 			return valueEl;
@@ -283,18 +292,26 @@
 
 <Popover
 	haspopup="listbox"
-	closeOnClickOutside={false}
-	closeOnEscape={false}
+	{mobileSheet}
+	mobileSheetSizeTransition={false}
+	label={sheet ? (typeof label === 'string' ? label : triggerLabel || t.options) : undefined}
+	closeOnClickOutside={sheet}
+	closeOnEscape={sheet}
+	onOpenChange={(open, details) => {
+		if (!open && !select.close(details)) details.cancel();
+	}}
+	focusOnClose={sheet ? () => field.node ?? true : undefined}
 	focusOnOpen={filterOptions ? 'first' : false}
 	fitTrigger
 	position="bottom"
-	ref={field.node?.parentElement}
-	positionPanel={select.positionPanel}
+	positionPanel={sheet ? undefined : select.positionPanel}
 	size="small"
-	transition={{
-		in: { scale: 1, opacity: 0 },
-		out: { scale: 1, opacity: 0 }
-	}}
+	transition={sheet
+		? undefined
+		: {
+				in: { scale: 1, opacity: 0 },
+				out: { scale: 1, opacity: 0 }
+			}}
 	open={select.isOpen}
 	onAfterOpen={() => onAfterOpen?.()}
 	onAfterClose={() => {
@@ -317,9 +334,9 @@
 		}}
 		onfocusout={(event) => {
 			if (!select.contains(event.relatedTarget)) field.focused = false;
-			select.onPanelFocusOut(event);
+			if (!sheet) select.onPanelFocusOut(event);
 		}}
-		onkeydown={select.onPanelKeydown}
+		onkeydown={sheet ? undefined : select.onPanelKeydown}
 	>
 		{#if filterOptions}
 			<div class={classes.search({ size })}>
@@ -338,8 +355,10 @@
 					aria-controls={select.listboxId}
 					aria-activedescendant={select.nav.activeDescendant}
 					placeholder={filterOptions.placeholder ?? t.searchEllipsis}
-					value={query.value}
-					oninput={(event) => editSearch(event.currentTarget.value)}
+					bind:value={searchInput.read, searchInput.write}
+					oncompositionstart={searchInput.start}
+					oncompositionend={searchInput.end}
+					onblur={searchInput.end}
 					onkeydown={select.onSearchKeydown}
 				/>
 				{#if query.value}
@@ -365,9 +384,17 @@
 			viewportAttrs={{
 				id: select.listboxId,
 				role: 'listbox',
+				'aria-activedescendant': sheet && !filterOptions ? select.nav.activeDescendant : undefined,
+				'data-autofocus': sheet && !filterOptions ? '' : undefined,
+				onkeydown:
+					sheet && !filterOptions
+						? (event: KeyboardEvent) => {
+								if (event.key !== 'Escape' && event.key !== 'Tab') select.onTriggerKeydown(event);
+							}
+						: undefined,
 				'aria-label': t.options,
 				'aria-multiselectable': multiple ? true : undefined,
-				tabindex: -1,
+				tabindex: sheet && !filterOptions ? 0 : -1,
 				class: classes.listbox()
 			}}
 			scrollOnEdges
@@ -391,7 +418,8 @@
 					{#each group.items as option (option.value)}
 						<SelectOptionRow
 							id={select.optionId(option.value)}
-							label={option.label}
+							{option}
+							{item}
 							{size}
 							{density}
 							highlighted={select.nav.highlighted === option.value}
@@ -411,13 +439,19 @@
 			<div role="status" class={classes.empty({ density })}>{t.noResults}</div>
 		{/if}
 		<!-- For touch screen-reader users, who have no Escape key and reach the panel by swiping. -->
-		<button type="button" tabindex="-1" class="sr-only" onclick={select.onCloseButton}>
+		<button
+			type="button"
+			tabindex={sheet ? 0 : -1}
+			class={sheet ? classes.sheetClose() : 'sr-only'}
+			onclick={select.onCloseButton}
+		>
 			{t.close}
 		</button>
 	</div>
-	{#snippet trigger()}
+	{#snippet trigger(popover)}
 		<Field
 			{field}
+			anchor={popover.reference}
 			{label}
 			{size}
 			{density}
@@ -475,7 +509,7 @@
 				}}
 				onblur={(event) => {
 					if (!select.contains(event.relatedTarget)) field.focused = false;
-					select.onTriggerBlur(event);
+					if (!sheet) select.onTriggerBlur(event);
 					triggerAttrs?.onblur?.(event);
 				}}
 			>

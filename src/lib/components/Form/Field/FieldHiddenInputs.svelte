@@ -6,13 +6,14 @@
 	import { getFirstTabbable } from '$lib/utils/focus.js';
 	import { createListFilter } from '$lib/utils/listFilter.js';
 	import type { FieldType, FieldValue } from './field.js';
-	import { getFieldFormAttribute } from './fieldNativeForm.svelte.js';
+	import { getFieldFormAttribute, mirrorFieldFiles } from './fieldNativeForm.svelte.js';
 	import type { FieldHiddenInputsProps } from './fieldHiddenInputs.props.js';
 
 	let {
 		field,
 		value,
 		checked,
+		files,
 		name,
 		required,
 		disabled,
@@ -40,9 +41,21 @@
 		(Array.isArray(value) ? value : value == null ? [] : [value]).map((entry) => String(entry))
 	);
 	const mode = $derived(
-		checked !== undefined ? 'checked' : autocomplete ? 'autofill' : ('values' as const)
+		files !== undefined
+			? 'files'
+			: checked !== undefined
+				? 'checked'
+				: autocomplete
+					? 'autofill'
+					: ('values' as const)
 	);
-	const isEmpty = $derived(mode === 'checked' ? !checked : values.every((entry) => entry === ''));
+	const isEmpty = $derived(
+		files !== undefined
+			? files.length === 0
+			: mode === 'checked'
+				? !checked
+				: values.every((entry) => entry === '')
+	);
 	// What the browser treats as a missing value, and so a blocked submit.
 	const isMissing = $derived(isRequired && !isDisabled && isEmpty);
 
@@ -81,6 +94,20 @@
 		}
 	};
 
+	// Keep the chooser empty so it can select the same file again. Only the files the
+	// control accepted belong to the native form, including files added by a drop.
+	const mirrorFiles: Attachment<HTMLInputElement> = (input) =>
+		mirrorFieldFiles(field, () => {
+			if (!files?.length) {
+				input.value = '';
+				return;
+			}
+			if (typeof DataTransfer === 'undefined') return;
+			const transfer = new DataTransfer();
+			for (const file of files) transfer.items.add(file);
+			input.files = transfer.files;
+		});
+
 	// The checkbox only mirrors the field: a change that reaches it directly is undone.
 	const keepChecked = (event: Event & { currentTarget: HTMLInputElement }) => {
 		event.currentTarget.checked = Boolean(checked);
@@ -116,7 +143,25 @@
 	};
 </script>
 
-{#if mode === 'checked'}
+{#if mode === 'files'}
+	<input
+		type="file"
+		id={reportId}
+		name={isEmpty ? undefined : submittedName}
+		multiple
+		required={isRequired}
+		disabled={isDisabled}
+		form={formId}
+		tabindex={-1}
+		aria-hidden="true"
+		class="pointer-events-none sr-only"
+		data-field-hidden-input=""
+		onfocus={handOffReport}
+		{@attach mirrorFiles}
+		{@attach blankNativeReport}
+		{@attach besideControl}
+	/>
+{:else if mode === 'checked'}
 	<input
 		type="checkbox"
 		id={reportId}

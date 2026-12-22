@@ -24,6 +24,9 @@ export type CommandItem<Value extends string = string> = {
 	keywords?: string[];
 	/** Disable selection/highlight. */
 	disabled?: boolean;
+	/** Open a page of groups. Only leaf items follow href, update value and fire onSelect. */
+	children?:
+		CommandGroup<Value>[] | ((request: { signal: AbortSignal }) => Promise<CommandGroup<Value>[]>);
 	/** Render the row as a link. */
 	href?: string;
 	/** Fires when this item is chosen (click or Enter). */
@@ -85,6 +88,10 @@ export type CommandProps<Value extends string = string> = WithAttachments<
 			 * Dialog mode only.
 			 */
 			onOpenChange?: OpenChangeHandler;
+			/** Called after the palette dialog has opened, including when motion is reduced. */
+			onAfterOpen?: () => void;
+			/** Called after the palette closes and restores its root page. */
+			onAfterClose?: () => void;
 			/**
 			 * ⌘/Ctrl + this key toggles the dialog (e.g. `'k'`). `false` disables. Dialog mode only.
 			 */

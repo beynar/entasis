@@ -303,6 +303,8 @@
 	out:in_out={toast.animations.out}
 	in:in_out={toast.animations.in}
 	data-update-key={toast.updateKey}
+	data-paused={toast.timer?.paused ? '' : undefined}
+	style:--toast-duration={toast.timer ? `${toast.timer.delay}ms` : undefined}
 	role="group"
 	aria-labelledby={toast.opts.title ? titleId : toast.opts.description ? descriptionId : undefined}
 	aria-describedby={toast.opts.title && toast.opts.description ? descriptionId : undefined}
@@ -373,11 +375,12 @@
 			attrs={{ id: descriptionId }}
 		/>
 	</div>
-	{#if toast.opts.actions?.length}
-		<div class={classes.actions()}>
-			{#each toast.opts.actions as action, i (i)}
+	{#if toast.actions.length}
+		<div data-slot="toast-actions" class={classes.actions()}>
+			{#each toast.actions as { action, key } (key)}
 				{@const { content: label, dismiss, onclick, ...buttonProps } = action}
 				<Button
+					type="button"
 					size="small"
 					variant="soft"
 					{...buttonProps}

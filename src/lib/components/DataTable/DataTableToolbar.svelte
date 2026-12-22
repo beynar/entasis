@@ -150,6 +150,7 @@
 		<div class={classes.toolbarGroup()}>
 			{#if hasFilters}
 				<Button
+					type="button"
 					prefix={xIcon}
 					variant="ghost"
 					color="neutral"

@@ -125,6 +125,39 @@ const scrollbarShown = (page: Page) =>
 		.waitFor();
 
 const openPopups: { route: string; open: string; show: (page: Page) => Promise<unknown> }[] = [
+	...[
+		['select', 'Role'],
+		['combobox', 'Country'],
+		['autocomplete', 'Favorite fruit'],
+		['tags-input', 'Skills'],
+		['time-input', 'Opening time']
+	].map(([slug, name]) => ({
+		route: '/components/' + slug,
+		open: 'picker sheet',
+		async show(page: Page) {
+			await page.setViewportSize({ width: 390, height: 812 });
+			await page.getByRole(slug === 'time-input' ? 'textbox' : 'combobox', { name }).click();
+			const dialog = page.getByRole('dialog', { name });
+			await expect(dialog).toBeVisible();
+			await expect.poll(async () => (await dialog.boundingBox())?.width ?? 0).toBeGreaterThan(330);
+		}
+	})),
+	{
+		route: '/components/comment-pin',
+		open: 'comment thread',
+		async show(page) {
+			await page.getByRole('button', { name: /Sunset/ }).click();
+			await page.getByRole('dialog', { name: 'Sunset' }).waitFor();
+		}
+	},
+	{
+		route: '/components/filter-bar',
+		open: 'condition editor',
+		async show(page) {
+			await page.getByRole('button', { name: 'Add filter' }).click();
+			await page.getByRole('dialog', { name: 'Filter' }).waitFor();
+		}
+	},
 	{
 		route: '/components/select',
 		open: 'listbox open',

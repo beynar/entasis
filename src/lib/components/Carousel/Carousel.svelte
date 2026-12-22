@@ -199,6 +199,7 @@
 						{@render navigationSnippet(
 							carousel,
 							{
+								type: 'button',
 								'aria-controls': carousel.id,
 								'aria-label': `${t.previous} ${t.slide}`
 							},
@@ -208,6 +209,7 @@
 						{@render navigationSnippet(
 							carousel,
 							{
+								type: 'button',
 								'aria-controls': carousel.id,
 								'aria-label': `${t.next} ${t.slide}`
 							},

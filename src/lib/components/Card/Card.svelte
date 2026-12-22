@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
+	import { POPUP_CONTROL } from '$lib/utils/trigger.js';
 	import Slot from '../Slot/Slot.svelte';
 	import Button from '../Button/Button.svelte';
 	import type { CardProps, CardActionSlot } from './card.props.js';
@@ -56,15 +58,14 @@
 	// Interactive descendants (footer buttons, the header action, links, form
 	// controls…) must keep working inside a clickable card: a click on them must
 	// not ALSO trigger the card's own click handler / navigation.
-	const INTERACTIVE_SELECTOR =
-		'button, a[href], input, select, textarea, label, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [contenteditable="true"]';
+	const INTERACTIVE_SELECTOR = `${POPUP_CONTROL}, label, audio[controls], video[controls], [role="radio"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="searchbox"], [contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]`;
 
 	const hitsInnerInteractive = (event: Event): boolean => {
-		const target = event.target;
-		const root = event.currentTarget;
-		if (!(target instanceof Element) || !(root instanceof Element)) return false;
-		const hit = target.closest(INTERACTIVE_SELECTOR);
-		return !!hit && hit !== root && root.contains(hit);
+		for (const node of event.composedPath()) {
+			if (node === event.currentTarget) break;
+			if (node instanceof Element && node.matches(INTERACTIVE_SELECTOR)) return true;
+		}
+		return false;
 	};
 
 	const handleClick = (event: MouseEvent) => {
@@ -73,6 +74,7 @@
 			event.stopPropagation();
 			return;
 		}
+		if (event.defaultPrevented) return;
 		if (hitsInnerInteractive(event)) {
 			// Inner control owns this click; on link cards also stop the navigation.
 			if (link) event.preventDefault();
@@ -85,7 +87,7 @@
 	// Only when the card itself is focused — keystrokes on inner controls bubble
 	// here too and must not re-trigger the card.
 	const handleKeydown = (event: KeyboardEvent) => {
-		if (link || !onclick || disabled) return;
+		if (link || !onclick || disabled || event.defaultPrevented || isCompositionKey(event)) return;
 		if (event.target !== event.currentTarget) return;
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();

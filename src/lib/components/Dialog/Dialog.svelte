@@ -193,6 +193,7 @@
 		<!-- The default button carries the part itself. Wrapped in the same classes, the empty
 		     wrapper drew a dot at the corner when hovered (padding, rounded, state layer). -->
 		<Button
+			type="button"
 			squared
 			class={classes.closeButton({ size: dialog.computedSize })}
 			size="small"
@@ -327,6 +328,7 @@
 	{:else}
 		{@const { content, children, onclick, ...buttonProps } = trigger}
 		<Button
+			type="button"
 			{...buttonProps}
 			{...dialog.triggerProps}
 			onclick={composeHandlers(onclick, (event) => dialog.open(event))}

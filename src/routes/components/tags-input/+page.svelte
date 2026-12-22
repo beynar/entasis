@@ -1,13 +1,9 @@
 <script lang="ts">
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import TagsInput from '$lib/components/Form/TagsInput/TagsInput.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import type {
-		ComboboxItems,
-		ComboboxItemsRequest,
-		ComboboxOption
-	} from '$lib/components/Form/Combobox/combobox.props.js';
+	import { TagsInput } from 'entasis/tags-input';
+	import { Button } from 'entasis/button';
+	import type { ComboboxItems, ComboboxItemsRequest, ComboboxOption } from 'entasis/combobox';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
@@ -131,16 +127,20 @@
 >
 	<ComponentCard
 		{controls}
-		description="Free mode — type and press Enter to add a tag"
+		description="Choose a suggestion or press Enter to add your own skill."
 		code={`<TagsInput
 	size="${controls.value.size}"
 	density="${controls.value.density}"
 	labelPosition="${controls.value.labelPosition}"
 	disabled={${controls.value.disabled}}
 	readOnly={${controls.value.readOnly}}
+	mobileSheet
 	label="Skills"
 	description="Press Enter to add each skill."
 	placeholder="Add a skill..."
+	items={technologies}
+	customTags
+	openOnFocus
 	bind:value={skills}
 />`}
 	>
@@ -151,9 +151,13 @@
 				labelPosition={controls.value.labelPosition}
 				disabled={controls.value.disabled}
 				readOnly={controls.value.readOnly}
+				mobileSheet
 				label="Skills"
 				description="Press Enter to add each skill."
 				placeholder="Add a skill..."
+				items={arrayOptions}
+				customTags
+				openOnFocus
 				bind:value={skills}
 			/>
 		</div>

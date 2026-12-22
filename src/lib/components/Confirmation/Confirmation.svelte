@@ -129,6 +129,7 @@
 	<div class={classes.footer({ layout })}>
 		{#if typeof cancel === 'object'}
 			<Button
+				type="button"
 				disabled={confirmation.loading}
 				color="neutral"
 				variant={cancelVariant}
@@ -141,6 +142,7 @@
 			</Button>
 		{:else}
 			<Button
+				type="button"
 				disabled={confirmation.loading}
 				color="neutral"
 				variant={cancelVariant}
@@ -153,6 +155,7 @@
 		{/if}
 		{#if typeof confirm === 'object'}
 			<Button
+				type="button"
 				loading={confirmation.loading}
 				{size}
 				{...confirm}
@@ -163,6 +166,7 @@
 			</Button>
 		{:else}
 			<Button
+				type="button"
 				loading={confirmation.loading}
 				{size}
 				onclick={actionConfirmation(confirmation, true)}

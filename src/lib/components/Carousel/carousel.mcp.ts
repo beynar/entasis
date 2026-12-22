@@ -25,7 +25,7 @@ The chrome is a FOOTER ROW under the slides, never an overlay: pagination fills 
 			<p>Slide {index + 1}</p>
 			<h3>{item.title}</h3>
 			<p>{item.description}</p>
-			<button onclick={() => carousel.next()}>Next</button>
+			<button type="button" onclick={() => carousel.next()}>Next</button>
 		</article>
 	{/snippet}
 </Carousel>
@@ -137,7 +137,8 @@ The snippet is rendered once per direction inside the footer's trailing slot, so
 
 - The slider track is a focusable landmark: role="region", aria-roledescription="carousel", tabindex="0"; each slide is labelled "Slide n of m".
 - With the track focused, ArrowRight / ArrowLeft move to the next / previous slide (mirrored in RTL), Home and End jump to the first and last slide.
-- Built-in dots mark the active slide with aria-current (not aria-selected); custom dots receive the same attributes through dot.attributes.
+- Descendant controls keep their own arrow keys, Home and End.
+- Each dot names and controls the first logical slide of its page. The current dot carries aria-current. The attributes for custom dots and navigation include type="button" for safe use in forms.
 - The progress line is presentational: role="progressbar" with aria-valuenow/min/max and an i18n accessible name. It is not focusable and not clickable.
 
 ## Theme Parts

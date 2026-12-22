@@ -146,6 +146,9 @@ const defaultSeparator = cva({
 });
 
 export const selectTheme = {
+	sheetClose: cva({
+		base: 'h-control-md state-layer w-full rounded-md text-sm font-medium focus-visible:ring-2 focus-visible:ring-focus/50'
+	}),
 	input: defaultInput,
 	inputContainer: defaultInputContainer,
 	value: defaultValue,

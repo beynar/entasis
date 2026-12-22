@@ -369,6 +369,7 @@
 		>
 			{#snippet trigger(popover)}
 				<Button
+					type="button"
 					variant="ghost"
 					color="neutral"
 					{size}

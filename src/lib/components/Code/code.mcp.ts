@@ -34,7 +34,7 @@ In a height-bound flex column (a Dialog or Drawer body, \`flex min-h-0 flex-1 fl
 - **theme**: CodeThemeProps - Theme overrides for the \`code\`, \`header\`, \`title\`, \`container\`, and \`footer\` parts.
 
 ### Slots
-- **header**: Snippet<[CodeHeaderPayload]> - Replaces the default header row. Receives \`{ language, label, copied, copy }\`.
+- **header**: Snippet<[CodeHeaderPayload]> - Replaces the default header row. Receives \`{ language, label, copied, copyFailed, copy }\`.
 - **footer**: Snippet - Optional footer row (e.g. a token count or a run button).
 
 ## Examples
@@ -52,10 +52,10 @@ In a height-bound flex column (a Dialog or Drawer body, \`flex min-h-0 flex-1 fl
 ### Custom header
 \`\`\`svelte
 <Code language="json" code={json}>
-  {#snippet header({ label, copied, copy })}
+  {#snippet header({ label, copied, copyFailed, copy })}
     <div class="flex items-center justify-between px-3 py-1.5">
       <span>{label}</span>
-      <button onclick={copy}>{copied ? 'Copied!' : 'Copy'}</button>
+      <button type="button" onclick={copy}>{copyFailed ? 'Retry copy' : copied ? 'Copied!' : 'Copy'}</button>
     </div>
   {/snippet}
 </Code>
@@ -98,7 +98,7 @@ const customTheme: CodeThemeProps = {
 \`\`\`
 
 ## Accessibility
-- The copy button carries an \`aria-label\` that reflects its state ("Copy" / "Copied").
+- The copy button and its live status report success or failure in the current locale. A failed attempt can be retried immediately.
 - Clipboard access is guarded (\`navigator.clipboard\`) and only runs client-side.
 
 ## Notes

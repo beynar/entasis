@@ -24,13 +24,15 @@ A searchable dropdown component that supports both static arrays and async optio
 
 ## Props
 
+- **mobileSheet** (default false) opens the picker as a bottom sheet on small screens. Desktop keeps the popover. The same search value, results and selection follow the focused input into the sheet.
+
 ### Core Props
 
 - **items**: \`ComboboxItems | ((searchValue: string | undefined, request: { signal: AbortSignal }) => MaybePromise<ComboboxItems>)\` (required)
   - Array of options (and groups) or a function that returns them for the search text
   - \`ComboboxItems\` is \`(ComboboxOption | { label?: string; items: ComboboxOption[] })[]\`; flat options and groups can be mixed. \`ComboboxOption\` is \`{ value; label; description?; disabled?; data? }\`
   - For arrays: filtered client-side with a case- and accent-insensitive match on the label, in the active I18n locale ("eclair" finds "Éclair")
-  - For functions: called (after a 100ms pause in typing) with the search text and \`{ signal }\`. The signal is aborted when a newer search replaces the request, and a response that is not the latest is ignored, so a slow answer never overwrites a newer list. The last results stay visible, marked busy, while the next request loads
+  - For functions: called (after a 100ms pause in typing) with the search text and \`{ signal }\`. The signal is aborted when a newer search replaces the request, and a response that is not the latest is ignored, so a slow answer never overwrites a newer list. The previous results stay visible but disabled from the moment the query changes. Remote searches wait for composition to finish.
 
 - **value**: \`string | null\` (bindable)
   - Selected option value

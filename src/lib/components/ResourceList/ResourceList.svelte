@@ -1000,6 +1000,7 @@
 			{:else}
 				<div class="gap-sm flex min-w-0 items-center">
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						squared
@@ -1021,6 +1022,7 @@
 					<div data-slot="resource-list-bulk-actions" class={classes.bulkActions()}>
 						{#each bulkActions as action (action.id)}
 							<Button
+								type="button"
 								variant="ghost"
 								size="small"
 								tool={false}
@@ -1226,6 +1228,7 @@
 										>
 											{#snippet trigger(popover)}
 												<Button
+													type="button"
 													{@attach popover.trigger}
 													{@attach primaryControl === 'actions'
 														? registerSectionPrimary
@@ -1365,6 +1368,7 @@
 										>
 											{#snippet trigger(popover)}
 												<Button
+													type="button"
 													{@attach popover.trigger}
 													variant="ghost"
 													size="small"

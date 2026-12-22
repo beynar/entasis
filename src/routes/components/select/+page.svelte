@@ -3,9 +3,18 @@
 	import DocPage from '../../DocPage.svelte';
 	import { Select, type SelectItems } from 'entasis/select';
 	import { Form } from 'entasis/form';
+	import { circleDashedIcon } from 'entasis/icons/circleDashed';
+	import { circleHalfIcon } from 'entasis/icons/circleHalf';
+	import { checkCircleIconFill } from 'entasis/icons/checkCircle';
 	import { Button } from 'entasis/button';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
+
+	const statuses = [
+		{ value: 'planned', label: 'Planned' },
+		{ value: 'active', label: 'In progress' },
+		{ value: 'done', label: 'Done' }
+	];
 
 	const roles = [
 		{ value: 'admin', label: 'Administrator' },
@@ -178,6 +187,7 @@
 	disabled={${controls.value.disabled}}
 	filter={${controls.value.filter}}
 	readOnly={${controls.value.readOnly}}${controls.value.alignItemWithTrigger ? '' : '\n\talignItemWithTrigger={false}'}
+	mobileSheet
 	label="Role"
 	description="Controls what this member can see and do"
 	placeholder="Select a role"
@@ -199,6 +209,7 @@
 				filter={controls.value.filter}
 				readOnly={controls.value.readOnly}
 				alignItemWithTrigger={controls.value.alignItemWithTrigger}
+				mobileSheet
 				label="Role"
 				description="Controls what this member can see and do"
 				placeholder="Select a role"
@@ -209,6 +220,55 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Custom option content"
+			description="The item snippet adds a status icon to each option. Search, keyboard navigation and the trigger use the same text label."
+			code={`<script lang="ts">
+	import { Select } from 'entasis/select';
+	import { circleDashedIcon } from 'entasis/icons/circleDashed';
+	import { circleHalfIcon } from 'entasis/icons/circleHalf';
+	import { checkCircleIconFill } from 'entasis/icons/checkCircle';
+
+	const statuses = [
+		{ value: 'planned', label: 'Planned' },
+		{ value: 'active', label: 'In progress' },
+		{ value: 'done', label: 'Done' }
+	];
+</scr${'ipt'}>
+
+<Select label="Status" items={statuses} defaultValue="active" filter>
+	{#snippet item(option)}
+		<span class="flex items-center gap-md">
+			{#if option.value === 'done'}
+				{@render checkCircleIconFill({ size: 16, class: 'text-success' })}
+			{:else if option.value === 'active'}
+				{@render circleHalfIcon({ size: 16, class: 'text-info' })}
+			{:else}
+				{@render circleDashedIcon({ size: 16, class: 'text-neutral/70' })}
+			{/if}
+			{option.label}
+		</span>
+	{/snippet}
+</Select>`}
+		>
+			<div class="w-full max-w-md">
+				<Select label="Status" items={statuses} defaultValue="active" filter>
+					{#snippet item(option)}
+						<span class="gap-md flex items-center">
+							{#if option.value === 'done'}
+								{@render checkCircleIconFill({ size: 16, class: 'text-success' })}
+							{:else if option.value === 'active'}
+								{@render circleHalfIcon({ size: 16, class: 'text-info' })}
+							{:else}
+								{@render circleDashedIcon({ size: 16, class: 'text-neutral/70' })}
+							{/if}
+							{option.label}
+						</span>
+					{/snippet}
+				</Select>
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			title="Search within groups"
 			description="Type “tok” and press Enter to add Tokyo. Clear the search to see all time zones again. Paris stays selected throughout."

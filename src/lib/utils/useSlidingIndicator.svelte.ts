@@ -49,13 +49,26 @@ type SlidingIndicatorOptions = {
 	continuityKey?: () => string | undefined;
 };
 
+const hasLayoutEngine = (element: HTMLElement) => {
+	const rect = element.ownerDocument.documentElement.getBoundingClientRect();
+	return rect.width > 0 || rect.height > 0;
+};
+
+const isLaidOut = (element: HTMLElement) => {
+	if (!hasLayoutEngine(element)) return true;
+	const rect = element.getBoundingClientRect();
+	return rect.width > 0 && rect.height > 0;
+};
+
 export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	const items: Array<HTMLElement | undefined> = [];
+	let indicatorNode: HTMLElement | undefined;
 	let ro: ResizeObserver | undefined;
 	let resizeFrame: number | undefined;
 	let f1: number | undefined;
 	let f2: number | undefined;
 	let style = $state('');
+	let placedIndex = -1;
 	let activeKey: string | undefined;
 	let painted: string | undefined;
 	let destination: string | undefined;
@@ -76,28 +89,92 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		}
 	};
 
+	const flushIndicator = () => {
+		if (indicatorNode?.isConnected) void getComputedStyle(indicatorNode).transform;
+	};
+
+	const resetUnlaidOut = () => {
+		if (style !== '') style = '';
+		destination = undefined;
+		placedIndex = -1;
+		isHydrated = isVisible = isReady = false;
+		cancelFrames();
+	};
+
+	const armReady = () => {
+		cancelFrames();
+		f1 = requestAnimationFrame(() => {
+			f1 = undefined;
+			const index = options.activeIndex();
+			const el = index >= 0 ? items[index] : undefined;
+			if (!el || !isLaidOut(el)) {
+				if (index >= 0) resetUnlaidOut();
+				return;
+			}
+			// If layout shifted before first paint (e.g. font swap or pane settle), snap silently
+			// while transitions are still off and defer arming until the settled box has painted.
+			if (destination === undefined) {
+				const settled = options.getStyle(el);
+				if (settled !== style) {
+					style = settled;
+					armReady();
+					return;
+				}
+			}
+			flushIndicator();
+			f2 = requestAnimationFrame(() => {
+				f2 = undefined;
+				const current = options.activeIndex();
+				const currentEl = current >= 0 ? items[current] : undefined;
+				if (!currentEl || !isLaidOut(currentEl)) {
+					if (current >= 0) resetUnlaidOut();
+					return;
+				}
+				if (destination === undefined) {
+					const settled = options.getStyle(currentEl);
+					if (settled !== style) {
+						style = settled;
+						armReady();
+						return;
+					}
+				}
+				flushIndicator();
+				isReady = true;
+				if (destination !== undefined) {
+					style = destination;
+					destination = undefined;
+				}
+			});
+		});
+	};
+
 	const schedulePlace = () => {
 		if (typeof requestAnimationFrame !== 'function') {
-			place();
+			place(options.activeIndex(), false);
 			return;
 		}
 		if (resizeFrame !== undefined) return;
 		resizeFrame = requestAnimationFrame(() => {
 			resizeFrame = undefined;
-			place();
+			place(options.activeIndex(), false);
 		});
 	};
 
-	const place = (index = options.activeIndex()) => {
+	const place = (index = options.activeIndex(), animate = false) => {
 		if (index < 0) {
 			if (style !== '') style = '';
 			destination = undefined;
+			placedIndex = -1;
 			isVisible = isReady = false;
 			cancelFrames();
 			return;
 		}
 		const el = items[index];
 		if (!el) return;
+		if (!isLaidOut(el)) {
+			resetUnlaidOut();
+			return;
+		}
 		const nextStyle = options.getStyle(el);
 		activeKey = options.continuityKey?.();
 		if (!isHydrated && activeKey) {
@@ -109,35 +186,35 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				destination = nextStyle;
 			}
 		}
-		if (destination !== undefined) destination = nextStyle;
-		else if (style !== nextStyle) style = nextStyle;
+		const selectionMoved = animate && isReady && placedIndex >= 0 && placedIndex !== index;
+		if (selectionMoved) cancelResizeFrame();
+		placedIndex = index;
+		if (destination !== undefined) {
+			destination = nextStyle;
+		} else if (style !== nextStyle) {
+			// Non-selection reflows (resize, font swap, reveal) snap without sliding.
+			if (!selectionMoved && isReady) {
+				isReady = false;
+			}
+			style = nextStyle;
+		}
 		isVisible = isHydrated = true;
 		if (!isReady && f1 === undefined && f2 === undefined) {
-			f1 = requestAnimationFrame(() => {
-				f1 = undefined;
-				f2 = requestAnimationFrame(() => {
-					f2 = undefined;
-					isReady = true;
-					if (destination !== undefined) {
-						style = destination;
-						destination = undefined;
-					}
-				});
-			});
+			armReady();
 		}
 	};
 
 	$effect(() => {
 		const index = options.activeIndex();
 		options.observe?.();
-		untrack(() => place(index));
+		untrack(() => place(index, placedIndex >= 0 && placedIndex !== index));
 	});
 
 	return {
-		// During asynchronous routing the old bar can be partway through its slide
-		// when it unmounts. Its inline style already describes the destination.
-		// Sample only while a keyed indicator actually transitions.
+		// Always attached so `flushIndicator` can commit non-transitioned styles in WebKit before
+		// transitions arm. Continuity sampling only runs when a `continuityKey` is active.
 		indicatorReference: (node: HTMLElement) => {
+			indicatorNode = node;
 			let frame: number | undefined;
 			const sample = () => {
 				if (!node.isConnected) return;
@@ -151,10 +228,11 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				frame = requestAnimationFrame(sample);
 			};
 			const start = () => {
-				if (frame === undefined) sample();
+				if (options.continuityKey?.() && frame === undefined) sample();
 			};
 			node.addEventListener('transitionrun', start);
 			return () => {
+				if (indicatorNode === node) indicatorNode = undefined;
 				if (frame !== undefined) cancelAnimationFrame(frame);
 				node.removeEventListener('transitionrun', start);
 			};

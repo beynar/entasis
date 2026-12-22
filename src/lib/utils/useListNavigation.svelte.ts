@@ -17,6 +17,8 @@ type ListNavigationOptions<Value extends string = string> = {
 	loop?: boolean | ListLoop;
 	autoHighlight?: boolean | 'always';
 	query?: () => string;
+	/** A change of page resets navigation even if the same values appear on both pages. */
+	page?: () => { anchor?: Value };
 	open?: () => boolean;
 	anchor?: () => Value | undefined;
 	scrollContainer?: () => HTMLElement | null | undefined;
@@ -108,13 +110,17 @@ export const useListNavigation = <Value extends string = string>(
 	};
 
 	let prevQuery: string | undefined;
+	let prevPage: { anchor?: Value } | undefined;
 	let prevOpen: boolean | undefined;
 	let prevCount = 0;
 	$effect(() => {
 		const values = opts.values();
 		const query = opts.query?.() ?? '';
+		const page = opts.page?.();
 		const open = opts.open?.() ?? true;
 		untrack(() => {
+			const moved = prevPage !== undefined && prevPage !== page;
+			prevPage = page;
 			const opened = open && prevOpen !== true;
 			const queryChanged = prevQuery !== undefined && query !== prevQuery;
 			const cleared = queryChanged && query === '';
@@ -123,6 +129,15 @@ export const useListNavigation = <Value extends string = string>(
 			prevOpen = open;
 			prevCount = values.length;
 			if (!open) return;
+			if (moved) {
+				const value = page?.anchor;
+				setHighlighted(
+					value !== undefined && values.includes(value) ? value : resting(values, query, false),
+					{ reason: 'list' }
+				);
+				scrollSoon();
+				return;
+			}
 
 			const typed = queryChanged && !cleared;
 			if (typed) {

@@ -46,6 +46,7 @@ describe('fractional indicator placement', () => {
 		const group = page.getByRole('radiogroup', { name: 'Segments' }).element() as HTMLElement;
 		const indicator = group.querySelector<HTMLElement>('span[aria-hidden="true"][style]');
 		expect(indicator).not.toBeNull();
+		expect(getComputedStyle(indicator!).willChange).toBe('auto');
 		expectCovers(indicator!, group.querySelector('[aria-checked="true"]')!, group);
 	});
 
@@ -55,6 +56,114 @@ describe('fractional indicator placement', () => {
 		const list = page.getByRole('tablist', { name: 'Tabs' }).element() as HTMLElement;
 		const indicator = list.querySelector<HTMLElement>('[data-slot="tabbar-indicator"][style]');
 		expect(indicator).not.toBeNull();
+		expect(getComputedStyle(indicator!).willChange).toBe('auto');
 		expectCovers(indicator!, list.querySelector('[aria-selected="true"]')!, list);
+	});
+});
+
+describe('no fly-in from top-left on reveal or resize', () => {
+	const segIndicator = () =>
+		document.querySelector<HTMLElement>('[role="radiogroup"] > span[aria-hidden="true"][style]');
+	const tabIndicator = () =>
+		document.querySelector<HTMLElement>('[role="tablist"] > [data-slot="tabbar-indicator"][style]');
+
+	test('mounted inside display:none snaps cleanly when revealed, then animates on selection', async () => {
+		const view = await render(Harness, { hidden: true });
+		// Wait past the normal 2-frame arming window while still hidden.
+		await nextFrame();
+		await nextFrame();
+		await nextFrame();
+		// Must not have armed a 0x0 indicator at (0, 0) while hidden.
+		expect(segIndicator()).toBeNull();
+		expect(tabIndicator()).toBeNull();
+
+		await view.rerender({ hidden: false });
+		await expect.poll(() => segIndicator()).not.toBeNull();
+		await expect.poll(() => tabIndicator()).not.toBeNull();
+
+		const group = page.getByRole('radiogroup', { name: 'Segments' }).element() as HTMLElement;
+		const list = page.getByRole('tablist', { name: 'Tabs' }).element() as HTMLElement;
+		const segInd = segIndicator()!;
+		const tabInd = tabIndicator()!;
+		expect(segInd.getAnimations()).toHaveLength(0);
+		expect(tabInd.getAnimations()).toHaveLength(0);
+		expectCovers(segInd, group.querySelector('[aria-checked="true"]')!, group);
+		expectCovers(tabInd, list.querySelector('[aria-selected="true"]')!, list);
+
+		// Once settled, selecting another item slides smoothly.
+		await expect.poll(() => segInd.dataset.ready).toBe('true');
+		await expect.poll(() => tabInd.dataset.ready).toBe('true');
+		group.querySelectorAll<HTMLElement>('[role="radio"]')[0].click();
+		list.querySelectorAll<HTMLElement>('[role="tab"]')[0].click();
+		await nextFrame();
+		expect(segInd.getAnimations().length).toBeGreaterThan(0);
+		expect(tabInd.getAnimations().length).toBeGreaterThan(0);
+	});
+
+	test('hiding and revealing again never flies in from (0, 0)', async () => {
+		const view = await render(Harness, { hidden: false });
+		await expect.poll(() => segIndicator()?.dataset.ready).toBe('true');
+		await expect.poll(() => tabIndicator()?.dataset.ready).toBe('true');
+
+		await view.rerender({ hidden: true });
+		await expect.poll(() => segIndicator()).toBeNull();
+		await expect.poll(() => tabIndicator()).toBeNull();
+
+		await view.rerender({ hidden: false });
+		await expect.poll(() => segIndicator()).not.toBeNull();
+		await expect.poll(() => tabIndicator()).not.toBeNull();
+		const group = page.getByRole('radiogroup', { name: 'Segments' }).element() as HTMLElement;
+		const list = page.getByRole('tablist', { name: 'Tabs' }).element() as HTMLElement;
+		expect(segIndicator()!.getAnimations()).toHaveLength(0);
+		expect(tabIndicator()!.getAnimations()).toHaveLength(0);
+		expectCovers(segIndicator()!, group.querySelector('[aria-checked="true"]')!, group);
+		expectCovers(tabIndicator()!, list.querySelector('[aria-selected="true"]')!, list);
+	});
+
+	test('layout resize snaps the indicator without triggering a slide transition', async () => {
+		const view = await render(Harness, { itemWidth: 40.37 });
+		await expect.poll(() => segIndicator()?.dataset.ready).toBe('true');
+		await expect.poll(() => tabIndicator()?.dataset.ready).toBe('true');
+
+		const group = page.getByRole('radiogroup', { name: 'Segments' }).element() as HTMLElement;
+		const list = page.getByRole('tablist', { name: 'Tabs' }).element() as HTMLElement;
+		const segInd = segIndicator()!;
+		const tabInd = tabIndicator()!;
+		let segTransitions = 0;
+		let tabTransitions = 0;
+		const onSeg = () => segTransitions++;
+		const onTab = () => tabTransitions++;
+		segInd.addEventListener('transitionrun', onSeg);
+		tabInd.addEventListener('transitionrun', onTab);
+
+		await view.rerender({ itemWidth: 80.37 });
+		await expect
+			.poll(() => {
+				const segBox = layoutBox(group.querySelector('[aria-checked="true"]')!, group);
+				const tabBox = layoutBox(list.querySelector('[aria-selected="true"]')!, list);
+				return (
+					Math.abs(styledBox(segInd).x - segBox.x) < 0.02 &&
+					Math.abs(styledBox(tabInd).x - tabBox.x) < 0.02
+				);
+			})
+			.toBe(true);
+		expect(segTransitions).toBe(0);
+		expect(tabTransitions).toBe(0);
+		expect(segInd.getAnimations()).toHaveLength(0);
+		expect(tabInd.getAnimations()).toHaveLength(0);
+		expectCovers(segInd, group.querySelector('[aria-checked="true"]')!, group);
+		expectCovers(tabInd, list.querySelector('[aria-selected="true"]')!, list);
+
+		// Selection changes still animate after the resize settles.
+		await expect.poll(() => segInd.dataset.ready).toBe('true');
+		await expect.poll(() => tabInd.dataset.ready).toBe('true');
+		group.querySelectorAll<HTMLElement>('[role="radio"]')[0].click();
+		list.querySelectorAll<HTMLElement>('[role="tab"]')[0].click();
+		await nextFrame();
+		expect(segInd.getAnimations().length).toBeGreaterThan(0);
+		expect(tabInd.getAnimations().length).toBeGreaterThan(0);
+
+		segInd.removeEventListener('transitionrun', onSeg);
+		tabInd.removeEventListener('transitionrun', onTab);
 	});
 });

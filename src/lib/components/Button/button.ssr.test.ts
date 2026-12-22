@@ -4,6 +4,17 @@ import { render } from 'svelte/server';
 import { describe, expect, test } from 'vitest';
 import Button from './Button.svelte';
 
+describe.each(['submit', 'reset', undefined] as const)('server-rendered %s Button', (type) => {
+	test('blocks native actions until the click guard takes over', () => {
+		for (const state of [{ loading: true }, { disabled: true, focusableWhenDisabled: true }]) {
+			const tag = render(Button, { props: { type, ...state, children: 'Save' } }).body.match(
+				/<button[^>]*>/
+			)?.[0];
+			expect(tag).toMatch(/\sdisabled[\s=>]/);
+		}
+	});
+});
+
 const anchorTag = (props: Record<string, unknown>) =>
 	render(Button, { props: { children: 'Continue', href: '/next', ...props } }).body.match(
 		/<a[^>]*>/

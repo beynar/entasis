@@ -113,7 +113,16 @@ const defaultSeparator = cva({
 	}
 });
 
+export const comboboxSheetTheme = {
+	sheetHeader: cva({ base: 'gap-sm px-sm py-sm flex items-center' }),
+	sheetSearch: cva({
+		base: 'h-control-lg bg-neutral-muted px-md focus-visible:ring-focus/50 min-w-0 flex-1 rounded-md text-base outline-none focus-visible:ring-2'
+	}),
+	sheetSelection: cva({ base: 'gap-xs flex max-h-[20dvh] flex-wrap overflow-auto' }),
+	sheetOptions: cva({ base: 'gap-xs flex max-h-[45dvh] flex-col' })
+};
 export const comboboxTheme = {
+	...comboboxSheetTheme,
 	input: defaultInput,
 	inputContainer: defaultInputContainer,
 	loading: defaultLoading,

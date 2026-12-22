@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	// Free text with suggestions. The value is the text in the input and the input submits it, so
 	// a suggestion is a shortcut for typing, never a requirement. The list, its keyboard model,
 	// async source and announcements are Combobox's controller; this file adds what only free
@@ -13,7 +14,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
-	import Popover from '../../Popover/Popover.svelte';
+
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import ComboboxPopup from '../Combobox/ComboboxPopup.svelte';
 	import { ComboboxController } from '../Combobox/combobox.state.svelte.js';
@@ -33,6 +34,7 @@
 		onOpenChange,
 		onAfterOpen,
 		onAfterClose,
+		mobileSheet = false,
 		required = false,
 		size = 'normal',
 		density: densityProp,
@@ -149,6 +151,7 @@
 	const narrowing = $derived(shouldFilter && (mode === 'list' || mode === 'both'));
 
 	const controller = new ComboboxController({
+		mobileSheet: () => mobileSheet,
 		id,
 		field,
 		items: () => source,
@@ -202,7 +205,8 @@
 	// While a suggestion is previewed the input shows its label but the value stays the typed
 	// text, so `previewing.typed` is what Escape, blur and a closing list put back.
 
-	const inputElement = () => field.node as HTMLInputElement | null;
+	const typedText = inputValue(controller.input.read, (input) => field.setValue(input.value));
+	const inputElement = () => controller.activeInput as HTMLInputElement | null;
 	const inlineEnabled = $derived(
 		(mode === 'both' || mode === 'inline') && !field.readOnly && !field.disabled
 	);
@@ -233,7 +237,7 @@
 		const highlighted = controller.nav.highlighted;
 		const details = controller.nav.highlightDetails;
 		const listed = controller.expanded;
-		const isFocused = field.focused;
+		const isFocused = controller.sheetInput ? controller.sheetFocused : field.focused;
 		const enabled = inlineEnabled;
 		const busy = composing;
 		untrack(() => {
@@ -294,17 +298,18 @@
 
 	const oninput = (event: Event & { currentTarget: HTMLInputElement }) => {
 		inputAttrs?.oninput?.(event);
+		if (event.defaultPrevented) return;
 		const inputType = event instanceof InputEvent ? event.inputType : '';
 		holdCompletion = inputType.startsWith('delete');
 		// What is in the input is now the typed text, previewed or not.
 		previewing = null;
-		field.setValue(event.currentTarget.value);
+		controller.input.write(event.currentTarget.value);
 		if (!field.readOnly) controller.onInput(event);
 	};
 
 	const onkeydown = (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
 		inputAttrs?.onkeydown?.(event);
-		if (event.defaultPrevented || isCompositionKey(event)) return;
+		if (event.defaultPrevented || composing || isCompositionKey(event)) return;
 		const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
 		if (previewing) {
 			if (event.key === 'Escape') {
@@ -328,28 +333,92 @@
 	const classes = $derived(useAutocompleteTheme(theme));
 </script>
 
-<Popover
-	haspopup="listbox"
-	closeOnClickOutside={false}
-	closeOnEscape={false}
-	focusOnClose={false}
-	fitTrigger
-	position="bottom"
-	size="small"
-	open={controller.visible}
-	onAfterOpen={() => onAfterOpen?.()}
-	onAfterClose={() => onAfterClose?.()}
->
-	<ComboboxPopup
-		{controller}
-		{classes}
-		{size}
-		{density}
-		{separators}
-		{item}
-		{i18n}
-		isSelected={() => false}
+{#snippet textbox(inSheet: boolean, sheetClass?: string)}
+	<input
+		data-1p-ignore={autocomplete === 'off' ? '' : undefined}
+		{...inputAttrs}
+		{...inSheet
+			? { 'aria-label': t.search, 'aria-labelledby': undefined, 'data-autofocus': '' }
+			: field.ariaAttrs({ role: 'combobox', native: 'text', attrs: inputAttrs })}
+		type="text"
+		id={inSheet ? undefined : id}
+		name={inSheet ? undefined : submittedName}
+		{...typedText}
+		{placeholder}
+		{autocomplete}
+		required={!inSheet && field.required}
+		readonly={field.readOnly}
+		disabled={field.disabled}
+		bind:this={
+			() => (inSheet ? controller.sheetInput : field.node),
+			(node) => {
+				if (inSheet) controller.sheetInput = node;
+				else field.node = node;
+			}
+		}
+		bind:focused={
+			null,
+			(focused) => {
+				if (inSheet) controller.sheetFocused = !!focused;
+				else field.focused = !!focused;
+			}
+		}
+		role="combobox"
+		aria-expanded={controller.expanded}
+		aria-controls={controller.expanded ? controller.listboxId : undefined}
+		aria-autocomplete={mode}
+		aria-activedescendant={controller.activeDescendant}
+		aria-haspopup="listbox"
+		aria-invalid={controller.error !== null || field.hasError || undefined}
+		class={sheetClass ?? classes.input({ size, hasValue: text !== '', disabled: field.disabled })}
+		{oninput}
+		{onkeydown}
+		onfocus={(event) => {
+			inputAttrs?.onfocus?.(event);
+			if (!inSheet && !event.defaultPrevented) controller.onFocus(event);
+		}}
+		onblur={(event) => {
+			inputAttrs?.onblur?.(event);
+			// Some input methods end by blurring, without a compositionend.
+			composing = false;
+			controller.input.end(event);
+		}}
+		onpointerdown={(event) => {
+			inputAttrs?.onpointerdown?.(event);
+			if (!inSheet && !event.defaultPrevented) controller.onPointerDown();
+		}}
+		onclick={(event) => {
+			inputAttrs?.onclick?.(event);
+			if (!inSheet && !event.defaultPrevented) controller.onClick(event);
+		}}
+		oncompositionstart={(event) => {
+			inputAttrs?.oncompositionstart?.(event);
+			composing = true;
+			// Local inline completions can follow typing, but a pre-edit must not
+			// reach a remote source or replace the current list of choices.
+			if (typeof source === 'function' || !inlineEnabled) controller.input.start(event);
+		}}
+		oncompositionend={(event) => {
+			inputAttrs?.oncompositionend?.(event);
+			composing = false;
+			if (controller.input.composing) controller.endComposition(event);
+		}}
 	/>
+{/snippet}
+<ComboboxPopup
+	label={typeof rest.label === 'string' ? rest.label : undefined}
+	{onAfterOpen}
+	{onAfterClose}
+	{controller}
+	{classes}
+	{size}
+	{density}
+	{separators}
+	{item}
+	{i18n}
+	isSelected={() => false}
+>
+	{#snippet sheetSearch(sheetClass)}{@render textbox(true, sheetClass)}{/snippet}
 	{#snippet trigger(popover: PopoverApi)}
 		<Field
 			{density}
@@ -372,56 +441,11 @@
 			{...rest}
 			anchor={popover.reference}
 		>
-			<input
-				data-1p-ignore={autocomplete === 'off' ? '' : undefined}
-				{...inputAttrs}
-				{...field.ariaAttrs({ role: 'combobox', native: 'text', attrs: inputAttrs })}
-				type="text"
-				{id}
-				name={submittedName}
-				value={text}
-				{placeholder}
-				{autocomplete}
-				required={field.required}
-				readonly={field.readOnly}
-				disabled={field.disabled}
-				bind:this={field.node}
-				bind:focused={field.focused}
-				role="combobox"
-				aria-expanded={controller.expanded}
-				aria-controls={controller.expanded ? controller.listboxId : undefined}
-				aria-autocomplete={mode}
-				aria-activedescendant={controller.activeDescendant}
-				aria-haspopup="listbox"
-				aria-invalid={controller.error !== null || field.hasError || undefined}
-				class={classes.input({ size, hasValue: text !== '', disabled: field.disabled })}
-				{oninput}
-				{onkeydown}
-				onfocus={(event) => {
-					inputAttrs?.onfocus?.(event);
-					controller.onFocus(event);
-				}}
-				onpointerdown={(event) => {
-					inputAttrs?.onpointerdown?.(event);
-					if (!event.defaultPrevented) controller.onPointerDown();
-				}}
-				onclick={(event) => {
-					inputAttrs?.onclick?.(event);
-					if (!event.defaultPrevented) controller.onClick(event);
-				}}
-				oncompositionstart={(event) => {
-					inputAttrs?.oncompositionstart?.(event);
-					composing = true;
-				}}
-				oncompositionend={(event) => {
-					inputAttrs?.oncompositionend?.(event);
-					composing = false;
-				}}
-			/>
+			{@render textbox(false)}
 			<!-- Persistent, so it exists before the first announcement: result counts and status. -->
 			<span class="sr-only" {...controller.announcer.regionAttrs}>
 				{controller.announcer.message}
 			</span>
 		</Field>
 	{/snippet}
-</Popover>
+</ComboboxPopup>

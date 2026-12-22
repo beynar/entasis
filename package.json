@@ -491,6 +491,11 @@
 			"svelte": "./dist/components/Form/TimeInput/index.js",
 			"default": "./dist/components/Form/TimeInput/index.js"
 		},
+		"./transfer-list": {
+			"types": "./dist/components/TransferList/index.d.ts",
+			"svelte": "./dist/components/TransferList/index.js",
+			"default": "./dist/components/TransferList/index.js"
+		},
 		"./voice-input": {
 			"types": "./dist/components/Form/VoiceInput/index.d.ts",
 			"svelte": "./dist/components/Form/VoiceInput/index.js",
@@ -540,6 +545,11 @@
 			"types": "./dist/components/EventCalendar/index.d.ts",
 			"svelte": "./dist/components/EventCalendar/index.js",
 			"default": "./dist/components/EventCalendar/index.js"
+		},
+		"./filter-bar": {
+			"types": "./dist/components/FilterBar/index.d.ts",
+			"svelte": "./dist/components/FilterBar/index.js",
+			"default": "./dist/components/FilterBar/index.js"
 		},
 		"./funnel": {
 			"types": "./dist/components/Funnel/index.d.ts",
@@ -625,6 +635,11 @@
 			"types": "./dist/components/Timeline/index.d.ts",
 			"svelte": "./dist/components/Timeline/index.js",
 			"default": "./dist/components/Timeline/index.js"
+		},
+		"./trace": {
+			"types": "./dist/components/Trace/index.d.ts",
+			"svelte": "./dist/components/Trace/index.js",
+			"default": "./dist/components/Trace/index.js"
 		},
 		"./tree": {
 			"types": "./dist/components/Tree/index.d.ts",
@@ -781,6 +796,11 @@
 			"svelte": "./dist/components/PopupMenu/index.js",
 			"default": "./dist/components/PopupMenu/index.js"
 		},
+		"./comment-pin": {
+			"types": "./dist/components/CommentPin/index.d.ts",
+			"svelte": "./dist/components/CommentPin/index.js",
+			"default": "./dist/components/CommentPin/index.js"
+		},
 		"./dialog": {
 			"types": "./dist/components/Dialog/index.d.ts",
 			"svelte": "./dist/components/Dialog/index.js",
@@ -840,6 +860,11 @@
 			"types": "./dist/components/ImageGallery/index.d.ts",
 			"svelte": "./dist/components/ImageGallery/index.js",
 			"default": "./dist/components/ImageGallery/index.js"
+		},
+		"./image-cropper": {
+			"types": "./dist/components/ImageCropper/index.d.ts",
+			"svelte": "./dist/components/ImageCropper/index.js",
+			"default": "./dist/components/ImageCropper/index.js"
 		},
 		"./image-zoom": {
 			"types": "./dist/components/ImageZoom/index.d.ts",
@@ -1189,6 +1214,9 @@
 			"time-input": [
 				"dist/components/Form/TimeInput/index.d.ts"
 			],
+			"transfer-list": [
+				"dist/components/TransferList/index.d.ts"
+			],
 			"voice-input": [
 				"dist/components/Form/VoiceInput/index.d.ts"
 			],
@@ -1218,6 +1246,9 @@
 			],
 			"event-calendar": [
 				"dist/components/EventCalendar/index.d.ts"
+			],
+			"filter-bar": [
+				"dist/components/FilterBar/index.d.ts"
 			],
 			"funnel": [
 				"dist/components/Funnel/index.d.ts"
@@ -1269,6 +1300,9 @@
 			],
 			"timeline": [
 				"dist/components/Timeline/index.d.ts"
+			],
+			"trace": [
+				"dist/components/Trace/index.d.ts"
 			],
 			"tree": [
 				"dist/components/Tree/index.d.ts"
@@ -1363,6 +1397,9 @@
 			"popup-menu": [
 				"dist/components/PopupMenu/index.d.ts"
 			],
+			"comment-pin": [
+				"dist/components/CommentPin/index.d.ts"
+			],
 			"dialog": [
 				"dist/components/Dialog/index.d.ts"
 			],
@@ -1398,6 +1435,9 @@
 			],
 			"image-gallery": [
 				"dist/components/ImageGallery/index.d.ts"
+			],
+			"image-cropper": [
+				"dist/components/ImageCropper/index.d.ts"
 			],
 			"image-zoom": [
 				"dist/components/ImageZoom/index.d.ts"

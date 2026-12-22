@@ -58,7 +58,7 @@ type Session<Node extends HTMLElement> = {
 
 export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 	options: PointerDragOptions<Node>
-): Attachment<Node> => {
+): Attachment<Node> & { cancel: () => void } => {
 	let session: Session<Node> | null = null;
 	let moveFrame: number | null = null;
 	let pendingMove: PointerDragPayload<Node> | null = null;
@@ -159,7 +159,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 		else cancel(event, session);
 	};
 
-	return (node) =>
+	const attachment: Attachment<Node> = (node) =>
 		untrack(() => {
 			const start = (event: PointerEvent) => {
 				if (
@@ -278,4 +278,9 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 				for (const off of offs) off?.();
 			};
 		});
+	return Object.assign(attachment, {
+		cancel: () => {
+			if (session) cancel(session.lastEvent, session);
+		}
+	});
 };

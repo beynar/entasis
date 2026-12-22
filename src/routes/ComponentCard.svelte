@@ -48,7 +48,7 @@
 			{/if}
 		</div>
 	{/if}
-	<div class="border-neutral-muted bg-surface raised overflow-hidden rounded-xl border">
+	<div class="border-neutral-muted bg-surface overflow-hidden rounded-xl border">
 		<div
 			class="dotted-grid relative flex min-h-[240px] w-full items-center justify-center gap-2 p-2 sm:min-h-[400px] sm:gap-4 sm:p-8 {controls
 				? 'flex-col items-stretch justify-start'

@@ -311,6 +311,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('time-input', 'components/Form/TimeInput', 'Forms', 'Time input', {
 		related: ['date-input', 'wheel-picker']
 	}),
+	component('transfer-list', 'components/TransferList', 'Forms', 'Transfer list', {
+		related: ['checkboxes-input', 'sortable-list', 'select']
+	}),
 	component('voice-input', 'components/Form/VoiceInput', 'Forms', 'Voice input', {
 		related: ['text-input', 'ai-composer']
 	}),
@@ -342,6 +345,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	}),
 	component('event-calendar', 'components/EventCalendar', 'Data display', 'Event calendar', {
 		related: ['calendar', 'gantt-chart']
+	}),
+	component('filter-bar', 'components/FilterBar', 'Data display', 'Filter bar', {
+		related: ['data-table', 'kanban', 'combobox']
 	}),
 	component('funnel', 'components/Funnel', 'Data display', 'Funnel', {
 		related: ['waterfall', 'bullet-chart', 'chart']
@@ -389,6 +395,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	}),
 	component('timeline', 'components/Timeline', 'Data display', 'Timeline', {
 		related: ['gantt-chart']
+	}),
+	component('trace', 'components/Trace', 'Data display', 'Trace', {
+		related: ['timeline', 'gantt-chart', 'progress']
 	}),
 	component('tree', 'components/Tree', 'Data display', 'Tree'),
 	component('waterfall', 'components/Waterfall', 'Data display', 'Waterfall', {
@@ -480,6 +489,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		related: ['menu', 'context-menu']
 	}),
 
+	component('comment-pin', 'components/CommentPin', 'Overlays', 'Comment pin', {
+		related: ['popover', 'dialog', 'avatar']
+	}),
 	component('dialog', 'components/Dialog', 'Overlays', 'Dialog', {
 		related: ['popover', 'overlay']
 	}),
@@ -516,6 +528,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	}),
 	component('image-gallery', 'components/ImageGallery', 'Media', 'Image gallery', {
 		related: ['image-zoom', 'carousel']
+	}),
+	component('image-cropper', 'components/ImageCropper', 'Media', 'Image cropper', {
+		related: ['file-input', 'image-zoom', 'avatar']
 	}),
 	component('image-zoom', 'components/ImageZoom', 'Media', 'Image zoom', {
 		related: ['image-gallery']
@@ -2000,6 +2015,21 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'useVoiceIndicatorTheme',
 		'voiceIndicatorTheme'
 	],
+	'transfer-list': [
+		'TransferList',
+		'TransferListCssVariable',
+		'TransferListDataAttribute',
+		'TransferListItem',
+		'TransferListProps',
+		'TransferListTheme',
+		'TransferListThemeProps',
+		'TransferSide',
+		'setTransferListTheme',
+		'transferListCssVariables',
+		'transferListDataAttributes',
+		'transferListTheme',
+		'useTransferListTheme'
+	],
 	'voice-input': [
 		'VoiceInput',
 		'VoiceInputProps',
@@ -2320,6 +2350,27 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'externalEvent',
 		'setEventCalendarTheme',
 		'useEventCalendarTheme'
+	],
+	'filter-bar': [
+		'FilterBar',
+		'FilterBarCssVariable',
+		'FilterBarDataAttribute',
+		'FilterBarProps',
+		'FilterBarTheme',
+		'FilterBarThemeProps',
+		'FilterField',
+		'FilterGroup',
+		'FilterOperator',
+		'FilterPredicateOptions',
+		'FilterQuery',
+		'FilterRule',
+		'FilterView',
+		'createFilterPredicate',
+		'filterBarCssVariables',
+		'filterBarDataAttributes',
+		'filterBarTheme',
+		'setFilterBarTheme',
+		'useFilterBarTheme'
 	],
 	funnel: [
 		'Funnel',
@@ -2680,6 +2731,23 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'timelineTheme',
 		'useTimelineTheme'
 	],
+	trace: [
+		'Trace',
+		'TraceCssVariable',
+		'TraceDataAttribute',
+		'TraceItem',
+		'TraceItemPayload',
+		'TraceProps',
+		'TraceStatus',
+		'TraceTheme',
+		'TraceThemeProps',
+		'TraceView',
+		'setTraceTheme',
+		'traceCssVariables',
+		'traceDataAttributes',
+		'traceTheme',
+		'useTraceTheme'
+	],
 	tree: [
 		'FileTree',
 		'FileTreeCompositionOptions',
@@ -2848,6 +2916,8 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 	],
 	toast: [
 		'Toast',
+		'ToastCssVariable',
+		'ToastDataAttribute',
 		'ToastProps',
 		'ToastPromiseOptions',
 		'ToastTheme',
@@ -2858,6 +2928,8 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'ToasterProps',
 		'setToastTheme',
 		'toast',
+		'toastCssVariables',
+		'toastDataAttributes',
 		'useToastTheme'
 	],
 	accordion: [
@@ -2900,6 +2972,8 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 	],
 	command: [
 		'Command',
+		'CommandCssVariable',
+		'CommandDataAttribute',
 		'CommandGroup',
 		'CommandItem',
 		'CommandProps',
@@ -2907,6 +2981,8 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'CommandState',
 		'CommandTheme',
 		'CommandThemeProps',
+		'commandCssVariables',
+		'commandDataAttributes',
 		'commandTheme',
 		'setCommandTheme',
 		'useCommandTheme'
@@ -3075,6 +3151,22 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'popupMenuTheme',
 		'setPopupMenuTheme',
 		'usePopupMenuTheme'
+	],
+	'comment-pin': [
+		'CommentPin',
+		'CommentPinCssVariable',
+		'CommentPinDataAttribute',
+		'CommentPinItem',
+		'CommentPinMovePayload',
+		'CommentPinPayload',
+		'CommentPinProps',
+		'CommentPinTheme',
+		'CommentPinThemeProps',
+		'commentPinCssVariables',
+		'commentPinDataAttributes',
+		'commentPinTheme',
+		'setCommentPinTheme',
+		'useCommentPinTheme'
 	],
 	dialog: [
 		'Dialog',
@@ -3269,6 +3361,23 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'imageGalleryTheme',
 		'setImageGalleryTheme',
 		'useImageGalleryTheme'
+	],
+	'image-cropper': [
+		'CropExportOptions',
+		'CropRotation',
+		'CropShape',
+		'ImageCrop',
+		'ImageCropper',
+		'ImageCropperCssVariable',
+		'ImageCropperDataAttribute',
+		'ImageCropperProps',
+		'ImageCropperTheme',
+		'ImageCropperThemeProps',
+		'imageCropperCssVariables',
+		'imageCropperDataAttributes',
+		'imageCropperTheme',
+		'setImageCropperTheme',
+		'useImageCropperTheme'
 	],
 	'image-zoom': [
 		'ImageZoom',

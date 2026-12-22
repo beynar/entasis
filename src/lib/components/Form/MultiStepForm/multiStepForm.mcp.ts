@@ -58,16 +58,26 @@ MultiStepForm owns one Form per step, displays them through Stepper, validates v
 - **onValueChange**: called when the merged live value changes.
 - **onSubmitForm**: called with the validated merged payload on the final step only.
 - **onSubmitStep**: receives one \`{ value, step, index }\` payload after the step's onBeforeChange. \`value\` contains validated values from visited steps; unvisited keys remain optional. Return false to block advancing.
-- **showMeter**: whether to render the progress meter. Defaults to true.
-- **meterColor**: meter color token. Defaults to neutral.
+- **progress** accepts 'meter' (default), 'steps' or 'none'. A custom header takes precedence.
+- **showMeter** still hides the meter when false and progress is omitted.
+- **meterColor** sets the semantic color of the meter or step markers. Defaults to neutral.
 - **previousText**, **nextText**, **submitText**: navigation labels.
 - **variant**: visual presentation of the multi-step shell. Card renders one shared Card surface around the fixed meter, transitioning step content, and navigation footer. Header, meter, step fields, and footer share one horizontal inset in every variant. Each step reuses Form's card spacing and edge-to-edge separator rules without creating another Card surface. Supports plain, sectioned, and card; defaults to plain.
 - **validationMode**, **validationDebounce**: when fields validate by themselves, for every step; see Form.
-- **previousButtonProps**, **nextButtonProps**, **submitButtonProps**: Button props. Custom click handlers are composed with internal behavior; disabled and loading protection cannot be overridden. While a step submits the buttons are marked loading, never natively disabled, so the pressed button keeps keyboard focus.
+- **previousButtonProps**, **nextButtonProps**, **submitButtonProps**: Button props. Custom click handlers run first. Calling preventDefault() cancels navigation. Disabled and loading states also apply to step buttons. While a step submits the buttons are marked loading, never natively disabled, so the pressed button keeps keyboard focus.
 - **class**: additional classes on the root.
 - **theme**: MultiStepForm theme overrides plus optional nested form theme overrides.
 
 The **header**, **children**, and **footer** snippets receive the MultiStepFormState instance directly. Supplying a header or footer replaces that region's default meter or controls. In the card variant, header and footer content remains inside the shared card while only the active step content transitions.
+
+## Named steps
+
+\`<MultiStepForm items={steps} progress="steps" />\` uses each step's title or a localized step number.
+Tab enters the group once. Left and Right follow the reading direction and Home and End focus the
+first and last available step. Enter and Space activate it. The current button carries
+\`aria-current="step"\` and labels its panel. A completed step takes you back directly. The next
+step runs the same validation, onBeforeChange and onSubmitStep hooks as Next. Later steps stay
+disabled. The theme exposes steps, step and stepMarker, with complete, current and upcoming states.
 
 ## FormStep
 

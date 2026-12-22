@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { tick, type Component } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import Breadcrumbs from '$lib/components/Breadcrumbs/Breadcrumbs.svelte';
@@ -214,6 +214,161 @@ describe('navigation', () => {
 });
 
 describe('commands', () => {
+	test('a closed palette offers only enabled leaves, with no branch activation', async () => {
+		const onSelect = vi.fn();
+		mount(Command, {
+			dialog: true,
+			onSelect,
+			items: [
+				{
+					items: [
+						{
+							label: 'Move',
+							value: 'move',
+							children: [{ items: [{ label: 'Atlas', value: 'atlas' }] }]
+						},
+						{
+							label: 'Disabled',
+							value: 'disabled',
+							disabled: true,
+							children: [{ items: [{ label: 'Other', value: 'other' }] }]
+						}
+					]
+				}
+			]
+		});
+		const run = await tool('run_command');
+		expect(optionsOf(run)).toEqual(['move/atlas']);
+		await run.execute({ id: 'move/atlas' }, {});
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('atlas');
+	});
+
+	test('a closed palette exposes every nested action even when pages share a value', async () => {
+		const design = vi.fn(),
+			product = vi.fn();
+		const branch = (value: string, onSelect: () => void) => ({
+			value,
+			label: value,
+			children: [{ items: [{ value: 'settings', label: 'Settings', onSelect }] }]
+		});
+		mount(Command, {
+			dialog: true,
+			items: [
+				{
+					items: [
+						branch('design', design),
+						branch('product', product),
+						{ label: 'General', value: 'settings' }
+					]
+				}
+			]
+		});
+		const run = await tool('run_command');
+		expect(optionsOf(run)).toEqual(['design/settings', 'product/settings', 'settings']);
+		await run.execute({ id: 'product/settings' }, {});
+		expect(product).toHaveBeenCalledExactlyOnceWith('settings');
+		expect(design).not.toHaveBeenCalled();
+	});
+
+	test('a lazy branch of a closed dialog waits for an accepted open and exposes only its loaded page', async () => {
+		const onSelect = vi.fn();
+		const onOpenChange = vi.fn();
+		const children = vi.fn(async () => [{ items: [{ label: 'Atlas', value: 'atlas' }] }]);
+		mount(Command, {
+			dialog: true,
+			onSelect,
+			onOpenChange,
+			items: [
+				{
+					items: [
+						{
+							label: 'Move',
+							value: 'move',
+							children: [{ items: [{ value: 'remote', label: 'Browse', children }] }]
+						}
+					]
+				}
+			]
+		});
+		const run = await tool('run_command');
+		expect(optionsOf(run)).toEqual(['move/remote']);
+		expect(children).not.toHaveBeenCalled();
+		onOpenChange.mockImplementationOnce((_, details) => details.cancel());
+		await run.execute({ id: 'move/remote' }, {});
+		expect(children).not.toHaveBeenCalled();
+		await run.execute({ id: 'move/remote' }, {});
+		expect(onOpenChange).toHaveBeenLastCalledWith(
+			true,
+			expect.objectContaining({ interaction: 'agent' })
+		);
+		await waitFor(async () =>
+			expect(optionsOf(await tool('run_command'))).toEqual(['command-back', 'atlas'])
+		);
+		expect(children).toHaveBeenCalledOnce();
+		expect(onSelect).not.toHaveBeenCalled();
+		await (await tool('run_command')).execute({ id: 'command-back' }, {});
+		await waitFor(async () =>
+			expect(optionsOf(await tool('run_command'))).toEqual(['command-back', 'remote'])
+		);
+	});
+
+	test('a filtered Command withdraws hidden items even from a previously issued tool', async () => {
+		const onSelect = vi.fn();
+		mount(Command, {
+			items: [
+				{
+					items: [
+						{ value: 'apple', label: 'Apple' },
+						{ value: 'banana', label: 'Banana' }
+					]
+				}
+			],
+			onSelect
+		});
+		const initial = await tool('run_command');
+		const input = document.querySelector('input[role=combobox]')!;
+		await fireEvent.input(input, { target: { value: 'ban' } });
+		await waitFor(async () => expect(optionsOf(await tool('run_command'))).toEqual(['banana']));
+		await initial.execute({ id: 'apple' }, {});
+		expect(onSelect).not.toHaveBeenCalled();
+		await fireEvent.input(input, { target: { value: '' } });
+		await waitFor(async () =>
+			expect(optionsOf(await tool('run_command'))).toEqual(['apple', 'banana'])
+		);
+	});
+
+	test('a closed command dialog offers global actions and an open one follows its search and limit', async () => {
+		const onSelect = vi.fn();
+		mount(Command, {
+			dialog: true,
+			shortcut: 'k',
+			search: 'ba',
+			limit: 1,
+			onSelect,
+			items: [
+				{
+					items: [
+						{ value: 'apple', label: 'Apple' },
+						{ value: 'banana', label: 'Banana' },
+						{ value: 'basil', label: 'Basil' },
+						{ value: 'hidden', label: 'Hidden', disabled: true }
+					]
+				}
+			]
+		});
+		const global = await tool('run_command');
+		expect(optionsOf(global)).toEqual(['apple', 'banana', 'basil']);
+		await fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+		await waitFor(async () => expect(optionsOf(await tool('run_command'))).toEqual(['banana']));
+		await global.execute({ id: 'basil' }, {});
+		expect(onSelect).not.toHaveBeenCalled();
+		await (await tool('run_command')).execute({ id: 'banana' }, {});
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('banana');
+		await waitFor(async () =>
+			expect(optionsOf(await tool('run_command'))).toEqual(['apple', 'banana', 'basil'])
+		);
+	});
+
 	test('Command offers its enabled items and selects as a click does', async () => {
 		const onSelect = vi.fn();
 		mount(Command, {

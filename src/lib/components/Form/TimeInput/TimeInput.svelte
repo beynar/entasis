@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { useTheme } from '../../Theme/theme.state.svelte.js';
+	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
@@ -27,6 +31,7 @@
 		focused = $bindable(false),
 		as = 'millisecondSinceMidnight',
 		format = 'HH:MM',
+		mobileSheet = false,
 		maxValues,
 		minValues,
 		placeholder = format,
@@ -105,6 +110,8 @@
 		value === null || value === undefined ? null : normalizeTimeValue(value, as)
 	);
 
+	const layout = useTheme();
+	const t = $derived(useI18n());
 	const classes = $derived(useTimeInputTheme(theme));
 
 	const params = $derived({
@@ -130,21 +137,21 @@
 	}
 
 	// Leave incomplete text (for example "08") alone when the field loses focus.
-	let typedValue: unknown;
+	let typed: { value: unknown; format: typeof format; unit: typeof as } | undefined;
+
+	const acceptInput = (input: HTMLInputElement) => {
+		field.setValue(
+			input.value ? denormalizeTimeValue(maskitoParseTime(input.value, clock), as) : null
+		);
+		typed = { value: field.value, format, unit: as };
+	};
+	const text = inputValue(() => display ?? '', acceptInput, { manual: true });
 
 	const maskAction = (input: HTMLInputElement) => {
 		const mask = maskitoTimeOptionsGenerator(params);
 		return untrack(() => {
-			typedValue = undefined;
 			const maskedElement = new Maskito(input, mask);
-
-			input.value = display ?? '';
-			const off = on(input, 'input', () => {
-				field.setValue(
-					input.value ? denormalizeTimeValue(maskitoParseTime(input.value, clock), as) : null
-				);
-				typedValue = field.value;
-			});
+			const off = on(input, 'input', () => acceptInput(input));
 
 			return () => {
 				maskedElement.destroy();
@@ -157,9 +164,10 @@
 	$effect(() => {
 		const next = field.value;
 		const input = field.node;
-		if (field.focused || !(input instanceof HTMLInputElement) || Object.is(next, typedValue))
+		if (field.focused || !(input instanceof HTMLInputElement)) return;
+		if (typed && Object.is(next, typed.value) && typed.format === format && typed.unit === as)
 			return;
-		typedValue = undefined;
+		typed = undefined;
 		input.value = display ?? '';
 	});
 </script>
@@ -167,10 +175,13 @@
 <Popover
 	id={`${id}-time-popover`}
 	bind:open={pickerOpen}
+	{mobileSheet}
+	mobileSheetSizeTransition={false}
 	focusOnClose={() => field.node ?? true}
 	position="bottom-start"
 	size="small"
-	class={classes.popover({ columns })}
+	label={typeof rest.label === 'string' ? rest.label : t.timePicker}
+	class={mobileSheet && layout.isMobile ? undefined : classes.popover({ columns })}
 >
 	<TimeInputPicker
 		id={`${id}-time-picker`}
@@ -211,17 +222,28 @@
 				{placeholder}
 				class={classes.input({ disabled: field.disabled, size: rest.size })}
 				disabled={field.disabled}
-				onclick={() => {
-					if (!field.disabled) popover.open();
+				onclick={(event) => {
+					if (field.disabled || event.defaultPrevented) return;
+					event.currentTarget.focus({ preventScroll: true });
+					popover.open();
 				}}
 				onkeydown={(event) => {
 					// The clock button is out of the Tab order (Tab goes to the next field), so the
 					// input opens the picker itself, as DateInput does.
-					if (event.key !== 'ArrowDown' || event.defaultPrevented || field.disabled) return;
+					if (
+						event.key !== 'ArrowDown' ||
+						event.defaultPrevented ||
+						isCompositionKey(event) ||
+						field.disabled
+					)
+						return;
 					event.preventDefault();
 					if (!pickerOpen) popover.open();
-					focusIntoPopup(() => document.getElementById(`${id}-time-picker`));
+					focusIntoPopup(event.currentTarget, () =>
+						pickerOpen ? document.getElementById(`${id}-time-picker`) : null
+					);
 				}}
+				{...text}
 				{@attach maskAction}
 			/>
 			<TimeInputTrigger

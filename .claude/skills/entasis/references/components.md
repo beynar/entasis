@@ -90,6 +90,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Text input](https://entasis.beynar.workers.dev/components/text-input.md) `entasis/text-input` — The TextInput component is a versatile text input field with support for different input types (text, email, URL), validation, and consistent styling.
 - [Textarea](https://entasis.beynar.workers.dev/components/text-area.md) `entasis/text-area` — The TextArea component provides a multi-line text input field with a configurable row count, a maximum length, and validation.
 - [Time input](https://entasis.beynar.workers.dev/components/time-input.md) `entasis/time-input` — Masked time entry with a WheelPicker for each segment in the popover.
+- [Transfer list](https://entasis.beynar.workers.dev/components/transfer-list.md) `entasis/transfer-list` — Assign items between two searchable lists by dragging, using the transfer buttons or pressing Enter.
 - [Voice input](https://entasis.beynar.workers.dev/components/voice-input.md) `entasis/voice-input` — VoiceInput records microphone audio into a bindable Blob, renders live microphone feedback, and previews the finalized recording with a seekable waveform.
 - [Wheel picker](https://entasis.beynar.workers.dev/components/wheel-picker.md) `entasis/wheel-picker` — Pick a string or number on a vertical drum.
 
@@ -104,6 +105,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Chip](https://entasis.beynar.workers.dev/components/chip.md) `entasis/chip` — The Chip component is a compact element for displaying tags, labels, categories, filters, or positioned indicators.
 - [Countdown](https://entasis.beynar.workers.dev/components/countdown.md) `entasis/countdown` — Countdown shows the time left until a moment, as localized text: "3 days", "3 days, 4 hours", or a compact clock ("2:14:05").
 - [Event calendar](https://entasis.beynar.workers.dev/components/event-calendar.md) `entasis/event-calendar` — A typed scheduling calendar for Svelte 5.
+- [Filter bar](https://entasis.beynar.workers.dev/components/filter-bar.md) `entasis/filter-bar` — Edit and save structured filters shared by tables, boards, calendars and lists.
 - [Funnel](https://entasis.beynar.workers.dev/components/funnel.md) `entasis/funnel` — Compare stage counts and conversion rates across a sequence.
 - [Gantt chart](https://entasis.beynar.workers.dev/components/gantt-chart.md) `entasis/gantt-chart` — GanttChart is Entasis's typed project-scheduling surface for Svelte 5.
 - [Heat map](https://entasis.beynar.workers.dev/components/heat-map.md) `entasis/heat-map` — Compare values across rows and columns by color intensity.
@@ -121,6 +123,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Table](https://entasis.beynar.workers.dev/components/table.md) `entasis/table` — The Table component provides a flexible way to display tabular data with support for headers, footers, and customizable rows.
 - [Data table](https://entasis.beynar.workers.dev/components/data-table.md) `entasis/data-table` — DataTable is the typed, interactive, virtualized table for application data.
 - [Timeline](https://entasis.beynar.workers.dev/components/timeline.md) `entasis/timeline` — Render an ordered sequence of dated or descriptive events on a vertical or horizontal axis.
+- [Trace](https://entasis.beynar.workers.dev/components/trace.md) `entasis/trace` — Inspect a workflow as steps or as time intervals, including parallel and nested operations.
 - [Tree](https://entasis.beynar.workers.dev/components/tree.md) `entasis/tree` — Virtualized file tree powered by @pierre/trees.
 - [Waterfall](https://entasis.beynar.workers.dev/components/waterfall.md) `entasis/waterfall` — Trace how gains and losses turn an opening balance into a total.
 
@@ -167,6 +170,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 
 ## Overlays
 
+- [Comment pin](https://entasis.beynar.workers.dev/components/comment-pin.md) `entasis/comment-pin` — Anchor discussions to points on an image, document or other positioned surface.
 - [Dialog](https://entasis.beynar.workers.dev/components/dialog.md) `entasis/dialog` — The Dialog component (also known as Modal) displays content in a layer above the page, blocking interaction with the rest of the application until dismissed.
 - [Floating window](https://entasis.beynar.workers.dev/components/floating-window.md) `entasis/floating-window` — FloatingWindow renders a portaled utility window, non-modal unless `backdrop` is set, that can be moved, resized, minimized into a configurable viewport-edge dock, restored, and closed.
 - [Hover card](https://entasis.beynar.workers.dev/components/hover-card.md) `entasis/hover-card` — HoverCard previews supplemental content when a trigger is hovered or focused.
@@ -182,6 +186,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Before / after](https://entasis.beynar.workers.dev/components/before-after.md) `entasis/before-after` — Two contents laid one over the other with a draggable divider between them: the before side shows up to the divider, the after side past it.
 - [Carousel](https://entasis.beynar.workers.dev/components/carousel.md) `entasis/carousel` — Carousel renders a scrollable collection from items.
 - [Image gallery](https://entasis.beynar.workers.dev/components/image-gallery.md) `entasis/image-gallery` — ImageGallery enhances descendant images inside arbitrary HTML.
+- [Image cropper](https://entasis.beynar.workers.dev/components/image-cropper.md) `entasis/image-cropper` — Crop a local file or image URL using edge and corner handles, pinch zoom and quarter-turn rotation.
 - [Image zoom](https://entasis.beynar.workers.dev/components/image-zoom.md) `entasis/image-zoom` — ImageZoom renders an accessible image trigger powered by LightGallery's Medium Zoom plugin.
 - [Media volume](https://entasis.beynar.workers.dev/components/media-volume.md) `entasis/media-volume` — MediaVolumeControl composes a mute button and volume slider in inline or popover mode.
 - [Document viewer](https://entasis.beynar.workers.dev/components/document-viewer.md) `entasis/document-viewer` — A client-only, read-only viewer for PDF, DOCX/DOC, XLSX/XLS, CSV, and PPTX/PPT.

@@ -2301,6 +2301,37 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'transfer-list',
+		subpath: 'entasis/transfer-list',
+		sourceIndex: 'src/lib/components/TransferList/index.ts',
+		exportedSymbols: [
+			'TransferList',
+			'TransferListCssVariable',
+			'TransferListDataAttribute',
+			'TransferListItem',
+			'TransferListProps',
+			'TransferListTheme',
+			'TransferListThemeProps',
+			'TransferSide',
+			'setTransferListTheme',
+			'transferListCssVariables',
+			'transferListDataAttributes',
+			'transferListTheme',
+			'useTransferListTheme'
+		],
+		docs: [
+			{
+				id: 'transfer-list',
+				route: '/components/transfer-list',
+				category: 'Forms',
+				label: 'Transfer list'
+			}
+		],
+		capabilities: ['svelte', 'component', 'forms'],
+		relatedComponents: ['checkboxes-input', 'sortable-list', 'select'],
+		visibility: 'public'
+	},
+	{
 		id: 'voice-input',
 		subpath: 'entasis/voice-input',
 		sourceIndex: 'src/lib/components/Form/VoiceInput/index.ts',
@@ -2756,6 +2787,43 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'dataDisplay'],
 		relatedComponents: ['calendar', 'gantt-chart'],
+		visibility: 'public'
+	},
+	{
+		id: 'filter-bar',
+		subpath: 'entasis/filter-bar',
+		sourceIndex: 'src/lib/components/FilterBar/index.ts',
+		exportedSymbols: [
+			'FilterBar',
+			'FilterBarCssVariable',
+			'FilterBarDataAttribute',
+			'FilterBarProps',
+			'FilterBarTheme',
+			'FilterBarThemeProps',
+			'FilterField',
+			'FilterGroup',
+			'FilterOperator',
+			'FilterPredicateOptions',
+			'FilterQuery',
+			'FilterRule',
+			'FilterView',
+			'createFilterPredicate',
+			'filterBarCssVariables',
+			'filterBarDataAttributes',
+			'filterBarTheme',
+			'setFilterBarTheme',
+			'useFilterBarTheme'
+		],
+		docs: [
+			{
+				id: 'filter-bar',
+				route: '/components/filter-bar',
+				category: 'Data display',
+				label: 'Filter bar'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['data-table', 'kanban', 'combobox'],
 		visibility: 'public'
 	},
 	{
@@ -3398,6 +3466,39 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'trace',
+		subpath: 'entasis/trace',
+		sourceIndex: 'src/lib/components/Trace/index.ts',
+		exportedSymbols: [
+			'Trace',
+			'TraceCssVariable',
+			'TraceDataAttribute',
+			'TraceItem',
+			'TraceItemPayload',
+			'TraceProps',
+			'TraceStatus',
+			'TraceTheme',
+			'TraceThemeProps',
+			'TraceView',
+			'setTraceTheme',
+			'traceCssVariables',
+			'traceDataAttributes',
+			'traceTheme',
+			'useTraceTheme'
+		],
+		docs: [
+			{
+				id: 'trace',
+				route: '/components/trace',
+				category: 'Data display',
+				label: 'Trace'
+			}
+		],
+		capabilities: ['svelte', 'component', 'dataDisplay'],
+		relatedComponents: ['timeline', 'gantt-chart', 'progress'],
+		visibility: 'public'
+	},
+	{
 		id: 'tree',
 		subpath: 'entasis/tree',
 		sourceIndex: 'src/lib/components/Tree/index.ts',
@@ -3810,6 +3911,8 @@ export const componentInventory = [
 		sourceIndex: 'src/lib/components/Toast/index.ts',
 		exportedSymbols: [
 			'Toast',
+			'ToastCssVariable',
+			'ToastDataAttribute',
 			'ToastProps',
 			'ToastPromiseOptions',
 			'ToastTheme',
@@ -3820,6 +3923,8 @@ export const componentInventory = [
 			'ToasterProps',
 			'setToastTheme',
 			'toast',
+			'toastCssVariables',
+			'toastDataAttributes',
 			'useToastTheme'
 		],
 		docs: [
@@ -3962,6 +4067,8 @@ export const componentInventory = [
 		sourceIndex: 'src/lib/components/Command/index.ts',
 		exportedSymbols: [
 			'Command',
+			'CommandCssVariable',
+			'CommandDataAttribute',
 			'CommandGroup',
 			'CommandItem',
 			'CommandProps',
@@ -3969,6 +4076,8 @@ export const componentInventory = [
 			'CommandState',
 			'CommandTheme',
 			'CommandThemeProps',
+			'commandCssVariables',
+			'commandDataAttributes',
 			'commandTheme',
 			'setCommandTheme',
 			'useCommandTheme'
@@ -4324,6 +4433,38 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'menus'],
 		relatedComponents: ['menu', 'context-menu'],
+		visibility: 'public'
+	},
+	{
+		id: 'comment-pin',
+		subpath: 'entasis/comment-pin',
+		sourceIndex: 'src/lib/components/CommentPin/index.ts',
+		exportedSymbols: [
+			'CommentPin',
+			'CommentPinCssVariable',
+			'CommentPinDataAttribute',
+			'CommentPinItem',
+			'CommentPinMovePayload',
+			'CommentPinPayload',
+			'CommentPinProps',
+			'CommentPinTheme',
+			'CommentPinThemeProps',
+			'commentPinCssVariables',
+			'commentPinDataAttributes',
+			'commentPinTheme',
+			'setCommentPinTheme',
+			'useCommentPinTheme'
+		],
+		docs: [
+			{
+				id: 'comment-pin',
+				route: '/components/comment-pin',
+				category: 'Overlays',
+				label: 'Comment pin'
+			}
+		],
+		capabilities: ['svelte', 'component', 'overlays'],
+		relatedComponents: ['popover', 'dialog', 'avatar'],
 		visibility: 'public'
 	},
 	{
@@ -4729,6 +4870,39 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'media'],
 		relatedComponents: ['image-zoom', 'carousel'],
+		visibility: 'public'
+	},
+	{
+		id: 'image-cropper',
+		subpath: 'entasis/image-cropper',
+		sourceIndex: 'src/lib/components/ImageCropper/index.ts',
+		exportedSymbols: [
+			'CropExportOptions',
+			'CropRotation',
+			'CropShape',
+			'ImageCrop',
+			'ImageCropper',
+			'ImageCropperCssVariable',
+			'ImageCropperDataAttribute',
+			'ImageCropperProps',
+			'ImageCropperTheme',
+			'ImageCropperThemeProps',
+			'imageCropperCssVariables',
+			'imageCropperDataAttributes',
+			'imageCropperTheme',
+			'setImageCropperTheme',
+			'useImageCropperTheme'
+		],
+		docs: [
+			{
+				id: 'image-cropper',
+				route: '/components/image-cropper',
+				category: 'Media',
+				label: 'Image cropper'
+			}
+		],
+		capabilities: ['svelte', 'component', 'media'],
+		relatedComponents: ['file-input', 'image-zoom', 'avatar'],
 		visibility: 'public'
 	},
 	{
@@ -5655,6 +5829,7 @@ export const relatedComponents = {
 	'text-input': ['text-area', 'number-input'],
 	'text-area': ['text-input', 'rich-text-input'],
 	'time-input': ['date-input', 'wheel-picker'],
+	'transfer-list': ['checkboxes-input', 'sortable-list', 'select'],
 	'voice-input': ['text-input', 'ai-composer'],
 	'wheel-picker': ['time-input', 'select', 'slider'],
 	address: ['address-input'],
@@ -5666,6 +5841,7 @@ export const relatedComponents = {
 	chip: ['tag-group'],
 	countdown: ['stat', 'progress'],
 	'event-calendar': ['calendar', 'gantt-chart'],
+	'filter-bar': ['data-table', 'kanban', 'combobox'],
 	funnel: ['waterfall', 'bullet-chart', 'chart'],
 	'gantt-chart': ['event-calendar', 'timeline'],
 	'heat-map': ['chart', 'sparkline'],
@@ -5683,6 +5859,7 @@ export const relatedComponents = {
 	table: ['data-table'],
 	'data-table': ['table'],
 	timeline: ['gantt-chart'],
+	trace: ['timeline', 'gantt-chart', 'progress'],
 	tree: [],
 	waterfall: ['funnel', 'bullet-chart', 'chart'],
 	alert: ['toast', 'confirmation'],
@@ -5714,6 +5891,7 @@ export const relatedComponents = {
 	'menu-bar': ['menu'],
 	'menu-option': ['menu'],
 	'popup-menu': ['menu', 'context-menu'],
+	'comment-pin': ['popover', 'dialog', 'avatar'],
 	dialog: ['popover', 'overlay'],
 	'floating-window': ['dialog', 'overlay'],
 	'hover-card': ['popover', 'tooltip'],
@@ -5726,6 +5904,7 @@ export const relatedComponents = {
 	'before-after': ['slider', 'aspect-ratio', 'image-zoom'],
 	carousel: ['image-gallery'],
 	'image-gallery': ['image-zoom', 'carousel'],
+	'image-cropper': ['file-input', 'image-zoom', 'avatar'],
 	'image-zoom': ['image-gallery'],
 	'media-volume': ['audio-player', 'video-player'],
 	'document-viewer': ['ai-file-preview'],

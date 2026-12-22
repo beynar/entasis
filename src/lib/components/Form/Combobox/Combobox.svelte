@@ -6,7 +6,7 @@
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import type { ComboboxProps, ComboboxOption } from './combobox.props.js';
-	import Popover from '../../Popover/Popover.svelte';
+
 	import { popupOpenClaim } from '../../Popover/popover.claims.js';
 	import { xIcon } from '../../Icons/x.js';
 	import { magnifyingGlassIcon } from '../../Icons/magnifyingGlass.js';
@@ -33,6 +33,7 @@
 		onOpenChange,
 		onAfterOpen,
 		onAfterClose,
+		mobileSheet = false,
 		required = false,
 		size = 'normal',
 		density: densityProp,
@@ -137,6 +138,7 @@
 	});
 
 	const controller = new ComboboxController({
+		mobileSheet: () => mobileSheet,
 		id,
 		field,
 		items: () => items,
@@ -227,28 +229,19 @@
 	const classes = $derived(useComboboxTheme(theme));
 </script>
 
-<Popover
-	haspopup="listbox"
-	closeOnClickOutside={false}
-	closeOnEscape={false}
-	focusOnClose={false}
-	fitTrigger
-	position="bottom"
-	size="small"
-	open={controller.visible}
-	onAfterOpen={() => onAfterOpen?.()}
-	onAfterClose={() => onAfterClose?.()}
+<ComboboxPopup
+	label={typeof rest.label === 'string' ? rest.label : undefined}
+	{onAfterOpen}
+	{onAfterClose}
+	{controller}
+	{classes}
+	{size}
+	{density}
+	{separators}
+	{item}
+	{i18n}
+	isSelected={(option) => field.value === option.value}
 >
-	<ComboboxPopup
-		{controller}
-		{classes}
-		{size}
-		{density}
-		{separators}
-		{item}
-		{i18n}
-		isSelected={(option) => field.value === option.value}
-	/>
 	{#snippet trigger(popover: PopoverApi)}
 		<Field
 			{density}
@@ -276,7 +269,10 @@
 				{...field.ariaAttrs({ role: 'combobox', native: 'text' })}
 				type="text"
 				{id}
-				bind:value={searchValue}
+				bind:value={controller.input.read, controller.input.write}
+				oncompositionstart={controller.input.start}
+				oncompositionend={(event) => controller.endComposition(event)}
+				onblur={controller.input.end}
 				placeholder={selectedOption ? selectedOption.label : placeholder}
 				bind:this={field.node}
 				bind:focused={field.focused}
@@ -317,4 +313,4 @@
 			{/if}
 		</Field>
 	{/snippet}
-</Popover>
+</ComboboxPopup>

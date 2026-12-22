@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { tab } from '$lib/testing/browser.test-helper.js';
 import ThemeProviderHarness from '../Theme/ThemeProviderHarness.test.svelte';
 import AIAskUserQuestion from './AIAskUserQuestion.svelte';
 import type { AIAskQuestion } from './aiAskUserQuestion.props.js';
@@ -69,7 +70,7 @@ test('a11y:ai-ask-user-question.step-focus Enter moves focus into the next step 
 	await expect.poll(focusInActiveStep).toBe(true);
 });
 
-test('Enter on a focused step without controls continues and submits', async () => {
+test('Enter continues and submits on a file step while Tab reaches the chooser', async () => {
 	const submissions: unknown[] = [];
 	render(ThemeProviderHarness, {
 		props: {
@@ -89,6 +90,9 @@ test('Enter on a focused step without controls continues and submits', async () 
 	await userEvent.keyboard('{Control>}{Enter}{/Control}');
 	await expect.poll(() => activeStep()?.textContent).toContain('Files');
 	await expect.poll(() => document.activeElement === activeStep()).toBe(true);
+	await tab();
+	expect(document.activeElement?.closest('[data-slot="ai-ask-user-question-file"]')).toBeTruthy();
+	activeStep()?.focus();
 
 	await userEvent.keyboard('{Enter}');
 	await expect.poll(() => activeStep()?.textContent).toContain('More files');

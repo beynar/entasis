@@ -415,6 +415,7 @@
 				/>
 				{#if !field.disabled && !field.readOnly}
 					<Button
+						type="button"
 						tool={false}
 						variant="link"
 						size="small"

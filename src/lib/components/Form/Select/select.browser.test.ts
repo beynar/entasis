@@ -3,6 +3,8 @@
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
+import type { SelectOption } from './select.props.js';
 import { tab } from '$lib/testing/browser.test-helper.js';
 import SelectHarness from './SelectHarness.test.svelte';
 
@@ -14,6 +16,44 @@ const items = Array.from({ length: 30 }, (_, index) => ({
 const trigger = () => page.getByRole('combobox', { name: 'Fruit' });
 const rect = (element: Element) => element.getBoundingClientRect();
 const middle = (element: Element) => rect(element).top + rect(element).height / 2;
+
+test('a custom option keeps its text name, search, disabled state and submitted value', async () => {
+	const item = createRawSnippet<[SelectOption]>((option) => ({
+		render: () => `<span>${option().label} · ${option().disabled ? 'Away' : 'Available'}</span>`
+	}));
+	await render(SelectHarness, {
+		props: {
+			label: 'Fruit',
+			name: 'fruit',
+			filter: true,
+			item,
+			items: [
+				{
+					label: 'Seasonal',
+					items: [
+						{ label: 'Apple', value: 'a' },
+						{ label: 'Pear', value: 'p', disabled: true }
+					]
+				}
+			]
+		}
+	});
+	await userEvent.click(trigger());
+	const search = page.getByRole('searchbox');
+	await expect.element(search).toHaveFocus();
+	const apple = page.getByRole('option', { name: 'Apple', exact: true });
+	await expect.element(apple).toHaveTextContent('Apple · Available');
+	await expect.element(page.getByRole('option', { name: 'Pear', exact: true })).toBeDisabled();
+	await userEvent.fill(search, 'Available');
+	await expect.element(page.getByRole('option')).not.toBeInTheDocument();
+	await userEvent.fill(search, 'app');
+	await expect.element(apple).toBeVisible();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(trigger()).toHaveTextContent('Apple');
+	await expect.element(trigger()).not.toHaveTextContent('Available');
+	const form = page.getByTestId('form').element() as HTMLFormElement;
+	expect(new FormData(form).getAll('fruit')).toEqual(['a']);
+});
 
 test('an item-aligned list puts the selected option on the trigger', async () => {
 	await render(SelectHarness, { props: { label: 'Fruit', items, defaultValue: 'item-12' } });

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
@@ -200,16 +202,13 @@
 			: maskitoDateOptionsGenerator({ mode: mask.date, separator: dateSeparator });
 		const maskedElement = new Maskito(input, options);
 
-		if (value) {
-			input.value = formatDate(value);
-		}
 		return () => {
 			maskedElement.destroy();
 		};
 	};
 
-	const handleInput = (e: Event) => {
-		const currentValue = (e.currentTarget as HTMLInputElement).value;
+	const acceptInput = (input: HTMLInputElement) => {
+		const currentValue = input.value;
 		if (!currentValue) {
 			field.value = null;
 			return;
@@ -220,6 +219,8 @@
 			field.value = toPeriodStart(date);
 		}
 	};
+
+	const text = inputValue(() => formatDate(value ?? null), acceptInput, { manual: true });
 
 	const handleCalendarChange = (picked: Date | null) => {
 		const date = picked
@@ -291,28 +292,33 @@
 				{placeholder}
 				disabled={field.disabled}
 				class={classes.input({ disabled: field.disabled, size: rest.size })}
+				{...text}
 				{@attach maskAction}
-				oninput={handleInput}
-				onfocus={() => {
-					field.focused = true;
-				}}
-				onclick={() => {
-					if (!field.disabled) isCalendarOpen = true;
+				oninput={(event) => acceptInput(event.currentTarget)}
+				bind:focused={field.focused}
+				onclick={(event) => {
+					if (field.disabled || event.defaultPrevented) return;
+					event.currentTarget.focus({ preventScroll: true });
+					isCalendarOpen = true;
 				}}
 				onkeydown={(event) => {
 					// Keyboard users open the calendar deliberately; tabbing through never pops it.
 					// ArrowDown opens it and moves focus onto the selected day (the calendar button
 					// is out of the Tab order, so this is the keyboard's way in).
-					if (event.key !== 'ArrowDown' || event.defaultPrevented || field.disabled) return;
+					if (
+						event.key !== 'ArrowDown' ||
+						event.defaultPrevented ||
+						isCompositionKey(event) ||
+						field.disabled
+					)
+						return;
 					event.preventDefault();
 					isCalendarOpen = true;
 					focusIntoPopup(
-						() => document.getElementById(`${id}-calendar-popover`),
+						event.currentTarget,
+						() => (isCalendarOpen ? document.getElementById(`${id}-calendar-popover`) : null),
 						'[data-date][tabindex="0"]'
 					);
-				}}
-				onblur={() => {
-					field.focused = false;
 				}}
 			/>
 			{#if weekBadge}

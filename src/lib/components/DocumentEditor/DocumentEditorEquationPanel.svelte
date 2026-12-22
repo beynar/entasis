@@ -85,6 +85,7 @@
 					}}
 				/>
 				<Button
+					type="button"
 					variant="soft"
 					color="primary"
 					size="small"

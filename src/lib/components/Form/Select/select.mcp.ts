@@ -83,6 +83,8 @@ outside the listbox. The catalog supplies \`search\`, \`searchEllipsis\`, \`noRe
 
 ## Props
 
+- **mobileSheet** (default false) opens the picker as a bottom sheet on small screens. Desktop keeps the popover. The sheet keeps the optional filter and the multiple selection list together.
+
 Extends all Field component props plus:
 
 ### Core Props
@@ -95,6 +97,7 @@ Extends all Field component props plus:
 - **autocomplete**: string - Autofill token (\`country\`, \`address-level1\`...). Renders a visually hidden text input the browser can autofill; the filled text selects the option whose value matches, else whose label matches (ignoring case and accents). Autofill never opens the list and is ignored while disabled or read-only
 - **items**: readonly (SelectOption | SelectOptionGroup)[] - Flat \`{ value, label, disabled? }\` options and/or \`{ label, items }\` groups; readonly arrays and \`as const\` data are accepted
 - **placeholder**: string (default: 'Select an option') - Trigger text when no selection
+- **item** (Snippet<[SelectOption]>) replaces the option body. Include the option label as visible text and keep extra icons decorative. Do not nest interactive controls. The option label still supplies its accessible name, typeahead, default filter, tool label and default trigger text. The checkmark and disabled state stay with Select.
 - **filter** (boolean or SelectFilterOptions) adds a search field above the list and opens a dropdown even when item alignment is enabled. Matching uses the catalog locale and ignores case and accents. Pass an object with optional \`label\`, \`placeholder\` and \`match(option, search)\` to customize it. Empty searches show every option.
 - **search** (bindable string) holds the query independently from the selection. Supply an initial string to retain it across openings. A local query clears after the panel finishes closing.
 - **defaultSearch** (string) seeds the first search.

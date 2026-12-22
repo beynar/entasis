@@ -56,6 +56,7 @@
 	labelPosition="${controls.value.labelPosition}"
 	disabled={${controls.value.disabled}}
 	readOnly={${controls.value.readOnly}}
+	mobileSheet
 	label="Opening time"
 	description="When the store opens on weekdays"
 	bind:value={openingTime}
@@ -69,6 +70,7 @@
 				labelPosition={controls.value.labelPosition}
 				disabled={controls.value.disabled}
 				readOnly={controls.value.readOnly}
+				mobileSheet
 				label="Opening time"
 				description="When the store opens on weekdays"
 				bind:value={openingTime}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { inputValue } from '$lib/utils/inputValue.svelte.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
@@ -159,8 +161,8 @@
 		}
 	};
 
-	const handleInput = (event: Event) => {
-		const raw = (event.currentTarget as HTMLInputElement).value;
+	const acceptInput = (input: HTMLInputElement) => {
+		const raw = input.value;
 		if (!raw.trim()) {
 			field.value = null;
 			return;
@@ -171,6 +173,10 @@
 		}
 		// Unparseable text stays as typed; the blur effect below reverts it to the canonical value.
 	};
+
+	const text = inputValue(() => formatColor(toHex(field.value ?? '')), acceptInput, {
+		manual: true
+	});
 
 	// Reformat the input from the canonical value whenever the value or format changes and the field
 	// is not being edited (so a live draft is never clobbered; blur reverts unparseable drafts).
@@ -268,25 +274,31 @@
 				autocapitalize="off"
 				aria-label={`${t.color} ${t.value}`}
 				class={classes.input({ disabled: field.disabled, size: rest.size })}
+				{...text}
 				{@attach colorMask({ format: () => format })}
 				onkeydown={(event) => {
 					// Keyboard users open the picker deliberately; tabbing through never pops it. The
 					// swatch button is out of the Tab order, so ArrowDown opens it and moves focus onto
 					// its first control.
-					if (event.key !== 'ArrowDown' || event.defaultPrevented || field.disabled) return;
+					if (
+						event.key !== 'ArrowDown' ||
+						event.defaultPrevented ||
+						isCompositionKey(event) ||
+						field.disabled
+					)
+						return;
 					event.preventDefault();
 					if (!isPickerOpen) popover.open();
-					focusIntoPopup(() => document.getElementById(`${id}-color-picker`));
+					focusIntoPopup(event.currentTarget, () =>
+						isPickerOpen ? document.getElementById(`${id}-color-picker`) : null
+					);
 				}}
-				oninput={handleInput}
-				onfocus={() => {
-					field.focused = true;
-				}}
-				onclick={() => {
-					if (!field.disabled) isPickerOpen = true;
-				}}
-				onblur={() => {
-					field.focused = false;
+				oninput={(event) => acceptInput(event.currentTarget)}
+				bind:focused={field.focused}
+				onclick={(event) => {
+					if (field.disabled || event.defaultPrevented) return;
+					event.currentTarget.focus({ preventScroll: true });
+					isPickerOpen = true;
 				}}
 			/>
 		</Field>

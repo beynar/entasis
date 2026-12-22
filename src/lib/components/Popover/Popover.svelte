@@ -366,6 +366,7 @@
 	{:else if typeof trigger !== 'boolean'}
 		{@const { content, children, onclick, ...buttonProps } = trigger}
 		<Button
+			type="button"
 			{...buttonProps}
 			{...popover.triggerProps}
 			onclick={composeHandlers(onclick, (event) => {

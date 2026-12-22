@@ -74,9 +74,11 @@ export type MultiStepFormProps<I extends MultiStepFormItems = FormStep[]> = With
 		items: I & MultiStepFormItemsWithState<I>;
 		/** How this appears to AI agents under `<Theme webmcp>`: nothing to set for it to work, options to refine it, `false` to keep it from agents. */
 		tool?: WebMCPToolProp;
-		/** When true, renders a progress meter above the stepper. */
+		/** Header progress. Named steps allow going back or validating the next step. Defaults to the meter. */
+		progress?: 'meter' | 'steps' | 'none';
+		/** Shows the progress meter when `progress` is omitted. Defaults to true. */
 		showMeter?: boolean;
-		/** Color token applied to the progress meter segments. Defaults to neutral. */
+		/** Color of the meter or step markers. Defaults to neutral. */
 		meterColor?: Colors;
 		/** Label for the previous-step navigation button. */
 		previousText?: string;

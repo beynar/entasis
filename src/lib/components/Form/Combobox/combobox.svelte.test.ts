@@ -380,6 +380,22 @@ describe('Combobox async items', () => {
 		expect(screen.getByTestId('loading')).toHaveTextContent('false');
 	});
 
+	test('a response for a previous query cannot arrive during the debounce', async () => {
+		const ready = deferred<ComboboxItems>();
+		const items = vi.fn(() => ready.promise);
+		mount({ items });
+		await type('a');
+		await waitFor(() => expect(items).toHaveBeenCalledOnce());
+		await type('b');
+		expect(items.mock.calls[0]).toEqual([
+			'a',
+			{ signal: expect.objectContaining({ aborted: true }) }
+		]);
+		ready.resolve([fruits[0]]);
+		await ready.promise;
+		expect(optionLabels()).toEqual([]);
+	});
+
 	test('results stay visible while the next search loads', async () => {
 		const pending: ReturnType<typeof deferred<ComboboxItems>>[] = [];
 		const items = () => {
@@ -393,13 +409,27 @@ describe('Combobox async items', () => {
 		pending[0].resolve([{ value: 'apple', label: 'Apple' }]);
 		await waitFor(() => expect(optionLabels()).toEqual(['Apple']));
 		await fireEvent.input(input(), { target: { value: 'ap' } });
+		// During the debounce, before the next request has even started.
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+		expect(screen.getByRole('option')).toHaveAttribute('aria-disabled', 'true');
+		await key('Enter');
+		expect(value()).toBeNull();
 		await waitFor(() => expect(pending).toHaveLength(2));
 		// Loading: the old rows remain, flagged busy, with a status row beside the listbox.
 		expect(optionLabels()).toEqual(['Apple']);
 		expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+		const apple = screen.getByRole('option');
+		expect(apple).toHaveAttribute('aria-disabled', 'true');
+		expect(input()).not.toHaveAttribute('aria-activedescendant');
+		await fireEvent.click(apple);
+		await key('Enter');
+		expect(value()).toBeNull();
+		expect(input()).toHaveValue('ap');
 		expect(screen.getByText('Loading...').closest('[role="listbox"]')).toBeNull();
 		pending[1].resolve([{ value: 'apple', label: 'Apple' }]);
 		await waitFor(() => expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy'));
+		await key('Enter');
+		expect(value()).toBe('apple');
 	});
 
 	test('an error is shown beside the listbox', async () => {

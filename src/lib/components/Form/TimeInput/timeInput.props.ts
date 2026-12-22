@@ -3,6 +3,8 @@ import type { TimeInputThemeProps } from './timeInput.theme.js';
 import type { MaskitoTimeParams } from '@maskito/kit';
 
 export type TimeInputProps = InputProps<'time'> & {
+	/** Present the picker in a bottom sheet on small screens. Defaults to false. */
+	mobileSheet?: boolean;
 	/** Placeholder text shown in the masked input; defaults to the `format` string. */
 	placeholder?: string;
 	/** Unit for the numeric value: minutes, seconds, or milliseconds since midnight. */

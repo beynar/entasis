@@ -8,23 +8,17 @@
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import type { TagsInputProps } from './tagsInput.props.js';
 	import type { ComboboxOption } from '../Combobox/combobox.props.js';
-	import Chip from '../../Chip/Chip.svelte';
-	import Popover from '../../Popover/Popover.svelte';
-	import { xIcon } from '../../Icons/x.js';
+	import TagToolbar from './TagToolbar.svelte';
+
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import { useTagsInputTheme } from './tagsInput.theme.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { flattenItems } from '../Combobox/combobox.items.js';
 	import { ComboboxController } from '../Combobox/combobox.state.svelte.js';
 	import ComboboxPopup from '../Combobox/ComboboxPopup.svelte';
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
-	import type { Attachment } from 'svelte/attachments';
-	import { on } from 'svelte/events';
-	import { flip } from 'svelte/animate';
-	import { scale } from 'svelte/transition';
 	import { SvelteMap } from 'svelte/reactivity';
 
 	let {
@@ -39,6 +33,7 @@
 		onOpenChange,
 		onAfterOpen,
 		onAfterClose,
+		mobileSheet = false,
 		required = false,
 		size = 'normal',
 		density: densityProp,
@@ -154,6 +149,7 @@
 	const removable = $derived(!field.disabled && !field.readOnly);
 
 	const controller = new ComboboxController({
+		mobileSheet: () => mobileSheet,
 		id,
 		field,
 		items: () => items,
@@ -221,71 +217,12 @@
 		field.setValue(tags.filter((tag) => tag !== tagValue));
 	};
 
-	let toolbar = $state<HTMLElement | null>(null);
 	const direction = useDirection(() => field.node);
-	// A removed tag stays in the DOM until its exit transition ends: only live tags count.
-	const chipButtons = () =>
-		Array.from(toolbar?.querySelectorAll<HTMLButtonElement>('button[data-tag]') ?? []).filter(
-			(button) => tags.includes(button.dataset.tag ?? '')
-		);
-
-	// Remove the tag of a focused remove button and hand focus to its neighbour (the next tag,
-	// else the previous one, else the input), so the focused button leaving the DOM never drops
-	// focus to the body.
-	const removeFocusedTag = (button: HTMLButtonElement) => {
-		const tag = button.dataset.tag;
-		if (tag === undefined) return;
-		const index = chipButtons().indexOf(button);
-		const hadFocus = button.ownerDocument.activeElement === button;
-		removeTag(tag);
-		if (!hadFocus) return;
-		void tick().then(() => {
-			const remaining = chipButtons();
-			(remaining[index] ?? remaining[index - 1] ?? field.node)?.focus();
-		});
-	};
-
-	// The remove buttons are one roving tab stop: arrows move between them, the others are out of
-	// the tab order.
-	const navigation = useNavigation({
-		enabled: () => removable,
-		orientation: 'horizontal',
-		loop: false,
-		focusableContainer: false,
-		// The remove buttons as the list renders them, so `tabIndexAt` puts the one Tab stop on the
-		// first of them in the server markup.
-		renderedItems: () => ({ count: removable ? tags.length : 0 })
-	});
-
-	// Backspace and Delete remove the focused tag and hand focus to its neighbour (the next
-	// tag, else the previous one, else the input); the arrow past the last tag returns to the input.
-	const toolbarKeys: Attachment<HTMLElement> = (node) =>
-		on(
-			node,
-			'keydown',
-			(event) => {
-				const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
-					'button[data-tag]'
-				);
-				if (!button || event.defaultPrevented || !removable) return;
-				const buttons = chipButtons();
-				const index = buttons.indexOf(button);
-				const towardInput = direction() === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-				if (event.key === 'Backspace' || event.key === 'Delete') {
-					event.preventDefault();
-					event.stopPropagation();
-					removeFocusedTag(button);
-				} else if (event.key === towardInput && index === buttons.length - 1) {
-					event.preventDefault();
-					event.stopPropagation();
-					field.node?.focus();
-				}
-			},
-			{ capture: true }
-		);
+	let fieldTags = $state<ReturnType<typeof TagToolbar>>();
+	let sheetTags = $state<ReturnType<typeof TagToolbar>>();
 
 	const onKeydown = (event: KeyboardEvent) => {
-		if (event.defaultPrevented || isCompositionKey(event)) return;
+		if (event.defaultPrevented || controller.input.composing || isCompositionKey(event)) return;
 		const input = event.currentTarget as HTMLInputElement;
 		// Backspace on an empty input removes the last tag.
 		if (event.key === 'Backspace') {
@@ -304,7 +241,7 @@
 			input.selectionEnd === 0
 		) {
 			event.preventDefault();
-			chipButtons().at(-1)?.focus();
+			(sheetTags ?? fieldTags)?.focusLast();
 			return;
 		}
 
@@ -343,52 +280,25 @@
 	const classes = $derived(useTagsInputTheme(theme));
 </script>
 
-{#snippet tagsList()}
-	<!-- Removable tags form a toolbar (one tab stop, arrows between the remove buttons); tags that
-	     cannot be removed are a plain list. -->
-	<div
-		bind:this={toolbar}
-		role={tags.length === 0 ? undefined : removable ? 'toolbar' : 'list'}
-		aria-label={tags.length === 0 ? undefined : t.tags}
-		aria-orientation={tags.length > 0 && removable ? 'horizontal' : undefined}
-		class="contents"
-		{@attach navigation.containerReference}
-		{@attach toolbarKeys}
-	>
-		{#each tags as tag, index (tag)}
-			<span
-				role={removable ? undefined : 'listitem'}
-				class={classes.tag({ size })}
-				animate:flip={{ duration: 200 }}
-				transition:scale={{ duration: 150, start: 0.8 }}
-			>
-				{#if removable}
-					<Chip {size}>
-						{labelFor(tag)}
-						{#snippet suffix()}
-							<button
-								type="button"
-								data-tag={tag}
-								aria-label={t.remove(labelFor(tag))}
-								tabindex={navigation.tabIndexAt(index)}
-								onclick={(event) => removeFocusedTag(event.currentTarget)}
-								onmousedown={(e) => {
-									e.stopPropagation();
-									e.preventDefault();
-								}}
-								class="focus-visible:ring-focus/50 flex items-center justify-center rounded-full opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
-								{@attach navigation.itemReference}
-							>
-								{@render xIcon({ size: 14 })}
-							</button>
-						{/snippet}
-					</Chip>
-				{:else}
-					<Chip {size}>{labelFor(tag)}</Chip>
-				{/if}
-			</span>
-		{/each}
-	</div>
+{#snippet tagsList(sheet = false)}
+	<TagToolbar
+		{tags}
+		{removable}
+		{labelFor}
+		{removeTag}
+		{size}
+		{classes}
+		{t}
+		{direction}
+		input={sheet ? controller.sheetInput : field.node}
+		bind:this={
+			() => (sheet ? sheetTags : fieldTags),
+			(node) => {
+				if (sheet) sheetTags = node;
+				else fieldTags = node;
+			}
+		}
+	/>
 {/snippet}
 
 {#snippet fieldView(popover: PopoverApi | null)}
@@ -419,7 +329,10 @@
 			{...field.ariaAttrs({ role: hasItems ? 'combobox' : 'textbox', native: 'text' })}
 			type="text"
 			{id}
-			bind:value={searchValue}
+			bind:value={controller.input.read, controller.input.write}
+			oncompositionstart={controller.input.start}
+			oncompositionend={(event) => controller.endComposition(event)}
+			onblur={controller.input.end}
 			{placeholder}
 			bind:this={field.node}
 			bind:focused={field.focused}
@@ -453,23 +366,24 @@
 {/snippet}
 
 {#if hasItems}
-	<Popover
-		haspopup="listbox"
-		closeOnClickOutside={false}
-		closeOnEscape={false}
-		focusOnClose={false}
-		fitTrigger
-		position="bottom"
-		size="small"
-		open={controller.visible}
-		onAfterOpen={() => onAfterOpen?.()}
-		onAfterClose={() => onAfterClose?.()}
+	<ComboboxPopup
+		label={typeof rest.label === 'string' ? rest.label : undefined}
+		{onAfterOpen}
+		{onAfterClose}
+		{controller}
+		{classes}
+		{size}
+		{density}
+		{separators}
+		{item}
+		{i18n}
+		onSheetKeydown={onKeydown}
 	>
-		<ComboboxPopup {controller} {classes} {size} {density} {separators} {item} {i18n} />
+		{#snippet selection()}{@render tagsList(true)}{/snippet}
 		{#snippet trigger(popover: PopoverApi)}
 			{@render fieldView(popover)}
 		{/snippet}
-	</Popover>
+	</ComboboxPopup>
 {:else}
 	{@render fieldView(null)}
 {/if}

@@ -17,6 +17,7 @@
 	import type { ButtonProps } from '$lib/components/Button/button.props.js';
 	import { cx } from '$lib/utils/cva/index.js';
 	import FormCardSurfaceBoundary from '../Form/FormCardSurfaceBoundary.svelte';
+	import MultiStepFormSteps from './MultiStepFormSteps.svelte';
 
 	let {
 		items,
@@ -25,6 +26,7 @@
 		onSubmitStep,
 		children,
 		showMeter = true,
+		progress,
 		meterColor,
 		nextText = 'Next',
 		previousText = 'Previous',
@@ -45,6 +47,9 @@
 	}: MultiStepFormProps<I> = $props();
 
 	const density = $derived(useDefaultDensity());
+	const id = $props.id();
+	const progressView = $derived(progress ?? (showMeter ? 'meter' : 'none'));
+	const namedSteps = $derived(!header && progressView === 'steps');
 	const valueState = createBindableValue(
 		() => value,
 		(nextValue) => {
@@ -87,14 +92,16 @@
 	const submitButton = $derived(getButtonConfig(submitButtonProps));
 	const activeButton = $derived(form.isLastStep ? submitButton : nextButton);
 
-	const goToPreviousStep: NonNullable<ButtonProps['onclick']> = (event) => {
-		form.stepper?.previous();
+	const goBack = (index: number, event: Parameters<NonNullable<ButtonProps['onclick']>>[0]) => {
+		if (form.loading || previousButton.disabled || previousButton.loading) return;
 		previousButton.onclick?.(event);
+		if (!event.defaultPrevented) form.stepper?.goTo(index);
 	};
 
 	const submitCurrentStep: NonNullable<ButtonProps['onclick']> = (event) => {
-		void form.submit();
+		if (form.loading || activeButton.disabled || activeButton.loading) return;
 		activeButton.onclick?.(event);
+		if (!event.defaultPrevented) void form.submit();
 	};
 
 	const formTheme = $derived(theme?.form);
@@ -130,10 +137,25 @@
 	<Slot
 		render={header}
 		payload={form}
-		renderIf={showMeter || !!header}
+		renderIf={progressView !== 'none' || !!header}
 		class={classes.multiStepFormHeader({ variant })}
 	>
-		{#if showMeter}
+		{#if namedSteps}
+			<MultiStepFormSteps
+				{id}
+				steps={items}
+				active={form.activeStep}
+				color={form.progress.color}
+				busy={form.loading}
+				previousDisabled={Boolean(previousButton.disabled || previousButton.loading)}
+				nextDisabled={Boolean(nextButton.disabled || nextButton.loading)}
+				theme={baseTheme}
+				onNavigate={({ index, event }) => {
+					if (index < form.activeStep) goBack(index, event);
+					else if (index === form.activeStep + 1 && !form.isLastStep) submitCurrentStep(event);
+				}}
+			/>
+		{:else if progressView === 'meter'}
 			<Meter value={[form.progress]} />
 		{/if}
 	</Slot>
@@ -142,6 +164,9 @@
 			bind:api={form.stepper}
 			bind:value={form.activeStep}
 			{items}
+			panelRole={namedSteps ? 'group' : undefined}
+			panelId={namedSteps ? (index) => `${id}-panel-${index}` : undefined}
+			panelAriaLabelledby={namedSteps ? ({ index }) => `${id}-step-${index}` : undefined}
 			class={isCard ? '-mx-xl w-auto max-w-none' : undefined}
 		>
 			{#snippet children({ item, index })}
@@ -181,15 +206,17 @@
 		     button keeps keyboard focus instead of dropping it to the page body, and Button still
 		     refuses activation while loading. -->
 		<Button
+			type="button"
 			{...previousButton.forwardedProps}
 			prefix={arrowLeftIcon}
 			disabled={form.activeStep === 0 || previousButton.disabled}
 			loading={form.loading || previousButton.loading}
-			onclick={goToPreviousStep}
+			onclick={(event) => goBack(form.activeStep - 1, event)}
 		>
 			{previousText}
 		</Button>
 		<Button
+			type="button"
 			tool={false}
 			{...activeButton.forwardedProps}
 			suffix={form.isLastStep ? arrowCircleUpIcon : arrowRightIcon}

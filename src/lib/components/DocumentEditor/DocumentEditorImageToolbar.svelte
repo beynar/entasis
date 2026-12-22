@@ -103,6 +103,7 @@
 		>
 			{#each buttons as btn (btn.label)}
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					squared

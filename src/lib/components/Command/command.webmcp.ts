@@ -12,10 +12,34 @@ import type { CommandGroup, CommandItem } from './command.props.js';
 export type CommandToolSource = {
 	readonly tool: WebMCPToolProp | undefined;
 	readonly groups: readonly CommandGroup[];
+	readonly closed: boolean;
+	readonly backLabel?: string;
+	readonly back: () => void;
+	readonly openPath: (path: string[]) => void;
 	/** The palette's Dialog while it is open. */
 	readonly surface: string | undefined;
 	readonly select: (item: CommandItem) => void;
 };
+
+type Action = { item: CommandItem; label: string; parents: string[] };
+
+function actions(groups: readonly CommandGroup[], descend: boolean) {
+	const result: Action[] = [];
+	function visit(groups: readonly CommandGroup[], prefix: string, parents: string[]) {
+		for (const group of groups) {
+			const context = prefix + (group.heading ? group.heading + ' > ' : '');
+			for (const item of group.items) {
+				if (item.disabled) continue;
+				const label = context + item.label;
+				if (descend && Array.isArray(item.children)) {
+					visit(item.children, label + ' > ', [...parents, item.value]);
+				} else result.push({ item, label, parents });
+			}
+		}
+	}
+	visit(groups, '', []);
+	return result;
+}
 
 export const expose: WebMCPExpose<CommandToolSource> = (source, config) => {
 	let choices: WebMCPChoice[] = [];
@@ -24,24 +48,46 @@ export const expose: WebMCPExpose<CommandToolSource> = (source, config) => {
 		const { consequential } = toolOptions(source.tool);
 		const exposedTo = exposureOf(source.tool, config);
 		const surface = source.surface ?? config.surface;
-		choices = source.groups.flatMap((group) =>
-			group.items
-				.filter((item) => !item.disabled)
-				.map((item) => ({
-					key: item,
-					id: item.value,
-					label: group.heading ? `${group.heading} > ${item.label}` : item.label,
-					description: item.description,
-					consequential,
-					exposedTo,
-					surface,
-					run: () => {
-						source.select(item);
-						const to = siteAddress(item.href);
-						if (to) followLink(to);
-					}
-				}))
+		const closed = source.closed;
+		const entries = actions(source.groups, closed);
+		// Values are unique within a page. A closed palette offers actions from many pages
+		// together, so qualify their ids while preserving the original root command ids.
+		const taken = new Set(
+			entries.filter(({ parents }) => !parents.length).map(({ item }) => item.value)
 		);
+		const unique = (id: string) => {
+			while (taken.has(id)) id = '/' + id;
+			taken.add(id);
+			return id;
+		};
+		choices = entries.map(({ item, label, parents }) => ({
+			key: item,
+			id: parents.length
+				? unique([...parents, item.value].map(encodeURIComponent).join('/'))
+				: item.value,
+			label,
+			description: item.description,
+			consequential,
+			exposedTo,
+			surface,
+			run: () => {
+				// Listing a lazy branch never invokes its loader.
+				if (closed && item.children) return source.openPath([...parents, item.value]);
+				source.select(item);
+				const to = !item.children && siteAddress(item.href);
+				if (to) followLink(to);
+			}
+		}));
+		if (source.backLabel)
+			choices.unshift({
+				key: source,
+				id: unique('command-back'),
+				label: source.backLabel,
+				consequential: false,
+				exposedTo,
+				surface,
+				run: source.back
+			});
 		contribution.refresh();
 	});
 	return () => {

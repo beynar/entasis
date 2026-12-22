@@ -1,3 +1,4 @@
+import { comboboxSheetTheme } from '../Combobox/combobox.theme.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 
@@ -123,6 +124,7 @@ const defaultSeparator = cva({
 });
 
 export const tagsInputTheme = {
+	...comboboxSheetTheme,
 	input: defaultInput,
 	inputContainer: defaultInputContainer,
 	tag: defaultTag,

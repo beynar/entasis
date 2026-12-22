@@ -1,6 +1,7 @@
 <script lang="ts">
 	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import type { AvatarProps, AvatarStatus } from './avatar.props.js';
+	import { avatarInitials } from './avatar.initials.js';
 	import { useAvatarTheme } from './avatar.theme.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { untrack } from 'svelte';
@@ -113,12 +114,7 @@
 
 	const classes = $derived(useAvatarTheme(theme));
 
-	const initials = $derived(
-		name
-			?.split(' ')
-			.map((word: string) => word[0])
-			.join('') || ''
-	);
+	const initials = $derived(avatarInitials(name));
 	const status = $derived<AvatarStatus>(
 		!src ? 'idle' : errored ? 'error' : loaded ? 'loaded' : 'loading'
 	);

@@ -20,13 +20,15 @@ A text input with suggestions. The value is the text in the input, and the input
 
 ## Props
 
+- **mobileSheet** (default false) opens the picker as a bottom sheet on small screens. Desktop keeps the popover. The sheet keeps inline completion, text input attributes and composition handling.
+
 ### Core Props
 
 - **items**: \`AutocompleteItemsSource\` (required)
   - Suggestions: strings, \`{ value, label, description?, disabled?, data? }\` options, \`{ label?, items }\` groups of either (mixed freely), or a function \`(query: string, { signal }) => MaybePromise<AutocompleteItems>\`. A value listed more than once keeps its first entry. A function runs only while the list is open (typing opens it), never for a prefilled or just chosen text
   - A string suggestion is an option whose value and label are that text
   - For arrays: narrowed client-side with a case- and accent-insensitive match on the label, in the active I18n locale
-  - For functions: called after a 100ms pause in typing with the text and \`{ signal }\`. The signal is aborted when a newer text replaces the request, and a response that is not the latest is ignored. Results are shown as returned (the function filters)
+  - For functions: called after a 100ms pause in typing with the text and \`{ signal }\`. The signal is aborted when a newer text replaces the request, and a response that is not the latest is ignored. The previous results stay visible but disabled from the moment the query changes. Remote searches wait for composition to finish.
 - **value**: \`string | null\` (bindable) / **defaultValue**: the text in the input
 - **onValueChange**: \`(value: string | null) => void\` runs for each edit the user makes and when a suggestion fills in
 - **onSelect**: \`({ item, value, event }) => void\` runs after a suggestion is chosen with a click or Enter. \`item\` is the chosen option (a string suggestion arrives as \`{ value, label }\`), \`value\` is its label, the text now in the input

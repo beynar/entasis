@@ -12,6 +12,7 @@ export type CarouselRenderPayload<Item = unknown> = {
 
 /** ARIA attributes passed to a custom navigation button snippet. */
 type NavigationButton = {
+	type?: 'button';
 	'aria-controls': string;
 	'aria-label': string;
 };
@@ -20,6 +21,7 @@ type NavigationButton = {
 type Dot = {
 	active: boolean;
 	attributes: {
+		type?: 'button';
 		'data-active': boolean;
 		'aria-controls': string;
 		'aria-label': string;

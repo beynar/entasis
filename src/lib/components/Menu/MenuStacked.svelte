@@ -306,6 +306,7 @@
 		{#if item.type === 'button'}
 			{@const buttonProps = omitKeys(item, ['type', 'key', 'value', 'closeOnClick'])}
 			<Button
+				type="button"
 				role="menuitem"
 				{...buttonProps}
 				{...keepOpen(item.closeOnClick)}

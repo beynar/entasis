@@ -694,6 +694,38 @@ describe('Autocomplete highlight, loop and rendering options', () => {
 });
 
 describe('Autocomplete composition and direction', () => {
+	test('a retained remote suggestion cannot replace the new text', async () => {
+		const onSelect = vi.fn();
+		mount({
+			name: 'fruit',
+			onSelect,
+			items: async (query: string) => (query === 'a' ? ['Apple'] : ['Banana'])
+		});
+		await typeText('a');
+		const apple = await screen.findByRole('option', { name: 'Apple' });
+		await typeText('b');
+		await fireEvent.click(apple);
+		await key('Enter');
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(new FormData(form()).get('fruit')).toBe('b');
+		await fireEvent.click(await screen.findByRole('option', { name: 'Banana' }));
+		expect(onSelect).toHaveBeenCalledOnce();
+		expect(new FormData(form()).get('fruit')).toBe('Banana');
+	});
+
+	test('an interrupted composition commits on blur and does not swallow the next edit', async () => {
+		const onValueChange = vi.fn();
+		mount({ onValueChange, items: async () => [] });
+		input().focus();
+		await fireEvent.compositionStart(input());
+		await typeText('東', 'insertCompositionText');
+		expect(onValueChange).not.toHaveBeenCalled();
+		input().blur();
+		await waitFor(() => expect(onValueChange).toHaveBeenCalledExactlyOnceWith('東'));
+		await typeText('東京');
+		expect(onValueChange).toHaveBeenLastCalledWith('東京');
+	});
+
 	test('while an IME composes, inline completion leaves the input alone', async () => {
 		mount({ mode: 'both', autoHighlight: true });
 		input().focus();

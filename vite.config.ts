@@ -4,6 +4,7 @@ import { svelteTesting } from '@testing-library/svelte/vite';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import type { BrowserCommandContext } from 'vitest/node';
 import { entasisPropsDocs } from './tooling/props-docs/plugin.js';
 import { entasisStructureDocs } from './tooling/structure-docs/plugin.js';
 import { componentAliases } from './src/lib/generated/componentAliases.js';
@@ -136,7 +137,19 @@ export default defineConfig(async ({ mode }) => ({
 					retry: env.CI ? 2 : 0,
 					setupFiles: ['./vitest-setup-browser.ts'],
 					benchmark: { include: [] },
-					browser: browserMode(await browserProvider(mode), 'chromium', 'webkit')
+					browser: {
+						...browserMode(await browserProvider(mode), 'chromium', 'webkit'),
+						commands: {
+							// Produce real server markup on demand. No fixtures in the docs app or
+							// dependence on the order in which the test projects run.
+							async renderHydrationForm({ project }: BrowserCommandContext) {
+								const { renderForm } = await project.import<
+									typeof import('./src/lib/testing/hydrationForm.test-helper.js')
+								>('/src/lib/testing/hydrationForm.test-helper.ts');
+								return renderForm();
+							}
+						}
+					}
 				}
 			},
 			{

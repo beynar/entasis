@@ -31,6 +31,15 @@ test('a value in another unit shows in the format asked for', async () => {
 	await expect.element(field()).toHaveValue('12:00:00');
 });
 
+test('a new format applies after a user edit, even when the time itself is unchanged', async () => {
+	const view = await render(TimeInputValueHarness);
+	await userEvent.fill(field(), '10:25');
+	(field().element() as HTMLInputElement).blur();
+	await expect.element(field()).toHaveValue('10:25');
+	await view.rerender({ format: 'HH:MM:SS' });
+	await expect.element(field()).toHaveValue('10:25:00');
+});
+
 test('a value a Form receives after mounting shows in its field', async () => {
 	await render(TimeInputValueHarness);
 	const inForm = page.getByRole('textbox', { name: 'Form field' });

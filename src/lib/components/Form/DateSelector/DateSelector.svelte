@@ -215,6 +215,7 @@
 			<div class={classes.presets()} aria-label={t.presetDates}>
 				{#each presets as preset (preset.label)}
 					<Button
+						type="button"
 						variant={isValueSelected(normalizeValue(preset.value)) ? 'soft' : 'ghost'}
 						size="small"
 						fullWidth

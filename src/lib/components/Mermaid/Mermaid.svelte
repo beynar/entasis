@@ -72,6 +72,7 @@
 	);
 
 	const buttonProps = {
+		type: 'button' as const,
 		variant: 'ghost' as const,
 		color: 'neutral' as const,
 		size: 'small' as const,

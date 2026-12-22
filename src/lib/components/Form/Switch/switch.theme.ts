@@ -39,12 +39,12 @@ const defaultSwitchToggle = cva({
 // The thumb stretches along its path halfway across and lands round again: what moves stretches a
 // little. See `stretchThumb` in Switch.svelte.
 const defaultSwitchThumb = cva({
-	base: 'pointer-events-none block rounded-[var(--switch-thumb-radius,9999px)] bg-[color:var(--switch-thumb,var(--color-surface-floating))] lift-1 ring-0 transition-transform duration-normal ease-standard',
+	base: 'pointer-events-none block rounded-[var(--switch-thumb-radius,9999px)] bg-[color:var(--switch-thumb,var(--color-selected-contrast,var(--color-contrast)))] lift-1 ring-0 transition-transform duration-normal ease-standard',
 	variants: {
 		checked: {
 			true: '',
 			false:
-				'translate-x-0 bg-[color:var(--switch-off-thumb,var(--switch-thumb,var(--color-surface-floating)))]'
+				'translate-x-0 bg-[color:var(--switch-off-thumb,var(--switch-thumb,var(--color-surface-floating)))] dark:bg-[color:var(--switch-off-thumb,var(--switch-thumb,color-mix(in_oklab,var(--color-neutral)_85%,var(--color-surface))))]'
 		},
 		size: {
 			small: 'size-4',

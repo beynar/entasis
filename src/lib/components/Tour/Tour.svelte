@@ -299,6 +299,7 @@
 				<h2 id={tour.titleId(popup, index)} class={classes.title({ size })}>{item.title}</h2>
 				{#if closeButton}
 					<Button
+						type="button"
 						squared
 						size="small"
 						variant="ghost"
@@ -337,6 +338,7 @@
 				<div class={classes.actions()}>
 					{#if skippable && !isLast}
 						<Button
+							type="button"
 							size={buttonSize}
 							variant="ghost"
 							color="neutral"
@@ -348,6 +350,7 @@
 					{/if}
 					{#if index > 0}
 						<Button
+							type="button"
 							size={buttonSize}
 							variant="outline"
 							color="neutral"
@@ -359,6 +362,7 @@
 						</Button>
 					{/if}
 					<Button
+						type="button"
 						size={buttonSize}
 						{@attach autofocus}
 						onclick={(event) => {

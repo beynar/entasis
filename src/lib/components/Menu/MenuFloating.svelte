@@ -386,6 +386,7 @@
 		{#if item.type === 'button'}
 			{@const buttonProps = withoutMenuFields(item, ['type', 'key', 'value', 'closeOnClick'])}
 			<Button
+				type="button"
 				role="menuitem"
 				{...buttonProps}
 				{...keepOpen(item.closeOnClick)}

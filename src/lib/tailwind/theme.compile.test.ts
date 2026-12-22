@@ -242,7 +242,15 @@ describe('theme plugin CSS', () => {
 		);
 		expect(ends).toMatch(/:where\(\.rounded-none\) > \* \{\s*--radius-parent: 0px;/);
 		// An arbitrary radius has no step to publish; one-sided padding is not a uniform gap.
-		const stray = await compileThemeCss(['rounded-[3px]', 'pt-md']);
+		const stray = await compileThemeCss([
+			'rounded-[3px]',
+			'rounded-b-[var(--drawer-edge-radius)]',
+			'rounded-t-[var(--drawer-edge-radius)]',
+			'pt-md'
+		]);
+		// Mobile sheets supply their screen-edge radius directly, outside the step scale.
+		expect(stray).toContain('border-bottom-left-radius: var(--drawer-edge-radius)');
+		expect(stray).toContain('border-top-left-radius: var(--drawer-edge-radius)');
 		expect(stray).not.toMatch(/--radius-parent/);
 		expect(stray).not.toMatch(/--pad-parent-[xy]:/);
 	});

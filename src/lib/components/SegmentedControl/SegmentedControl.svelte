@@ -107,6 +107,7 @@
 >
 	{#if indicator.isHydrated && selectedIndex >= 0}
 		<span
+			{@attach indicator.indicatorReference}
 			class={classes.indicator({ variant, color: resolvedColor })}
 			style={indicator.style}
 			data-ready={indicator.isReady ? 'true' : 'false'}

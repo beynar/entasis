@@ -9,6 +9,7 @@
 	import Button from '../Button/Button.svelte';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import { copyIcon } from '../Icons/copy.js';
+	import { warningCircleIcon } from '../Icons/warningCircle.js';
 	import { checkIcon } from '../Icons/check.js';
 	import { useClipboard } from '$lib/utils/useClipboard.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
@@ -45,6 +46,7 @@
 	// otherwise be unreachable.
 
 	const clipboard = useClipboard();
+	const feedback = $derived(clipboard.failed ? t.copyFailed : clipboard.copied ? t.copied : '');
 	const copy = () => clipboard.copy(code);
 
 	// Clear the "copied" feedback whenever the displayed block changes.
@@ -58,17 +60,21 @@
 
 {#snippet copyButton()}
 	<Button
+		type="button"
 		tool={false}
 		variant="ghost"
-		color="neutral"
+		color={clipboard.failed ? 'danger' : 'neutral'}
 		size="small"
 		squared
 		onclick={copy}
-		label={clipboard.copied ? t.copied : t.copy}
+		label={feedback || t.copy}
 	>
-		<IconSwap swapped={clipboard.copied} pulse>
+		<IconSwap swapped={clipboard.copied || clipboard.failed} pulse>
 			{#snippet from()}{@render copyIcon({ size: 14 })}{/snippet}
-			{#snippet to()}{@render checkIcon({ size: 14 })}{/snippet}
+			{#snippet to()}
+				{#if clipboard.failed}{@render warningCircleIcon({ size: 14 })}
+				{:else}{@render checkIcon({ size: 14 })}{/if}
+			{/snippet}
 		</IconSwap>
 	</Button>
 {/snippet}
@@ -87,11 +93,18 @@
 	style:--code-max-height={maxHeightCss}
 	{...attachments}
 >
+	<span class="sr-only" role="status" aria-live="polite">{feedback}</span>
 	{#if header}
 		<Slot
 			render={header}
 			class={classes.header()}
-			payload={{ language: resolvedLanguage, label, copied: clipboard.copied, copy }}
+			payload={{
+				language: resolvedLanguage,
+				label,
+				copied: clipboard.copied,
+				copyFailed: clipboard.failed,
+				copy
+			}}
 		/>
 	{:else if showHeader}
 		<div class={classes.header()}>
@@ -123,7 +136,13 @@
 		<Slot
 			render={footer}
 			class={classes.footer()}
-			payload={{ language: resolvedLanguage, label, copied: clipboard.copied, copy }}
+			payload={{
+				language: resolvedLanguage,
+				label,
+				copied: clipboard.copied,
+				copyFailed: clipboard.failed,
+				copy
+			}}
 		/>
 	{/if}
 </div>

@@ -53,6 +53,7 @@
 {/snippet}
 
 <Button
+	type="button"
 	tool={Array.isArray(item.content) ? false : undefined}
 	id={menu.triggerId(item.value)}
 	variant="ghost"

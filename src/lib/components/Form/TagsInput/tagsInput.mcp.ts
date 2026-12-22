@@ -19,6 +19,8 @@ A multi-value tag input. Use it for entering a list of free-text tags, or restri
 
 ## Props
 
+- **mobileSheet** (default false) opens the picker as a bottom sheet on small screens. Desktop keeps the popover. With items supplied, the sheet keeps the chosen tags editable while searching. Free entry without items stays inline.
+
 ### Core Props
 
 - **value**: \`string[] | null\` (default: \`null\`, bindable)
@@ -33,7 +35,7 @@ A multi-value tag input. Use it for entering a list of free-text tags, or restri
 
 - **items**: \`ComboboxItems | ((searchValue: string | undefined, request: { signal: AbortSignal }) => MaybePromise<ComboboxItems>)\` (optional)
   - When omitted, the input accepts free text (any typed value becomes a tag).
-  - When provided, behaves like a Combobox dropdown: static arrays are filtered client-side (case- and accent-insensitive, in the active I18n locale), functions are called after a 100ms pause with the search text and \`{ signal }\` and may return a Promise. An older request is aborted and its response ignored when a newer search replaces it; the last results stay visible while the next load.
+  - When provided, behaves like a Combobox dropdown: static arrays are filtered client-side (case- and accent-insensitive, in the active I18n locale), functions are called after a 100ms pause with the search text and \`{ signal }\` and may return a Promise. An older request is aborted and its response ignored when a newer search replaces it; the previous results stay visible but disabled from the moment the query changes. Remote searches wait for composition to finish.
   - Flat options and \`{ label?, items }\` groups can be mixed; an option can be \`disabled\`.
 
 - **open** / **defaultOpen** / **onOpenChange**: The dropdown's open state, as in Combobox. \`onOpenChange(open, details)\` runs before the change; \`details.cancel()\` keeps the list as it was.

@@ -1,5 +1,6 @@
 // The text input and the suggestion list start from Combobox's look; the separate registry key lets
 // an app restyle one without the other.
+import { comboboxSheetTheme } from '../Combobox/combobox.theme.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 
@@ -116,6 +117,7 @@ const defaultSeparator = cva({
 });
 
 export const autocompleteTheme = {
+	...comboboxSheetTheme,
 	input: defaultInput,
 	inputContainer: defaultInputContainer,
 	loading: defaultLoading,

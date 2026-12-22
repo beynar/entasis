@@ -26,7 +26,7 @@ const defaultInputContainer = cva({
 });
 
 const defaultPlaceholder = cva({
-	base: 'flex flex-col items-center justify-center gap-md text-neutral/70',
+	base: 'flex w-full cursor-pointer flex-col items-center justify-center gap-md text-neutral/70 outline-none disabled:cursor-default aria-disabled:cursor-default',
 	variants: {
 		size: {
 			small: 'text-xs gap-xs',

@@ -209,6 +209,7 @@
 		<span>{displayError(error)}</span>
 		{#if errorRetry}
 			<Button
+				type="button"
 				size="small"
 				variant="outline"
 				color="danger"

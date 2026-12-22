@@ -54,7 +54,13 @@
 
 	const has = (control: DocumentViewerControl) =>
 		controls !== false && controls.includes(control) && viewer.capabilities[control];
-	const buttonProps = $derived({ variant: 'ghost' as const, color, size, squared: true });
+	const buttonProps = $derived({
+		type: 'button' as const,
+		variant: 'ghost' as const,
+		color,
+		size,
+		squared: true
+	});
 	const t = $derived(useI18n());
 	const unitLabel = $derived(t[viewer.unit ?? 'page']);
 

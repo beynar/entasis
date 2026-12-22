@@ -38,6 +38,18 @@ export type ToastAction = ButtonProps & {
 	dismiss?: boolean;
 };
 
+// Keep a button when its action is moved or its toast gets a new title.
+// An explicit id disambiguates repeated labels across reorders.
+function actionRows(actions: ToastAction[] = []) {
+	const seen: Record<string, number> = Object.create(null);
+	return actions.map((action) => {
+		const name = action.id ? `#${action.id}` : `:${action.content ?? action.label ?? ''}`;
+		const occurrence = seen[name] ?? 0;
+		seen[name] = occurrence + 1;
+		return { action, key: `${occurrence}:${name}` };
+	});
+}
+
 export type ToastOptions = {
 	/** Stable toast identifier. */
 	id: string;
@@ -676,6 +688,34 @@ export class Toast {
 
 	// Both the constructor and `adoptToast` resolve a concrete position.
 	position = $derived(this.opts.position);
+	actions = $derived(actionRows(this.opts.actions));
+
+	// Use the focus owner before Svelte moves or removes its node. Keep focus
+	// inside the toast across the DOM patch so keyboard timer holds and the
+	// page element to which F6 returns survive the update.
+	private prepareActionFocus(actions: ToastAction[] | undefined) {
+		const root = this.element;
+		const active = root?.ownerDocument.activeElement;
+		const selector = '[data-slot="toast-actions"]';
+		const group = root?.querySelector(selector);
+		if (!root || !group || !active || !group.contains(active)) return;
+		const index = Array.from(group.children).indexOf(active);
+		const current = this.actions[index];
+		if (!current) return;
+		const next = actionRows(actions);
+		const available = next.filter(({ action }) => !action.disabled && !action.loading);
+		const kept = available.find(({ key }) => key === current.key);
+		if (kept && next[index] === kept) return;
+		root.focus({ preventScroll: true });
+		const target = kept ?? available[0];
+		if (!target) return;
+		return () => {
+			if (this.dismissed || root.inert || root.ownerDocument.activeElement !== root) return;
+			const index = this.actions.findIndex(({ key }) => key === target.key);
+			const button = root.querySelector(selector)?.children[index];
+			if (button instanceof HTMLElement) button.focus({ preventScroll: true });
+		};
+	}
 
 	constructor(opts: ToastRequest) {
 		this.requested = opts;
@@ -693,11 +733,13 @@ export class Toast {
 	 * resolves its defaults over the result.
 	 */
 	merge = (request: Partial<ToastRequest>) => {
+		const restore = 'actions' in request && this.prepareActionFocus(request.actions);
 		this.updateKey += 1;
 		this.requested = { ...this.requested, ...request, id: this.id };
 		// Provisional, like the constructor's: `adoptToast` resolves the Toaster defaults.
 		this.opts = { ...this.requested, position: this.requested.position ?? 'bottom-right' };
 		if ('loading' in request) this.loading = request.loading ?? false;
+		if (restore) void tick().then(restore);
 	};
 
 	/**

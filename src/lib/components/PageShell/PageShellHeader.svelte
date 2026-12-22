@@ -62,6 +62,7 @@
 									...buttonProps
 								} = asBackAction(back)}
 								<Button
+									type="button"
 									{...buttonProps}
 									{prefix}
 									{variant}

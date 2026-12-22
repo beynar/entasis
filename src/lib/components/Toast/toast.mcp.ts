@@ -101,6 +101,17 @@ toast.primary({ id: 'save', title: 'Saving…', loading: true, duration: false }
 toast.success({ id: 'save', title: 'Saved', loading: false, duration: 3000 });
 \`\`\`
 
+**Styling a toast**
+
+The list item exposes \`data-color\`, \`data-update-key\`, and \`data-paused\`. A timed toast sets
+\`--toast-duration\` to the full duration, for example \`4000ms\`. A paused timer keeps its duration.
+Persistent toasts omit both timer hooks. Import \`toastDataAttributes\`, \`toastCssVariables\`,
+\`ToastDataAttribute\` and \`ToastCssVariable\` from \`entasis/toast\`.
+
+An action keeps keyboard focus across updates by its \`id\` or label. Give repeated actions distinct
+ids when their order can change. Removing a focused action moves focus to an available action or
+to the toast itself. A user who has moved outside the toast keeps focus there.
+
 **Changing a toast: \`toast.update\`, \`toast.dismiss\`, \`toast.promise\`**
 
 \`update\`, \`dismiss\` and \`promise\` are reserved names, not colors.

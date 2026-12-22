@@ -30,6 +30,7 @@
 
 {#if resolvedCount > 0}
 	<Button
+		type="button"
 		variant="ghost"
 		size="small"
 		tool={false}

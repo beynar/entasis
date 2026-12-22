@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { delay } from '../exampleDelay.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import Autocomplete from '$lib/components/Form/Autocomplete/Autocomplete.svelte';
+	import { Button } from 'entasis/button';
+	import { Autocomplete } from 'entasis/autocomplete';
 	import type {
 		AutocompleteItems,
 		AutocompleteItemsRequest,
 		AutocompleteMode,
 		AutocompleteSelectPayload
-	} from '$lib/components/Form/Autocomplete/autocomplete.props.js';
+	} from 'entasis/autocomplete';
 	import { densities, sizes } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
@@ -59,16 +60,6 @@
 		{ label: 'Citrus', items: ['Clementine', 'Grapefruit', 'Lemon', 'Lime', 'Orange'] },
 		'Kiwi'
 	];
-
-	// Waits `ms`, rejecting as soon as the request is aborted by a newer text.
-	const delay = (ms: number, signal?: AbortSignal) =>
-		new Promise<void>((resolve, reject) => {
-			const timer = setTimeout(resolve, ms);
-			signal?.addEventListener('abort', () => {
-				clearTimeout(timer);
-				reject(new DOMException('Aborted', 'AbortError'));
-			});
-		});
 
 	// Suggestions from a slow API. `signal` is aborted when a newer text replaces this request.
 	const searchCities = async (query: string, { signal }: AutocompleteItemsRequest) => {
@@ -160,6 +151,7 @@
 	labelPosition="${controls.value.labelPosition}"
 	disabled={${controls.value.disabled}}
 	readOnly={${controls.value.readOnly}}
+	mobileSheet
 	label="Favorite fruit"
 	description="Pick a suggestion or type your own"
 	placeholder="Start typing..."
@@ -174,6 +166,7 @@
 				labelPosition={controls.value.labelPosition}
 				disabled={controls.value.disabled}
 				readOnly={controls.value.readOnly}
+				mobileSheet
 				label="Favorite fruit"
 				description="Pick a suggestion or type your own"
 				placeholder="Start typing..."

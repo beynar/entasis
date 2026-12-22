@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { bind } from './utils.js';
 import { Blossom } from '@blossom-carousel/core';
 import { on } from 'svelte/events';
@@ -7,6 +8,9 @@ import { resolveContainerBreakpoint, resolveResponsive } from '../Theme/responsi
 import type { Breakpoint } from '../Theme/theme.js';
 import type { CarouselProps } from './carousel.props.js';
 import { en, type Messages } from '$lib/i18n/en.js';
+
+// Keep type optional in the public spread so existing snippets can spell it out first.
+const buttonType: { type?: 'button' } = { type: 'button' };
 
 // Blossom's drag-to-scroll is only wanted where there is a real pointer; touch panning is
 // native. Lazily built and shared: `MediaQuery` calls `window.matchMedia` in its constructor,
@@ -112,12 +116,13 @@ export class CarouselState extends CarouselOptionsBase {
 			return {
 				active,
 				attributes: {
+					...buttonType,
 					'data-active': active,
-					'aria-controls': `${this.id}-slide-${index + 1}`,
-					'aria-label': (this.messages ?? en).slideIndex(index + 1),
+					'aria-controls': `${this.id}-slide-${startIndex + 1}`,
+					'aria-label': (this.messages ?? en).slideIndex(startIndex + 1),
 					'aria-current': active ? ('true' as const) : undefined,
 					onclick: () => {
-						this.moveToSlide({ node: this.sortedSlides[index * this.resolvedLayout]?.node });
+						this.moveToSlide(this.sortedSlides[startIndex]);
 					}
 				}
 			};
@@ -126,6 +131,7 @@ export class CarouselState extends CarouselOptionsBase {
 
 	nextButton = $derived.by(() => {
 		return {
+			...buttonType,
 			disabled: !this.canScrollNext,
 			'aria-controls': `${this.id}`,
 			'aria-label': `${(this.messages ?? en).next} ${(this.messages ?? en).slide}`,
@@ -137,6 +143,7 @@ export class CarouselState extends CarouselOptionsBase {
 
 	prevButton = $derived.by(() => {
 		return {
+			...buttonType,
 			disabled: !this.canScrollPrev,
 			'aria-controls': `${this.id}`,
 			'aria-label': `${(this.messages ?? en).previous} ${(this.messages ?? en).slide}`,
@@ -192,11 +199,12 @@ export class CarouselState extends CarouselOptionsBase {
 				entries.forEach((entry) => {
 					const slide = this.slides.get(entry.target as HTMLElement);
 					if (slide) {
+						const inView = entry.isIntersecting && entry.intersectionRatio >= 0.9;
 						this.slides.set(node, {
 							...slide,
-							inView: entry.isIntersecting
+							inView
 						});
-						entry.target.setAttribute('data-in-view', entry.isIntersecting.toString());
+						entry.target.setAttribute('data-in-view', inView.toString());
 					}
 				});
 			},
@@ -241,13 +249,13 @@ export class CarouselState extends CarouselOptionsBase {
 	};
 
 	private moveToSlide = (slide?: { node: HTMLElement }) => {
-		if (!slide) return;
-		// `offsetLeft` is measured from the slider's padding edge, while a snap lands the slide at
-		// the scroll-padding edge; aim for the snap position so a bleed allowance never fights it.
-		const scrollPadding = this.container ? getComputedStyle(this.container).scrollPaddingLeft : '';
-		const scrollPaddingPx = scrollPadding.endsWith('px') ? parseFloat(scrollPadding) : 0;
-		this.container?.scrollTo({
-			left: slide.node.offsetLeft - scrollPaddingPx,
+		const first = this.sortedSlides[0];
+		if (!slide || !first || !this.container) return;
+		// Logical zero is the first slide. Its offset includes the bleed on either
+		// edge and the rest of the first page in RTL. Distances from it have the
+		// same sign as scrollLeft in both directions, even mid-scroll.
+		this.container.scrollTo({
+			left: slide.node.offsetLeft - first.node.offsetLeft,
 			behavior: 'smooth'
 		});
 	};
@@ -257,9 +265,15 @@ export class CarouselState extends CarouselOptionsBase {
 		const nextSlide = this.sortedSlides.find((slide) => slide?.index === nextSlideIndex);
 		this.moveToSlide(nextSlide);
 	};
-	prev = (count: number = this.resolvedLayout) => {
+	prev = (count?: number) => {
 		if (!this.currentSlide.current || !this.canScrollPrev) return;
-		const prevSlideIndex = Math.max(0, this.currentSlide.current.index - count);
+		// A short final page is clamped by the track. Back up from its logical
+		// start, otherwise going forward and back skips part of the previous page.
+		const start =
+			count === undefined && !this.canScrollNext
+				? (this.dots.length - 1) * this.resolvedLayout
+				: this.currentSlide.current.index;
+		const prevSlideIndex = Math.max(0, start - (count ?? this.resolvedLayout));
 		const prevSlide = this.sortedSlides.find((slide) => slide?.index === prevSlideIndex);
 		this.moveToSlide(prevSlide);
 	};
@@ -311,6 +325,8 @@ export class CarouselState extends CarouselOptionsBase {
 
 	/** Keyboard navigation for the slider region: arrows (writing-direction aware), Home, End. */
 	onKeyDown = (event: KeyboardEvent) => {
+		if (event.defaultPrevented || event.target !== event.currentTarget || isCompositionKey(event))
+			return;
 		const rtl = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl';
 		const next = rtl ? 'ArrowLeft' : 'ArrowRight';
 		const prev = rtl ? 'ArrowRight' : 'ArrowLeft';

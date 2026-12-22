@@ -109,6 +109,7 @@
 			<div class="gap-xs flex justify-end" data-edytor-comment-actions>
 				{#if !thread && onCancel}
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						tool={false}
@@ -119,6 +120,7 @@
 					</Button>
 				{/if}
 				<Button
+					type="button"
 					variant="solid"
 					color="primary"
 					size="small"
@@ -169,6 +171,7 @@
 			{#if !readonly}
 				{#if thread.resolved}
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						tool={false}
@@ -183,6 +186,7 @@
 					</Button>
 				{:else}
 					<Button
+						type="button"
 						variant="ghost"
 						size="small"
 						squared
@@ -202,6 +206,7 @@
 					</Button>
 				{/if}
 				<Button
+					type="button"
 					variant="ghost"
 					size="small"
 					squared

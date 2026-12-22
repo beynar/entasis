@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import type { Attachment } from 'svelte/attachments';
 	import { lazySpinnerOverlay } from '$lib/attachments/spinnerOverlay.lazy.svelte.js';
@@ -54,11 +55,13 @@
 	);
 	const link = $derived(safeHref(href));
 	const isAnchor = $derived(!!link);
-	// Only a disabled <button> uses the native attribute, and only when it may leave the tab order.
-	// A loading button, or one that is `focusableWhenDisabled`, stays focusable, so a keyboard user
-	// keeps their place, and refuses activation through `aria-disabled` instead.
-	const nativeDisabled = $derived(!isAnchor && disabled && !focusableWhenDisabled);
 	const inactive = $derived(disabled || loading);
+	// Before hydration a native disabled submitter also blocks implicit submission with Enter.
+	// Once the capture listener takes over, loading and opt-in disabled buttons can keep focus.
+	const nativeDisabled = $derived(
+		!isAnchor &&
+			((disabled && !focusableWhenDisabled) || (!BROWSER && inactive && type !== 'button'))
+	);
 	// An inactive anchor drops its `href`: refusing the click from script cannot stop a middle
 	// click (`auxclick` opens a new tab) or a click before hydration. Without `href` only a
 	// tabindex keeps it focusable: a loading link keeps its place like a loading button, a

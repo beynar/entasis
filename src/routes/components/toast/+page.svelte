@@ -1,19 +1,18 @@
 <script lang="ts">
 	import DocPage from '../../DocPage.svelte';
-	import Button from '$lib/components/Button/Button.svelte';
-	import { Toaster, toast } from '$lib/components/Toast/index.js';
+	import { Button } from 'entasis/button';
+	import { Toaster, toast } from 'entasis/toast';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import type { ToastPosition } from '$lib/components/Toast/toast.state.svelte.js';
 
-	const positions: ToastPosition[] = [
+	const positions = [
 		'top-left',
 		'top-center',
 		'top-right',
 		'bottom-left',
 		'bottom-center',
 		'bottom-right'
-	];
+	] as const;
 
 	const sizes = ['small', 'normal', 'large'] as const;
 	const controls = createComponentControls([
@@ -460,6 +459,32 @@ toast.info({ title: 'Auto-dismissing', duration: 6000, progress: true });
 					})}
 			>
 				Show with progress
+			</Button>
+		</ComponentCard>
+
+		<ComponentCard
+			title="Style a paused toast"
+			description="Hover the notification or press F6 to focus it. The border changes while the timer is paused. The root also exposes the full countdown as a CSS time in --toast-duration. Both hooks are absent on persistent toasts."
+			class="!min-h-fit"
+			code={`toast.info({
+	title: 'Review requested',
+	duration: 8000,
+	progress: true,
+	theme: { root: { base: 'data-paused:border-info' } }
+});`}
+		>
+			<Button
+				color="info"
+				variant="soft"
+				onclick={() =>
+					toast.info({
+						title: 'Review requested',
+						duration: 8000,
+						progress: true,
+						theme: { root: { base: 'data-paused:border-info' } }
+					})}
+			>
+				Show pause indicator
 			</Button>
 		</ComponentCard>
 

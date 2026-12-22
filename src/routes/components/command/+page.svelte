@@ -1,16 +1,15 @@
 <script lang="ts">
-	import Button from '$lib/components/Button/Button.svelte';
-	import Command from '$lib/components/Command/Command.svelte';
-	import type { CommandGroup } from '$lib/components/Command/command.props.js';
-	import { bookOpenIcon } from '$lib/components/Icons/bookOpen.js';
-	import { calculatorIcon } from '$lib/components/Icons/calculator.js';
-	import { calendarIcon } from '$lib/components/Icons/calendar.js';
-	import { creditCardIcon } from '$lib/components/Icons/creditCard.js';
-	import { gearIcon } from '$lib/components/Icons/gear.js';
-	import { magnifyingGlassIcon } from '$lib/components/Icons/magnifyingGlass.js';
-	import { rocketIcon } from '$lib/components/Icons/rocket.js';
-	import { smileyIcon } from '$lib/components/Icons/smiley.js';
-	import { userIcon } from '$lib/components/Icons/user.js';
+	import { Button } from 'entasis/button';
+	import { Command, type CommandGroup } from 'entasis/command';
+	import { bookOpenIcon } from 'entasis/icons/bookOpen';
+	import { calculatorIcon } from 'entasis/icons/calculator';
+	import { calendarIcon } from 'entasis/icons/calendar';
+	import { creditCardIcon } from 'entasis/icons/creditCard';
+	import { gearIcon } from 'entasis/icons/gear';
+	import { magnifyingGlassIcon } from 'entasis/icons/magnifyingGlass';
+	import { rocketIcon } from 'entasis/icons/rocket';
+	import { smileyIcon } from 'entasis/icons/smiley';
+	import { userIcon } from 'entasis/icons/user';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
@@ -34,6 +33,50 @@
 	]);
 
 	let lastSelected = $state('nothing yet');
+	let destination = $state<string | null>(null);
+	const folders: CommandGroup[] = [
+		{
+			heading: 'Project',
+			items: [
+				{
+					label: 'Move to',
+					value: 'move',
+					icon: rocketIcon,
+					children: [
+						{
+							heading: 'Workspace',
+							items: [
+								{
+									label: 'Design',
+									value: 'design',
+									children: [
+										{
+											items: [
+												{ label: 'Illustrations', value: 'Illustrations' },
+												{ label: 'Typography', value: 'Typography' }
+											]
+										}
+									]
+								},
+								{ label: 'Engineering', value: 'Engineering' }
+							]
+						}
+					]
+				},
+				{
+					label: 'Favorites',
+					value: 'favorites',
+					icon: bookOpenIcon,
+					children: async ({ signal }) => {
+						const { default: groups } = await import('./favorites.js');
+						signal.throwIfAborted();
+						return groups;
+					}
+				},
+				{ label: 'Inbox', value: 'Inbox', icon: calendarIcon }
+			]
+		}
+	];
 
 	const groups: CommandGroup[] = [
 		{
@@ -76,7 +119,7 @@
 >
 	<ComponentCard
 		{controls}
-		description="Inline searchable command palette."
+		description="Type to filter. Navigate with ↑ and ↓ and press Enter to select. Calculator is disabled."
 		class="max-w-md"
 		code={`<Command
 	items={[
@@ -107,7 +150,7 @@
 	onSelect={(value) => console.log(value)}
 />`}
 	>
-		<div class="border-neutral-muted w-full rounded-xl border">
+		<div class="border-neutral-muted w-full rounded-md border">
 			<Command
 				items={groups}
 				size={controls.value.size}
@@ -115,21 +158,41 @@
 				onSelect={(value) => (lastSelected = value)}
 			/>
 		</div>
+		<p class="text-neutral text-center text-sm" aria-live="polite">
+			Last selected: <span class="font-medium">{lastSelected}</span>
+		</p>
 	</ComponentCard>
 
 	{#snippet examples()}
 		<ComponentCard
-			description="Inline palette — type to filter, navigate with ↑↓ / Home / End, select with Enter. The Calculator item is disabled."
+			title="Subcommands"
+			description="Open Move to, then Design. Use Escape or the breadcrumbs to go back. Favorites loads only when you open it."
 			class="max-w-md"
+			code={`<Command items={[{ items: [{
+  label: 'Move to', value: 'move',
+  children: [{ items: [
+    { label: 'Design', value: 'design', children: [{ items: [
+      { label: 'Illustrations', value: 'Illustrations' },
+      { label: 'Typography', value: 'Typography' }
+    ] }] },
+    { label: 'Engineering', value: 'Engineering' }
+  ] }]
+}, {
+  label: 'Favorites', value: 'favorites',
+  children: async ({ signal }) => {
+    const { default: groups } = await import('./favorites.js');
+    signal.throwIfAborted();
+    return groups;
+  }
+}, { label: 'Inbox', value: 'Inbox' }] }]} bind:value={destination} />`}
 		>
-			<div class="border-neutral-muted w-full rounded-xl border">
-				<Command items={groups} onSelect={(value) => (lastSelected = value)} />
+			<div class="ring-color w-full rounded-md ring-1">
+				<Command items={folders} bind:value={destination} />
 			</div>
-			<p class="text-neutral text-center text-sm">
-				Last selected: <span class="font-medium">{lastSelected}</span>
+			<p class="text-neutral/70 text-sm" aria-live="polite">
+				{destination ? 'Moved to ' + destination : 'Choose a destination'}
 			</p>
 		</ComponentCard>
-
 		<ComponentCard
 			description="Dialog mode — click the trigger or press ⌘K to open it."
 			class="max-w-md"
@@ -163,7 +226,7 @@
 			class="max-w-md"
 			code={`<Command items={groups} limit={4} autoHighlight={false} loop="input" />`}
 		>
-			<div class="border-neutral-muted w-full rounded-xl border">
+			<div class="border-neutral-muted w-full rounded-md border">
 				<Command items={groups} limit={4} autoHighlight={false} loop="input" />
 			</div>
 		</ComponentCard>

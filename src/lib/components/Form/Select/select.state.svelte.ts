@@ -50,6 +50,7 @@ const pixelCap = (maxHeight: string) => {
 type SelectValue = string | readonly string[] | null | undefined;
 
 interface SelectStateOptions {
+	sheet?: boolean;
 	id: string;
 	/** Items list — reactive getter bridged from the component props. */
 	items: SelectItems | undefined;
@@ -83,6 +84,7 @@ interface SelectStateOptions {
 }
 
 export class SelectState {
+	declare sheet?: boolean;
 	declare id: string;
 	declare items: SelectItems | undefined;
 	declare filter: SelectFilterOptions | undefined;
@@ -283,6 +285,11 @@ export class SelectState {
 			}
 			if (this.disabled) {
 				untrack(() => this.setOpen(false, { reason: 'imperative-action', cancelable: false }));
+				return;
+			}
+			// The modal sheet owns focus, outside presses and scroll locking.
+			if (this.sheet) {
+				this.#focusedSession = false;
 				return;
 			}
 			if (!this.#focusedSession) {
@@ -502,7 +509,7 @@ export class SelectState {
 			return;
 		}
 		this.#commitSingle(option.value);
-		if (this.close({ reason: 'item-press', event })) this.triggerEl?.focus();
+		if (this.close({ reason: 'item-press', event }) && !this.sheet) this.triggerEl?.focus();
 	};
 
 	/** @deprecated Use `activate`. */
@@ -582,6 +589,7 @@ export class SelectState {
 					this.activate(this.nav.highlighted, event);
 				break;
 			case 'Tab':
+				if (this.sheet) return;
 				// Resume the document's tab sequence at the trigger, outside the portal.
 				if (this.close({ reason: 'focus-out', event })) {
 					this.triggerEl?.focus({ preventScroll: true });
@@ -602,7 +610,7 @@ export class SelectState {
 
 	/** The visually hidden close button, for touch screen-reader users with no Escape key. */
 	onCloseButton = (event: MouseEvent) => {
-		if (this.close({ reason: 'close-press', event })) this.triggerEl?.focus();
+		if (this.close({ reason: 'close-press', event }) && !this.sheet) this.triggerEl?.focus();
 	};
 
 	/** Keydown handler for the trigger — closed: open on ArrowUp/Down/Enter/Space and type to pick;

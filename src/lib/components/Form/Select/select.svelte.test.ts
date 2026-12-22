@@ -841,6 +841,34 @@ describe('Select filtering', () => {
 			.getElementById(search().getAttribute('aria-activedescendant') ?? '')
 			?.textContent?.trim();
 
+	test('a composition keeps the search draft visible and filters once on commit', async () => {
+		const onSearchChange = vi.fn();
+		const onValueChange = vi.fn();
+		mount({
+			filter: true,
+			items: [
+				{ value: 'tokyo', label: '東京' },
+				{ value: 'kyoto', label: '京都' }
+			],
+			onSearchChange,
+			onValueChange
+		});
+		await open();
+		await fireEvent.compositionStart(search());
+		await filterBy('と');
+		await fireEvent.keyDown(search(), { key: 'Enter', isComposing: true });
+		expect(search()).toHaveValue('と');
+		expect(screen.getAllByRole('option')).toHaveLength(2);
+		expect(onSearchChange).not.toHaveBeenCalled();
+		expect(onValueChange).not.toHaveBeenCalled();
+		await fireEvent.compositionEnd(search(), { target: { value: '東京' } });
+		await filterBy('東京');
+		expect(onSearchChange).toHaveBeenCalledExactlyOnceWith('東京');
+		expect(screen.getByRole('option')).toHaveTextContent('東京');
+		await fireEvent.keyDown(search(), { key: 'Enter' });
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('tokyo');
+	});
+
 	test('a11y:select.filter narrows groups without losing selected values or submitting the search', async () => {
 		const onValueChange = vi.fn();
 		mount({

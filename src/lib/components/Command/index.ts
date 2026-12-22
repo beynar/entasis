@@ -5,6 +5,12 @@ export type {
 	CommandGroup,
 	CommandSlotPayload
 } from './command.props.js';
+export {
+	commandCssVariables,
+	commandDataAttributes,
+	type CommandCssVariable,
+	type CommandDataAttribute
+} from './command.attributes.js';
 export { CommandState } from './command.state.svelte.js';
 export {
 	commandTheme,

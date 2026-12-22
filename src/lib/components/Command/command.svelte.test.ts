@@ -37,6 +37,58 @@ const active = (input: HTMLElement) => {
 	return id ? document.getElementById(id)?.textContent?.trim() : undefined;
 };
 
+describe('Command keyboard ownership', () => {
+	test('only the committed text updates the search and results', async () => {
+		const onSearchChange = vi.fn();
+		renderInTheme(Command, { items: groups, onSearchChange });
+		const input = screen.getByRole('combobox');
+		await fireEvent.compositionStart(input);
+		await fireEvent.input(input, { target: { value: 'あ' }, isComposing: true });
+		expect(optionLabels()).toHaveLength(5);
+		expect(input).toHaveValue('あ');
+		expect(onSearchChange).not.toHaveBeenCalled();
+		await fireEvent.compositionEnd(input, { target: { value: 'be' } });
+		await fireEvent.input(input, { target: { value: 'be' } });
+		expect(optionLabels()).toEqual(['Beet']);
+		expect(onSearchChange).toHaveBeenCalledExactlyOnceWith('be');
+	});
+
+	test('plain Enter stays in the palette, even with no active option', async () => {
+		const onSelect = vi.fn();
+		renderInTheme(Command, { items: groups, autoHighlight: false, onSelect });
+		const input = screen.getByRole('combobox');
+		expect(await fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+		await fireEvent.input(input, { target: { value: 'zzz' } });
+		expect(await fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+		expect(await fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	test('modified Enter stays with the page even when an option is active', async () => {
+		const onSelect = vi.fn();
+		renderInTheme(Command, { items: groups, onSelect });
+		const input = screen.getByRole('combobox');
+		await waitFor(() => expect(active(input)).toBe('Apple'));
+		for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+			expect(await fireEvent.keyDown(input, { key: 'Enter', [modifier]: true })).toBe(true);
+		}
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(await fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('apple');
+	});
+
+	test('a cancelled or composing shortcut remains available to the page', async () => {
+		const onOpenChange = vi.fn((_: boolean, details: { cancel: () => void }) => details.cancel());
+		renderInTheme(CommandLawHarness, { items: groups, dialog: true, shortcut: 'k', onOpenChange });
+		for (const init of [{ isComposing: true }, { keyCode: 229 }, {}]) {
+			expect(await fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true, ...init })).toBe(
+				true
+			);
+		}
+		expect(onOpenChange).toHaveBeenCalledOnce();
+	});
+});
+
 describe('Command expanded state', () => {
 	test('a11y:command.expanded aria-expanded follows the results', async () => {
 		renderInTheme(Command, { items: groups });
@@ -156,12 +208,15 @@ describe('Command open changes', () => {
 	test('a trigger press and a selection report their reasons', async () => {
 		const onOpenChange = vi.fn();
 		renderInTheme(CommandLawHarness, { items: groups, dialog: true, onOpenChange });
-		await fireEvent.click(screen.getByRole('button', { name: 'Open command' }), { detail: 1 });
+		const trigger = screen.getByRole('button', { name: 'Open command' });
+		await fireEvent.click(trigger, { detail: 1 });
 		expect(onOpenChange).toHaveBeenLastCalledWith(
 			true,
-			expect.objectContaining({ reason: 'trigger-press', interaction: 'mouse' })
+			expect.objectContaining({ reason: 'trigger-press', interaction: 'mouse', trigger })
 		);
 		const input = await screen.findByRole('combobox');
+		expect(trigger).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+		expect(trigger).toHaveAttribute('data-popup-open');
 		await waitFor(() => expect(active(input)).toBe('Apple'));
 		await fireEvent.keyDown(input, { key: 'Enter' });
 		expect(onOpenChange).toHaveBeenLastCalledWith(

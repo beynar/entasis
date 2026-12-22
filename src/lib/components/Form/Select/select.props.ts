@@ -5,6 +5,7 @@ import type { InputProps } from '../Field/field.js';
 import type { FieldValidatorResult } from '../Field/field.state.svelte.js';
 import type { SelectThemeProps } from './select.theme.js';
 import type { HTMLButtonAttributes, HTMLInputAttributes } from 'svelte/elements';
+import type { Snippet } from 'svelte';
 
 export type SelectTriggerAttributes = Omit<
 	HTMLButtonAttributes,
@@ -65,6 +66,11 @@ type SelectSharedProps = {
 	id?: string;
 	/** Items to display — flat `{ value, label }` entries and/or `{ label, items }` groups. */
 	items?: SelectItems;
+	/**
+	 * Custom content for each dropdown row. Keep this snippet non-interactive.
+	 * The option label still supplies its accessible name, filter text and trigger text.
+	 */
+	item?: Snippet<[SelectOption]>;
 	/** Search the dropdown by label, ignoring case and accents. A searchable list always opens as a dropdown. */
 	filter?: boolean | SelectFilterOptions;
 	/** Bind the filter text independently of the selected value. A supplied search persists across openings. */
@@ -129,6 +135,8 @@ type SelectSharedProps = {
 	onAfterOpen?: () => void;
 	/** Called once per close, after the close transition finishes. */
 	onAfterClose?: () => void;
+	/** Present the picker in a bottom sheet on small screens. Defaults to false. */
+	mobileSheet?: boolean;
 };
 
 /** The value a Select holds: a string or `null`, or a list of strings when `multiple`. */

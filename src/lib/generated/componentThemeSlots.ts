@@ -271,7 +271,11 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'inputContainer',
 		'loading',
 		'noOptions',
-		'separator'
+		'separator',
+		'sheetHeader',
+		'sheetOptions',
+		'sheetSearch',
+		'sheetSelection'
 	],
 	avatar: ['avatarImage', 'avatarInitials', 'avatarPrefix', 'avatarSuffix', 'root'],
 	avatarGroup: ['avatarGroupCount', 'root'],
@@ -373,7 +377,11 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'inputContainer',
 		'loading',
 		'noOptions',
-		'separator'
+		'separator',
+		'sheetHeader',
+		'sheetOptions',
+		'sheetSearch',
+		'sheetSelection'
 	],
 	command: [
 		'empty',
@@ -386,11 +394,13 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'inputWrapper',
 		'item',
 		'list',
+		'path',
 		'root',
 		'separator',
 		'shortcut',
 		'trigger'
 	],
+	'comment-pin': ['badge', 'pin', 'root', 'thread', 'topic', 'topics'],
 	confirmation: ['description', 'footer', 'popover', 'root', 'title'],
 	'context-menu': ['panel', 'root'],
 	countdown: ['clock', 'root', 'spoken'],
@@ -643,6 +653,19 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'suffix'
 	],
 	'file-input': ['buttonContainer', 'file', 'fileList', 'inputContainer', 'placeholder'],
+	'filter-bar': [
+		'action',
+		'actions',
+		'chip',
+		'editor',
+		'group',
+		'join',
+		'remove',
+		'root',
+		'rule',
+		'toolbar',
+		'views'
+	],
 	'floating-window': [
 		'actions',
 		'backdrop',
@@ -782,6 +805,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 	],
 	hitbox: ['root'],
 	'hover-card': ['card', 'motion', 'popover', 'trigger'],
+	'image-cropper': ['dimensions', 'frame', 'grip', 'handle', 'root', 'stage', 'surface', 'toolbar'],
 	'image-gallery': ['caption', 'motion', 'root'],
 	'image-zoom': ['caption', 'image', 'indicator', 'motion', 'root', 'trigger'],
 	'json-editor': [
@@ -921,7 +945,15 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'track'
 	],
 	'mini-calendar': ['day', 'dayMonth', 'dayNumber', 'days', 'navButton', 'root', 'track'],
-	multiStepForm: ['multiStepFormContent', 'multiStepFormFooter', 'multiStepFormHeader', 'root'],
+	multiStepForm: [
+		'multiStepFormContent',
+		'multiStepFormFooter',
+		'multiStepFormHeader',
+		'root',
+		'step',
+		'stepMarker',
+		'steps'
+	],
 	'navigation-menu': [
 		'caret',
 		'contentDescription',
@@ -1097,6 +1129,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'searchIcon',
 		'searchInput',
 		'separator',
+		'sheetClose',
 		'triggerIcon',
 		'value'
 	],
@@ -1258,6 +1291,10 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'loading',
 		'noOptions',
 		'separator',
+		'sheetHeader',
+		'sheetOptions',
+		'sheetSearch',
+		'sheetSelection',
 		'tag'
 	],
 	'text-area': ['input', 'inputContainer'],
@@ -1323,6 +1360,19 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'stage',
 		'svg',
 		'title'
+	],
+	trace: ['axis', 'bar', 'detail', 'duration', 'label', 'list', 'marker', 'root', 'row', 'track'],
+	'transfer-list': [
+		'actions',
+		'check',
+		'ghost',
+		'header',
+		'layout',
+		'list',
+		'option',
+		'panel',
+		'root',
+		'search'
 	],
 	tree: ['error', 'host', 'root', 'viewport'],
 	'video-player': [

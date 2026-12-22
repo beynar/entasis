@@ -6,6 +6,28 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **FilterBar** (`entasis/filter-bar`): structured filter bar with typed fields (text, number, select, date, boolean), grouped AND/OR conditions, saved views, remote search, mobile editor, keyboard navigation and WebMCP tools.
+- **Trace** (`entasis/trace`): hierarchical execution timeline and span waterfall with expandable spans, detail drawer, latency markers, keyboard navigation and WebMCP tools.
+- **ImageCropper** (`entasis/image-cropper`): interactive image cropper with aspect-ratio presets, drag/resize handles, zoom, rotation, keyboard nudging and canvas export.
+- **CommentPin** (`entasis/comment-pin`): spatial comment pins over images or canvases with proximity clustering, anchored popover or dialog threads, drag and arrow-key repositioning (`draggable`, `onMove`), and WebMCP tools.
+- **TransferList** (`entasis/transfer-list`): dual-pane item shuttle with search, multi-select, optional drag-and-drop (`draggable`), keyboard transfer and WebMCP tools.
+- **Command**: hierarchical nested and lazy-loaded sub-commands (`children`), breadcrumbs, `Backspace`/`Escape` page navigation and WebMCP support.
+- **Mobile picker sheets**: opt-in `mobileSheet` prop on **Select**, **Combobox**, **Autocomplete**, **TagsInput** and **TimeInput** that opens a full-width bottom sheet on narrow viewports.
+
+### Changed
+
+- **Default theme**: enables antialiased font smoothing (`--font-smoothing`) by default and sets `--elevation-tint-*` to `transparent` so card and control borders inside popovers and dialogs preserve contrast against the surface ladder in dark mode.
+
+### Fixed
+
+- **SegmentedControl & Tabbar**: removed permanent `will-change-transform` on sliding indicators to avoid WKWebView compositing overlap issues that could hide the selected label on resize, and guarded initial, hidden and resize layout measurements so indicators snap cleanly without flying in from the top-left corner on Safari and desktop WebViews.
+- **Switch**: improved dark-mode thumb contrast in both checked (`--color-selected-contrast`) and unchecked states while preserving brand preset overrides.
+- **Async selectors (`Combobox`, `Autocomplete`, `TagsInput`)**: bound async responses to their originating query so stale results from an earlier search cannot be selected by click or keyboard.
+- **Pre-hydration inputs & buttons**: preserved text typed before hydration in `TextInput`, `NumberInput`, `TimeInput`, `DateInput`, `ColorInput`, `Autocomplete`, `Command` and `JsonEditor`, and prevented inactive SSR `Button` elements (`loading` or `disabled focusableWhenDisabled`) from submitting or resetting native forms before hydration.
+- **Native form isolation & file inputs**: added explicit `type="button"` / Enter guards on internal actions in `Command`, `Code`, `FileInput`, `Carousel`, `Card`, `DocumentEditor`, `DocumentViewer`, `AIThread`, `PageShell`, `ResourceList`, `ToggleMenu` and `Tour` so they never submit enclosing HTML forms; aligned `FileInput` native `FormData` submission and duplicate-filename keys with accepted files; refined `Toast` focus preservation, `MultiStepForm` step navigation, `useClipboard`, `pointerDrag` and arbitrary edge radius handling.
+
 ## 0.35.1 — 2026-12-20
 
 This release includes the changes from the unpublished `v0.35.0` tag.

@@ -109,10 +109,6 @@
 		"form": {
 			"ssr": "todo"
 		},
-		"multi-step-form": {
-			"browser": "todo",
-			"ssr": "todo"
-		},
 		"slider": {
 			"ssr": "todo"
 		},
@@ -207,10 +203,6 @@
 		},
 		"breadcrumbs": {
 			"browser": "todo"
-		},
-		"command": {
-			"browser": "todo",
-			"attributes": "todo"
 		},
 		"pagination": {
 			"browser": "todo"

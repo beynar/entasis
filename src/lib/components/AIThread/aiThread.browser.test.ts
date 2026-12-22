@@ -44,6 +44,59 @@ async function renderAtEnd(props: Record<string, unknown> = {}) {
 }
 
 describe('scroll-to-latest button', () => {
+	for (const type of ['touch', 'pointer'] as const) {
+		test(`an immediate ${type} drag wins over initial positioning`, async () => {
+			const messages = Array.from({ length: 36 }, (_, i): AIThreadItem => ({
+				id: 'm' + i,
+				role: i % 2 ? 'assistant' : 'user',
+				content: 'Entry ' + i + ' ' + 'Notes on a long conversation. '.repeat(5)
+			}));
+			const { rerender } = await render(Harness, { props: { messages } });
+			const node = viewport();
+			const frame = () => new Promise(requestAnimationFrame);
+			for (
+				let i = 0;
+				i < 10 && (node.scrollHeight <= node.clientHeight || distanceToEnd() > 2);
+				i++
+			)
+				await frame();
+			expect(distanceToEnd()).toBeLessThan(3);
+			node.dispatchEvent(
+				type === 'touch'
+					? new Event('touchstart', { bubbles: true })
+					: new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+			);
+			node.scrollTop -= 300;
+			await frame();
+			window.dispatchEvent(
+				type === 'touch'
+					? new Event('touchend')
+					: new PointerEvent('pointerup', { pointerType: 'mouse' })
+			);
+			await settle();
+			expect(distanceToEnd()).toBeGreaterThan(180);
+			expect(scrollButton()).not.toBeNull();
+			await rerender({
+				messages: [...messages, { id: 'next', role: 'assistant', content: 'New reply' }]
+			});
+			await settle();
+			expect(distanceToEnd()).toBeGreaterThan(180);
+		});
+	}
+
+	test('a press without scrolling at mount keeps following later output', async () => {
+		const { rerender } = await render(Harness, { props: { messages: history(18) } });
+		viewport().dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+		);
+		await new Promise(requestAnimationFrame);
+		window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse' }));
+		await rerender({ messages: history(20) });
+		await settle();
+		await expect.poll(distanceToEnd).toBeLessThan(2);
+		expect(scrollButton()).toBeNull();
+	});
+
 	test('appears after a wheel scroll up, sits centred, and brings the view back', async () => {
 		await renderAtEnd();
 		expect(scrollButton()).toBeNull();

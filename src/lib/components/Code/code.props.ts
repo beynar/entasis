@@ -10,6 +10,8 @@ export type CodeHeaderPayload = {
 	label: string;
 	/** Whether the copy button is currently in its "copied" state. */
 	copied: boolean;
+	/** Whether the most recent attempt to copy failed. */
+	copyFailed: boolean;
 	/** Copies the code to the clipboard and toggles `copied` for 2 seconds. */
 	copy: () => void;
 };

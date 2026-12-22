@@ -86,7 +86,9 @@ const defaultSegment = cva({
 });
 
 const defaultIndicator = cva({
-	base: 'pointer-events-none absolute top-0 left-0 bg-[color:var(--segmented-indicator-fill,var(--color-selected,var(--color)))] shadow-[var(--segmented-indicator-shadow,inset_0_0_0_9999px_var(--elevation-tint-1),var(--elevation-1))] will-change-transform data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
+	// Keep `will-change` at `auto` at rest: promoting the pill permanently forces WebKit/WKWebView
+	// to split the selected label onto an overlap layer that can paint behind the pill on resize.
+	base: 'pointer-events-none absolute top-0 left-0 bg-[color:var(--segmented-indicator-fill,var(--color-selected,var(--color)))] shadow-[var(--segmented-indicator-shadow,inset_0_0_0_9999px_var(--elevation-tint-1),var(--elevation-1))] data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
 	variants: {
 		variant: {
 			normal: 'rounded-md-concentric',

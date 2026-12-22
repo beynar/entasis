@@ -88,12 +88,12 @@ export default plugin.withOptions<ThemeOptions>(
 				});
 			}
 
-			// A theme picks its own smoothing (`--font-smoothing: antialiased` draws light text on dark
-			// thinner, as most product UIs do); unset, the kit keeps subpixel rendering.
+			// Antialiased by default so light text on dark surfaces stays crisp on macOS;
+			// a theme can still opt into `subpixel-antialiased` through `--font-smoothing`.
 			addBase({
 				'*': {
-					'-webkit-font-smoothing': 'var(--font-smoothing, subpixel-antialiased)',
-					'-moz-osx-font-smoothing': 'var(--font-smoothing-moz, auto)'
+					'-webkit-font-smoothing': 'var(--font-smoothing, antialiased)',
+					'-moz-osx-font-smoothing': 'var(--font-smoothing-moz, grayscale)'
 				}
 			});
 

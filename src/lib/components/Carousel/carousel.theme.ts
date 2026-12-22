@@ -92,7 +92,7 @@ const defaultSlide = cva({
 // and press tint, and the box is square because the control height and the hit-area minimum are
 // the same step of the geometry scale.
 const defaultNavigationButton = cva({
-	base: 'state-layer rounded-sm cursor-pointer inline-flex items-center justify-center transition-[color,background-color,box-shadow,opacity] duration-fast ease-standard outline-none border-none focus-visible:ring-2 focus-visible:ring-focus/50',
+	base: 'state-layer rounded-sm cursor-pointer rtl:[&>svg]:rotate-180 inline-flex items-center justify-center transition-[color,background-color,box-shadow,opacity] duration-fast ease-standard outline-none border-none focus-visible:ring-2 focus-visible:ring-focus/50',
 	variants: {
 		size: {
 			small: 'h-control-sm min-size-hit-sm',

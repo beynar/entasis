@@ -1,4 +1,5 @@
 <script lang="ts" generics="Value extends string = string">
+	import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { commandDialogTheme } from './command.dialog.theme.js';
@@ -6,7 +7,13 @@
 	import type { CommandGroup, CommandItem, CommandProps } from './command.props.js';
 	import { useCommandTheme } from './command.theme.js';
 	import { CommandState } from './command.state.svelte.js';
+	import Button from '../Button/Button.svelte';
+	import Stepper from '../Stepper/Stepper.svelte';
+	import type { StepperApi } from '../Stepper/stepper.props.js';
+	import Breadcrumbs from '../Breadcrumbs/Breadcrumbs.svelte';
+	import { caretRightIcon } from '../Icons/caretRight.js';
 	import Dialog from '../Dialog/Dialog.svelte';
+	import type { DialogApi } from '../Dialog/dialog.api.js';
 	import Slot from '../Slot/Slot.svelte';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import { magnifyingGlassIcon } from '../Icons/magnifyingGlass.js';
@@ -21,6 +28,8 @@
 		open = $bindable(),
 		defaultOpen = false,
 		onOpenChange,
+		onAfterOpen,
+		onAfterClose,
 		shortcut = false,
 		title,
 		closeOnSelect = true,
@@ -51,6 +60,7 @@
 		...attachments
 	}: CommandProps<Value> = $props();
 
+	let stepper = $state<StepperApi<number>>();
 	const density = $derived(useDefaultDensity(densityProp));
 	const openState = createBindableValue(
 		() => open,
@@ -106,6 +116,9 @@
 		set search(nextSearch) {
 			searchState.value = nextSearch;
 		},
+		get visualDepth() {
+			return stepper?.visualStep;
+		},
 		get shortcut() {
 			return shortcut;
 		},
@@ -144,12 +157,21 @@
 		}
 	});
 
+	const searchInput = createSearchInput(() => searchState.value, command.setSearch);
 	const classes = $derived(useCommandTheme(theme));
 	const resolvedColor = $derived(useDefaultColor());
 	const resolvedTitle = $derived(title ?? t.commandPalette);
 	const resolvedPlaceholder = $derived(placeholder ?? t.commandPlaceholder);
 	const resolvedEmpty = $derived(empty ?? t.noResults);
-	const resolvedEmptyText = $derived(typeof empty === 'string' ? empty : t.noResults);
+	const resolvedEmptyText = $derived(
+		command.loading
+			? t.loadingEllipsis
+			: command.failed
+				? t.failedToLoadOptions
+				: typeof empty === 'string'
+					? empty
+					: t.noResults
+	);
 
 	// A Button's `onclick={open}` hands its click event over: the change is then a trigger press.
 	const slotPayload = {
@@ -165,9 +187,10 @@
 	);
 	$effect(() => {
 		const searching = searchState.value.trim() !== '';
+		const remote = typeof command.parents.at(-1)?.children === 'function';
 		const message = command.isEmpty
 			? resolvedEmptyText
-			: searching
+			: searching || remote
 				? t.resultsCount(resultCount)
 				: '';
 		return untrack(() => {
@@ -180,9 +203,6 @@
 		});
 	});
 
-	// Dialog mode: the content mounts on each open and the Dialog does no focus management of
-	// its own, so grab focus for the search input once the mount settles ({@attach} on the input).
-	// setTimeout, not requestAnimationFrame — rAF never fires in hidden/backgrounded tabs.
 	/**
 	 * The full command state machine, for externally driven palettes (`bind:this`):
 	 * `commandState.move(delta)`, `commandState.selectHighlighted()`, `commandState.highlighted`,
@@ -190,23 +210,36 @@
 	 */
 	export const commandState: CommandState<Value> = command;
 
-	const dialogId = `${id}-dialog`;
 	useWebMCPExposure(() => import('./command.webmcp.js'), {
 		get tool() {
 			return tool;
 		},
 		get groups() {
-			return items as unknown as CommandGroup[];
+			return (dialog && !openState.value
+				? items
+				: command.visibleGroups) as unknown as CommandGroup[];
 		},
+		get closed() {
+			return dialog && !openState.value;
+		},
+		get backLabel() {
+			if (command.depth === 0 || (dialog && !openState.value)) return undefined;
+			return command.parents.at(-2)?.label ?? t.commands;
+		},
+		back: () => command.back(),
+		openPath: (path) => command.openPath(path as Value[]),
 		get surface() {
-			return dialog && openState.value ? dialogId : undefined;
+			return dialog && openState.value ? command.dialogId : undefined;
 		},
 		select: (item) => command.select(item as unknown as CommandItem<Value>)
 	});
 </script>
 
-{#snippet optionRow(it: CommandItem<Value>)}
-	{@const highlighted = command.highlighted === it.value}
+{#snippet optionRow(it: CommandItem<Value>, active: boolean, highlight?: Value)}
+	{@const highlighted = highlight === it.value}
+	{#snippet nextPage()}
+		{@render caretRightIcon({ class: 'rtl:rotate-180 size-4' })}
+	{/snippet}
 	{#snippet shortcut()}
 		<span class={classes.shortcut({ size, highlighted })}>{it.shortcut}</span>
 	{/snippet}
@@ -214,46 +247,120 @@
 		{@render item?.(it)}
 	{/snippet}
 	<MenuOption
-		as={safeHref(it.href) ? 'a' : 'div'}
+		as={!it.children && safeHref(it.href) ? 'a' : 'div'}
 		role="option"
-		href={it.href}
+		href={it.children ? undefined : it.href}
 		color={resolvedColor}
 		{size}
 		{density}
 		title={item ? undefined : it.label}
 		description={item || !it.description ? undefined : it.description}
 		prefix={item ? undefined : it.icon}
-		suffix={item || !it.shortcut ? undefined : shortcut}
+		suffix={it.children ? nextPage : item || !it.shortcut ? undefined : shortcut}
 		children={item ? customRow : undefined}
 		{highlighted}
 		selected={highlighted}
 		disabled={!!it.disabled}
 		class={classes.item({ size, highlighted, class: it.class })}
-		onclick={() => command.select(it)}
+		onclick={() => active && command.select(it)}
 		attrs={{
-			id: command.optionId(it.value),
+			id: active ? command.optionId(it.value) : undefined,
 			'data-value': it.value,
 			tabindex: -1,
 			onpointermove: (event: PointerEvent) => {
-				if (!it.disabled) command.pointerHighlight(it.value, event);
+				if (active && !it.disabled) command.pointerHighlight(it.value, event);
 			}
 		}}
 	/>
 {/snippet}
 
+{#snippet results(panel: CommandState<Value>['current'], active: boolean)}
+	{@const { groups, parents, highlighted: highlight, failed, loading } = panel}
+	{#if parents.length}
+		<Breadcrumbs
+			tool={false}
+			class={classes.path()}
+			items={[
+				{ label: t.commands, onclick: () => command.back(0) },
+				...parents.map((parent, index) => ({
+					label: parent.label,
+					active: index === parents.length - 1,
+					onclick: () => command.back(index + 1)
+				}))
+			]}
+		/>
+	{/if}
+	<!-- The empty/no-results message lives OUTSIDE the listbox: a listbox may only own
+		     `option`/`group` nodes (aria-required-children). The live region below announces it.
+		     It takes the list's `flex-1` so the box keeps the exact same layout as a filled list. -->
+	{#if failed}
+		<div class="flex-1 {classes.empty({ size })}">
+			<Button {size} variant="ghost" onclick={command.retry}>
+				{t.retry(parents.at(-1)?.label ?? t.commands)}
+			</Button>
+		</div>
+	{:else if loading}
+		<div class="flex-1 {classes.empty({ size })}" aria-busy="true">{t.loadingEllipsis}</div>
+	{:else if groups.length === 0}
+		<Slot render={resolvedEmpty} class="flex-1 {classes.empty({ size })}" payload={slotPayload} />
+	{/if}
+
+	<!-- Kept mounted while empty (hidden) so `aria-controls`/`aria-activedescendant` ids on the
+		     combobox input always resolve; `hidden` keeps it out of the flex layout. -->
+	<div
+		id={active ? command.listId : undefined}
+		role="listbox"
+		aria-label={t.commands}
+		class={classes.list({ size })}
+		hidden={groups.length === 0}
+	>
+		{#if groups.length > 0}
+			{#each groups as group, groupIndex (command.groupKey(group))}
+				{#if groupIndex > 0}
+					<!-- Decorative divider between groups: `role="presentation"` keeps it out of the
+						     listbox's required-children set (the groups already convey the structure). -->
+					<div role="presentation" class={classes.separator({ size })}></div>
+				{/if}
+				<div
+					role="group"
+					aria-label={group.heading}
+					class={classes.group({ size, class: group.class })}
+				>
+					{#if group.heading}
+						<div aria-hidden="true" class={classes.groupHeading({ size })}>
+							{group.heading}
+						</div>
+					{/if}
+					{#each group.items as it (it.value)}
+						{@render optionRow(it, active, highlight)}
+					{/each}
+				</div>
+			{/each}
+		{/if}
+	</div>
+{/snippet}
+
 {#snippet commandBox()}
-	<div class={classes.root({ size, className })} {...attachments}>
+	<div
+		role="presentation"
+		onkeydown={command.onEscape}
+		class={classes.root({ size, className })}
+		{...attachments}
+	>
 		{#if showInput}
 			<div class={classes.inputWrapper({ size })}>
 				<div class={classes.inputGroup({ size })}>
 					{@render magnifyingGlassIcon({ class: classes.inputIcon({ size }) })}
 					<input
+						bind:this={command.input}
+						aria-label={resolvedPlaceholder}
 						data-autofocus={dialog ? '' : undefined}
 						class={classes.input({ size })}
 						type="text"
 						role="combobox"
 						aria-autocomplete="list"
 						aria-expanded={!command.isEmpty}
+						aria-busy={command.loading || undefined}
 						aria-controls={command.listId}
 						aria-activedescendant={command.highlighted !== undefined
 							? command.optionId(command.highlighted)
@@ -263,75 +370,61 @@
 						autocapitalize="off"
 						spellcheck="false"
 						placeholder={resolvedPlaceholder}
-						value={searchState.value}
-						oninput={(event) => command.setSearch(event.currentTarget.value)}
+						bind:value={searchInput.read, searchInput.write}
+						oncompositionstart={searchInput.start}
+						oncompositionend={searchInput.end}
+						onblur={searchInput.end}
 						onkeydown={command.onKeydown}
 					/>
 				</div>
 			</div>
 		{/if}
 
-		<!-- The empty/no-results message lives OUTSIDE the listbox: a listbox may only own
-		     `option`/`group` nodes (aria-required-children). The live region below announces it.
-		     It takes the list's `flex-1` so the box keeps the exact same layout as a filled list. -->
-		{#if command.isEmpty}
-			<Slot render={resolvedEmpty} class="flex-1 {classes.empty({ size })}" payload={slotPayload} />
-		{/if}
 		<span class="sr-only" {...announcer.regionAttrs}>{announcer.message}</span>
-
-		<!-- Kept mounted while empty (hidden) so `aria-controls`/`aria-activedescendant` ids on the
-		     combobox input always resolve; `hidden` keeps it out of the flex layout. -->
-		<div
-			id={command.listId}
-			role="listbox"
-			aria-label={t.commands}
-			class={classes.list({ size })}
-			hidden={command.isEmpty}
-		>
-			{#if !command.isEmpty}
-				{#each command.visibleGroups as group, groupIndex (groupIndex)}
-					{#if groupIndex > 0}
-						<!-- Decorative divider between groups: `role="presentation"` keeps it out of the
-						     listbox's required-children set (the groups already convey the structure). -->
-						<div role="presentation" class={classes.separator({ size })}></div>
+		{#if command.nested}
+			<Stepper
+				bind:api={stepper}
+				class="min-h-0 overflow-y-auto"
+				items={command.panels}
+				value={command.depth}
+				mount="lazy"
+				panelRole={null}
+				panelAriaLabelledby={false}
+			>
+				{#snippet children({ item: depth })}
+					{@const panel = command.panel(depth)}
+					{#if panel}
+						{@render results(panel, depth === command.depth)}
 					{/if}
-					<div
-						role="group"
-						aria-label={group.heading}
-						class={classes.group({ size, class: group.class })}
-					>
-						{#if group.heading}
-							<div aria-hidden="true" class={classes.groupHeading({ size })}>
-								{group.heading}
-							</div>
-						{/if}
-						{#each group.items as it (it.value)}
-							{@render optionRow(it)}
-						{/each}
-					</div>
-				{/each}
-			{/if}
-		</div>
-
+				{/snippet}
+			</Stepper>
+		{:else}
+			{@render results(command.current, true)}
+		{/if}
 		<Slot render={footer} class={classes.footer({ size })} payload={slotPayload} />
 	</div>
 {/snippet}
 
-{#snippet dialogTrigger()}
+{#snippet dialogTrigger(api: DialogApi)}
 	<Slot
 		as="span"
 		render={trigger}
-		payload={slotPayload}
+		payload={{ open: api.open, close: slotPayload.close }}
 		class={classes.trigger()}
-		{@attach command.trigger}
+		{@attach (node: HTMLElement) => command.trigger(node, api.reference)}
 	/>
 {/snippet}
 
 {#if dialog}
 	<Dialog
-		id={dialogId}
+		id={command.dialogId}
 		open={openState.value}
 		onOpenChange={(next, details) => command.setOpen(next, details)}
+		onAfterOpen={() => onAfterOpen?.()}
+		onAfterClose={() => {
+			command.afterClose();
+			onAfterClose?.();
+		}}
 		type="modal"
 		title={resolvedTitle}
 		theme={commandDialogTheme}

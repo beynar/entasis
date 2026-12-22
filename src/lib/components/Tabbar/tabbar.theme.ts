@@ -161,9 +161,10 @@ const defaultTab = cva({
 // The single shared active indicator. It is measured onto the active tab by the
 // component (inline transform/width/height) and slides there; `data-ready`
 // enables the transition only after the first placement so mount doesn't animate
-// from the origin.
+// from the origin. Keep `will-change` at `auto` at rest so WebKit/WKWebView does not
+// force permanent compositing layers over overlapping tab labels.
 const defaultTabIndicator = cva({
-	base: 'pointer-events-none absolute left-0 top-0 will-change-transform data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
+	base: 'pointer-events-none absolute left-0 top-0 data-[ready=true]:transition-[transform,width,height] data-[ready=true]:duration-slow data-[ready=true]:ease-standard',
 	variants: {
 		variant: {
 			underline:

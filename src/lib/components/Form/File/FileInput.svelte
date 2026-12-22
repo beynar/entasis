@@ -1,5 +1,7 @@
 <script lang="ts" generics="Mode extends 'single' | 'multiple' = 'single'">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
+	import { fileIdentity } from './fileAcceptance.js';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Button from '../../Button/Button.svelte';
 	import Field from '../Field/Field.svelte';
@@ -125,6 +127,37 @@
 		return file.type.startsWith('image/');
 	};
 
+	const preview = (image: HTMLImageElement, file: File) => {
+		if (typeof URL.createObjectURL !== 'function') return;
+		const url = URL.createObjectURL(file);
+		image.src = url;
+		return () => URL.revokeObjectURL(url);
+	};
+
+	// The DOM can still contain a previous row during its outro. Choose from
+	// the accepted files and only move focus when it was on the removed row.
+	const removers = new WeakMap<File, HTMLElement>();
+	const trackRemover = (file: File, node: HTMLElement) => {
+		removers.set(file, node);
+		return () => {
+			if (removers.get(file) === node) removers.delete(file);
+		};
+	};
+	const remove = async (file: File, button: HTMLElement) => {
+		const doc = button.ownerDocument;
+		const restore = doc.activeElement === button;
+		const index = selected.indexOf(file);
+		const neighbor = selected[index + 1] ?? selected[index - 1];
+		dropzone.removeFile(file);
+		if (!restore) return;
+		await tick();
+		if (doc.activeElement !== button && doc.activeElement !== doc.body) return;
+		const next = neighbor && removers.get(neighbor);
+		if (next?.isConnected) next.focus();
+		else field.focusControl();
+	};
+
+	const selected = $derived(normalizeFiles(field.value as File | File[] | null | undefined));
 	const dropzone = new FileDropzone(() => ({
 		// A read-only zone neither opens the chooser nor takes drops or removals.
 		disabled: field.disabled || field.readOnly,
@@ -133,12 +166,12 @@
 		clickable,
 		maxSize,
 		mode,
-		files: normalizeFiles(field.value as File | File[] | null | undefined),
+		files: selected,
 		onReject,
 		onValueChange: (files: File[]) => {
-			field.value = (mode === 'single' ? (files[0] ?? null) : files) as FieldValue<
-				FileInputType<Mode>
-			> | null;
+			field.setValue(
+				(mode === 'single' ? (files[0] ?? null) : files) as FieldValue<FileInputType<Mode>> | null
+			);
 		}
 	}));
 
@@ -170,7 +203,12 @@
 	fieldAttrs={{
 		'data-state': dropzone.state,
 		'data-clickable': clickable,
-		'data-variant': variant
+		'data-variant': variant,
+		// In read-only mode a populated dropzone has no add or remove button to tab to.
+		tabindex:
+			!isButton && !field.disabled && field.readOnly && selected.length > 0 && showFiles !== false
+				? 0
+				: undefined
 	}}
 	{...rest}
 >
@@ -182,6 +220,7 @@
 		type="file"
 		disabled={field.disabled}
 	/>
+	<FieldHiddenInputs {field} files={selected} />
 	{#if isButton}
 		<Button
 			tool={false}
@@ -198,29 +237,31 @@
 			{#snippet prefix()}{@render icon({ size: 16 })}{/snippet}
 			{#if !button?.squared}{resolvedPlaceholder}{/if}
 		</Button>
-	{:else if dropzone.files.length === 0 || showFiles === false}
-		<div
-			in:slide={reveal().in}
-			out:slide={reveal().out}
+	{:else if selected.length === 0 || showFiles === false}
+		<button
+			type="button"
+			disabled={field.disabled || !clickable}
+			aria-disabled={field.readOnly || undefined}
+			aria-label={resolvedPlaceholder || t.fileDropzone}
+			onclick={() => dropzone.open()}
 			class={classes.placeholder({ class: placeholderClass, size: rest.size })}
 		>
 			{@render icon({ size: 40 })}
 			{#if resolvedPlaceholder}
 				<span class="mt-2">{resolvedPlaceholder}</span>
 			{/if}
-		</div>
+		</button>
 	{/if}
-	{#if (showFiles ?? !isButton) && dropzone.files.length > 0}
+	{#if (showFiles ?? !isButton) && selected.length > 0}
 		<div in:slide={reveal().in} out:slide={reveal().out} class="h-fit w-full">
 			<Slot render={fileList} class={classes.fileList({ class: fileListClass, size: rest.size })}>
-				{#each dropzone.files as fil (fil.name + fil.size)}
+				{#each selected as fil (fileIdentity(fil))}
 					{@const size = dropzone.formatSize(fil.size, t)}
 					<div in:slide={reveal().in} out:slide={reveal().out}>
 						<Slot render={file} class={classes.file({ class: fileClass, size: rest.size })}>
 							{#if isImage(fil)}
-								{@const src = URL.createObjectURL(fil)}
 								<img
-									{src}
+									{@attach (image) => preview(image, fil)}
 									alt={fil.name}
 									class="border-neutral-muted h-16 w-16 shrink-0 rounded border object-cover"
 								/>
@@ -230,12 +271,15 @@
 								<div class="text-neutral/70 text-xs">{size}</div>
 							</div>
 							<Button
+								type="button"
 								tool={false}
 								variant="ghost"
 								size="small"
 								squared
-								disabled={field.readOnly}
-								onclick={() => dropzone.removeFile(fil)}
+								{@attach (node) => trackRemover(fil, node)}
+								label={t.remove(fil.name)}
+								disabled={field.disabled || field.readOnly}
+								onclick={(event) => remove(fil, event.currentTarget)}
 							>
 								{#snippet prefix()}
 									{@render xIcon({ size: 16 })}
@@ -244,20 +288,21 @@
 						</Slot>
 					</div>
 				{/each}
-				{#if !isButton && mode === 'multiple' && dropzone.files.length > 0 && dropzone.files.length < maxFiles}
+				{#if !isButton && mode === 'multiple' && selected.length > 0 && selected.length < maxFiles}
 					<Button
+						type="button"
 						tool={false}
 						variant="soft"
 						color="primary"
 						fullWidth
-						disabled={field.readOnly}
+						disabled={field.disabled || field.readOnly || !clickable}
 						onclick={() => dropzone.open()}
 					>
 						{#snippet prefix()}
 							{@render plusIcon({ size: 16 })}
 						{/snippet}
 						{Number.isFinite(maxFiles)
-							? t.addMoreFiles(dropzone.files.length, maxFiles)
+							? t.addMoreFiles(selected.length, maxFiles)
 							: t.addMoreFilesUnbounded}
 					</Button>
 				{/if}

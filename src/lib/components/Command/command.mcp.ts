@@ -33,6 +33,19 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 <Command {items} onSelect={(value) => console.log(value)} />
 \`\`\`
 
+## Subcommands
+
+Give a command children to open a page inside the same palette. Each page keeps its own search text, highlight and scroll position. Breadcrumbs return to any ancestor. Only a leaf changes value, runs onSelect, follows a link or closes the dialog.
+
+\`\`\`svelte
+<Command items={[{ items: [{
+  label: 'Move to', value: 'move',
+  children: [{ items: [{ label: 'Design', value: 'design' }] }]
+}] }]} />
+\`\`\`
+
+children may also be an async function receiving { signal } and returning groups. It runs on entry. The signal is aborted on exit, and a failed page offers a retry button. A loaded page stays available while visiting its descendants. Values must be unique within a page. With WebMCP enabled, a closed palette exposes nested commands through run_command using the encoded path of their values, for example move/atlas. Opening the palette limits commands to the active page and its back action. Selection callbacks receive the original value.
+
 ## Dialog Mode (⌘K palette)
 
 \`\`\`svelte
@@ -53,7 +66,7 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 ### Core Props
 - **items**: CommandGroup[] (required)
   - \`CommandGroup\`: \`{ heading?: string; items: CommandItem[]; class?: string }\`
-  - \`CommandItem\`: \`{ value: string; label: string; description?: string; icon?: Slot; shortcut?: string; keywords?: string[]; disabled?: boolean; href?: string; onSelect?: (value) => void; class?: string }\`. \`description\` renders as a second line under the label and is not searched.
+  - \`CommandItem\`: \`{ value: string; label: string; description?: string; icon?: Slot; shortcut?: string; keywords?: string[]; disabled?: boolean; children?: CommandGroup[] | ((request: {signal: AbortSignal}) => Promise<CommandGroup[]>); href?: string; onSelect?: (value) => void; class?: string }\`. \`description\` renders as a second line under the label and is not searched.
   - Items with \`href\` render as \`<a>\` and navigate on click/Enter.
 - **size**: 'small' | 'normal' | 'large' (default: 'normal') - Typography and spacing scale.
 - **density**: 'compact' | 'normal' | 'comfortable' (defaults to Theme.defaultDensity) - Spacing density forwarded to the option rows (paddings, gaps, min-height).
@@ -63,6 +76,7 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 - **open**: boolean (bindable, default: false) - Dialog open state.
 - **defaultOpen**: boolean (default: false) - Initial dialog state when open is omitted.
 - **onOpenChange**: (open: boolean, details) => void - Runs before a library action opens or closes the dialog. \`details\` has \`reason\` ('trigger-press' for the shortcut and the trigger, 'item-press' after a selection, 'escape-key', 'outside-press', 'imperative-action'), \`event\`, \`interaction\` and \`cancel()\`; a cancelled change leaves the dialog as it was. External \`open\` updates are silent.
+- **onAfterOpen**, **onAfterClose**: () => void - Run after each dialog transition, including when motion is reduced. Closing restores the root page before onAfterClose fires.
 - **shortcut**: string | false (default: false) - ⌘/Ctrl + key toggles the dialog (e.g. 'k').
 - **closeOnSelect**: boolean (default: true) - Close the dialog when an item is selected.
 
@@ -102,16 +116,17 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 
 ### Advanced Props
 - **theme**: CommandThemeProps - Overrides for parts: command, inputWrapper, inputGroup, inputIcon,
-  input, list, empty, group, groupHeading, separator, item, shortcut.
+  input, list, empty, group, groupHeading, separator, item, shortcut, path.
 - **class**: string - Classes for the palette root.
 
 ## Keyboard
 
 - **ArrowDown / ArrowUp**: move the highlight, wrapping around both ends.
 - **Home / End**: jump to first / last selectable item.
-- **Enter**: select the highlighted item (navigates for href items).
-- **Escape**: closes the dialog (dialog mode); \`onOpenChange\` can cancel it.
-- **⌘/Ctrl + shortcut**: toggles the dialog (dialog mode with \`shortcut\` set).
+- **Enter** selects the highlighted item. With no match it leaves the surrounding form untouched. Ctrl, Meta or Alt with Enter remain available to the page. Search waits for IME composition to finish.
+- In an empty search, Right opens the highlighted branch and Left returns to its parent. The directions reverse in RTL. Backspace with an empty search also goes back.
+- **Escape** returns one level even with search text. At the root it closes the dialog in dialog mode. \`onOpenChange\` can cancel it.
+- **⌘/Ctrl + shortcut**: toggles the dialog when configured. Cancelling the change leaves the shortcut available. A composition keystroke never opens the dialog.
 
 ## Accessibility
 
@@ -119,6 +134,10 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 - A persistent visually hidden live region (\`role="status"\`) announces result counts and the empty state after typing settles; the visible empty message is plain text.
 - The list is a \`role="listbox"\`; rows are \`role="option"\` with \`aria-selected\`/\`aria-disabled\`.
 - Pointer movement highlights rows; the highlight re-anchors to the first result while typing.
+
+## Styling hooks
+
+The typed commandDataAttributes and commandCssVariables maps include data-value, data-selected, data-highlighted and data-disabled on options. The dialog exposes data-open, data-closed, data-entering, data-exiting, data-type, data-modal, data-covered, data-popup-open, data-dialog-open, --dialog-depth, --drawer-inset and --drawer-edge-radius.
 
 ## Notes
 
@@ -128,6 +147,8 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 
 ## Motion
 
+Nested pages use Stepper for directional slides and height changes. The search field stays mounted and reduced motion skips the transition.
+
 - In \`dialog\` mode the palette rides the Dialog's **motion** slot: \`commandDialogTheme.motion\`
   drops it in from just above its resting place on \`duration: 'fast'\`.
 - Retune it with \`<Theme components={{ dialog: { motion } }}>\` or \`setDialogTheme({ motion })\`;
@@ -135,5 +156,5 @@ default, or inside a modal Dialog (⌘K style) with \`dialog\`.
 
 ## AI agents
 
-Under \`<Theme webmcp>\`, its enabled items join the \`run_command\` tool of AI agents, the palette needing no opening; \`tool={{ consequential: true }}\` moves them to \`run_consequential_command\`, for commands that matter. \`tool={false}\` keeps them from agents. See \`entasis/webmcp\`.
+Under \`<Theme webmcp>\`, its enabled items join the \`run_command\` tool of AI agents, even when the dialog is closed. Closed palettes expose static leaves and remote page entries with their ancestor labels. Selecting a remote page opens the dialog and loads its contents. Listing actions never calls a loader. An open subpage includes a back action. While the palette is visible, the tool lists and accepts only enabled items in its filtered results. \`tool={{ consequential: true }}\` moves them to \`run_consequential_command\`, for commands that matter. \`tool={false}\` keeps them from agents. See \`entasis/webmcp\`.
 `;

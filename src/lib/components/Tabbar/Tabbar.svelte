@@ -259,7 +259,7 @@
 		<!-- Measured, animated indicator (client only). -->
 		<div
 			data-slot="tabbar-indicator"
-			{@attach indicatorKey ? indicator.indicatorReference : undefined}
+			{@attach indicator.indicatorReference}
 			class={classes.indicator({ variant })}
 			style={indicator.style}
 			data-color={resolvedColor}

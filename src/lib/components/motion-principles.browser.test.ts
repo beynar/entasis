@@ -11,7 +11,8 @@ const button = (name: string) => page.getByRole('button', { name, exact: true })
 
 /**
  * The running keyframe animations on `node` or its ancestors, Svelte transitions included. Svelte
- * first runs an empty animation for a transition's delay, so the ones without frames are left out.
+ * holds the initial styles in a zero-duration animation before starting an intro. That
+ * placeholder can have two identical keyframes and appear in WebKit's first sample.
  */
 const animationsAround = (node: Element) =>
 	document
@@ -21,6 +22,7 @@ const animationsAround = (node: Element) =>
 				animation.effect instanceof KeyframeEffect &&
 				animation.effect.target instanceof Element &&
 				animation.effect.target.contains(node) &&
+				duration(animation) > 0 &&
 				animation.effect.getKeyframes().length > 0
 		);
 

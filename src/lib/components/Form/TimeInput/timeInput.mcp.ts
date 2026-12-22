@@ -24,6 +24,8 @@ counted from midnight, in the unit chosen by \`as\`.
 
 ## Props
 
+- **mobileSheet** (default false) opens the picker as a bottom sheet on small screens. Desktop keeps the popover. The wheels use the sheet width and the current time stays bound to the field.
+
 - **as**: 'minuteSinceMidnight' | 'secondSinceMidnight' | 'millisecondSinceMidnight' - Unit of the numeric value; defaults to milliseconds
 - **format**: Maskito time mode such as \`HH:MM\` or \`HH:MM:SS\`; controls display and parsing
 - **minValues** / **maxValues**: per-segment bounds passed to the time mask

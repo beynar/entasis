@@ -208,11 +208,13 @@
 		// A custom `children` body has no step element: its first control takes focus.
 		const scope = step ?? bodyElement;
 		if (!scope) return;
-		// A link in a `questionTitle` is not where the answer goes: with nothing else to take focus,
-		// the step does, so Enter keeps continuing.
+		// Enter continues from a file step. Tab reaches the chooser or links in the title
+		// deliberately, without a second Enter opening them as the question changes.
 		const target = resolveInitialFocus(scope);
-		const inTitle = target.closest('[data-slot="ai-ask-user-question-title"]') !== null;
-		(inTitle && step ? step : target).focus({ preventScroll: true });
+		const secondary = target.closest(
+			'[data-slot="ai-ask-user-question-title"], [data-slot="ai-ask-user-question-file"]'
+		);
+		(secondary && step ? step : target).focus({ preventScroll: true });
 	}
 
 	function scheduleAdvance(question: AIAskQuestion, answer: AIAskAnswer): void {
@@ -321,7 +323,7 @@
 		return target instanceof Element && target.closest('[role="radio"],[role="checkbox"]') !== null;
 	}
 
-	// The step itself holds focus when a step change finds no control inside it (a file step).
+	// File steps and steps without an answer control take focus themselves.
 	function isStep(target: EventTarget | null): boolean {
 		return target instanceof Element && target.matches('[data-slot="ai-ask-user-question-step"]');
 	}

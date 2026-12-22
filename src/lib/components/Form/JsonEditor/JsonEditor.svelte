@@ -300,6 +300,12 @@
 	const hasToolbar = $derived(controls !== false && (controls === true || controls.length > 0));
 
 	const clipboard = useClipboard();
+	const copyLabel = $derived(
+		clipboard.failed ? t.copyFailed : clipboard.copied ? t.jsonCopied : t.jsonCopy
+	);
+	$effect(() => {
+		if (clipboard.failed || clipboard.copied) announcer.announce(copyLabel);
+	});
 	const copyJson = () => {
 		const current = field.value;
 		clipboard.copy(
@@ -336,6 +342,11 @@
 	const hiddenValue = $derived(
 		field.value === null || field.value === undefined ? null : JSON.stringify(field.value)
 	);
+
+	$effect(() => {
+		void hiddenValue;
+		clipboard.reset();
+	});
 
 	// Native forms take their data from the hidden input: the controls of the rows name nothing the
 	// form should see, so they point at a form that does not exist.
@@ -404,16 +415,20 @@
 						<button
 							type="button"
 							class={classes.toolbarButton({ size })}
-							aria-label={clipboard.copied ? t.jsonCopied : t.jsonCopy}
+							aria-label={copyLabel}
 							onclick={copyJson}
 							{@attach tooltip({
-								content: clipboard.copied ? t.jsonCopied : t.jsonCopy,
+								content: copyLabel,
 								size: 'small'
 							})}
 						>
-							<IconSwap swapped={clipboard.copied} pulse>
+							<IconSwap swapped={clipboard.copied || clipboard.failed} pulse>
 								{#snippet from()}{@render copySimpleIcon({ size: iconSize })}{/snippet}
-								{#snippet to()}{@render checkIcon({ size: iconSize })}{/snippet}
+								{#snippet to()}
+									{#if clipboard.failed}
+										<span class="text-danger">{@render warningCircleIcon({ size: iconSize })}</span>
+									{:else}{@render checkIcon({ size: iconSize })}{/if}
+								{/snippet}
 							</IconSwap>
 						</button>
 					{/if}

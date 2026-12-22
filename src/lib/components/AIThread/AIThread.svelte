@@ -525,6 +525,7 @@
 	function handleVirtualizerChange(instance: { getTotalSize: () => number }): void {
 		// Only while following: a reader who scrolled up keeps the template's pace, or the
 		// virtualizer's correction for a row growing across the fold would land in full and move them.
+		yieldToDrag();
 		const following = isPinned && followOutput && !isInitializingEnd && !isFollowingAppendedItem;
 		if (following && viewport && listElement) {
 			listElement.style.height = `${instance.getTotalSize()}px`;
@@ -562,6 +563,7 @@
 		if (stickFrame !== undefined || !followOutput) return;
 		stickFrame = requestAnimationFrame(() => {
 			stickFrame = undefined;
+			yieldToDrag();
 			if (!viewport || !isPinned || isInitializingEnd) return;
 			// A smooth follow or a smooth scroll-to-latest owns the viewport until it lands.
 			if (isFollowingAppendedItem || renderItems.length === 0) return;
@@ -583,6 +585,14 @@
 	function isViewportAtEnd(): boolean {
 		if (!viewport) return isPinned;
 		return distanceFromEnd() <= Math.max(0, bottomThreshold);
+	}
+
+	// A scheduled frame or a new row measurement can beat delivery of the
+	// reader's first scroll event. Check the actual offset before following.
+	// A press alone, or a resize that clamps the view to the end, still follows.
+	function yieldToDrag(): void {
+		if (!isDragging || !isPinned || !viewport) return;
+		if (viewport.scrollTop < lastScrollTop - 0.5 && distanceFromEnd() >= 1) unpin();
 	}
 
 	function unpin(): void {
@@ -629,7 +639,7 @@
 			// suggestions bar going away), or the browser clamping the offset onto the end (the composer
 			// coming back after a docked question). Those change nothing, so a following thread keeps
 			// following and a reader who scrolled up is not re-pinned.
-			if (isDragging && !isInitializingEnd && distanceFromEnd() >= 1) unpin();
+			yieldToDrag();
 		}
 		// Only a scroll that reaches the very end follows output again. A layout change that happens
 		// to leave the view at the end (rows above it measured smaller) must not re-pin it, or the next
@@ -681,6 +691,7 @@
 			if (viewportWideForToc !== wide) viewportWideForToc = wide;
 			if (height === lastHeight) return;
 			lastHeight = height;
+			yieldToDrag();
 			if (isPinned && followOutput && !isInitializingEnd && !isFollowingAppendedItem) {
 				node.scrollTop = node.scrollHeight;
 			}
@@ -693,8 +704,16 @@
 	// Tracks a drag on the transcript. Touch uses touch events: a touch pan cancels its pointer as
 	// soon as the browser takes it over, before the scroll events arrive.
 	const trackDrag: Attachment<HTMLDivElement> = (node) => {
-		const start = () => (isDragging = true);
-		const end = () => (isDragging = false);
+		const start = () => {
+			isDragging = true;
+			// The initial jump may be visible before its scroll event has
+			// updated lastScrollTop. Start the gesture from what the reader sees.
+			lastScrollTop = node.scrollTop;
+		};
+		const end = () => {
+			yieldToDrag();
+			isDragging = false;
+		};
 		const offs = [
 			on(node, 'pointerdown', (event) => {
 				if (event.pointerType !== 'touch') start();
@@ -744,9 +763,12 @@
 		cancelInitialEndSettlement();
 		const schedule = initialEndSchedule;
 		void tick().then(() => {
+			yieldToDrag();
 			if (schedule !== initialEndSchedule || !isInitializingEnd) return;
 			get(virtualizerStore).scrollToEnd({ behavior: 'instant' });
 			initialEndFrame = requestAnimationFrame(() => {
+				yieldToDrag();
+				if (schedule !== initialEndSchedule || !isInitializingEnd) return;
 				get(virtualizerStore).scrollToEnd({ behavior: 'instant' });
 				initialEndFrame = undefined;
 				isInitializingEnd = false;
@@ -920,6 +942,7 @@
 
 		{#if shouldShowScrollButton}
 			<Button
+				type="button"
 				tool={false}
 				squared
 				size="normal"

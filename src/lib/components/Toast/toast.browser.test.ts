@@ -47,6 +47,67 @@ test('keyboard focus holds the timers of a toast and blur releases them', async 
 	before.remove();
 });
 
+test('updating the actions keeps keyboard focus and the timer hold inside a live toast', async () => {
+	await render(Harness, { props: { position: 'bottom-right' } });
+	const before = document.createElement('input');
+	document.body.prepend(before);
+	try {
+		const undo = { content: 'Undo' };
+		const details = { content: 'Details' };
+		const shown = toast.info({ title: 'Upload', actions: [undo, details], duration: 60_000 });
+		await expect.poll(() => items().length).toBe(1);
+		const item = items()[0];
+		const button = (text: string) =>
+			[...item.querySelectorAll('button')].find((el) => el.textContent?.trim() === text);
+		before.focus();
+		await userEvent.keyboard('{Tab}');
+		const first = button('Undo')!;
+		const second = button('Details')!;
+		first.focus();
+		shown.update({ title: 'Complete' });
+		await expect.poll(() => item.textContent).toContain('Complete');
+		expect(document.activeElement).toBe(first);
+		shown.update({ actions: [details, undo] });
+		await expect.poll(() => Array.from(item.querySelectorAll('button'))[0] === second).toBe(true);
+		await expect.poll(() => document.activeElement === first).toBe(true);
+		shown.update({ actions: [details] });
+		await expect.poll(() => document.activeElement === second).toBe(true);
+		shown.update({ actions: [] });
+		await expect.poll(() => document.activeElement === item).toBe(true);
+		expect(shown.timer?.heldBy).toContain('focus');
+		shown.update({ actions: [undo] });
+		await expect.poll(() => button('Undo') !== undefined).toBe(true);
+		button('Undo')!.focus();
+		shown.update({ actions: [] });
+		before.focus();
+		await expect.poll(() => button('Undo')).toBeUndefined();
+		expect(document.activeElement).toBe(before);
+		expect(shown.timer?.paused).toBe(false);
+	} finally {
+		before.remove();
+	}
+});
+
+test('styling hooks follow the live timer, including updates while paused', async () => {
+	await render(Harness, { props: { position: 'bottom-right' } });
+	const shown = toast.info({ title: 'Timer', duration: 60_000 });
+	await expect.poll(() => items().length).toBe(1);
+	const item = items()[0];
+	const duration = () => getComputedStyle(item).getPropertyValue('--toast-duration');
+	expect(duration()).toBe('60000ms');
+	expect(item.hasAttribute('data-paused')).toBe(false);
+	shown.timer!.hold('test');
+	await expect.poll(() => item.hasAttribute('data-paused')).toBe(true);
+	shown.update({ duration: 12_000 });
+	await expect.poll(duration).toBe('12000ms');
+	expect(item.hasAttribute('data-paused')).toBe(shown.timer!.paused);
+	shown.timer!.release('test');
+	await expect.poll(() => item.hasAttribute('data-paused')).toBe(false);
+	shown.update({ duration: false });
+	await expect.poll(duration).toBe('');
+	expect(item.hasAttribute('data-paused')).toBe(false);
+});
+
 test('a mouse click that focuses a toast does not hold its timer', async () => {
 	await render(Harness, { props: { position: 'bottom-right' } });
 	const shown = toast.info({ title: 'Click me', duration: 60_000 });

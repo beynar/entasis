@@ -999,6 +999,7 @@
 				data-slot="document-editor-review"
 			>
 				<Button
+					type="button"
 					variant={suggestionsState.suggesting ? 'soft' : 'ghost'}
 					size="small"
 					tool={false}
@@ -1011,10 +1012,20 @@
 					{suggestionsState.suggesting ? t.documentEditorSuggesting : t.documentEditorEditing}
 				</Button>
 				{#if pending}
-					<Button variant="ghost" size="small" onclick={() => suggestionsCtrl?.acceptAll()}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="small"
+						onclick={() => suggestionsCtrl?.acceptAll()}
+					>
 						{t.documentEditorAcceptAll}
 					</Button>
-					<Button variant="ghost" size="small" onclick={() => suggestionsCtrl?.rejectAll()}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="small"
+						onclick={() => suggestionsCtrl?.rejectAll()}
+					>
 						{t.documentEditorRejectAll}
 					</Button>
 				{/if}

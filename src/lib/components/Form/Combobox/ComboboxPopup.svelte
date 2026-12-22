@@ -3,6 +3,10 @@
 	// with the loading, error and "no options" message beside it (a listbox may only own options
 	// and groups). Live announcements come from the controller's persistent region, not from here.
 	import type { Snippet } from 'svelte';
+	import Popover from '../../Popover/Popover.svelte';
+	import type { PopoverApi } from '../../Popover/popover.api.js';
+	import FieldActionButton from '../Field/FieldActionButton.svelte';
+	import { xIcon } from '../../Icons/x.js';
 	import type { Density, Sizes } from '$lib/types/theme.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import MenuOption from '../../MenuOption/MenuOption.svelte';
@@ -14,6 +18,13 @@
 	type PartClass = (props: { size: Sizes }) => string;
 
 	let {
+		trigger,
+		onAfterOpen,
+		onAfterClose,
+		onSheetKeydown,
+		sheetSearch,
+		label,
+		selection,
 		controller,
 		classes,
 		size,
@@ -23,6 +34,13 @@
 		isSelected,
 		i18n
 	}: {
+		trigger: Snippet<[PopoverApi]>;
+		label?: string;
+		sheetSearch?: Snippet<[string]>;
+		onAfterOpen?: () => void;
+		onAfterClose?: () => void;
+		onSheetKeydown?: (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => void;
+		selection?: Snippet;
 		controller: ComboboxController;
 		classes: {
 			loading: PartClass;
@@ -31,6 +49,10 @@
 			group: PartClass;
 			groupLabel: PartClass;
 			separator: PartClass;
+			sheetSearch: () => string;
+			sheetHeader: () => string;
+			sheetSelection: () => string;
+			sheetOptions: () => string;
 		};
 		size: Sizes;
 		density: Density;
@@ -65,64 +87,123 @@
 		children={item ? customRow : undefined}
 		highlighted={nav.highlighted === option.value}
 		selected={isSelected?.(option) ?? false}
-		disabled={!!option.disabled}
+		disabled={view.stale || !!option.disabled}
 		onclick={(event) => controller.selectOption(option, event)}
 		attrs={{
 			id: nav.optionId(option.value),
 			tabindex: -1,
 			onpointermove: (event: PointerEvent) => {
-				if (!option.disabled) nav.pointerHighlight(option.value, event);
+				if (!view.stale && !option.disabled) nav.pointerHighlight(option.value, event);
 			}
 		}}
 	/>
 {/snippet}
 
-<!-- A press anywhere in the list (padding, group labels, the scrollbar) must not move focus off
-     the input, or the field would lose it and the list would close before the click lands. -->
-<div role="presentation" class="flex flex-col" onmousedown={controller.preventBlur}>
-	{#if status}
-		<div class={classes[status.kind === 'empty' ? 'noOptions' : status.kind]({ size })}>
-			{status.text}
+<Popover
+	{trigger}
+	haspopup="listbox"
+	label={controller.sheet ? label || t.options : undefined}
+	mobileSheet={controller.sheet}
+	mobileSheetSizeTransition={false}
+	closeOnClickOutside={controller.sheet}
+	closeOnEscape={controller.sheet}
+	focusOnClose={controller.sheet ? controller.restoreFocus : false}
+	fitTrigger
+	position="bottom"
+	size="small"
+	open={controller.visible}
+	onOpenChange={(open, details) => {
+		if (!open && !controller.close(details)) details.cancel();
+	}}
+	{onAfterOpen}
+	{onAfterClose}
+>
+	{#if controller.sheet}
+		<div class={classes.sheetHeader()}>
+			{#if sheetSearch}{@render sheetSearch(classes.sheetSearch())}{:else}
+				<input
+					role="combobox"
+					data-autofocus
+					data-1p-ignore
+					autocomplete="off"
+					class={classes.sheetSearch()}
+					aria-label={t.search}
+					placeholder={t.searchEllipsis}
+					aria-expanded={controller.expanded}
+					aria-controls={controller.listboxId}
+					aria-autocomplete="list"
+					aria-activedescendant={controller.activeDescendant}
+					readonly={controller.readOnly}
+					bind:this={controller.sheetInput}
+					bind:value={controller.input.read, controller.input.write}
+					oncompositionstart={controller.input.start}
+					oncompositionend={(event) => controller.endComposition(event)}
+					onblur={controller.input.end}
+					oninput={(event) => controller.onInput(event)}
+					onkeydown={onSheetKeydown ?? ((event) => controller.onKeydown(event))}
+				/>
+			{/if}
+			<FieldActionButton
+				tabbable
+				edge="none"
+				{size}
+				label={t.close}
+				prefix={xIcon}
+				onclick={(event) => controller.close({ reason: 'close-press', event })}
+			/>
 		</div>
+		{#if selection}
+			<div class={classes.sheetSelection()}>{@render selection()}</div>
+		{/if}
+		<span class="sr-only" role="status">{controller.announcer.message}</span>
 	{/if}
-	{#if view.hasOptions}
-		<!-- The scrolling viewport is the listbox, so options and groups are its only children. It is
+	<!-- A press anywhere in the list (padding, group labels, the scrollbar) must not move focus off
+     the input, or the field would lose it and the list would close before the click lands. -->
+	<div role="presentation" class="flex flex-col" onmousedown={controller.preventBlur}>
+		{#if status}
+			<div class={classes[status.kind === 'empty' ? 'noOptions' : status.kind]({ size })}>
+				{status.text}
+			</div>
+		{/if}
+		{#if view.hasOptions}
+			<!-- The scrolling viewport is the listbox, so options and groups are its only children. It is
 		     focusable from script only (tabindex -1): DOM focus stays on the input, and the input's
 		     active descendant scrolls the highlighted option into view. -->
-		<ScrollArea
-			bind:viewportRef={controller.viewport}
-			viewportAttrs={{
-				id: controller.listboxId,
-				role: 'listbox',
-				'aria-label': t.options,
-				'aria-busy': view.loading || undefined,
-				tabindex: -1
-			}}
-			scrollOnEdges
-			type="auto"
-			class={listClass}
-		>
-			{#each groups as group, groupIndex (groupIndex)}
-				{#if separators && groupIndex > 0}
-					<!-- Decorative divider between groups: the groups already convey the structure. -->
-					<div role="presentation" class={classes.separator({ size })}></div>
-				{/if}
-				{#if group.label}
-					<div role="group" aria-label={group.label} class={classes.group({ size })}>
-						<div aria-hidden="true" class={classes.groupLabel({ size })}>{group.label}</div>
+			<ScrollArea
+				bind:viewportRef={controller.viewport}
+				viewportAttrs={{
+					id: controller.listboxId,
+					role: 'listbox',
+					'aria-label': t.options,
+					'aria-busy': view.loading || view.stale || undefined,
+					tabindex: -1
+				}}
+				scrollOnEdges
+				type="auto"
+				class={controller.sheet ? classes.sheetOptions() : listClass}
+			>
+				{#each groups as group, groupIndex (groupIndex)}
+					{#if separators && groupIndex > 0}
+						<!-- Decorative divider between groups: the groups already convey the structure. -->
+						<div role="presentation" class={classes.separator({ size })}></div>
+					{/if}
+					{#if group.label}
+						<div role="group" aria-label={group.label} class={classes.group({ size })}>
+							<div aria-hidden="true" class={classes.groupLabel({ size })}>{group.label}</div>
+							{#each group.items as option (option.value)}
+								{@render row(option)}
+							{/each}
+						</div>
+					{:else}
 						{#each group.items as option (option.value)}
 							{@render row(option)}
 						{/each}
-					</div>
-				{:else}
-					{#each group.items as option (option.value)}
-						{@render row(option)}
-					{/each}
-				{/if}
-			{/each}
-		</ScrollArea>
-	{:else}
-		<!-- Kept mounted while empty (hidden) so the input's aria-controls always resolves. -->
-		<div id={controller.listboxId} role="listbox" aria-label={t.options} hidden></div>
-	{/if}
-</div>
+					{/if}
+				{/each}
+			</ScrollArea>
+		{:else}
+			<!-- Kept mounted while empty (hidden) so the input's aria-controls always resolves. -->
+			<div id={controller.listboxId} role="listbox" aria-label={t.options} hidden></div>
+		{/if}
+	</div>
+</Popover>

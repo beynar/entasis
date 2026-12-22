@@ -312,6 +312,7 @@
 							{/if}
 						{/if}
 						<Button
+							type="button"
 							size="small"
 							variant={highlight ? 'soft' : 'ghost'}
 							pressed={highlight}
@@ -408,6 +409,7 @@
 					<div class={classes.historyActions()}>
 						{#if undoable}
 							<Button
+								type="button"
 								size="small"
 								variant="ghost"
 								disabled={busy}
@@ -418,6 +420,7 @@
 							</Button>
 						{/if}
 						<Button
+							type="button"
 							size="small"
 							color="primary"
 							loading={busy}

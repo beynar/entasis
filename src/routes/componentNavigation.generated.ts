@@ -288,6 +288,10 @@ export const componentNavigationSections = [
 				text: 'Time input'
 			},
 			{
+				href: '/components/transfer-list',
+				text: 'Transfer list'
+			},
+			{
 				href: '/components/voice-input',
 				text: 'Voice input'
 			},
@@ -335,6 +339,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/event-calendar',
 				text: 'Event calendar'
+			},
+			{
+				href: '/components/filter-bar',
+				text: 'Filter bar'
 			},
 			{
 				href: '/components/funnel',
@@ -403,6 +411,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/timeline',
 				text: 'Timeline'
+			},
+			{
+				href: '/components/trace',
+				text: 'Trace'
 			},
 			{
 				href: '/components/tree',
@@ -554,6 +566,10 @@ export const componentNavigationSections = [
 		label: 'Overlays',
 		links: [
 			{
+				href: '/components/comment-pin',
+				text: 'Comment pin'
+			},
+			{
 				href: '/components/dialog',
 				text: 'Dialog'
 			},
@@ -605,6 +621,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/image-gallery',
 				text: 'Image gallery'
+			},
+			{
+				href: '/components/image-cropper',
+				text: 'Image cropper'
 			},
 			{
 				href: '/components/image-zoom',

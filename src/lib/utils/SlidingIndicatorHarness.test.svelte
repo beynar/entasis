@@ -5,6 +5,8 @@
 	import SegmentedControl from '../components/SegmentedControl/SegmentedControl.svelte';
 	import Tabbar from '../components/Tabbar/Tabbar.svelte';
 
+	let { hidden = false, itemWidth = 40.37 }: { hidden?: boolean; itemWidth?: number } = $props();
+
 	const segments = [
 		{ value: 'a', label: 'A' },
 		{ value: 'b', label: 'B' },
@@ -13,25 +15,27 @@
 </script>
 
 {#snippet fractional(text: string)}
-	<span style="display:inline-block;width:40.37px">{text}</span>
+	<span style="display:inline-block;width:{itemWidth}px">{text}</span>
 {/snippet}
 
 <Theme>
-	<div style="padding-left:0.3px">
-		<SegmentedControl label="Segments" items={segments} defaultValue="c">
-			{#snippet item(segment)}{@render fractional(segment.value)}{/snippet}
-		</SegmentedControl>
-	</div>
-	<div style="padding-left:0.3px">
-		<Tabbar
-			label="Tabs"
-			variant="pill"
-			defaultValue="2"
-			items={[0, 1, 2].map((index) => ({
-				value: String(index),
-				label: tabLabel
-			}))}
-		/>
+	<div style:display={hidden ? 'none' : undefined}>
+		<div style="padding-left:0.3px">
+			<SegmentedControl label="Segments" items={segments} defaultValue="c">
+				{#snippet item(segment)}{@render fractional(segment.value)}{/snippet}
+			</SegmentedControl>
+		</div>
+		<div style="padding-left:0.3px">
+			<Tabbar
+				label="Tabs"
+				variant="pill"
+				defaultValue="2"
+				items={[0, 1, 2].map((index) => ({
+					value: String(index),
+					label: tabLabel
+				}))}
+			/>
+		</div>
 	</div>
 </Theme>
 

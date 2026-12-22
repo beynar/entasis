@@ -123,6 +123,8 @@ export type AutocompleteProps = InputProps<'text'> & {
 	onAfterOpen?: () => void;
 	/** Called once per close, after the close transition finishes. */
 	onAfterClose?: () => void;
+	/** Present the picker in a bottom sheet on small screens. Defaults to false. */
+	mobileSheet?: boolean;
 	/**
 	 * Opens the list when the input receives focus, even before anything is typed: static
 	 * arrays list every suggestion and `items` functions are called with an empty text.
