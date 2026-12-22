@@ -17,7 +17,9 @@
 		label: 'Workspaces',
 		items: [
 			{ label: 'Files', icon: 'F', onclick: (event) => onItemClick?.(event) },
-			{ label: 'Search', icon: 'S' }
+			{ label: 'Search', icon: 'S' },
+			{ label: 'Docs', icon: 'D', href: '#docs' },
+			{ label: 'External', icon: 'E', href: 'https://example.com', target: '_blank' }
 		],
 		onSelect: ({ item }) => onSelect?.(item.label)
 	};

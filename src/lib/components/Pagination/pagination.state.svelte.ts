@@ -1,4 +1,4 @@
-import { safeHref } from '$lib/utils/safeHref.js';
+import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import { en, type Messages } from '$lib/i18n/en.js';
 import type {
@@ -88,7 +88,10 @@ export class PaginationState extends createBindableStateClass<PaginationStateOpt
 	};
 
 	handleControlClick = (event: MouseEvent, nextPage: number, isDisabled: boolean) => {
-		if (isDisabled || nextPage === this.currentPage || !this.getHref) {
+		const isLink = Boolean(this.getPageHref(nextPage, isDisabled));
+		if (isLink && linkClickStaysOnPage(event)) return;
+
+		if (isDisabled || nextPage === this.currentPage || !isLink) {
 			event.preventDefault();
 		}
 

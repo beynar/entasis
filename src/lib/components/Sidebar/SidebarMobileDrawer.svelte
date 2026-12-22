@@ -5,6 +5,7 @@
 	import type { SidebarDensity, SidebarSide, SidebarSize } from './sidebar.props.js';
 	import { useSidebarTheme, type SidebarThemeProps } from './sidebar.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
+	import { linkClickStaysOnPage } from '$lib/utils/safeHref.js';
 
 	let {
 		open,
@@ -48,11 +49,9 @@
 	// prevented click still closes it: a client-side router (SvelteKit's) prevents every link
 	// click it navigates itself.
 	function closeOnLink(event: MouseEvent) {
-		if (event.button !== 0) return;
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
 		if (!(link instanceof HTMLAnchorElement)) return;
-		if (link.target === '_blank' || link.hasAttribute('download')) return;
+		if (linkClickStaysOnPage(event, { target: link.target, allowDefaultPrevented: true })) return;
 		close();
 	}
 </script>

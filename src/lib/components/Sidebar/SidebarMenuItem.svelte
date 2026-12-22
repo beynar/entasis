@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { safeHref } from '$lib/utils/safeHref.js';
+	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import { disclosurePanel } from '$lib/attachments/disclosurePanel.svelte.js';
 	import { openStateAttributes } from '$lib/utils/stateAttributes.js';
 	import PopupMenu from '$lib/components/PopupMenu/PopupMenu.svelte';
@@ -184,7 +184,9 @@
 			return;
 		}
 		item.onclick?.(event);
-		if (item.view !== undefined && !event.defaultPrevented) api.setView(item.view);
+		if (event.defaultPrevented) return;
+		if (safeHref(item.href) && linkClickStaysOnPage(event)) return;
+		if (item.view !== undefined) api.setView(item.view);
 	}
 </script>
 

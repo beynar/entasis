@@ -3,7 +3,7 @@
 	import { on } from 'svelte/events';
 	import { useDefaultColor, useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
-	import { safeHref } from '$lib/utils/safeHref.js';
+	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import { useLiveRegions } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
@@ -190,8 +190,7 @@
 		}
 
 		const url = resolveSafeHref(entry.item.href);
-		const modifiedClick = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-		if (url && modifiedClick) return;
+		if (url && linkClickStaysOnPage(event, { target: entry.item.target })) return;
 
 		if (onActivate) {
 			listState.resetArrowRangeAnchor();

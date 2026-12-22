@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { safeHref } from '$lib/utils/safeHref.js';
+	import { linkClickStaysOnPage, safeHref, targetOpensElsewhere } from '$lib/utils/safeHref.js';
 	import Slot from '../Slot/Slot.svelte';
 	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
 	import { caretDownIcon } from '../Icons/caretDown.js';
@@ -153,15 +153,18 @@
 		loop: true,
 		id: generatedId,
 		enableHoverFocus: false,
-		onChange: (index) => {
-			// Menu tabs activate manually (via entry selection), never by focus alone —
-			// arrowing onto the trigger must not slide the indicator to it. With
-			// `activateOnFocus={false}` no tab activates by focus: Enter, Space or a click does.
+		onKeyboardMove: (index) => {
+			// Selection follows arrow keys, Home and End (never pointer focus from a click, so a
+			// modified link click cannot select on mousedown). Menu tabs and links that open
+			// elsewhere (`target="_blank"`) never activate by focus alone; with
+			// `activateOnFocus={false}` no tab activates by focus.
+			const tab = normalizedTabs[index];
 			if (
 				activateOnFocus &&
-				index !== null &&
 				index !== selectedIndex &&
-				!normalizedTabs[index]?.menu
+				tab &&
+				!tab.menu &&
+				!(tab.href && targetOpensElsewhere(tab.target))
 			) {
 				select(index);
 			}
@@ -179,9 +182,10 @@
 			event.stopPropagation();
 			return;
 		}
-		// Link tabs select on click too, without preventing navigation: with focus-driven
-		// activation the focus already selected them (select is idempotent), and with
-		// `activateOnFocus={false}` this is their only path to a selection.
+		// A link click that opens elsewhere (Cmd/Ctrl/Shift/Alt+click, middle click,
+		// `target="_blank"`, `download`) or was already prevented leaves this page's selection and
+		// indicator alone without interfering with native browser behaviour.
+		if (tab.href && linkClickStaysOnPage(event, { target: tab.target })) return;
 		select(index);
 		if (!tab.href) navigation.focusItem(index);
 	}
@@ -189,7 +193,19 @@
 	// Enter on an anchor already dispatches a click; Space does not, so a link tab selects on it
 	// here (and keeps the page from scrolling), matching button tabs.
 	function handleTabKeydown(event: KeyboardEvent, index: number, tab: NormalizedTab) {
-		if (event.key !== ' ' || !tab.href || tab.disabled) return;
+		if (
+			event.key !== ' ' ||
+			!tab.href ||
+			tab.disabled ||
+			event.defaultPrevented ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.shiftKey ||
+			targetOpensElsewhere(tab.target)
+		) {
+			return;
+		}
 		event.preventDefault();
 		select(index);
 	}

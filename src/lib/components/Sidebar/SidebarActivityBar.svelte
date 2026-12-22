@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { safeHref } from '$lib/utils/safeHref.js';
+	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import Popover from '$lib/components/Popover/Popover.svelte';
 	import type { PopoverApi } from '$lib/components/Popover/popover.api.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
@@ -117,9 +117,11 @@
 			event.stopPropagation();
 			return;
 		}
+		const isLink = Boolean(safeHref(entry.item.href) && !entry.item.popover);
 		// The item's own handler runs first; `event.preventDefault()` there skips the selection.
 		entry.item.onclick?.(event);
 		if (event.defaultPrevented) return;
+		if (isLink && linkClickStaysOnPage(event, { target: entry.item.target })) return;
 		activityBar.onSelect?.({ item: entry.item, index: entry.index });
 	}
 </script>

@@ -32,6 +32,7 @@
 	import Popover from '$lib/components/Popover/Popover.svelte';
 	import { fileIcon } from '$lib/components/Icons/file.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
+	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import type {
 		SidebarApi,
 		SidebarDensity,
@@ -104,7 +105,8 @@
 						active={row.isActive}
 						disabled={row.disabled}
 						attrs={row.isActive ? { 'aria-current': 'page' } : undefined}
-						onclick={composeHandlers(row.onclick, () => {
+						onclick={composeHandlers(row.onclick, (event) => {
+							if (safeHref(row.href) && linkClickStaysOnPage(event)) return;
 							open = false;
 						})}
 					/>

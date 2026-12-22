@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { safeHref } from './safeHref.js';
+import { safeHref, targetOpensElsewhere } from './safeHref.js';
 
 describe('safeHref', () => {
 	test.each([
@@ -53,4 +53,20 @@ describe('safeHref', () => {
 	test.each([undefined, null, 1, true, {}])('%j is not an address', (href) => {
 		expect(safeHref(href)).toBeUndefined();
 	});
+});
+
+describe('targetOpensElsewhere', () => {
+	test.each(['_blank', '_BLANK', ' _blank ', '_top', '_parent', 'preview'])(
+		'%j opens elsewhere',
+		(target) => {
+			expect(targetOpensElsewhere(target)).toBe(true);
+		}
+	);
+
+	test.each([undefined, null, '', '   ', '_self', '_SELF'])(
+		'%j stays in the current context',
+		(target) => {
+			expect(targetOpensElsewhere(target)).toBe(false);
+		}
+	);
 });

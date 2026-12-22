@@ -1,6 +1,6 @@
 <script lang="ts" generics="Value extends string = string">
 	import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
-	import { safeHref } from '$lib/utils/safeHref.js';
+	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { commandDialogTheme } from './command.dialog.theme.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -262,7 +262,11 @@
 		selected={highlighted}
 		disabled={!!it.disabled}
 		class={classes.item({ size, highlighted, class: it.class })}
-		onclick={() => active && command.select(it)}
+		onclick={(event: MouseEvent) => {
+			if (!active) return;
+			if (!it.children && safeHref(it.href) && linkClickStaysOnPage(event)) return;
+			command.select(it);
+		}}
 		attrs={{
 			id: active ? command.optionId(it.value) : undefined,
 			'data-value': it.value,

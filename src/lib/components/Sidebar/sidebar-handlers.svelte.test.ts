@@ -64,4 +64,30 @@ describe('sidebar handler composition', () => {
 		await fireEvent.click(screen.getByRole('button', { name: /Open$/ }));
 		await waitFor(() => expect(onViewChange).toHaveBeenCalledExactlyOnceWith('other'));
 	});
+
+	test('an activity bar link opened elsewhere does not fire onSelect', async () => {
+		const onSelect = vi.fn();
+		render(SidebarHandlersHarness, { props: { onSelect } });
+		const docs = activityItem('Docs');
+		const external = activityItem('External');
+
+		for (const init of [
+			{ metaKey: true },
+			{ ctrlKey: true },
+			{ shiftKey: true },
+			{ altKey: true },
+			{ button: 1 }
+		]) {
+			const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+			docs.dispatchEvent(event);
+			expect(event.defaultPrevented).toBe(false);
+		}
+		const blankEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+		external.dispatchEvent(blankEvent);
+		expect(blankEvent.defaultPrevented).toBe(false);
+		expect(onSelect).not.toHaveBeenCalled();
+
+		await fireEvent.click(docs);
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('Docs');
+	});
 });

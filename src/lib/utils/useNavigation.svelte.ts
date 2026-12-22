@@ -507,10 +507,21 @@ export const useNavigation = (opts: NavigationOptions) => {
 	};
 
 	const handleContainerKey = (event: KeyboardEvent) => {
+		if (event.defaultPrevented) return;
 		const target = event.target;
 		if (!ownsKeyTarget(target)) return;
 		const key = resolveKey(event.key);
 		const targetItem = itemOf(target);
+		// Let Shift+Enter on a focused link open a new window natively instead of synthesizing a
+		// plain click that loses the modifier.
+		if (
+			event.key === 'Enter' &&
+			event.shiftKey &&
+			!opts.virtualFocus &&
+			(targetItem instanceof HTMLAnchorElement || focusedItem instanceof HTMLAnchorElement)
+		) {
+			return;
+		}
 		if (target !== containerRef && !targetItem) {
 			if (!isEnabled() || !contentReleases(event, key)) return;
 			event.preventDefault();
@@ -643,7 +654,7 @@ export const useNavigation = (opts: NavigationOptions) => {
 				register(node);
 				const offFocus = on(node, 'focus', () => {
 					if (!positions.has(node) || isUnfocusable(node)) return;
-					setFocused(node, 'keyboard');
+					setFocused(node, pointerDown.isDown ? 'pointer' : 'keyboard');
 					sync();
 				});
 				const offHover = on(node, 'pointerenter', () => {

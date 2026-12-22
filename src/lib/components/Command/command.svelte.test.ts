@@ -224,4 +224,45 @@ describe('Command open changes', () => {
 			expect.objectContaining({ reason: 'item-press' })
 		);
 	});
+
+	test('modified or middle clicks on a link command keep value, onSelect and dialog state untouched', async () => {
+		const onSelect = vi.fn();
+		const onValueChange = vi.fn();
+		const onOpenChange = vi.fn();
+		const linkGroups = [
+			{
+				heading: 'Navigation',
+				items: [{ value: 'settings', label: 'Settings', href: '#settings' }]
+			}
+		];
+		renderInTheme(CommandLawHarness, {
+			items: linkGroups,
+			dialog: true,
+			defaultOpen: true,
+			onSelect,
+			onValueChange,
+			onOpenChange
+		});
+		const option = await screen.findByRole('option', { name: 'Settings' });
+
+		for (const init of [
+			{ metaKey: true },
+			{ ctrlKey: true },
+			{ shiftKey: true },
+			{ altKey: true },
+			{ button: 1 }
+		]) {
+			const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+			option.dispatchEvent(event);
+			expect(event.defaultPrevented).toBe(false);
+		}
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onOpenChange).not.toHaveBeenCalled();
+		expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+		await fireEvent.click(option);
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('settings');
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('settings');
+	});
 });

@@ -6,6 +6,10 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- **Link tabs & navigation selection (`Tabbar`, `Tabs`, `Pagination`, `Sidebar`, `Command`, `ResourceList`)**: clicks and keyboard activations that open a link elsewhere (Cmd/Ctrl/Shift/Alt+click, middle click, `target="_blank"` or another context, `download`, modified Enter, or already-`defaultPrevented` clicks) no longer mutate `value`, move the sliding indicator, fire selection callbacks, or close flyouts/palettes; pointer focus before a click no longer activates a tab ahead of the click, while arrow keys and non-link tabs keep their existing behaviour.
+
 ## 0.36.0 — 2026-12-22
 
 ### Added
