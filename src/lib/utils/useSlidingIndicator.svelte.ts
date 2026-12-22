@@ -75,6 +75,7 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	let isHydrated = $state(false);
 	let isReady = $state(false);
 	let isVisible = $state(false);
+	let isSliding = $state(false);
 
 	const cancelFrames = () => {
 		if (f1 !== undefined) cancelAnimationFrame(f1);
@@ -93,11 +94,24 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		if (indicatorNode?.isConnected) void getComputedStyle(indicatorNode).transform;
 	};
 
+	// A slide lasts while the indicator's own transitions run; one that never started (no motion)
+	// is over at the next frame.
+	const settleSlide = () => {
+		const running = indicatorNode?.getAnimations?.() ?? [];
+		if (!running.some((animation) => 'transitionProperty' in animation)) isSliding = false;
+	};
+
+	const slideTo = (nextStyle: string) => {
+		style = nextStyle;
+		isSliding = true;
+		requestAnimationFrame(settleSlide);
+	};
+
 	const resetUnlaidOut = () => {
 		if (style !== '') style = '';
 		destination = undefined;
 		placedIndex = -1;
-		isHydrated = isVisible = isReady = false;
+		isHydrated = isVisible = isReady = isSliding = false;
 		cancelFrames();
 	};
 
@@ -141,7 +155,7 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				flushIndicator();
 				isReady = true;
 				if (destination !== undefined) {
-					style = destination;
+					slideTo(destination);
 					destination = undefined;
 				}
 			});
@@ -165,7 +179,7 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 			if (style !== '') style = '';
 			destination = undefined;
 			placedIndex = -1;
-			isVisible = isReady = false;
+			isVisible = isReady = isSliding = false;
 			cancelFrames();
 			return;
 		}
@@ -192,11 +206,13 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		if (destination !== undefined) {
 			destination = nextStyle;
 		} else if (style !== nextStyle) {
-			// Non-selection reflows (resize, font swap, reveal) snap without sliding.
-			if (!selectionMoved && isReady) {
+			if (selectionMoved) {
+				slideTo(nextStyle);
+			} else {
+				// Non-selection reflows (resize, font swap, reveal) snap without sliding.
 				isReady = false;
+				style = nextStyle;
 			}
-			style = nextStyle;
 		}
 		isVisible = isHydrated = true;
 		if (!isReady && f1 === undefined && f2 === undefined) {
@@ -231,10 +247,14 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				if (options.continuityKey?.() && frame === undefined) sample();
 			};
 			node.addEventListener('transitionrun', start);
+			node.addEventListener('transitionend', settleSlide);
+			node.addEventListener('transitioncancel', settleSlide);
 			return () => {
 				if (indicatorNode === node) indicatorNode = undefined;
 				if (frame !== undefined) cancelAnimationFrame(frame);
 				node.removeEventListener('transitionrun', start);
+				node.removeEventListener('transitionend', settleSlide);
+				node.removeEventListener('transitioncancel', settleSlide);
 			};
 		},
 		containerReference: (node: HTMLElement) =>
@@ -273,6 +293,15 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		},
 		get isVisible() {
 			return isVisible;
+		},
+		/**
+		 * True from a selection change until the indicator has arrived. The items it passes under
+		 * need a compositing layer of their own for that time (`will-change: transform`): inside
+		 * nested scroll containers, WebKit otherwise draws a sliding `transform` over siblings that
+		 * are above it in paint order, and hides their labels.
+		 */
+		get isSliding() {
+			return isSliding;
 		}
 	};
 };

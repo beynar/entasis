@@ -5,7 +5,9 @@ const defaultSegmentedControl = cva({
 	// The `--segmented-*` properties are the theme's `components.segmentedControl` tokens; each
 	// falls back to the default look, so an unset token changes nothing. A themed radius is an
 	// arbitrary value, which publishes nothing to the segments, so the track publishes it itself.
-	base: 'relative isolate inline-flex w-fit max-w-full items-center overflow-visible bg-[color:var(--segmented-fill,var(--color-surface-recessed))] p-xs',
+	// While the indicator slides, each segment has a layer of its own: in nested scroll containers
+	// WebKit otherwise draws the sliding pill over the labels.
+	base: 'relative isolate inline-flex w-fit max-w-full items-center overflow-visible bg-[color:var(--segmented-fill,var(--color-surface-recessed))] p-xs data-sliding:[&>[role=radio]]:will-change-transform',
 	variants: {
 		size: {
 			small: 'gap-micro',

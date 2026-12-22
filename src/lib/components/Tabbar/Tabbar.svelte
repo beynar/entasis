@@ -266,6 +266,7 @@
 	role="tablist"
 	aria-label={label}
 	aria-orientation={orientation}
+	data-sliding={indicator.isSliding || undefined}
 	{@attach overflow.attachment}
 	{@attach navigation.containerReference}
 	{@attach indicator.containerReference}

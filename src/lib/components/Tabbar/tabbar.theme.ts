@@ -29,7 +29,9 @@ const defaultTabbar = cva({
 		},
 		variant: {
 			underline: '',
-			pill: 'rounded-full bg-neutral-muted/60 p-xs'
+			// While the pill slides, each tab has a layer of its own: in nested scroll containers
+			// WebKit otherwise draws the sliding pill over the labels.
+			pill: 'rounded-full bg-neutral-muted/60 p-xs data-sliding:[&_[role=tab]]:will-change-transform'
 		},
 		fullWidth: {
 			true: 'w-full',

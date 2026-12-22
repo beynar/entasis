@@ -1,6 +1,7 @@
 // The sliding indicator covers its item exactly in real engines (Chromium and WebKit), also when
 // the item sits at a fractional offset and width that `offsetLeft`/`offsetWidth` would round.
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
+import { tick } from 'svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
@@ -165,5 +166,65 @@ describe('no fly-in from top-left on reveal or resize', () => {
 
 		segInd.removeEventListener('transitionrun', onSeg);
 		tabInd.removeEventListener('transitionrun', onTab);
+	});
+});
+
+// WebKit in nested scroll containers draws a sliding `transform` over the siblings above it, unless
+// they have a compositing layer of their own. That layer must exist from the first frame of the
+// slide, and only for its duration.
+describe('the labels have their own layer while the indicator slides', () => {
+	const willChange = (items: Iterable<Element>) =>
+		new Set([...items].map((item) => getComputedStyle(item).willChange));
+
+	for (const [name, role, item, indicator] of [
+		['SegmentedControl', 'radiogroup', 'radio', 'span[aria-hidden="true"][style]'],
+		['Tabbar', 'tablist', 'tab', '[data-slot="tabbar-indicator"][style]']
+	] as const) {
+		test(name, async () => {
+			await render(Harness);
+			const root = document.querySelector<HTMLElement>(`[role="${role}"]`)!;
+			const items = root.querySelectorAll<HTMLElement>(`[role="${item}"]`);
+			await expect
+				.poll(() => root.querySelector<HTMLElement>(indicator)?.dataset.ready)
+				.toBe('true');
+			const pill = root.querySelector<HTMLElement>(indicator)!;
+			expect(willChange(items)).toEqual(new Set(['auto']));
+
+			items[0].click();
+			await tick();
+			expect(willChange(items)).toEqual(new Set(['transform']));
+			expect(pill.getAnimations().length).toBeGreaterThan(0);
+			// The pill itself keeps the layer the transition gives it, nothing more.
+			expect(getComputedStyle(pill).willChange).toBe('auto');
+
+			// Another choice during the slide keeps the layers until the last one ends.
+			await nextFrame();
+			items[1].click();
+			await tick();
+			await nextFrame();
+			expect(willChange(items)).toEqual(new Set(['transform']));
+
+			await Promise.all(pill.getAnimations().map((animation) => animation.finished));
+			await expect.poll(() => willChange(items)).toEqual(new Set(['auto']));
+		});
+	}
+
+	test('a selection that does not animate leaves none behind', async () => {
+		await render(Harness);
+		const root = document.querySelector<HTMLElement>('[role="radiogroup"]')!;
+		await expect
+			.poll(() => root.querySelector<HTMLElement>('span[aria-hidden="true"]')?.dataset.ready)
+			.toBe('true');
+		// A stylesheet: the component rewrites the indicator's own `style`.
+		const still = document.createElement('style');
+		still.textContent = '[role="radiogroup"] > span { transition: none !important; }';
+		document.head.append(still);
+		onTestFinished(() => still.remove());
+		root.querySelectorAll<HTMLElement>('[role="radio"]')[0].click();
+		await tick();
+		expect(root.hasAttribute('data-sliding')).toBe(true);
+		await nextFrame();
+		await tick();
+		expect(root.hasAttribute('data-sliding')).toBe(false);
 	});
 });

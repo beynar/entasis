@@ -100,6 +100,7 @@
 	aria-disabled={disabled || undefined}
 	tabindex="-1"
 	data-color={resolvedColor}
+	data-sliding={indicator.isSliding || undefined}
 	class={classes.root({ size, variant, disabled, className })}
 	{@attach navigation.containerReference}
 	{@attach indicator.containerReference}
