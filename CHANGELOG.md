@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.36.0 — 2026-12-22
+
 ### Added
 
 - **FilterBar** (`entasis/filter-bar`): structured filter bar with typed fields (text, number, select, date, boolean), grouped AND/OR conditions, saved views, remote search, mobile editor, keyboard navigation and WebMCP tools.
