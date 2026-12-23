@@ -64,7 +64,7 @@
 	onAfterClose={popover.lifecycle.outroEnd}
 >
 	<div
-		{@attach transitionSize({ isActive: () => mobileSheetSizeTransition })}
+		{@attach transitionSize({ enabled: () => mobileSheetSizeTransition })}
 		{@attach nameSheet}
 		{...attachments}
 	>

@@ -92,7 +92,7 @@
 	const variant = $derived(currentTooltip?.variant ?? 'solid');
 	const hoverable = $derived(currentTooltip?.hoverable !== false);
 	// The surface grows or shrinks to the content of the trigger it moved to.
-	const resizeWithContent = transitionSize({ axis: 'both', isActive: () => handoff });
+	const resizeWithContent = transitionSize({ axis: 'both', enabled: () => handoff });
 
 	const classes = $derived(useTooltipTheme(currentTooltip?.theme));
 	// The surface is what a tooltip's `class` and theme style, so it carries the panel's hooks:

@@ -6,6 +6,14 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Transition size** (`entasis/transition-size`): the attachment that makes a box travel to its new size when its content changes is now public, `<div {@attach transitionSize()}>`. It animates the height, the width or both, for steps swapped in place, a form that grows, a label that changes. To slide between panels as well, `Stepper` and `Tabs` animate their own height.
+
+### Fixed
+
+- **Calendar in a popup** (`DateSelector`, `DateInput`): opening no longer shrinks the month grid by a few pixels and snaps it back. Its height was measured while the popup was still scaling in.
+
 ## 0.37.0 — 2026-12-23
 
 ### Added

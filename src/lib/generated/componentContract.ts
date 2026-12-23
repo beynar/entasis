@@ -5673,6 +5673,23 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'transition-size',
+		subpath: 'entasis/transition-size',
+		sourceIndex: 'src/lib/attachments/transitionSize.ts',
+		exportedSymbols: ['TransitionSizeAxis', 'TransitionSizeOptions', 'transitionSize'],
+		docs: [
+			{
+				id: 'transition-size',
+				route: '/utilities/transition-size',
+				category: 'Utilities',
+				label: 'Transition size'
+			}
+		],
+		capabilities: ['attachment', 'animation', 'utility'],
+		relatedComponents: ['stepper', 'tabs', 'collapsible'],
+		visibility: 'public'
+	},
+	{
 		id: 'glimm',
 		subpath: 'entasis/glimm',
 		sourceIndex: 'src/lib/utils/glimm/index.ts',
@@ -5931,6 +5948,7 @@ export const relatedComponents = {
 	motion: ['theme'],
 	scheduling: ['event-calendar', 'gantt-chart'],
 	'border-beam': ['card', 'button'],
+	'transition-size': ['stepper', 'tabs', 'collapsible'],
 	glimm: [],
 	icons: [],
 	'spinner-overlay': ['spinner'],

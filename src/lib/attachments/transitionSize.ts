@@ -1,166 +1,191 @@
+// A box that travels to its new size when its content changes, instead of jumping to it.
+//
+// The box keeps its natural size at rest: nothing is pinned, so it still follows its container and
+// its content. Only a change of the content (a mutation) animates; it is measured in the microtask
+// after it, before anything is painted. A size that changes on its own (the window, a font, an
+// image that loads, an accordion animating inside) is followed as it comes.
 import type { Attachment } from 'svelte/attachments';
 import { useTheme } from '$lib/components/Theme/theme.state.svelte.js';
 import { easingBezierStrings, type Easing } from '$lib/transitions/easingFunctions.js';
 import type { MotionDurationToken, MotionEasingToken } from '$lib/utils/motion/index.js';
 
-type Size = { width: number; height: number };
-type Axis = 'height' | 'width' | 'both';
+/** Which of its sizes the box animates. */
+export type TransitionSizeAxis = 'height' | 'width' | 'both';
 
 export type TransitionSizeOptions = {
-	isActive?: () => boolean;
-	axis?: Axis;
+	/** Which sizes animate; the other one follows the content at once. @default 'height' */
+	axis?: TransitionSizeAxis;
+	/** A duration token of the theme, or a number of ms. @default 'normal' */
 	duration?: MotionDurationToken | number;
+	/** An easing token of the theme, or a named curve. @default 'standard' */
 	easing?: MotionEasingToken | Easing;
-	events?: string | string[];
-	fixContentWidth?: boolean;
+	/** Read at each change: `false` lets the box take its new size at once. */
+	enabled?: () => boolean;
 };
 
-const readSize = (node: HTMLElement): Size => {
-	const { width, height } = node.getBoundingClientRect();
-	return { width, height };
+type Size = { width: number; height: number };
+type Side = keyof Size;
+
+const SIDES: Record<TransitionSizeAxis, Side[]> = {
+	height: ['height'],
+	width: ['width'],
+	both: ['width', 'height']
+};
+/** What changes the layout without adding or removing nodes: a `hidden` step, `<details>`, a class. */
+const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open'];
+/** What places the content of a flex or grid box, and may push its start out of a smaller one. */
+const ALIGNMENTS = ['justify-content', 'align-content', 'justify-items', 'align-items'];
+
+/**
+ * The size the `width` and `height` properties would give the box: unlike its bounding rectangle, it
+ * honours `box-sizing` and ignores a transform on an ancestor (a popup scaling in). `null` while it
+ * is not rendered.
+ */
+const measure = (node: HTMLElement): Size | null => {
+	if (node.getClientRects().length === 0) return null;
+	const style = getComputedStyle(node);
+	const size = { width: parseFloat(style.width), height: parseFloat(style.height) };
+	return Number.isNaN(size.width) || Number.isNaN(size.height) ? null : size;
 };
 
-const hasChanged = (a: Size, b: Size, axis: Axis) =>
-	(axis !== 'width' && Math.abs(a.height - b.height) > 0.5) ||
-	(axis !== 'height' && Math.abs(a.width - b.width) > 0.5);
+/**
+ * The size shown by a box whose attachment has just been taken off. An option that changes makes
+ * Svelte attach it again in the same update, maybe with the content: the travel goes on from there.
+ */
+const handedOver = new WeakMap<HTMLElement, Size>();
 
-const keyframes = (a: Size, b: Size, axis: Axis): [Keyframe, Keyframe] => {
-	const from: Keyframe = {};
-	const to: Keyframe = {};
-	if (axis !== 'width') {
-		from.height = `${a.height}px`;
-		to.height = `${b.height}px`;
-	}
-	if (axis !== 'height') {
-		from.width = `${a.width}px`;
-		to.width = `${b.width}px`;
-	}
-	return [from, to];
+const override = (element: HTMLElement, property: string, value: string) => {
+	const previous = element.style.getPropertyValue(property);
+	const priority = element.style.getPropertyPriority(property);
+	element.style.setProperty(property, value);
+	return () => {
+		if (previous) element.style.setProperty(property, previous, priority);
+		else element.style.removeProperty(property);
+	};
 };
 
+/**
+ * Creates an attachment that animates its element from one size to the next when its content
+ * changes: `<div {@attach transitionSize()}>`. Call it while a component renders, inside `<Theme>`.
+ */
 export const transitionSize = (options: TransitionSizeOptions = {}): Attachment<HTMLElement> => {
 	const theme = useTheme();
-	const axis: Axis = options.axis ?? 'height';
-	const eventNames = !options.events
-		? []
-		: Array.isArray(options.events)
-			? options.events
-			: [options.events];
-	const fixContentWidth = options.fixContentWidth ?? axis !== 'height';
+	const sides = SIDES[options.axis ?? 'height'];
 
-	const duration = () =>
-		theme.preferReducesMotion
-			? 0
-			: typeof options.duration === 'number'
-				? options.duration
-				: theme.motion.duration[options.duration ?? 'normal'];
-
+	const duration = () => {
+		if (theme.preferReducesMotion) return 0;
+		return typeof options.duration === 'number'
+			? options.duration
+			: theme.motion.duration[options.duration ?? 'normal'];
+	};
 	const easing = () => {
 		const roles = theme.motion.easing;
-		const v = options.easing;
+		const wanted = options.easing ?? 'standard';
 		return easingBezierStrings[
-			v === undefined ? roles.standard : v in roles ? roles[v as MotionEasingToken] : (v as Easing)
+			wanted in roles ? roles[wanted as MotionEasingToken] : (wanted as Easing)
 		];
 	};
+	const animates = () => duration() > 0 && (options.enabled?.() ?? true);
+	const differs = (a: Size, b: Size) => sides.some((side) => Math.abs(a[side] - b[side]) > 0.5);
 
 	return (node) => {
 		if (typeof ResizeObserver === 'undefined') return;
 
-		let prevSize = readSize(node);
-		let frame: number | null = null;
-		let anim: Animation | null = null;
-		let animId = 0;
-		let retarget = false;
-		const initialOverflow = node.style.overflow;
-		let pinned: { child: HTMLElement; width: string; flexShrink: string }[] = [];
+		/** The size at rest, or the one the running animation goes to. */
+		let size = measure(node);
+		let running: { animation: Animation; from: Size } | null = null;
+		let restore: (() => void)[] = [];
 
-		const unpin = () => {
-			for (const { child, width, flexShrink } of pinned) {
-				child.style.width = width;
-				child.style.flexShrink = flexShrink;
-			}
-			pinned = [];
+		const stop = () => {
+			running?.animation.cancel();
+			running = null;
+			for (const undo of restore) undo();
+			restore = [];
 		};
 
-		const cancelAnim = () => {
-			if (!anim) return;
-			animId++;
-			const cur = anim;
-			anim = null;
-			cur.cancel();
-			unpin();
+		/** Cuts the content at the edges that move, and there only: a focus ring keeps its sides. */
+		const clip = () => {
+			const style = getComputedStyle(node);
+			for (const side of sides) {
+				const property = side === 'height' ? 'overflow-y' : 'overflow-x';
+				const overflow = style.getPropertyValue(property);
+				// `clip` leaves the layout alone, margins included; a scroll container stays one.
+				if (overflow === 'visible') restore.push(override(node, property, 'clip'));
+				else if (overflow !== 'clip') restore.push(override(node, property, 'hidden'));
+			}
+			// Centred content larger than the box would lose its first letters as well as its last ones:
+			// `safe` keeps its start in sight until the box is large enough.
+			for (const property of ALIGNMENTS) {
+				if (style.getPropertyValue(property) === 'center')
+					restore.push(override(node, property, 'safe center'));
+			}
 		};
 
-		const restore = (id: number) => {
-			if (id !== animId) return;
-			unpin();
-			node.style.overflow = initialOverflow;
-			anim = null;
-			prevSize = readSize(node);
+		/** Holds the content at its final width: text does not wrap again as the box widens. */
+		const holdContentWidth = () => {
+			const widths = Array.from(node.children)
+				.filter((child) => child instanceof HTMLElement)
+				.map((child) => [child, measure(child)?.width] as const);
+			for (const [child, width] of widths) {
+				if (!width) continue;
+				restore.push(override(child, 'width', `${width}px`), override(child, 'flex-shrink', '0'));
+			}
 		};
 
-		const run = () => {
-			frame = null;
-			const interrupt = retarget;
-			retarget = false;
-			if (anim && !interrupt) return;
-
-			const dur = duration();
-			const prog = anim?.effect?.getComputedTiming().progress;
-			const remaining = typeof prog === 'number' ? dur * (1 - prog) : dur;
-			const visual = anim ? readSize(node) : prevSize;
-			const prevTarget = prevSize;
-			cancelAnim();
-
-			const next = readSize(node);
-			if (!(options.isActive?.() ?? true) || dur <= 0 || !hasChanged(visual, next, axis)) {
-				node.style.overflow = initialOverflow;
-				prevSize = next;
-				return;
-			}
-
-			const id = ++animId;
-			node.style.overflow = 'hidden';
-			if (fixContentWidth) {
-				for (const child of Array.from(node.children)) {
-					if (!(child instanceof HTMLElement) || child.hidden) continue;
-					const w = child.getBoundingClientRect().width;
-					if (!w) continue;
-					pinned.push({ child, width: child.style.width, flexShrink: child.style.flexShrink });
-					child.style.width = `${w}px`;
-					child.style.flexShrink = '0';
-				}
-			}
-			anim = node.animate(keyframes(visual, next, axis), {
-				duration: hasChanged(prevTarget, next, axis) ? dur : remaining,
+		const play = (from: Size, to: Size, time: CSSNumberish | null = null) => {
+			clip();
+			if (sides.includes('width')) holdContentWidth();
+			const frame = (at: Size): Keyframe =>
+				Object.fromEntries(sides.map((side) => [side, `${at[side]}px`]));
+			const animation = node.animate([frame(from), frame(to)], {
+				duration: duration(),
 				easing: easing()
 			});
-			prevSize = next;
-			anim.onfinish = anim.oncancel = () => restore(id);
+			if (time !== null) animation.currentTime = time;
+			animation.onfinish = () => {
+				stop();
+				size = measure(node);
+			};
+			running = { animation, from };
 		};
 
-		const schedule = (shouldRetarget = false) => {
-			retarget ||= shouldRetarget;
-			if (anim && !retarget) return;
-			if (frame !== null) cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(run);
+		const onChange = () => {
+			const target = size;
+			const from = running?.from;
+			const time = running?.animation.currentTime ?? null;
+			const shown = running ? measure(node) : size;
+			stop();
+			size = measure(node);
+			if (!shown || !target || !size || !animates()) return;
+			// A change that leaves the target alone does not disturb the box on its way there.
+			if (from && !differs(target, size)) play(from, size, time);
+			else if (differs(shown, size)) play(shown, size);
 		};
 
-		const ro = new ResizeObserver(() => schedule());
-		const mo = new MutationObserver(() => schedule(true));
-		const onEvent = () => schedule(true);
-		ro.observe(node);
-		mo.observe(node, { childList: true, characterData: true, subtree: true });
-		for (const ev of eventNames) node.addEventListener(ev, onEvent);
+		const before = handedOver.get(node);
+		if (before && size && differs(before, size) && animates()) play(before, size);
+
+		const mutations = new MutationObserver(onChange);
+		mutations.observe(node, {
+			childList: true,
+			characterData: true,
+			attributes: true,
+			attributeFilter: WATCHED_ATTRIBUTES,
+			subtree: true
+		});
+		const resizes = new ResizeObserver(() => {
+			if (!running) size = measure(node);
+		});
+		resizes.observe(node);
 
 		return () => {
-			if (frame !== null) cancelAnimationFrame(frame);
-			cancelAnim();
-			unpin();
-			ro.disconnect();
-			mo.disconnect();
-			for (const ev of eventNames) node.removeEventListener(ev, onEvent);
-			node.style.overflow = initialOverflow;
+			mutations.disconnect();
+			resizes.disconnect();
+			const shown = running ? measure(node) : size;
+			stop();
+			if (!shown) return;
+			handedOver.set(node, shown);
+			queueMicrotask(() => handedOver.delete(node));
 		};
 	};
 };

@@ -167,6 +167,7 @@ import { typesDescription } from '$lib/types/types.mcp.js';
 import { cvaDescription } from '$lib/utils/cva/cva.mcp.js';
 import { schedulingDescription } from '$lib/utils/scheduling/scheduling.mcp.js';
 import { borderBeamDescription } from '$lib/attachments/borderBeam.mcp.js';
+import { transitionSizeDescription } from '$lib/attachments/transitionSize.mcp.js';
 import { glimmDescription } from '$lib/utils/glimm/glimm.mcp.js';
 import { iconsDescription } from '$lib/components/Icons/icons.mcp.js';
 import { spinnerOverlayDescription } from '$lib/attachments/spinnerOverlay.mcp.js';
@@ -343,6 +344,7 @@ export const componentMcpRegistry = {
 	cva: cvaDescription,
 	scheduling: schedulingDescription,
 	'border-beam': borderBeamDescription,
+	'transition-size': transitionSizeDescription,
 	glimm: glimmDescription,
 	icons: iconsDescription,
 	'spinner-overlay': spinnerOverlayDescription,

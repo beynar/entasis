@@ -989,6 +989,11 @@
 			"svelte": "./dist/attachments/borderBeam.svelte.js",
 			"default": "./dist/attachments/borderBeam.svelte.js"
 		},
+		"./transition-size": {
+			"types": "./dist/attachments/transitionSize.d.ts",
+			"svelte": "./dist/attachments/transitionSize.js",
+			"default": "./dist/attachments/transitionSize.js"
+		},
 		"./glimm": {
 			"types": "./dist/utils/glimm/index.d.ts",
 			"default": "./dist/utils/glimm/index.js"
@@ -1516,6 +1521,9 @@
 			],
 			"border-beam": [
 				"dist/attachments/borderBeam.svelte.d.ts"
+			],
+			"transition-size": [
+				"dist/attachments/transitionSize.d.ts"
 			],
 			"glimm": [
 				"dist/utils/glimm/index.d.ts"

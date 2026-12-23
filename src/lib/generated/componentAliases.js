@@ -170,6 +170,7 @@ export const componentAliases = {
 	'entasis/motion': './src/lib/utils/motion/index.ts',
 	'entasis/scheduling': './src/lib/utils/scheduling/index.ts',
 	'entasis/border-beam': './src/lib/attachments/borderBeam.svelte.ts',
+	'entasis/transition-size': './src/lib/attachments/transitionSize.ts',
 	'entasis/glimm': './src/lib/utils/glimm/index.ts',
 	'entasis/spinner-overlay': './src/lib/attachments/spinnerOverlay.svelte.ts',
 	'entasis/webmcp': './src/lib/utils/webmcp/index.ts'

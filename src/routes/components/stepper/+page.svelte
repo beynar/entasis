@@ -144,7 +144,7 @@ ${'</' + 'script>'}
 
 <DocPage
 	title="Stepper"
-	subtitle="Indicates progress through a sequence of steps."
+	subtitle="Slides from one panel to the next and animates its height to fit the one on screen."
 	component="Stepper"
 	features={[
 		'Bindable activeStep and api handle',

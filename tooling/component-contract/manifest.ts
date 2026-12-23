@@ -685,6 +685,17 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		visibility: 'public'
 	},
 	{
+		id: 'transition-size',
+		subpath: './transition-size',
+		sourceIndex: 'src/lib/attachments/transitionSize.ts',
+		exports: packageConditions('src/lib/attachments/transitionSize.ts'),
+		docs: [docs('transition-size', '/utilities/transition-size', 'Utilities', 'Transition size')],
+		mcp: { source: 'attachments/transitionSize.mcp.js', exportName: 'transitionSizeDescription' },
+		capabilities: ['attachment', 'animation', 'utility'],
+		relatedComponents: ['stepper', 'tabs', 'collapsible'],
+		visibility: 'public'
+	},
+	{
 		id: 'glimm',
 		subpath: './glimm',
 		sourceIndex: 'src/lib/utils/glimm/index.ts',
@@ -3763,6 +3774,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'setBorderBeamTheme',
 		'useBorderBeamTheme'
 	],
+	'transition-size': ['TransitionSizeAxis', 'TransitionSizeOptions', 'transitionSize'],
 	glimm: [
 		'GlimmDirection',
 		'GlimmHandle',

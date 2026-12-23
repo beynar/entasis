@@ -699,6 +699,10 @@ export const componentNavigationSections = [
 			{
 				href: '/utilities/border-beam',
 				text: 'Border beam'
+			},
+			{
+				href: '/utilities/transition-size',
+				text: 'Transition size'
 			}
 		]
 	}
