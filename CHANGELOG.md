@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.39.0 — 2026-12-23
+
 ### Added
 
 - **FileFormat** (`entasis/file-format`): the icon of a file. A sheet of paper with a folded corner, whose colour and glyph tell the kind (a spreadsheet, an image, an archive), with its extension printed on it from 36 px up. It reads a `File`, a name, a MIME type or a bare extension, in three variants and three sizes, and `getFileFormat()` gives the same answer to your own code.
