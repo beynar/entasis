@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.38.2 — 2026-12-23
+
 ### Fixed
 
 - **Popover, PopupMenu and every panel built on them**: an on-screen keyboard that covers the trigger, or shrinks the app shell around it, no longer hides the panel someone is typing in (0.38.1 did this for `morph` only). The panel moves above the keyboard and the field keeps the focus. A panel is still hidden while its trigger is scrolled out of view and nobody types in it, and so is a list whose trigger is the text field itself (Autocomplete, Combobox).
