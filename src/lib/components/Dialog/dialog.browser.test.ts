@@ -256,7 +256,10 @@ describe('drawer thumb geometry (CX-14)', () => {
 			targetPosition: { x: Math.round(panelRect.width - 4), y: thumbMidY },
 			steps: 10
 		});
-		await expect.poll(() => document.querySelector('[data-dialog-backdrop]')).toBeNull();
+		// The drag and the exit it starts can outlast the default second on a busy runner.
+		await expect
+			.poll(() => document.querySelector('[data-dialog-backdrop]'), { timeout: 5000 })
+			.toBeNull();
 
 		// 2. Reopen the same drawer: the backdrop must have no stale inline dragOpacity and must
 		// play a real fade-in animation reaching opacity 1 (not 0 -> 0 followed by a snap to 1).

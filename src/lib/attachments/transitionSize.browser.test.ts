@@ -1,4 +1,5 @@
-// The box is read once per painted frame, so a jump that lasts a single frame shows up here.
+// A travel is judged without a clock: the box must be back at its old size in the microtasks after a
+// change, before anything can be painted, and its animation is then moved by hand.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
@@ -12,28 +13,23 @@ const height = () => box().getBoundingClientRect().height;
 const switchContent = () => document.querySelector('button')!.click();
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Reads a value after each paint for `ms`, from the first paint that follows `act`. */
-const film = <T>(act: () => unknown, read: () => T, ms = 320, inFrame = false) =>
-	new Promise<T[]>((resolve) => {
-		const frames: T[] = [];
-		const painted = new MessageChannel();
-		const start = performance.now();
-		const next = () => painted.port2.postMessage(null);
-		painted.port1.onmessage = () => {
-			frames.push(read());
-			if (performance.now() - start > ms) resolve(frames);
-			else requestAnimationFrame(next);
-		};
-		if (inFrame) {
-			requestAnimationFrame(() => {
-				act();
-				next();
-			});
-		} else {
-			requestAnimationFrame(next);
-			act();
-		}
-	});
+/** Lets the change reach the page and the attachment, but no frame. */
+const beforePaint = async () => {
+	for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+};
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+/** Reads a value after each of the next paints that follow `act`. */
+const film = async <T>(act: () => unknown, read: () => T, count = 8) => {
+	const frames: T[] = [];
+	act();
+	for (let frame = 0; frame < count; frame++) {
+		await nextFrame();
+		await wait(0);
+		frames.push(read());
+	}
+	return frames;
+};
 
 const mount = async (props: Props = {}) => {
 	const view = await render(TransitionSizeHarness, props);
@@ -41,15 +37,39 @@ const mount = async (props: Props = {}) => {
 	return view;
 };
 
-/** Every frame lies between the two sizes, never goes back, and the last ones are at the end. */
-const expectTravel = (frames: number[], from: number, to: number) => {
-	const sign = Math.sign(to - from);
-	expect(Math.abs(frames[0] - from)).toBeLessThan(Math.abs(to - from) * 0.25);
-	frames.forEach((value, index) => {
-		if (index > 0) expect((value - frames[index - 1]) * sign).toBeGreaterThanOrEqual(-0.1);
+/** Plays `act` and holds the box at the start of its travel. */
+const holdTravel = async (act: () => unknown) => {
+	act();
+	await beforePaint();
+	const [animation] = box().getAnimations();
+	expect(animation).toBeDefined();
+	animation.pause();
+	return animation;
+};
+/** Ends the travel; the event comes with the next frame, after the attachment has heard it. */
+const finish = (animation: Animation) =>
+	new Promise((resolve) => {
+		animation.addEventListener('finish', resolve);
+		animation.finish();
 	});
-	expect(frames.some((value) => (value - from) * sign > 5 && (to - value) * sign > 5)).toBe(true);
-	expect(frames.at(-1)).toBeCloseTo(to, 0);
+
+/** Plays `act` and follows the box from `from` to `to`; `during` runs with the box half-way. */
+const expectTravel = async (
+	act: () => unknown,
+	from: number,
+	to: number,
+	{ read = height, during }: { read?: () => number; during?: () => void } = {}
+) => {
+	const animation = await holdTravel(act);
+	const duration = Number(animation.effect!.getComputedTiming().duration);
+	animation.currentTime = 0;
+	expect(Math.abs(read() - from)).toBeLessThan(1);
+	// The standard easing is about half-way at half-time.
+	animation.currentTime = duration / 2;
+	expect(Math.abs(read() - (from + to) / 2)).toBeLessThan(Math.abs(to - from) * 0.05);
+	during?.();
+	await finish(animation);
+	expect(read()).toBeCloseTo(to, 0);
 };
 
 describe('transitionSize', () => {
@@ -68,8 +88,8 @@ describe('transitionSize', () => {
 	test('travels from one content to the next and back, without a frame at the wrong size', async () => {
 		await mount();
 		expect(height()).toBe(80);
-		expectTravel(await film(switchContent, height), 80, 240);
-		expectTravel(await film(switchContent, height), 240, 80);
+		await expectTravel(switchContent, 80, 240);
+		await expectTravel(switchContent, 240, 80);
 	});
 
 	test('a change made while a frame is being prepared is caught before it is painted', async () => {
@@ -79,44 +99,37 @@ describe('transitionSize', () => {
 			added.style.height = '160px';
 			box().append(added);
 		};
-		expectTravel(await film(grow, height, 320, true), 80, 240);
+		await nextFrame();
+		await expectTravel(grow, 80, 240);
 	});
 
 	test('steps swapped with the hidden attribute travel too', async () => {
 		await mount({ mode: 'hidden' });
-		expectTravel(await film(switchContent, height), 80, 240);
+		await expectTravel(switchContent, 80, 240);
 	});
 
 	test('honours content-box sizing', async () => {
 		await mount({ style: 'box-sizing: content-box; padding: 20px' });
-		expectTravel(await film(switchContent, height), 120, 280);
+		await expectTravel(switchContent, 120, 280);
 	});
 
 	test('is not misled by a transform on an ancestor', async () => {
 		await mount({ outer: 'transform: scale(0.5)' });
-		expectTravel(await film(switchContent, height), 40, 120);
+		await expectTravel(switchContent, 40, 120);
 	});
 
 	test('a change half-way starts from the size on screen', async () => {
 		await mount({ options: { duration: 400 } });
-		switchContent();
-		await wait(200);
-		const before = height();
-		expect(before).toBeGreaterThan(90);
-		const frames = await film(switchContent, height, 520);
-		expect(Math.abs(frames[0] - before)).toBeLessThan(40);
-		expect(Math.max(...frames)).toBeLessThan(240);
-		expect(frames.at(-1)).toBeCloseTo(80, 0);
+		(await holdTravel(switchContent)).currentTime = 200;
+		await expectTravel(switchContent, height(), 80);
 	});
 
 	test('a change that keeps the target does not restart the travel', async () => {
 		await mount({ options: { duration: 400 } });
-		const animation = () => box().getAnimations()[0];
-		switchContent();
-		await expect.poll(() => Number(animation()?.currentTime ?? 0)).toBeGreaterThan(120);
+		(await holdTravel(switchContent)).currentTime = 200;
 		document.querySelector('[data-testid="note"]')!.setAttribute('class', 'changed');
-		await Promise.resolve();
-		expect(Number(animation().currentTime)).toBeGreaterThan(120);
+		await beforePaint();
+		expect(Number(box().getAnimations()[0].currentTime)).toBeGreaterThanOrEqual(200);
 	});
 
 	test('an option that changes with the content does not lose the travel', async () => {
@@ -125,44 +138,39 @@ describe('transitionSize', () => {
 			switchContent();
 			void view.rerender({ options: { duration: 250 } });
 		};
-		expectTravel(await film(both, height, 420), 80, 240);
+		await expectTravel(both, 80, 240);
 	});
 
 	test('a size that changes on its own is followed at once', async () => {
 		await mount({ mode: 'style' });
-		const frames = await film(switchContent, height, 100);
+		const frames = await film(switchContent, height);
 		expect(frames.every((value) => value === 240)).toBe(true);
 		expect(box().getAnimations()).toHaveLength(0);
 	});
 
 	test('cuts the content only while it moves, and only at the edges that move', async () => {
-		await mount({ options: { duration: 5000 } });
-		switchContent();
-		await expect.poll(() => box().getAnimations().length).toBe(1);
+		await mount();
+		const animation = await holdTravel(switchContent);
 		expect(getComputedStyle(box()).overflowY).toBe('clip');
 		expect(getComputedStyle(box()).overflowX).toBe('visible');
-		box().getAnimations()[0].finish();
-		await expect.poll(() => getComputedStyle(box()).overflowY).toBe('visible');
+		await finish(animation);
+		expect(getComputedStyle(box()).overflowY).toBe('visible');
 		expect(box().style.overflowY).toBe('');
 		expect(height()).toBe(240);
 	});
 
 	test('a box that scrolls keeps its scroll position', async () => {
-		await mount({
-			options: { duration: 100 },
-			style: 'overflow: auto; max-height: 200px',
-			startSecond: true
-		});
+		await mount({ style: 'overflow: auto; max-height: 200px', startSecond: true });
 		box().scrollTop = 30;
-		const added = document.createElement('p');
-		added.textContent = 'More';
-		box().append(added);
-		await wait(160);
+		const note = document.createElement('p');
+		note.textContent = 'More';
+		box().append(note);
+		await nextFrame();
 		expect(box().scrollTop).toBe(30);
-		switchContent();
-		await wait(30);
+		const animation = await holdTravel(switchContent);
 		expect(getComputedStyle(box()).overflowY).toBe('hidden');
-		await expect.poll(() => getComputedStyle(box()).overflowY).toBe('auto');
+		await finish(animation);
+		expect(getComputedStyle(box()).overflowY).toBe('auto');
 	});
 
 	test("axis 'both' animates the width and holds the content at its final width", async () => {
@@ -170,18 +178,10 @@ describe('transitionSize', () => {
 			options: { duration: 400, axis: 'both' },
 			style: 'display: inline-block'
 		});
-		const width = () => box().getBoundingClientRect().width;
-		const widths: number[] = [];
-		const frames = await film(
-			switchContent,
-			() => {
-				widths.push(content().getBoundingClientRect().width);
-				return width();
-			},
-			520
-		);
-		expectTravel(frames, 120, 300);
-		expect(new Set(widths)).toEqual(new Set([300]));
+		await expectTravel(switchContent, 120, 300, {
+			read: () => box().getBoundingClientRect().width,
+			during: () => expect(content().getBoundingClientRect().width).toBe(300)
+		});
 		expect(content().style.flexShrink).toBe('');
 	});
 
@@ -195,8 +195,12 @@ describe('transitionSize', () => {
 			const [outer, inner] = [box(), content()].map((node) => node.getBoundingClientRect());
 			return Math.max(outer.left - inner.left, outer.top - inner.top);
 		};
-		const frames = await film(switchContent, cut);
-		expect(Math.max(...frames)).toBeLessThanOrEqual(0.5);
+		const animation = await holdTravel(switchContent);
+		for (const time of [0, 60, 100, 140]) {
+			animation.currentTime = time;
+			expect(cut()).toBeLessThanOrEqual(0.5);
+		}
+		await finish(animation);
 		expect(box().getAttribute('style')).not.toContain('safe');
 	});
 
@@ -206,7 +210,7 @@ describe('transitionSize', () => {
 		['enabled: false', { options: { enabled: () => false } }]
 	] as [string, Props][])('%s takes the new size at once', async (_, props) => {
 		await mount(props);
-		const frames = await film(switchContent, height, 100);
+		const frames = await film(switchContent, height);
 		expect(frames.every((value) => value === 240)).toBe(true);
 	});
 
@@ -215,7 +219,7 @@ describe('transitionSize', () => {
 		switchContent();
 		await wait(30);
 		const show = () => box().parentElement!.removeAttribute('style');
-		const frames = await film(show, height, 100);
+		const frames = await film(show, height);
 		expect(frames.every((value) => value === 240)).toBe(true);
 	});
 
