@@ -1003,29 +1003,30 @@ export class PopoverState<Payload = unknown>
 		if (!target) return false;
 		const external = this.externalRef;
 		if (external instanceof Node && composedContains(external, target)) return true;
+		const own = this.layer;
+		if (own && [...own.nodes].some((node) => composedContains(node, target))) return true;
+		return this.#focusInPanel(target);
+	};
+
+	/**
+	 * Whether `target` is in the panel or in a popup opened from this popover. Unlike
+	 * `#focusInTree`, a trigger does not count: it may be a text field with a list under it.
+	 */
+	#focusInPanel = (target: Node): boolean => {
 		// Without a layer (closed) nothing opened from the popover is showing.
 		const own = this.layer;
 		if (!own) return false;
+		if (this.dialogElement && composedContains(this.dialogElement, target)) return true;
 		const open = this.theme.layers.open;
-		// A modal layer opened above this popover (a Dialog or confirmation the panel's content
-		// opened, rendered elsewhere) holds focus while the popover waits underneath it.
 		const above = open.indexOf(own);
-		if (
-			above >= 0 &&
-			open
-				.slice(above + 1)
-				.some(
-					(layer) =>
-						layer.isModal && [...layer.nodes].some((node) => composedContains(node, target))
-				)
-		)
-			return true;
-		return open.some((layer) => {
-			for (let current: LayerHandle | null = layer; current; current = current.parent) {
-				if (current !== own) continue;
-				return [...layer.nodes].some((node) => composedContains(node, target));
-			}
-			return false;
+		return open.some((layer, index) => {
+			if (layer === own) return false;
+			// A modal layer opened above this popover (a Dialog or confirmation the panel's content
+			// opened, rendered elsewhere) holds focus while the popover waits underneath it.
+			let within = layer.isModal && above >= 0 && index > above;
+			for (let parent = layer.parent; parent && !within; parent = parent.parent)
+				within = parent === own;
+			return within && [...layer.nodes].some((node) => composedContains(node, target));
 		});
 	};
 
@@ -1175,9 +1176,8 @@ export class PopoverState<Payload = unknown>
 		// scroll container around it. Hiding the panel then would take the field being typed in
 		// away, and the keyboard with it.
 		staysShown: () => {
-			if (!this.morphs) return false;
 			const active = getDeepActiveElement(this.dialogElement?.ownerDocument ?? document);
-			return isTextField(active) && this.#focusInTree(active);
+			return isTextField(active) && this.#focusInPanel(active);
 		}
 	});
 

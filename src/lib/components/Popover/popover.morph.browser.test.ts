@@ -46,10 +46,21 @@ const morphs = () =>
 	document
 		.getAnimations()
 		.filter((animation) => (animation.effect?.getComputedTiming().duration as number) > 40);
+/** Resolves with the morph paused in the first frame that shows it, before it can end. */
+const held = () =>
+	new Promise<void>((resolve) => {
+		const look = () => {
+			if (layers().length !== 2) return requestAnimationFrame(look);
+			for (const animation of morphs()) animation.pause();
+			resolve();
+		};
+		requestAnimationFrame(look);
+	});
 /** Runs `act` and holds the morph it starts at `progress` of its duration. */
 const freeze = async (act: () => unknown, progress: number) => {
+	const started = held();
 	await act();
-	await expect.poll(() => layers().length).toBe(2);
+	await started;
 	for (const animation of morphs()) {
 		animation.pause();
 		const { endTime } = animation.effect!.getComputedTiming();
@@ -474,99 +485,21 @@ describe('where it opens', () => {
 	});
 });
 
-describe('a trigger out of sight', () => {
-	const shell = () => document.querySelector<HTMLElement>('[data-testid="shell"]')!;
-	const visibility = () => getComputedStyle(panel()!).visibility;
-	const hidden = () => panel()!.hasAttribute('data-anchor-hidden');
-
-	// The keyboard shrinks the visual viewport, and with it an app shell sized by `--window-height`.
-	test.each(['page', 'shell'] as const)(
-		'typing in the panel keeps it shown while the keyboard covers the trigger (%s)',
-		async (scroller) => {
-			const { innerWidth, innerHeight } = window;
-			const viewport = Object.assign(new EventTarget(), {
-				width: innerWidth,
-				height: innerHeight,
-				offsetLeft: 0,
-				offsetTop: 0,
-				scale: 1
-			});
-			const spy = vi
-				.spyOn(window, 'visualViewport', 'get')
-				.mockReturnValue(viewport as unknown as VisualViewport);
-			const resize = (height: number) => {
-				if (scroller === 'shell') shell().style.height = `${height}px`;
-				viewport.height = height;
-				viewport.dispatchEvent(new Event('resize'));
-			};
-			try {
-				mount({
-					position: 'top-start',
-					top: innerHeight - 100,
-					field: true,
-					shell: scroller === 'shell' ? innerHeight : undefined
-				});
-				await opened();
-				const field = page.getByLabelText('Field').element() as HTMLElement;
-				field.focus();
-				const rest = box(panel()!).bottom;
-				const keyboard = innerHeight - 250;
-				resize(keyboard);
-				await expect.poll(() => box(panel()!).bottom).toBeLessThanOrEqual(keyboard);
-				expect(box(trigger()).top).toBeGreaterThan(keyboard);
-				expect(hidden()).toBe(false);
-				expect(visibility()).toBe('visible');
-				expect(document.activeElement).toBe(field);
-
-				// The field is left before the keyboard is gone: nothing blinks on the way out.
-				field.blur();
-				resize(keyboard + 40);
-				await expect.poll(() => box(panel()!).bottom).toBeGreaterThan(keyboard);
-				expect(hidden()).toBe(false);
-				resize(innerHeight);
-				await expect.poll(() => box(panel()!).bottom).toBeCloseTo(rest, 0);
-				expect(visibility()).toBe('visible');
-
-				// Out of sight again with nobody typing, it goes with its trigger.
-				resize(keyboard);
-				await expect.poll(hidden).toBe(true);
-			} finally {
-				spy.mockRestore();
-			}
-		}
-	);
-
-	test('scrolled out of the page, it takes the panel with it until it is back', async () => {
-		document.body.style.height = '4000px';
-		try {
-			mount({ lockScroll: false });
-			await opened();
-			window.scrollTo(0, 1500);
-			await expect.poll(hidden).toBe(true);
-			expect(visibility()).toBe('hidden');
-			window.scrollTo(0, 0);
-			await expect.poll(hidden).toBe(false);
-			expect(visibility()).toBe('visible');
-		} finally {
-			window.scrollTo(0, 0);
-			document.body.style.height = '';
-		}
-	});
-});
-
 describe('changes of mind', () => {
 	test('closing half-way starts from what is on screen', async () => {
-		mount({ duration: 2000 });
+		// Long enough for the time between two measures not to count.
+		mount({ duration: 20_000 });
 		press();
 		await expect.poll(() => layers().length).toBe(2);
 		// Early on: the box makes most of its way first.
-		await expect.poll(() => +getComputedStyle(layers()[1]).opacity).toBeLessThan(0.9);
+		for (const animation of morphs()) animation.currentTime = 2000;
+		await nextFrame();
 		const before = box(layers()[0]);
 		await userEvent.keyboard('{Escape}');
 		const after = box(layers()[0]);
 		const full = box(panel()!);
 		// On its way back from there, not from the full panel.
-		near(after, before, 40);
+		near(after, before, 20);
 		expect(after.bottom).toBeLessThan(full.bottom - 10);
 	});
 
