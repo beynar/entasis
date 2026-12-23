@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.36.2 — 2026-12-23
+
 ### Fixed
 
 - **SegmentedControl & Tabbar**: the sliding pill no longer covers the labels it passes in Safari and WKWebView. It happened when the control sat in two nested scroll containers: WebKit then drew the pill above the labels until the slide ended. The labels now keep a layer of their own while the pill slides; the slide itself is unchanged.
