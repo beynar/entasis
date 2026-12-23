@@ -59,6 +59,8 @@ The PopupMenu component is a wrapper around Popover that renders a Menu inside. 
 
 - **fitTrigger**: boolean - Make popover width match trigger width
 
+- **morph**: boolean (default: false) - Turn the trigger into the menu and back: its background, border, radius and shadow travel to the menu's, and the two contents fade and slide toward the side the menu opens on. The menu opens over the trigger, which keeps its place in the page. Submenus open beside their row as usual. See the Popover docs
+
 #### Trigger Configuration
 - **trigger**: Snippet | ButtonProps | false
   - A snippet containing one control opens the menu automatically. With several controls, use \`{@attach popover.trigger}\` on the intended element. An explicit \`popover.reference\` leaves activation to your own handler.

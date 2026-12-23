@@ -103,6 +103,12 @@ export const defaultPopoverMotion = motion({
 				out: { y: '100%', scale: 1, opacity: 1 },
 				duration: 'slow'
 			}
+		},
+		// `morph`: the contents fade and slide while the surface travels, a longer way than a panel
+		// that appears in place. It moves on its own curves; see `popover.morph.ts`.
+		morph: {
+			true: { in: { scale: 1 }, out: { scale: 1 }, duration: 'slow' },
+			false: {}
 		}
 	},
 	defaultVariants: {

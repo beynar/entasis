@@ -71,7 +71,8 @@
 		debugSafeArea = false,
 		directedTransition = true,
 		lockScroll = true,
-		fitTrigger = false,
+		fitTrigger,
+		morph = false,
 		positionPanel,
 		collisionBoundary = 'visualViewport',
 		shiftBoundary,
@@ -110,7 +111,6 @@
 	const arrow = $derived(
 		haspopup === 'listbox' || positionPanel ? (localArrow ?? false) : usePopoverArrow(localArrow)
 	);
-	const arrowShape = $derived(arrow === true ? 'triangle' : arrow);
 	const t = $derived(useScopedI18n(POPOVER_I18N));
 	const popover = new PopoverState<Payload>({
 		get id() {
@@ -143,14 +143,18 @@
 		get position() {
 			return position;
 		},
-		get offset() {
-			return offset ?? arrowGap(arrow);
+		get offset(): number | undefined {
+			return offset ?? (popover.morphs ? 0 : arrowGap(arrow));
 		},
 		get externalRef() {
 			return ref;
 		},
-		get fitTrigger() {
-			return fitTrigger;
+		get fitTrigger(): boolean | 'grow' {
+			// A panel narrower than the reference it grows from would shrink instead.
+			return fitTrigger ?? (popover.morphs ? 'grow' : false);
+		},
+		get morph() {
+			return morph;
 		},
 		get positionPanel() {
 			return positionPanel;
@@ -230,18 +234,24 @@
 		get onDismissAttempt() {
 			return onDismissAttempt;
 		},
-		get arrow() {
-			return arrow;
+		get arrow(): typeof arrow {
+			// A panel that covers its reference has nothing to point at.
+			return popover.morphs ? false : arrow;
 		},
 		get motion() {
 			return theme?.motion;
 		}
 	});
 
+	const arrowShape = $derived(popover.arrow === true ? 'triangle' : popover.arrow);
+
 	const classes = $derived(usePopoverTheme(theme));
 
 	// Wrapped so the lifecycle knows when the panel's transition plays (and when none does).
-	const panelTransition = popover.lifecycle.transition(fso());
+	// A morph moves its own layers: the transition only keeps the panel in the page meanwhile.
+	const appear = fso();
+	const panelTransition = popover.lifecycle.transition(((node, params) =>
+		popover.isMorphing ? { duration: params.duration } : appear(node, params)) as typeof appear);
 
 	// An inline panel needs no reference element: it renders where the component sits (also on
 	// the server). A floating one waits for the mount, so a popover created open still plays its

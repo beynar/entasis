@@ -6,6 +6,10 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Popover & PopupMenu**: `morph` turns the trigger into the panel and back. Its background, border, radius and shadow travel to the panel's own, the two contents fade and slide toward the side the panel opens on, always cut at the edges of the box, and the trigger keeps its place, so nothing around it moves. Closing half-way starts from what is on screen. Off by default; the code loads only for a popover that asks for it.
+
 ## 0.36.2 — 2026-12-23
 
 ### Fixed

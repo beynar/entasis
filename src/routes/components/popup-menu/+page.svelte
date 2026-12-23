@@ -18,6 +18,7 @@
 	import { lockIcon } from 'entasis/icons/lock';
 	import { houseIcon } from 'entasis/icons/house';
 	import { dotsThreeVerticalIcon } from 'entasis/icons/dotsThreeVertical';
+	import { plusIcon } from 'entasis/icons/plus';
 
 	let clickCount = $state(0);
 	let lastChosen = $state('nothing yet');
@@ -261,7 +262,8 @@
 			label: 'Repeating a keyboard press on a submenu row closes it',
 			test: 'a11y:popup-menu.submenu-toggle'
 		},
-		'Context menu via external ref'
+		'Context menu via external ref',
+		'morph turns the trigger into the menu and back, without moving the page'
 	]}
 >
 	<ComponentCard
@@ -314,6 +316,54 @@
 			<PopupMenu menu={{ items: basicItems }}>
 				{#snippet trigger()}<Button variant="outline">Actions</Button>{/snippet}
 			</PopupMenu>
+		</ComponentCard>
+		<ComponentCard
+			title="Morph"
+			description="morph turns the trigger itself into the menu, and the menu back into it. The background, border, radius and shadow travel from one to the other, a ghost or link button fades its background in, and the two contents fade and slide toward the side the menu opens on. The trigger keeps its place, so nothing around it moves. Submenus open as usual."
+			code={`<PopupMenu
+	morph
+	trigger={{ content: 'New', prefix: plusIcon }}
+	position="bottom-start"
+	menu={{ items }}
+/>
+<PopupMenu
+	morph
+	trigger={{ prefix: dotsThreeVerticalIcon, variant: 'ghost', squared: true, label: 'More' }}
+	position="bottom-end"
+	menu={{ items }}
+/>`}
+		>
+			<div class="flex flex-wrap items-center gap-4">
+				<PopupMenu
+					morph
+					trigger={{ content: 'New', prefix: plusIcon }}
+					position="bottom-start"
+					menu={{ items: basicItems }}
+				/>
+				<PopupMenu
+					morph
+					trigger={{ content: 'Options', variant: 'outline' }}
+					position="bottom"
+					menu={{ items: settingsItems }}
+				/>
+				<PopupMenu
+					morph
+					trigger={{ content: 'Share', color: 'primary', class: 'rounded-full' }}
+					position="top-start"
+					menu={{ items: editItems }}
+				/>
+				<PopupMenu
+					morph
+					trigger={{
+						prefix: dotsThreeVerticalIcon,
+						variant: 'ghost',
+						squared: true,
+						label: 'More'
+					}}
+					position="bottom-end"
+					menu={{ items: profileItems }}
+				/>
+			</div>
 		</ComponentCard>
 		<ComponentCard description="File, edit, and view dropdown menus.">
 			<div class="flex gap-4">

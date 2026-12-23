@@ -7,7 +7,11 @@
 	import { arrowControl, arrowCode, arrowProp } from './arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
+	import { Avatar } from 'entasis/avatar';
 	import { Button } from 'entasis/button';
+	import { Card } from 'entasis/card';
+	import { chatCircleIcon } from 'entasis/icons/chatCircle';
+	import { TextArea } from 'entasis/text-area';
 	import { tooltip } from 'entasis/tooltip';
 	import { sizes } from '$lib/utils/tokens.js';
 	import type { OpenChangeDetails } from 'entasis/types';
@@ -37,6 +41,8 @@
 		},
 		arrowControl
 	]);
+
+	let feedback = $state('');
 
 	const panelText =
 		'Use popovers for compact actions, controls, and supporting context that should stay anchored to a trigger.';
@@ -135,7 +141,8 @@
 			test: 'a11y:popover.focus-out'
 		},
 		'Triangle, rounded pointer or chat tail that follows the trigger',
-		'One popup shared by many triggers, each with its own payload'
+		'One popup shared by many triggers, each with its own payload',
+		'morph turns the trigger into the panel and back, without moving the page'
 	]}
 >
 	<ComponentCard
@@ -170,6 +177,64 @@
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Morph"
+			description="morph turns the trigger itself into the panel, and the panel back into it. The background, border, radius and shadow travel from one to the other, and the two contents fade and slide toward the side the panel opens on. The trigger keeps its place, so nothing around it moves. Any element with popover.trigger can be the start, a card as much as a button."
+			code={`<Popover morph position="bottom-start" label="Feedback" focusOnOpen="first"
+	trigger={{ content: 'Feedback', prefix: chatCircleIcon, variant: 'outline' }}
+>
+	{#snippet children(popover)}
+		<TextArea label="Your feedback" bind:value={feedback} />
+		<Button onclick={() => popover.close()}>Send</Button>
+	{/snippet}
+</Popover>
+
+<Popover morph position="bottom-start" label="Ada Lovelace">
+	{#snippet trigger(popover)}
+		<Card density="compact" {@attach popover.trigger}>…</Card>
+	{/snippet}
+	…
+</Popover>`}
+		>
+			<div class="flex flex-wrap items-center gap-6">
+				<Popover
+					morph
+					position="bottom-start"
+					label="Feedback"
+					focusOnOpen="first"
+					trigger={{ content: 'Feedback', prefix: chatCircleIcon, variant: 'outline' }}
+				>
+					{#snippet children(popover)}
+						<div class="grid w-64 gap-3">
+							<TextArea label="Your feedback" bind:value={feedback} />
+							<Button onclick={() => popover.close()}>Send</Button>
+						</div>
+					{/snippet}
+				</Popover>
+				<Popover morph position="bottom-start" label="Ada Lovelace">
+					{#snippet trigger(popover)}
+						<Card density="compact" {@attach popover.trigger}>
+							<div class="flex items-center gap-3">
+								<Avatar name="Ada Lovelace" size="small" />
+								<div class="grid text-sm">
+									<strong>Ada Lovelace</strong>
+									<span class="text-neutral/70">Mathematician</span>
+								</div>
+							</div>
+						</Card>
+					{/snippet}
+					<div class="grid w-72 gap-3 text-sm">
+						<strong>Ada Lovelace</strong>
+						<p class="text-neutral/70">
+							She wrote the first published algorithm meant for a machine, for the Analytical
+							Engine.
+						</p>
+						<Button size="small" variant="soft">Send a message</Button>
+					</div>
+				</Popover>
+			</div>
+		</ComponentCard>
+
 		<ComponentCard
 			title="Arrow shapes"
 			description="Open each message to compare the three shapes. The tail curves toward the trigger and mirrors when the panel changes sides. A bare arrow gives you the triangle."

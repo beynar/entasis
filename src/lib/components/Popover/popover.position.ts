@@ -23,6 +23,7 @@ import {
 	type Strategy,
 	type VirtualElement
 } from '@floating-ui/dom';
+import { tick } from 'svelte';
 import { placeTail } from './popover.geometry.js';
 import type { PopupAlign, PopupSide } from '$lib/utils/stateAttributes.js';
 import type {
@@ -46,6 +47,8 @@ const DEFAULT_OFFSET = 4;
 const VIEWPORT_PADDING = 8;
 /** Distance in px a directed transition travels along the placement axis. */
 const DIRECTED_DISTANCE = 10;
+/** The same for the contents of a `morph`, which slide inside a surface that is already there. */
+export const MORPH_DISTANCE = 20;
 /**
  * How long the visual viewport has to stay still before the panel is placed once more. iOS
  * reports intermediate sizes while the on-screen keyboard slides in and the final one only after
@@ -167,6 +170,11 @@ export interface PanelMiddlewareOptions {
 	line?: { x: number; y: number } | null;
 	/** The arrow element the panel draws toward its reference; omitted for a panel without one. */
 	arrow?: HTMLElement | null;
+	/**
+	 * Places the panel over its reference, from the reference's far edge on: `offset` then counts
+	 * from that edge.
+	 */
+	cover?: boolean;
 }
 
 /** Room in px the arrow keeps from the panel's corners, so it never sits on a rounded corner. */
@@ -288,10 +296,16 @@ export const panelMiddleware = ({
 	fallbackAxisSide = 'none',
 	placement,
 	line,
-	arrow
+	arrow,
+	cover = false
 }: PanelMiddlewareOptions = {}) => [
 	...(line === null ? [inline({})] : []),
-	offset(gap ?? DEFAULT_OFFSET),
+	offset(
+		cover
+			? ({ rects, placement: resolved }) =>
+					(gap ?? 0) - rects.reference[/^(top|bottom)/.test(resolved) ? 'height' : 'width']
+			: (gap ?? DEFAULT_OFFSET)
+	),
 	flip({
 		mainAxis: true,
 		crossAxis: true,
@@ -477,13 +491,14 @@ export interface DirectedMotion {
  */
 export const directedMotion = (
 	placement: Placement,
-	direction: PanelDirection = 'ltr'
+	direction: PanelDirection = 'ltr',
+	distance = DIRECTED_DISTANCE
 ): DirectedMotion => {
 	const side = placement.split('-')[0] as Side;
 	return {
 		transformOrigin: transformOriginFor(placement, direction),
 		axis: side === 'top' || side === 'bottom' ? 'y' : 'x',
-		distance: side === 'top' || side === 'left' ? DIRECTED_DISTANCE : -DIRECTED_DISTANCE
+		distance: side === 'top' || side === 'left' ? distance : -distance
 	};
 };
 
@@ -539,8 +554,11 @@ export interface PanelPositionerOptions {
 	direction?: () => PanelDirection;
 	/** Gap in px between the reference and the panel; `undefined` uses the default. */
 	offset: () => number | undefined;
-	/** Whether the panel is at least as wide as the reference. */
-	fitTrigger: () => boolean;
+	/**
+	 * Whether the panel is at least as wide as the reference. `'grow'` only widens a panel that
+	 * would be narrower, leaving the minimum width of its own class to any other.
+	 */
+	fitTrigger: () => boolean | 'grow';
 	/** The consumer's own placement, tried before floating-ui. */
 	positionPanel: () => PopoverProps['positionPanel'];
 	/** The viewport `shift` keeps the panel inside. Default `'visualViewport'`. */
@@ -555,6 +573,8 @@ export interface PanelPositionerOptions {
 	anchorPoint?: () => { x: number; y: number } | null;
 	/** The arrow element inside the panel, or `null` for a panel without one. */
 	arrow?: () => HTMLElement | null;
+	/** Whether the panel opens over its reference instead of beside it. Default `false`. */
+	cover?: () => boolean;
 	/**
 	 * Receives the panel's minimum width in px: the reference width snapped to the device pixel
 	 * grid (`fitTrigger`), the `minWidth` returned by `positionPanel`, or `null` when the panel is
@@ -598,6 +618,8 @@ const writeAnchorSize = (panel: HTMLElement, reference: PopoverReference) => {
 };
 
 export const createPanelPositioner = (options: PanelPositionerOptions): PanelPositioner => {
+	/** The panel `fitTrigger: 'grow'` widened: its size no longer tells whether it needs to be. */
+	let grown: HTMLElement | null = null;
 	const place = async (panel: HTMLElement, mount = false) => {
 		const reference = options.floating() ? options.reference() : null;
 		if (!reference) {
@@ -609,8 +631,17 @@ export const createPanelPositioner = (options: PanelPositionerOptions): PanelPos
 		}
 		const direction = options.direction?.() ?? 'ltr';
 		const anchor = writeAnchorSize(panel, reference);
-		if (options.fitTrigger()) {
+		const fit = options.fitTrigger();
+		if (fit === 'grow' && mount && panel.getBoundingClientRect().width < anchor.width)
+			grown = panel;
+		if (fit === true || (fit === 'grow' && grown === panel)) {
 			options.setMinWidth(anchor.width);
+		}
+		if (options.cover?.()) {
+			// What covers the reference starts moving from this first placement: the panel has to have
+			// its final width by then.
+			await tick();
+			if (!panel.isConnected) return;
 		}
 
 		const custom = options.positionPanel()?.({ panel, reference });
@@ -645,6 +676,7 @@ export const createPanelPositioner = (options: PanelPositionerOptions): PanelPos
 				shiftBoundary: options.shiftBoundary?.(),
 				fallbackAxisSide: options.fallbackAxisSide?.(),
 				...(lineAnchor ? { line: options.anchorPoint?.() ?? null } : {}),
+				...(options.cover?.() ? { cover: true } : {}),
 				arrow
 			}
 		);

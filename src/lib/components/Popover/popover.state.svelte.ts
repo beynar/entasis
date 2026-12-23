@@ -43,12 +43,14 @@ import {
 } from '$lib/utils/stateAttributes.js';
 import { usePopoverMotion, type PopoverThemeProps } from './popover.theme.js';
 import type { PopoverApi } from './popover.api.js';
+import type { PanelMorph } from './popover.morph.js';
 import {
 	applyDirectedOffset,
 	claimPopupOpen,
 	claimPopupSide,
 	createPanelPositioner,
 	directedMotion,
+	MORPH_DISTANCE,
 	releasePanelPosition,
 	type PanelDirection,
 	type PanelPlacement
@@ -97,6 +99,7 @@ interface PopoverOptions<Payload = unknown> extends MakeRequired<
 		| 'arrow'
 		| 'dismissible'
 		| 'onDismissAttempt'
+		| 'morph'
 	>,
 	| 'id'
 	| 'directedTransition'
@@ -116,10 +119,20 @@ interface PopoverOptions<Payload = unknown> extends MakeRequired<
 	isOpen: boolean;
 	// An HTMLElement, or a floating-ui virtual element (e.g. a point at the cursor for context menus).
 	externalRef?: HTMLElement | VirtualElement | null;
-	fitTrigger: boolean;
+	fitTrigger: boolean | 'grow';
 	/** The instance `theme.motion` slot; the `transition` prop still wins over it. */
 	motion?: PopoverThemeProps['motion'];
 }
+
+type MorphModule = typeof import('./popover.morph.js');
+let morphModule: MorphModule | null = null;
+let loadingMorph: Promise<unknown> | null = null;
+/** Fetches the morph of `morph` popovers ahead of their first open. */
+const loadMorph = () =>
+	(loadingMorph ??= import('./popover.morph.js').then(
+		(module) => (morphModule = module),
+		() => (loadingMorph = null)
+	));
 
 /** What `open`, `close`, `toggle` and `setOpen` accept: details, a partial, or the DOM event. */
 export type PopoverOpenChangeInput = OpenChangeDetails | OpenChangeInit | Event;
@@ -169,6 +182,7 @@ const POPOVER_OPTION_KEYS = [
 	'isOpen',
 	'externalRef',
 	'fitTrigger',
+	'morph',
 	'motion'
 ] as const;
 
@@ -396,6 +410,37 @@ export class PopoverState<Payload = unknown>
 		this.inline ? 'inline' : this.isMobileSheet ? 'mobileSheet' : 'floating'
 	);
 	/**
+	 * Whether the panel turns out of its reference (`morph`): a floating panel anchored to an
+	 * element. One anchored to a point, in the flow or in a sheet opens as usual.
+	 */
+	morphs = $derived(
+		!!this.morph &&
+			BROWSER &&
+			this.computedMode === 'floating' &&
+			this.referenceElement instanceof HTMLElement
+	);
+	/** The morph under way or at rest, while the panel is in the page. */
+	#morph: PanelMorph | null = null;
+	/** The open state the morph last played to. */
+	#morphedOpen = true;
+	/** The panel whose first placement has come. */
+	#morphPlaced: HTMLElement | null = null;
+	/** Whether the panel opening or closing is moved by its morph, not by its transition. */
+	get isMorphing(): boolean {
+		return this.#morph !== null || (this.isOpen && this.morphs && morphModule !== null);
+	}
+	/** Starts the morph once the panel has its place, before it is first painted. */
+	#startMorph = (wrapper: HTMLElement) => {
+		const [panel, reference] = [this.panelElement, this.referenceElement];
+		// Only the first placement: a panel placed again (a new `position`) is already out.
+		if (!panel || this.#morphPlaced === panel) return;
+		this.#morphPlaced = panel;
+		if (!this.isOpen || !this.morphs || !morphModule) return;
+		if (!(reference instanceof HTMLElement)) return;
+		this.#morph = new morphModule.PanelMorph(wrapper, panel);
+		this.#morph.open(reference, this.computedTransition.in);
+	};
+	/**
 	 * Whether the panel is modal right now: a floating panel with `modal` contains Tab and makes the
 	 * page behind it `inert`. An inline panel sits in the page and never is; the mobile sheet is a
 	 * modal Dialog of its own.
@@ -462,7 +507,7 @@ export class PopoverState<Payload = unknown>
 	private resolveMotion = usePopoverMotion();
 	computedTransition = $derived(
 		this.resolveMotion(
-			{ mode: this.computedMode },
+			{ mode: this.computedMode, morph: this.morphs ? 'true' : 'false' },
 			{ motion: this.motion, transition: this.transition }
 		)
 	);
@@ -560,6 +605,9 @@ export class PopoverState<Payload = unknown>
 			onDestroy(() => {
 				this.#destroyed = true;
 			});
+			$effect(() => {
+				if (this.morph) void loadMorph();
+			});
 		}
 	}
 
@@ -620,7 +668,15 @@ export class PopoverState<Payload = unknown>
 				(this.computedMode !== 'floating' || this.placement !== null),
 			trap: () => this.isModal,
 			inertSiblings: () => this.isModal,
-			initialFocus: () => this.focusOnOpen ?? (this.isModal ? 'first' : false),
+			// A morph covers its trigger: focus left there would be out of sight. A menu or a list
+			// takes focus on its own.
+			initialFocus: () =>
+				this.focusOnOpen ??
+				(this.isModal
+					? 'first'
+					: this.morphs && this.isDialogPopup && this.openReason !== 'hover'
+						? 'container'
+						: false),
 			restoreFocus: () => this.#focusEntered || this.activeTrigger !== null,
 			returnTo: () => this.#returnTarget(),
 			// Focus that moved on by itself (Tab past the end of the panel) is not taken back, nor
@@ -792,6 +848,24 @@ export class PopoverState<Payload = unknown>
 			applyStateAttributes(panel, {
 				...openStateAttributes(this.isOpen),
 				...transitionStatusAttributes(this.lifecycle.status)
+			});
+		});
+
+		// The morph follows the open state; its first run starts with the panel's placement. Last, so
+		// the reference it goes back to has dropped the attributes it carried while open.
+		$effect(() => {
+			const open = this.isOpen;
+			const reference = this.referenceElement;
+			untrack(() => {
+				const morph = this.#morph;
+				if (!morph) return;
+				const anchor = reference instanceof HTMLElement ? reference : null;
+				const changed = open !== this.#morphedOpen;
+				this.#morphedOpen = open;
+				if (!open) {
+					if (changed) morph.close(anchor, this.computedTransition.out);
+				} else if (anchor && changed) morph.open(anchor, this.computedTransition.in);
+				else if (anchor) morph.anchor(anchor);
 			});
 		});
 	};
@@ -1026,7 +1100,7 @@ export class PopoverState<Payload = unknown>
 		placement: Placement,
 		{ direction = 'ltr', intro = true }: { direction?: PanelDirection; intro?: boolean } = {}
 	) => {
-		const motion = directedMotion(placement, direction);
+		const motion = directedMotion(placement, direction, this.morphs ? MORPH_DISTANCE : undefined);
 		this.transformOrigin = motion.transformOrigin;
 		if (intro) applyDirectedOffset(this.computedTransition.in, motion);
 		applyDirectedOffset(this.computedTransition.out, motion);
@@ -1084,7 +1158,7 @@ export class PopoverState<Payload = unknown>
 		},
 		// `positionPanel` places synchronously, inside the panel attachment: nothing read here may
 		// become one of its dependencies.
-		onPlace: ({ placement, side, align, anchorHidden, direction, mount }) =>
+		onPlace: ({ panel, placement, side, align, anchorHidden, direction, mount }) =>
 			untrack(() => {
 				this.#setPlacement({ side, align, anchorHidden });
 				this.safeArea.updateAreas();
@@ -1094,7 +1168,9 @@ export class PopoverState<Payload = unknown>
 						intro: mount && this.lifecycle.status !== 'open'
 					});
 				}
-			})
+				if (mount) this.#startMorph(panel);
+			}),
+		cover: () => this.morphs
 	});
 
 	/** Places the floating panel against its reference once; see `PanelPositioner.place`. */
@@ -1157,6 +1233,9 @@ export class PopoverState<Payload = unknown>
 			this.panelElement = node;
 			cleanups.push(() => {
 				if (this.panelElement === node) this.panelElement = null;
+				this.#morph?.release();
+				this.#morph = null;
+				this.#morphedOpen = true;
 			});
 			this.#focusEntered = node.contains(node.ownerDocument.activeElement);
 			cleanups.push(

@@ -281,6 +281,7 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	/**
 	 * When true, the panel is at least as wide as the trigger and grows to fit its content (up to
 	 * the `size` cap), so a narrow trigger never forces its options to wrap or scroll sideways.
+	 * Left out with `morph`, only a panel narrower than the trigger is widened to it.
 	 */
 	fitTrigger?: boolean;
 	/** When true, renders the popover as a bottom sheet on mobile viewports (<768px).
@@ -295,6 +296,25 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	 * @default false
 	 */
 	inline?: boolean;
+	/**
+	 * Turns the reference into the panel and back, instead of opening a panel beside it: the
+	 * background, border, radius and shadow of the reference travel to the panel's own (one without
+	 * a background fades it in). The content of the reference fades and slides out toward the side
+	 * the panel opens on, and the panel's own follows it in the same way, cut at the edges of the
+	 * box as it grows. The reference keeps its place in the page, so nothing around it moves.
+	 *
+	 * The panel opens over the reference, from the edge and the alignment `position` names, and
+	 * flips like any other; `offset` counts from that edge (default 0), the panel is never narrower
+	 * than the reference and no `arrow` is drawn. `transition` sets the duration, not the
+	 * easing: the box and the contents move on curves made for each other.
+	 * `directedTransition={false}` leaves the fade alone.
+	 * Focus moves into a dialog popup as it opens (`focusOnOpen` defaults to `'container'`).
+	 *
+	 * Needs an element to start from: a panel anchored to a virtual `ref`, an `inline` one and the
+	 * mobile sheet open as usual.
+	 * @default false
+	 */
+	morph?: boolean;
 	/**
 	 * When true, a floating panel stays in the document where the component renders instead of
 	 * portaling to the end of the page, and shows in the browser's top layer (`popover="manual"`),
