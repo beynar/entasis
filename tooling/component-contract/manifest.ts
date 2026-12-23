@@ -177,6 +177,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('stack', 'components/Stack', 'Layout', 'Stack', {
 		related: ['grid', 'card']
 	}),
+	component('theme-scope', 'components/ThemeScope', 'Layout', 'Theme scope', {
+		related: ['theme', 'card', 'stack']
+	}),
 
 	component('app-shell', 'components/AppShell', 'Shells', 'App shell', {
 		related: ['page-shell', 'sidebar']
@@ -313,6 +316,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	}),
 	component('transfer-list', 'components/TransferList', 'Forms', 'Transfer list', {
 		related: ['checkboxes-input', 'sortable-list', 'select']
+	}),
+	component('upload-list', 'components/UploadList', 'Forms', 'Upload list', {
+		related: ['file-input', 'file-format', 'progress']
 	}),
 	component('voice-input', 'components/Form/VoiceInput', 'Forms', 'Voice input', {
 		related: ['text-input', 'ai-composer']
@@ -564,7 +570,7 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 		}
 	),
 	component('file-format', 'components/FileFormat', 'Content & graphics', 'File format', {
-		related: ['file-input', 'ai-file-preview', 'document-viewer']
+		related: ['file-input', 'upload-list', 'ai-file-preview', 'document-viewer']
 	}),
 	component('globe', 'components/Globe', 'Content & graphics', 'Globe', {
 		related: ['map']
@@ -1070,6 +1076,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 	],
 	'ai-tool': [
 		'AITool',
+		'AIToolApprovalResponse',
 		'AIToolCall',
 		'AIToolLabels',
 		'AIToolProps',
@@ -1782,6 +1789,8 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'PasswordInputProps',
 		'PasswordInputTheme',
 		'PasswordInputThemeProps',
+		'PasswordStrength',
+		'getPasswordStrength',
 		'passwordInputTheme',
 		'setPasswordInputTheme',
 		'usePasswordInputTheme'
@@ -1980,6 +1989,19 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'wheelPickerCssVariables',
 		'wheelPickerDataAttributes',
 		'wheelPickerTheme'
+	],
+	'theme-scope': ['ThemeScope', 'ThemeScopeProps'],
+	'upload-list': [
+		'UploadList',
+		'UploadListItem',
+		'UploadListProps',
+		'UploadListTheme',
+		'UploadListThemeProps',
+		'UploadListVariant',
+		'UploadStatus',
+		'setUploadListTheme',
+		'uploadListTheme',
+		'useUploadListTheme'
 	],
 	'file-format': [
 		'FileFormat',

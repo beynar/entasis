@@ -5,11 +5,12 @@
 	import { setI18n } from '$lib/i18n/context.svelte.js';
 	import type { Messages } from '$lib/i18n/en.js';
 	import type { FormState } from '../Form/form.state.svelte.js';
-	import type { PasswordInputAutocomplete } from './passwordInput.props.js';
+	import type { PasswordInputAutocomplete, PasswordInputProps } from './passwordInput.props.js';
 
 	let {
 		autocomplete,
 		minLength,
+		strength,
 		required = true,
 		messages,
 		onValidate,
@@ -18,6 +19,7 @@
 	}: {
 		autocomplete?: PasswordInputAutocomplete;
 		minLength?: number;
+		strength?: PasswordInputProps['strength'];
 		required?: boolean;
 		messages?: Partial<Messages>;
 		onValidate?: (value: string) => string | null | undefined;
@@ -37,6 +39,7 @@
 				required,
 				autocomplete,
 				minLength,
+				strength,
 				onValidate
 			}
 		}}

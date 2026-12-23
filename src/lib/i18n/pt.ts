@@ -734,6 +734,8 @@ export const pt: Messages = {
 	aiFileStatusUploading: 'Enviando',
 	aiFileStatusUploaded: 'Enviado',
 	aiFileStatusFailed: 'Falhou',
+	uploadList: 'Envios',
+	uploadCancel: (name: string | number) => `Cancelar o envio de ${name}`,
 	// Seletor de modelo de IA
 	aiModelSelectorPlaceholder: 'Selecionar modelo',
 	aiModelSelectorSearch: 'Pesquisar modelos...',
@@ -786,6 +788,8 @@ export const pt: Messages = {
 	aiToolStatusAwaitingApproval: 'Aguardando aprovação',
 	aiToolStatusApproved: 'Aprovado',
 	aiToolStatusDenied: 'Negado',
+	aiToolApprove: 'Aprovar',
+	aiToolDeny: 'Negar',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} chamada${Number(count) === 1 ? '' : 's'}`,
 	aiToolMoreTools: (count: string | number) => `+${count} mais`,
@@ -837,6 +841,11 @@ export const pt: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`Uso do contexto: ${used} de ${maximum} tokens usados. ${remaining} tokens restantes.`,
 	// Campo de senha
+	passwordStrength: (level: string) => `Segurança da senha: ${level}`,
+	passwordWeak: 'Fraca',
+	passwordFair: 'Média',
+	passwordGood: 'Boa',
+	passwordStrong: 'Forte',
 	passwordTooShort: (min: string | number) =>
 		`A senha deve ter pelo menos ${min} caractere${Number(min) > 1 ? 's' : ''}`,
 	// Medidor

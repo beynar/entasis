@@ -434,6 +434,7 @@
 	generics="T extends object = Record<never, never>, D extends object = Record<never, never>, R extends object = Record<never, never>, A extends object = Record<never, never>"
 >
 	import { portal } from '$lib/attachments/portal.js';
+	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import Button from '$lib/components/Button/Button.svelte';
 	import { arrowLineLeftIcon } from '$lib/components/Icons/arrowLineLeft.js';
 	import { arrowLineRightIcon } from '$lib/components/Icons/arrowLineRight.js';
@@ -663,6 +664,7 @@
 	let pinchLocked = false;
 	let narrowFitted = false;
 
+	const themeScope = getThemeScope();
 	const tooltipId = `${rootId}-tooltip`;
 	const depEditorId = `${rootId}-dep-editor`;
 	const layerStack =
@@ -1996,6 +1998,7 @@
 		onpointerenter={(e) => e.pointerType !== 'touch' && clearTipTimer(activeTip.kind)}
 		onpointerleave={(e) => e.pointerType !== 'touch' && scheduleTip(activeTip.kind, null, 120)}
 		{@attach portal()}
+		{@attach themeScopeVariables(themeScope)}
 		{@attach tipLayer.node}
 	>
 		{#if activeTip.kind === 'task'}
@@ -2079,6 +2082,7 @@
 			};
 		}}
 		{@attach portal()}
+		{@attach themeScopeVariables(themeScope)}
 		{@attach depEditorLayer.node}
 	>
 		<label class="grid gap-1">

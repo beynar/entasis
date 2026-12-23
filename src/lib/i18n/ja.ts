@@ -717,6 +717,8 @@ export const ja: Messages = {
 	aiFileStatusUploading: 'アップロード中',
 	aiFileStatusUploaded: 'アップロード済み',
 	aiFileStatusFailed: '失敗',
+	uploadList: 'アップロード',
+	uploadCancel: (name: string | number) => `${name} のアップロードをキャンセル`,
 	// AI モデルセレクター
 	aiModelSelectorPlaceholder: 'モデルを選択',
 	aiModelSelectorSearch: 'モデルを検索...',
@@ -768,6 +770,8 @@ export const ja: Messages = {
 	aiToolStatusAwaitingApproval: '承認待ち',
 	aiToolStatusApproved: '承認済み',
 	aiToolStatusDenied: '拒否',
+	aiToolApprove: '承認',
+	aiToolDeny: '拒否',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} 回の呼び出し`,
 	aiToolMoreTools: (count: string | number) => `ほか ${count} 件`,
@@ -819,6 +823,11 @@ export const ja: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`コンテキスト使用量: ${maximum} トークン中 ${used} トークンを使用。残り ${remaining} トークン。`,
 	// パスワード入力
+	passwordStrength: (level: string) => `パスワードの強度：${level}`,
+	passwordWeak: '弱い',
+	passwordFair: '普通',
+	passwordGood: '良い',
+	passwordStrong: '強い',
 	passwordTooShort: (min: string | number) => `パスワードは${min}文字以上で入力してください`,
 	// メーター
 	chartUnavailable: 'データなし',

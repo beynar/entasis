@@ -10,6 +10,7 @@ import type { Attachment } from 'svelte/attachments';
 import type { FormState } from '../Form/form.state.svelte.js';
 import type { Density, Sizes } from '$lib/types/theme.js';
 import type { ThemeState } from '$lib/components/Theme/theme.state.svelte.js';
+import { getThemeScope } from '$lib/components/Theme/theme.scope.js';
 import type { LayerHandle } from '$lib/utils/layers.svelte.js';
 import { getFirstTabbable } from '$lib/utils/focus.js';
 import { isEmptyValue, valuesEqual } from '$lib/utils/values.js';
@@ -162,6 +163,7 @@ class FieldInternal<T extends FieldType> {
 	group: FieldGroupState | undefined;
 	resolveMessages: () => Messages;
 	theme: ThemeState | undefined;
+	scope = getThemeScope();
 	hasValueGetter: boolean;
 	hasErrorsGetter: boolean;
 	hasFocusedGetter: boolean;
@@ -457,8 +459,8 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 	}
 
 	get density(): Density {
-		const { options, theme } = internalOf(this);
-		return options.density ?? theme?.defaultDensity ?? 'normal';
+		const { options, scope, theme } = internalOf(this);
+		return options.density ?? scope?.density ?? theme?.defaultDensity ?? 'normal';
 	}
 
 	/** @internal Field declares, while it renders, which parts it shows around the control. */

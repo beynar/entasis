@@ -12,12 +12,14 @@
 		AIToolValueView,
 		AIToolVariant
 	} from './aiTool.props.js';
+	import type { Sizes } from '$lib/types/theme.js';
 	import type { AIToolThemeProps } from './aiTool.theme.js';
 	import { useAIToolTheme } from './aiTool.theme.js';
 	import {
 		createAIToolAccordionTheme,
 		type AIToolAccordionScope
 	} from './aiToolPrimitiveThemes.js';
+	import type { AIToolApprovals } from './aiToolApprovals.svelte.js';
 	import type { AIToolClock } from './aiToolClock.svelte.js';
 	import {
 		formatAIElapsed,
@@ -31,6 +33,7 @@
 		hasRenderableAIToolValue,
 		resolveAIToolStatus
 	} from './toolRendering.js';
+	import AIToolApproval from './AIToolApproval.svelte';
 	import AIToolStatusMark from './AIToolStatusMark.svelte';
 	import AIToolValueSection from './AIToolValueSection.svelte';
 
@@ -45,6 +48,8 @@
 		variant = 'ghost',
 		toggleIcon = 'none',
 		labels,
+		size,
+		approvals,
 		clock,
 		formatStatus,
 		icon,
@@ -68,6 +73,8 @@
 		variant?: AIToolVariant;
 		toggleIcon?: AIToolToggleIcon;
 		labels: AIToolLabels;
+		size: Sizes;
+		approvals: AIToolApprovals;
 		clock: AIToolClock;
 		formatStatus: (status: AIToolStatus) => string;
 		icon?: AIToolSnippet;
@@ -232,6 +239,9 @@
 				<div data-slot="ai-tool-empty" class={classes.empty()}>{labels.empty}</div>
 			{/if}
 		</div>
+	{/if}
+	{#if approvals.answerable && resolveAIToolStatus(tool) === 'approval-requested'}
+		<AIToolApproval {tool} {index} {approvals} {labels} {size} {theme} />
 	{/if}
 {/snippet}
 

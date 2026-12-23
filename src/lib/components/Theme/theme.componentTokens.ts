@@ -420,6 +420,14 @@ export const componentTokenVariables = Object.fromEntries(
 	)
 ) as Record<string, string>;
 
+/**
+ * The corner tokens a scoped radius replaces: those of controls and surfaces, whose default follows
+ * the radius scale. A Chip and a Switch are pills of their own and keep the theme's.
+ */
+export const scopedRadiusVariables = Object.entries(componentTokenVariables)
+	.filter(([token]) => /radius/i.test(token) && !/^(chip|switch)\./.test(token))
+	.map(([, variable]) => variable);
+
 /** The custom properties a `components` token block writes; an unknown group or token throws. */
 export const componentTokensToVariables = (components: ThemeComponentTokens) => {
 	const variables: Record<string, string> = {};

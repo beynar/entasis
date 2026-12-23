@@ -4,6 +4,7 @@
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { portal } from '$lib/attachments/portal.js';
+	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import { fso } from '$lib/transitions/transition.js';
 	import { openStateAttributes, transitionStatusAttributes } from '$lib/utils/stateAttributes.js';
 	import Popover from '../Popover/Popover.svelte';
@@ -206,6 +207,7 @@
 	const blocksTarget = $derived(
 		!!spotlight && !(currentStep?.interactiveTarget ?? interactiveTarget)
 	);
+	const themeScope = getThemeScope();
 	const px = (value: number | undefined) => `${Math.round((value ?? 0) * 100) / 100}px`;
 	const buttonSize = $derived(size === 'large' ? 'normal' : 'small');
 </script>
@@ -213,6 +215,7 @@
 {#if mounted && tour.isOpen}
 	<div
 		{@attach portal()}
+		{@attach themeScopeVariables(themeScope)}
 		{@attach rootAttachment}
 		{...attachments}
 		data-entasis-tour

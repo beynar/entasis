@@ -22,6 +22,7 @@ import type { ThemeTransitionInput } from './themeTransition.js';
 import { ThemeFloatingWindows } from './theme.floatingWindows.js';
 import type { Colors, Density } from '$lib/types/theme.js';
 import { REDUCED_MOTION_QUERY, registerActiveTheme } from '$lib/utils/motion.svelte.js';
+import { getThemeScope } from './theme.scope.js';
 import { registerCspNonce } from '$lib/utils/cspNonce.js';
 import { registerPortalContainer, type PortalContainerSource } from '$lib/attachments/portal.js';
 import type { WebMCPOptions } from '$lib/utils/webmcp/webmcp.types.js';
@@ -366,9 +367,15 @@ export const useDefaultColor = (color?: Colors): Colors => {
 	return color ?? (getContext('entasisTheme') as ThemeState | undefined)?.defaultColor ?? 'neutral';
 };
 
-/** Use an explicit density or the active theme’s spacing-derived default. Call inside `$derived`. */
+/**
+ * Use an explicit density, else that of the `<ThemeScope>` around the component, else the active
+ * theme’s spacing-derived default. Call inside `$derived`.
+ */
 export const useDefaultDensity = (density?: Density): Density =>
-	density ?? getContext<ThemeState | undefined>('entasisTheme')?.defaultDensity ?? 'normal';
+	density ??
+	getThemeScope()?.density ??
+	getContext<ThemeState | undefined>('entasisTheme')?.defaultDensity ??
+	'normal';
 
 /** Targeted tours and confirmations default to a triangle. An explicit false wins at either level. */
 export const usePopoverArrow = (arrow?: PopoverProps['arrow'], fallback = false) =>

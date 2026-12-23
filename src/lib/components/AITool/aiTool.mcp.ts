@@ -35,6 +35,32 @@ Expanded call/group IDs use bindable \`value\`, initial \`defaultValue\`, and \`
 
 Pass the part's \`approval\` object too: \`approval: { approved: false }\` renders as denied even while the state still reads \`approval-responded\`. Unknown states return \`undefined\`, so status falls back to inference: an error is \`error\`, any output is \`success\`, nothing yet is \`pending\`.
 
+## Asking for approval
+
+With \`onApprovalResponse\`, every \`approval-requested\` call shows Deny and Approve at the end of its own panel, right under its input. The call opens by itself while it waits, so that its input is read before it is approved, and closes once answered; one that a person had opened stays open. Pass \`value\` or \`defaultValue\` to decide otherwise: the buttons are inside the call, so a closed one hides them. The callback receives \`{ tool, index, approved }\`. Return the promise of your request: the pressed button loads, the other one is disabled, and both come back if it rejects. The component never changes the status itself; the buttons leave when the call you pass no longer reads \`approval-requested\`.
+
+\`\`\`svelte
+<script lang="ts">
+  import { AITool, type AIToolCall } from 'entasis/ai-tool';
+
+  let call = $state<AIToolCall>({
+    id: 'deploy',
+    name: 'deploy_preview',
+    status: 'approval-requested',
+    input: { branch: 'release/1.4' }
+  });
+</script>
+
+<AITool
+  tool={call}
+  onApprovalResponse={({ approved }) => {
+    call = { ...call, status: approved ? 'approval-responded' : 'output-denied' };
+  }}
+/>
+\`\`\`
+
+With the AI SDK, keep the part's \`approval\` on the call and answer with its id: \`chat.addToolApprovalResponse({ id: tool.approval.id, approved })\`. In AIThread and AIChat the same callback is \`onToolApprovalResponse\`. Without the callback, a waiting call only shows its status. Browser agents (\`<Theme webmcp>\`) are not offered the two buttons: the answer belongs to a person. Words come from the locale; override them with \`labels.approve\` and \`labels.deny\`.
+
 ## Row anatomy
 
 Each row reads: status mark (spinner, then a check, x, hand or slashed-circle glyph, so status never relies on colour alone), readable title, a muted one-line input summary, then the status word (omitted on success) and the duration.

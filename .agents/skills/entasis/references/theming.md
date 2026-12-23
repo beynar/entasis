@@ -13,6 +13,7 @@
 - [Motion](#motion)
 - [Responsive Props](#responsive-props)
 - [Theme Svelte Component](#theme-svelte-component)
+- [ThemeScope](#themescope)
 - [ThemeState](#themestate)
 - [Dark / Light Mode](#dark--light-mode)
 - [Component Theme Overrides](#component-theme-overrides)
@@ -906,6 +907,33 @@ Wrap your app once in `+layout.svelte`. The `children` snippet receives the shar
 
 The component also renders the shared tooltip, dialog backdrop and floating-window layer, so it
 must be the outermost entasis element.
+
+## ThemeScope
+
+`import { ThemeScope } from 'entasis/theme-scope'`
+
+Gives one part of a page its own corner radius and density; the rest keeps the theme's.
+
+```svelte
+<script lang="ts">
+	import { Card } from 'entasis/card';
+	import { ThemeScope } from 'entasis/theme-scope';
+</script>
+
+<ThemeScope radius="none" density="compact">
+	<Card title="Invoices">The rows</Card>
+</ThemeScope>
+```
+
+- `radius`: a step of the theme's `radius` token, or a number that multiplies them.
+- `density`: what components inside take when they set none. It does not change the `gap` of a Stack.
+- `as`: the element drawn around the content (default `div`).
+
+Popovers, menus, dialogs and floating windows opened inside follow the scope. Chips, switches,
+avatars and tooltips keep their round shape; toasts, `confirmation()` and `ask()` keep the theme's.
+Scopes nest, and a prop left out keeps the value around.
+
+---
 
 ## ThemeState
 

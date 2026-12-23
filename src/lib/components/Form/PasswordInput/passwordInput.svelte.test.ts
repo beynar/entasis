@@ -220,3 +220,49 @@ describe('PasswordInput minimum and the shared password schema', () => {
 		await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ secret: 'abcdef' }));
 	});
 });
+
+describe('PasswordInput strength', () => {
+	const meter = () => document.querySelector<HTMLElement>('[data-slot="password-strength"]');
+
+	test('is opt-in', () => {
+		renderInTheme(PasswordInput, { label: 'Password', helper: 'At least 8 characters' });
+		expect(meter()).toBeNull();
+		expect(passwordInput()).toHaveAccessibleDescription('At least 8 characters');
+	});
+
+	test('says how strong the password is, before the helper', async () => {
+		renderInTheme(PasswordInput, { label: 'Password', strength: true, helper: 'Be original' });
+		const status = screen.getByRole('status');
+		expect(meter()).not.toHaveAttribute('data-strength');
+		expect(status).toHaveTextContent('');
+		expect(passwordInput()).toHaveAccessibleDescription('Be original');
+
+		await fireEvent.input(passwordInput(), { target: { value: 'password' } });
+		expect(meter()).toHaveAttribute('data-strength', 'weak');
+		expect(status).toHaveTextContent('Password strength: Weak');
+		expect(passwordInput()).toHaveAccessibleDescription('Password strength: Weak Be original');
+
+		await fireEvent.input(passwordInput(), {
+			target: { value: 'correct horse battery staple' }
+		});
+		expect(meter()).toHaveAttribute('data-strength', 'strong');
+		expect(status).toHaveTextContent('Password strength: Strong');
+	});
+
+	test('takes the estimate of the app, and stays quiet while it has none', async () => {
+		const strength = vi.fn((password: string) => (password === 'leaked' ? 'weak' : undefined));
+		render(PasswordForm, { props: { onSubmit: vi.fn(), strength, messages: fr } });
+		await fireEvent.input(passwordInput(), { target: { value: 'pending' } });
+		expect(meter()).not.toHaveAttribute('data-strength');
+		await fireEvent.input(passwordInput(), { target: { value: 'leaked' } });
+		expect(screen.getByRole('status')).toHaveTextContent('Robustesse du mot de passe : Faible');
+		expect(strength).not.toHaveBeenCalledWith('');
+	});
+
+	test('informs without refusing', async () => {
+		const onSubmit = vi.fn();
+		render(PasswordForm, { props: { onSubmit, strength: true } });
+		await submitPassword('password');
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ password: 'password' }));
+	});
+});

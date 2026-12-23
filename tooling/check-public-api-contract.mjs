@@ -240,6 +240,7 @@ const domainSizes = new Map([
 	['AIFileSource.size', 'File byte count'],
 	['AIThreadTocEntry.size', 'Measured virtual transcript row height'],
 	['AIComposerAttachment.size', 'File byte count'],
+	['UploadListItem.file.size', 'File byte count'],
 	['ResizablePanelPayload.size', 'Panel share as a percentage'],
 	['ResizableHandleAriaLabel.size', 'Panel share as a percentage'],
 	['ResizableHandlePayload.size', 'Panel share as a percentage'],

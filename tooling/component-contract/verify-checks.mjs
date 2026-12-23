@@ -180,6 +180,10 @@ test('API inventory resolves inherited callbacks, nested any, method payloads, s
 			...owners.map((name) => `export type ${name} = { size: number };`),
 			// A nested owner: AITool's icon snippet receives an icon size.
 			'export type AIToolCall = { icon: { size: number } };',
+			// So does FileFormat's glyph snippet.
+			'export type FileFormatProps = {\n\t/** A glyph in place of the format’s own. */\n\ticon: { size: number };\n};',
+			// An upload carries the byte count of its file.
+			'export type UploadListItem = { file: { size: number } };',
 			// FileInput's placeholder icon snippet receives the dropzone's icon size.
 			'export type FileInputProps = {\n\t/** Icon drawn in the empty dropzone. */\n\tplaceholderIcon: { size: number };\n};'
 		].join('\n');

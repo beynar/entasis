@@ -4,6 +4,7 @@ export type {
 	PasswordInputAutocomplete,
 	PasswordInputProps
 } from './passwordInput.props.js';
+export { getPasswordStrength, type PasswordStrength } from './passwordStrength.js';
 export {
 	passwordInputTheme,
 	setPasswordInputTheme,

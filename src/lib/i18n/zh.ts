@@ -707,6 +707,8 @@ export const zh: Messages = {
 	aiFileStatusUploading: '上传中',
 	aiFileStatusUploaded: '已上传',
 	aiFileStatusFailed: '失败',
+	uploadList: '上传',
+	uploadCancel: (name: string | number) => `取消上传 ${name}`,
 	// AI 模型选择器
 	aiModelSelectorPlaceholder: '选择模型',
 	aiModelSelectorSearch: '搜索模型...',
@@ -758,6 +760,8 @@ export const zh: Messages = {
 	aiToolStatusAwaitingApproval: '等待批准',
 	aiToolStatusApproved: '已批准',
 	aiToolStatusDenied: '已拒绝',
+	aiToolApprove: '批准',
+	aiToolDeny: '拒绝',
 	aiToolGroupSummary: (titles: string, count: string | number) => `${titles} · ${count} 次调用`,
 	aiToolMoreTools: (count: string | number) => `另外 ${count} 个`,
 	aiToolShowAll: '显示全部',
@@ -809,6 +813,11 @@ export const zh: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`上下文使用情况：已使用 ${used} / ${maximum} 个 token。剩余 ${remaining} 个 token。`,
 	// 密码输入
+	passwordStrength: (level: string) => `密码强度：${level}`,
+	passwordWeak: '弱',
+	passwordFair: '一般',
+	passwordGood: '良好',
+	passwordStrong: '强',
 	passwordTooShort: (min: string | number) => `密码至少需要 ${min} 个字符`,
 	// 计量器
 	chartUnavailable: '暂无数据',

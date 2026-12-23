@@ -741,6 +741,8 @@ export const fr: Messages = {
 	aiFileStatusUploading: 'Téléversement',
 	aiFileStatusUploaded: 'Téléversé',
 	aiFileStatusFailed: 'Échec',
+	uploadList: 'Téléversements',
+	uploadCancel: (name: string | number) => `Annuler le téléversement de ${name}`,
 	// Sélecteur de modèle IA
 	aiModelSelectorPlaceholder: 'Sélectionner un modèle',
 	aiModelSelectorSearch: 'Rechercher des modèles...',
@@ -793,6 +795,8 @@ export const fr: Messages = {
 	aiToolStatusAwaitingApproval: 'En attente d’approbation',
 	aiToolStatusApproved: 'Approuvé',
 	aiToolStatusDenied: 'Refusé',
+	aiToolApprove: 'Approuver',
+	aiToolDeny: 'Refuser',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} appel${Number(count) === 1 ? '' : 's'}`,
 	aiToolMoreTools: (count: string | number) => `+${count} autre${Number(count) === 1 ? '' : 's'}`,
@@ -844,6 +848,11 @@ export const fr: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`Utilisation du contexte : ${used} jetons sur ${maximum} utilisés. ${remaining} jetons restants.`,
 	// Champ mot de passe
+	passwordStrength: (level: string) => `Robustesse du mot de passe : ${level}`,
+	passwordWeak: 'Faible',
+	passwordFair: 'Moyenne',
+	passwordGood: 'Bonne',
+	passwordStrong: 'Forte',
 	passwordTooShort: (min: string | number) =>
 		`Le mot de passe doit contenir au moins ${min} caractère${Number(min) > 1 ? 's' : ''}`,
 	// Jauge

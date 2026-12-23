@@ -6,6 +6,14 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **ThemeScope** (`entasis/theme-scope`): gives one part of a page its own corner radius and density. Square corners and tight rows for a table of invoices, large corners and room for an offer. The menus, dialogs and floating windows opened inside follow it.
+- **AITool, AIThread and AIChat**: Approve and Deny buttons for a call that waits for approval. Pass `onApprovalResponse` (`onToolApprovalResponse` on AIThread and AIChat) to show them. The call opens by itself so that its input is read first, the pressed button loads until your promise settles, and browser agents are not offered the answer.
+- **PasswordInput `strength`**: four bars and a word that say how hard a new password is to guess, from its length first. `strength` uses `getPasswordStrength()`, exported for your own validation, and a function takes your own estimate. It informs and never refuses.
+- **UploadList** (`entasis/upload-list`): files on their way to a server, with the icon, name, size and progress of each, and buttons to cancel, retry or remove it. Rows keep their height while files are sent, and the end of an upload is announced.
+- **Field `feedback`**: a row under the control, full width, for what a custom control says about its value.
+
 ## 0.39.0 — 2026-12-23
 
 ### Added

@@ -197,6 +197,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'accordionRoot',
 		'accordionTitle',
 		'accordionTrigger',
+		'approval',
 		'clamp',
 		'code',
 		'codeContainer',
@@ -642,6 +643,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'description',
 		'error',
 		'errorsContainer',
+		'feedback',
 		'footer',
 		'header',
 		'helper',
@@ -1003,7 +1005,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'titleStack'
 	],
 	pagination: ['control', 'dot', 'ellipsis', 'icon', 'item', 'list', 'root', 'summary'],
-	'password-input': ['input', 'inputContainer'],
+	'password-input': ['input', 'inputContainer', 'strength', 'strengthBar', 'strengthLabel'],
 	'phone-input': [
 		'countryCheck',
 		'countryChevron',
@@ -1376,6 +1378,19 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'search'
 	],
 	tree: ['error', 'host', 'root', 'viewport'],
+	'upload-list': [
+		'actions',
+		'content',
+		'fileSize',
+		'icon',
+		'item',
+		'list',
+		'meta',
+		'name',
+		'progress',
+		'root',
+		'status'
+	],
 	'video-player': [
 		'aspectRatio',
 		'compactSettings',

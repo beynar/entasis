@@ -104,6 +104,7 @@
 	let {
 		class: className = '',
 		children,
+		feedback,
 		errorsContainer,
 		description,
 		helper,
@@ -408,6 +409,11 @@
 			<Slot render={suffix} class={classes.suffix({ density })} />
 		{/if}
 	</div>
+	{#if feedback}
+		<div class={classes.feedback({ labelPosition: resolvedLabelPosition })}>
+			{@render feedback()}
+		</div>
+	{/if}
 	{#if description || helper || footer}
 		<Slot render={footer} class={classes.footer({ density, labelPosition: resolvedLabelPosition })}>
 			{#if description}

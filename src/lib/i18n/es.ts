@@ -735,6 +735,8 @@ export const es: Messages = {
 	aiFileStatusUploading: 'Subiendo',
 	aiFileStatusUploaded: 'Subido',
 	aiFileStatusFailed: 'Error',
+	uploadList: 'Subidas',
+	uploadCancel: (name: string | number) => `Cancelar la subida de ${name}`,
 	// Selector de modelo de IA
 	aiModelSelectorPlaceholder: 'Seleccionar modelo',
 	aiModelSelectorSearch: 'Buscar modelos...',
@@ -787,6 +789,8 @@ export const es: Messages = {
 	aiToolStatusAwaitingApproval: 'Esperando aprobación',
 	aiToolStatusApproved: 'Aprobado',
 	aiToolStatusDenied: 'Denegado',
+	aiToolApprove: 'Aprobar',
+	aiToolDeny: 'Denegar',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} llamada${Number(count) === 1 ? '' : 's'}`,
 	aiToolMoreTools: (count: string | number) => `+${count} más`,
@@ -839,6 +843,11 @@ export const es: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`Uso del contexto: ${used} de ${maximum} tokens usados. ${remaining} tokens restantes.`,
 	// Campo de contraseña
+	passwordStrength: (level: string) => `Seguridad de la contraseña: ${level}`,
+	passwordWeak: 'Débil',
+	passwordFair: 'Media',
+	passwordGood: 'Buena',
+	passwordStrong: 'Fuerte',
 	passwordTooShort: (min: string | number) =>
 		`La contraseña debe tener al menos ${min} ${Number(min) === 1 ? 'carácter' : 'caracteres'}`,
 	// Medidor

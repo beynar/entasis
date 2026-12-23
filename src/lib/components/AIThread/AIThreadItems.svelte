@@ -51,6 +51,7 @@
 		| 'toolOutput'
 		| 'toolError'
 		| 'toolStatus'
+		| 'onToolApprovalResponse'
 		| 'marker'
 		| 'markerIcon'
 		| 'markerContent'
@@ -97,6 +98,7 @@
 		toolOutput,
 		toolError,
 		toolStatus,
+		onToolApprovalResponse,
 		marker: markerSlot,
 		markerIcon,
 		markerContent,
@@ -331,6 +333,7 @@
 									output={toolOutput}
 									error={toolError}
 									status={toolStatus}
+									onApprovalResponse={onToolApprovalResponse}
 								/>
 							{/if}
 						{:else if item.kind === 'reasoning'}

@@ -37,6 +37,7 @@ Global theme setter: `import { setComponentNameTheme } from 'entasis/kebab-case-
 - [RadioInput](#radioinput)
 - [CheckboxesInput](#checkboxesinput)
 - [FileInput](#fileinput)
+- [UploadList](#uploadlist)
 - [Calendar](#calendar)
 - [MiniCalendar](#minicalendar)
 - [Form](#form)
@@ -138,9 +139,9 @@ Builds on the `Rating` display component (display.md) -- same star rendering and
 
 `import { PasswordInput } from 'entasis/password-input'`
 
-**Unique props:** `value: string` (bindable), `placeholder`, `autocomplete` (`'current-password' | 'new-password' | 'off'`), `minLength` (default 6, none for `current-password`), `inputAttrs`
+**Unique props:** `value: string` (bindable), `placeholder`, `autocomplete` (`'current-password' | 'new-password' | 'off'`), `minLength` (default 6, none for `current-password`), `strength` (`boolean | (password) => 'weak' | 'fair' | 'good' | 'strong' | undefined`), `inputAttrs`
 
-Extends TextInput. Built-in visibility toggle (eye icon). Only `prefix` slot (suffix is the toggle). Password managers are not blocked: set `autocomplete="current-password"` on sign-in forms and `autocomplete="new-password"` on sign-up forms. A non-empty value shorter than `minLength` fails validation with the catalog's `passwordTooShort` message.
+Extends TextInput. Built-in visibility toggle (eye icon). Only `prefix` slot (suffix is the toggle). Password managers are not blocked: set `autocomplete="current-password"` on sign-in forms and `autocomplete="new-password"` on sign-up forms. A non-empty value shorter than `minLength` fails validation with the catalog's `passwordTooShort` message. On sign-up forms add `strength` for a meter under the field; it informs and never refuses, so refuse in `onValidate` with `getPasswordStrength` if you must.
 
 **Theme parts:** `input`, `inputContainer` (same as TextInput)
 
@@ -622,6 +623,47 @@ Drag-and-drop supported; rejected files (type, size, duplicate, count) are repor
 
 <FileInput label="Avatar" bind:value={avatar} types={['image/*']} maxSize={2 * 1024 * 1024} />
 <FileInput label="Attachments" mode="multiple" bind:value={attachments} maxFiles={5} />
+```
+
+---
+
+## UploadList
+
+`import { UploadList } from 'entasis/upload-list'`
+
+Files on their way to a server: icon, name, size, progress, and the buttons to cancel, retry or remove each. It draws the state and reports what is asked; the app sends the files.
+
+- `items: { id, file, status, progress?, error? }[]` -- `status` is `'pending' | 'uploading' | 'uploaded' | 'failed'`, `progress` goes from 0 to 100, `file` is a `File` or `{ name, size?, type? }`
+- `onCancel(item)`, `onRetry(item)`, `onRemove(item)` -- a button shows only when its callback is given
+- `variant: 'bordered' | 'plain'`, `size`, `density`, `label`, `icon` and `actions` snippets (`{ item }`)
+
+Pair it with a FileInput that keeps no file, so that each choice goes to the list:
+
+```svelte
+<script lang="ts">
+	import { FileInput } from 'entasis/file-input';
+	import { UploadList, type UploadListItem } from 'entasis/upload-list';
+
+	let uploads = $state<UploadListItem[]>([]);
+	const add = (files: File[] | null) => {
+		for (const file of files ?? []) {
+			uploads.push({ id: crypto.randomUUID(), file, status: 'pending' });
+		}
+	};
+	const remove = ({ id }: UploadListItem) => {
+		uploads = uploads.filter((upload) => upload.id !== id);
+	};
+</script>
+
+<FileInput
+	label="Files"
+	mode="multiple"
+	types={[]}
+	maxFiles={Infinity}
+	showFiles={false}
+	bind:value={() => [], add}
+/>
+<UploadList items={uploads} onCancel={remove} onRemove={remove} />
 ```
 
 ---

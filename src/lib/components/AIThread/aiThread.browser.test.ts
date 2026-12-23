@@ -495,3 +495,36 @@ describe('turn layout', () => {
 		}
 	});
 });
+
+describe('a tool call that waits for approval', () => {
+	const messages = [
+		{
+			id: 'a',
+			role: 'assistant',
+			parts: [
+				{
+					type: 'tool-deployPreview',
+					toolCallId: 'call-1',
+					state: 'approval-requested',
+					input: { branch: 'main' },
+					approval: { id: 'approval-1' }
+				}
+			]
+		}
+	] as AIThreadItem[];
+
+	test('is answered from the transcript, with the id the AI SDK expects', async () => {
+		const onToolApprovalResponse = vi.fn();
+		await render(Harness, { props: { messages, onToolApprovalResponse } });
+		await page.getByRole('button', { name: 'Approve', exact: true }).click();
+		expect(onToolApprovalResponse).toHaveBeenCalledTimes(1);
+		const [{ tool, approved }] = onToolApprovalResponse.mock.calls[0];
+		expect([tool.approval.id, approved]).toEqual(['approval-1', true]);
+	});
+
+	test('shows its status alone when the app takes no answer', async () => {
+		await render(Harness, { props: { messages } });
+		await expect.element(page.getByText('Awaiting approval')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Approve', exact: true }).elements()).toEqual([]);
+	});
+});

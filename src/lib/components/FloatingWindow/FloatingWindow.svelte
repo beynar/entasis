@@ -10,6 +10,7 @@
 	import { xIcon } from '../Icons/x.js';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import Slot from '../Slot/Slot.svelte';
+	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import type {
 		FloatingWindowProps,
 		FloatingWindowResizeDirection
@@ -83,6 +84,7 @@
 			});
 		}
 	});
+	const themeScope = getThemeScope();
 	const windowState = new FloatingWindowState({
 		get id() {
 			return id;
@@ -219,6 +221,7 @@
 {#if openState.value && !minimized && windowState.position}
 	<div
 		{@attach windowState.theme.floatingWindows.portal}
+		{@attach themeScopeVariables(themeScope)}
 		{@attach windowState.root}
 		{@attach windowState.windowDrag}
 		in:receiveTracked={{ key: id }}
@@ -326,6 +329,7 @@
 {#if openState.value && minimized}
 	<div
 		{@attach windowState.theme.floatingWindows.portal}
+		{@attach themeScopeVariables(themeScope)}
 		{@attach windowState.dock}
 		{@attach windowState.dockDrag}
 		in:receiveTracked={{ key: id }}

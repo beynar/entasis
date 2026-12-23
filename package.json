@@ -271,6 +271,11 @@
 			"svelte": "./dist/components/Stack/index.js",
 			"default": "./dist/components/Stack/index.js"
 		},
+		"./theme-scope": {
+			"types": "./dist/components/ThemeScope/index.d.ts",
+			"svelte": "./dist/components/ThemeScope/index.js",
+			"default": "./dist/components/ThemeScope/index.js"
+		},
 		"./app-shell": {
 			"types": "./dist/components/AppShell/index.d.ts",
 			"svelte": "./dist/components/AppShell/index.js",
@@ -495,6 +500,11 @@
 			"types": "./dist/components/TransferList/index.d.ts",
 			"svelte": "./dist/components/TransferList/index.js",
 			"default": "./dist/components/TransferList/index.js"
+		},
+		"./upload-list": {
+			"types": "./dist/components/UploadList/index.d.ts",
+			"svelte": "./dist/components/UploadList/index.js",
+			"default": "./dist/components/UploadList/index.js"
 		},
 		"./voice-input": {
 			"types": "./dist/components/Form/VoiceInput/index.d.ts",
@@ -1092,6 +1102,9 @@
 			"stack": [
 				"dist/components/Stack/index.d.ts"
 			],
+			"theme-scope": [
+				"dist/components/ThemeScope/index.d.ts"
+			],
 			"app-shell": [
 				"dist/components/AppShell/index.d.ts"
 			],
@@ -1226,6 +1239,9 @@
 			],
 			"transfer-list": [
 				"dist/components/TransferList/index.d.ts"
+			],
+			"upload-list": [
+				"dist/components/UploadList/index.d.ts"
 			],
 			"voice-input": [
 				"dist/components/Form/VoiceInput/index.d.ts"

@@ -740,6 +740,8 @@ export const de: Messages = {
 	aiFileStatusUploading: 'Wird hochgeladen',
 	aiFileStatusUploaded: 'Hochgeladen',
 	aiFileStatusFailed: 'Fehlgeschlagen',
+	uploadList: 'Uploads',
+	uploadCancel: (name: string | number) => `Upload von ${name} abbrechen`,
 	// KI-Modellauswahl
 	aiModelSelectorPlaceholder: 'Modell auswählen',
 	aiModelSelectorSearch: 'Modelle suchen...',
@@ -793,6 +795,8 @@ export const de: Messages = {
 	aiToolStatusAwaitingApproval: 'Wartet auf Freigabe',
 	aiToolStatusApproved: 'Freigegeben',
 	aiToolStatusDenied: 'Abgelehnt',
+	aiToolApprove: 'Freigeben',
+	aiToolDeny: 'Ablehnen',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} Aufruf${Number(count) === 1 ? '' : 'e'}`,
 	aiToolMoreTools: (count: string | number) => `+${count} weitere`,
@@ -844,6 +848,11 @@ export const de: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`Kontextnutzung: ${used} von ${maximum} Token verwendet. ${remaining} Token verbleibend.`,
 	// Passwortfeld
+	passwordStrength: (level: string) => `Passwortstärke: ${level}`,
+	passwordWeak: 'Schwach',
+	passwordFair: 'Mittel',
+	passwordGood: 'Gut',
+	passwordStrong: 'Stark',
 	passwordTooShort: (min: string | number) =>
 		`Das Passwort muss mindestens ${min} Zeichen lang sein`,
 	// Messanzeige

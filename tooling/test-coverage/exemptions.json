@@ -46,10 +46,6 @@
 			"browser": "todo",
 			"ssr": "todo"
 		},
-		"ai-tool": {
-			"browser": "todo",
-			"ssr": "todo"
-		},
 		"ai-file-preview": {
 			"ssr": "todo"
 		},

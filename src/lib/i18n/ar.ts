@@ -721,6 +721,8 @@ export const ar: Messages = {
 	aiFileStatusUploading: 'جارٍ الرفع',
 	aiFileStatusUploaded: 'تم الرفع',
 	aiFileStatusFailed: 'فشل',
+	uploadList: 'عمليات الرفع',
+	uploadCancel: (name: string | number) => `إلغاء رفع ${name}`,
 	// محدد نموذج الذكاء الاصطناعي
 	aiModelSelectorPlaceholder: 'اختيار النموذج',
 	aiModelSelectorSearch: 'البحث عن نماذج...',
@@ -772,6 +774,8 @@ export const ar: Messages = {
 	aiToolStatusAwaitingApproval: 'بانتظار الموافقة',
 	aiToolStatusApproved: 'تمت الموافقة',
 	aiToolStatusDenied: 'مرفوض',
+	aiToolApprove: 'موافقة',
+	aiToolDeny: 'رفض',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${Number(count) === 1 ? 'استدعاء واحد' : `${count} استدعاءات`}`,
 	aiToolMoreTools: (count: string | number) => `+${count} أخرى`,
@@ -823,6 +827,11 @@ export const ar: Messages = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`استخدام السياق: تم استخدام ${used} من ${maximum} رمزًا. ${remaining} رمزًا متبقيًا.`,
 	// حقل كلمة المرور
+	passwordStrength: (level: string) => `قوة كلمة المرور: ${level}`,
+	passwordWeak: 'ضعيفة',
+	passwordFair: 'متوسطة',
+	passwordGood: 'جيدة',
+	passwordStrong: 'قوية',
 	passwordTooShort: (min: string | number) => `يجب ألا يقل عدد أحرف كلمة المرور عن ${min}`,
 	// مقياس
 	chartUnavailable: 'غير متاح',

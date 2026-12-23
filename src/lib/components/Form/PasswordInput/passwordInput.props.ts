@@ -1,5 +1,6 @@
 import type { InputProps } from '../Field/field.js';
 import type { PasswordInputThemeProps } from './passwordInput.theme.js';
+import type { PasswordStrength } from './passwordStrength.js';
 import type { HTMLInputAttributes } from 'svelte/elements';
 
 /** What a password field holds, as browsers and password managers read it. */
@@ -35,6 +36,14 @@ export type PasswordInputProps = InputProps<'password'> & {
 	 * password the account already has. An explicit value always applies; `0` drops the rule.
 	 */
 	minLength?: number;
+	/**
+	 * Shows how hard the password is to guess, as four bars and a word under the field. `true` uses
+	 * `getPasswordStrength`, a rough estimate; a function gives your own (an estimator you load, a
+	 * list of leaked passwords) and returns `undefined` while it has no opinion. It informs and
+	 * never refuses: use `minLength` and `onValidate` for that. Meant for new passwords, not for
+	 * sign-in. @default false
+	 */
+	strength?: boolean | ((password: string) => PasswordStrength | undefined);
 	/**
 	 * Native attributes applied to the underlying input, such as `aria-*`, `data-*` (for example
 	 * `data-1p-ignore` to keep 1Password away), `maxlength` or event handlers.

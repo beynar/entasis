@@ -45,8 +45,11 @@ export type AIToolCall = {
 	structuredContent?: unknown;
 	result?: unknown;
 	error?: unknown;
-	/** Approval decision recorded by AI SDK approval flows. `approved: false` renders as denied. */
-	approval?: { approved?: boolean; reason?: string };
+	/**
+	 * Approval record of AI SDK approval flows: the `id` its answer refers to, then the decision.
+	 * `approved: false` renders as denied.
+	 */
+	approval?: { id?: string; approved?: boolean; reason?: string };
 	/** One-line muted summary shown after the title. Defaults to the first input value; `''` hides it. */
 	summary?: string;
 	/** Icon shown in place of the leading status mark; the status then moves next to its word. */
@@ -65,6 +68,9 @@ export type AIToolRenderPayload = {
 	index: number;
 };
 
+/** The answer to a call that waited for approval. */
+export type AIToolApprovalResponse = AIToolRenderPayload & { approved: boolean };
+
 export type AIToolSnippet = Slot<AIToolRenderPayload>;
 
 export type AIToolLabels = {
@@ -80,6 +86,10 @@ export type AIToolLabels = {
 	showAll: string;
 	/** Collapses an expanded long value. */
 	showLess: string;
+	/** Lets a call that waits for approval run. */
+	approve: string;
+	/** Refuses a call that waits for approval. */
+	deny: string;
 };
 
 type AIToolRootAttributes = Omit<
@@ -99,10 +109,19 @@ export type AIToolProps = WithAttachments<
 		tools?: readonly AIToolCall[];
 		/** Bindable ids of the expanded single call or aggregate call group. */
 		value?: string[];
-		/** Initial expanded call or group ids when value is omitted. */
+		/**
+		 * Initial expanded call or group ids when value is omitted. Defaults to none, or to the call
+		 * that waits for an answer when `onApprovalResponse` is set.
+		 */
 		defaultValue?: string[];
 		/** Called once for each library-originated expansion state change. */
 		onValueChange?: (value: string[]) => void;
+		/**
+		 * Answers a call whose status is `approval-requested`. Set it to show an Approve and a Deny
+		 * button under that call, whose input opens by itself so that it is read first. While a
+		 * returned promise is pending, the pressed button loads and the other is disabled.
+		 */
+		onApprovalResponse?: (response: AIToolApprovalResponse) => void | Promise<void>;
 		/** Allows multiple nested tool-call rows to remain expanded. */
 		multiple?: boolean;
 		/** Visual treatment applied to the group trigger and each complete call surface. @default 'ghost' */

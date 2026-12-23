@@ -2,7 +2,11 @@
 	// Test-only harness: an AIThread in a fixed-size box inside a Theme, driven by props.
 	import Theme from '../Theme/Theme.svelte';
 	import AIThread from './AIThread.svelte';
-	import type { AIThreadItem, AIThreadMessageActionsVisibility } from './aiThread.props.js';
+	import type {
+		AIThreadItem,
+		AIThreadMessageActionsVisibility,
+		AIThreadProps
+	} from './aiThread.props.js';
 
 	let {
 		messages = [],
@@ -14,6 +18,7 @@
 		showToc = false,
 		messageActionsVisibility,
 		onErrorRetry,
+		onToolApprovalResponse,
 		onSelect
 	}: {
 		messages?: AIThreadItem[];
@@ -25,6 +30,7 @@
 		showToc?: boolean;
 		messageActionsVisibility?: AIThreadMessageActionsVisibility;
 		onErrorRetry?: () => void;
+		onToolApprovalResponse?: AIThreadProps['onToolApprovalResponse'];
 		onSelect?: (suggestion: string) => void;
 	} = $props();
 </script>
@@ -44,6 +50,7 @@
 			{showToc}
 			{messageActionsVisibility}
 			{onErrorRetry}
+			{onToolApprovalResponse}
 			{onSelect}
 			scrollBehavior="instant"
 		/>

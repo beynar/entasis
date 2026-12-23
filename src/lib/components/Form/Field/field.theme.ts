@@ -198,6 +198,16 @@ const defaultFieldActionButton = cva({
 	}
 });
 
+const defaultFieldFeedback = cva({
+	base: 'min-w-0',
+	variants: {
+		labelPosition: {
+			top: '',
+			left: 'col-start-1 col-end-3 @lg/field:col-start-2'
+		}
+	}
+});
+
 const defaultFieldFooter = cva({
 	base: 'flex items-start justify-between gap-md',
 	variants: {
@@ -265,6 +275,7 @@ export const fieldTheme = {
 	prefix: defaultFieldPrefix,
 	suffix: defaultFieldSuffix,
 	actionButton: defaultFieldActionButton,
+	feedback: defaultFieldFeedback,
 	footer: defaultFieldFooter,
 	description: defaultFieldDescription,
 	helper: defaultFieldHelper

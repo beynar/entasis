@@ -39,6 +39,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Scroll area](https://entasis.beynar.workers.dev/components/scroll-area.md) `entasis/scroll-area` — The ScrollArea component provides a native scroll viewport with custom overlay scrollbars.
 - [Separator](https://entasis.beynar.workers.dev/components/separator.md) `entasis/separator` — The Separator component is a visual divider that separates content in an interface.
 - [Stack](https://entasis.beynar.workers.dev/components/stack.md) `entasis/stack` — Stack arranges arbitrary content along one flex axis.
+- [Theme scope](https://entasis.beynar.workers.dev/components/theme-scope.md) `entasis/theme-scope` — Gives one part of a page its own corner radius and density, and leaves the rest as the theme set it: square corners and tight rows for a table of invoices, large corners and room for an offer.
 
 ## Shells
 
@@ -91,6 +92,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Textarea](https://entasis.beynar.workers.dev/components/text-area.md) `entasis/text-area` — The TextArea component provides a multi-line text input field with a configurable row count, a maximum length, and validation.
 - [Time input](https://entasis.beynar.workers.dev/components/time-input.md) `entasis/time-input` — Masked time entry with a WheelPicker for each segment in the popover.
 - [Transfer list](https://entasis.beynar.workers.dev/components/transfer-list.md) `entasis/transfer-list` — Assign items between two searchable lists by dragging, using the transfer buttons or pressing Enter.
+- [Upload list](https://entasis.beynar.workers.dev/components/upload-list.md) `entasis/upload-list` — Files on their way to a server: one row per file with its icon, name, size and progress, and the buttons to cancel, retry or remove it.
 - [Voice input](https://entasis.beynar.workers.dev/components/voice-input.md) `entasis/voice-input` — VoiceInput records microphone audio into a bindable Blob, renders live microphone feedback, and previews the finalized recording with a seekable waveform.
 - [Wheel picker](https://entasis.beynar.workers.dev/components/wheel-picker.md) `entasis/wheel-picker` — Pick a string or number on a vertical drum.
 

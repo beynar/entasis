@@ -31,7 +31,7 @@ Virtualized AI transcript with stable message keys, initial end anchoring, pinne
 - \`{ type: 'text', text }\`
 - \`{ type: 'marker', content, variant? }\`
 - \`{ type: 'tool', tool: AIToolCall }\`
-- AI SDK \`dynamic-tool\` and \`tool-*\` parts with \`toolCallId\`, \`state\`, \`input\`, \`output\`, \`structuredContent\`, \`result\`, \`error\`, \`approval\`, and \`_meta\`. States map through \`getAIToolStatusFromState\`: \`approval-requested\`, \`approval-responded\` and \`output-denied\` become AITool's awaiting, approved and denied statuses, so a call waiting on the user never spins.
+- AI SDK \`dynamic-tool\` and \`tool-*\` parts with \`toolCallId\`, \`state\`, \`input\`, \`output\`, \`structuredContent\`, \`result\`, \`error\`, \`approval\`, and \`_meta\`. States map through \`getAIToolStatusFromState\`: \`approval-requested\`, \`approval-responded\` and \`output-denied\` become AITool's awaiting, approved and denied statuses, so a call waiting on the user never spins. Pass \`onToolApprovalResponse={({ tool, approved }) => chat.addToolApprovalResponse({ id: tool.approval.id, approved })}\` to show Approve and Deny under each waiting call.
 - AI SDK \`{ type: 'reasoning', text, state? }\` - rendered with AIReasoning, streaming while \`state\` is \`'streaming'\` (or, without a state, while it is the last part of a streaming reply).
 - AI SDK \`source-url\` / \`source-document\` parts - one "Sources" row of chips per message; only http(s) URLs become links.
 - AI SDK \`file\` parts - shown as file previews with the message's text segment (or a segment of their own). Only https, blob and image data URLs are used as previews.

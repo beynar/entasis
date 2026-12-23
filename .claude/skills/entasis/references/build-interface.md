@@ -266,6 +266,9 @@ instead of painting. Leave `label` out where the component has a default from th
 <Theme {designTokens}>{@render children()}</Theme>
 ```
 
+- For one part of a page with its own corners or density, wrap it in
+  `<ThemeScope radius="none" density="compact">` from `entasis/theme-scope`; menus and dialogs
+  opened inside follow it. Do not nest a second `<Theme>` for that.
 - To restyle a part, find it in `theme-parts/<name>.md` at the root of this skill, then override
   it on one instance with the `theme` prop, or for the whole app with `set<Name>Theme()` (in a
   layout) or `<Theme components>`. Overrides are appended to the defaults, so a plain Tailwind

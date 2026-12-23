@@ -176,6 +176,8 @@ const defaultStatusWord = cva({
 	defaultVariants: { tone: 'default' }
 });
 const defaultStatus = cva({ base: 'ms-auto shrink-0' });
+// The answer to a call that waits for approval, at the end of what it asks to do.
+const defaultApproval = cva({ base: 'flex min-w-0 items-center justify-end gap-sm pt-md' });
 const defaultContent = cva({ base: 'grid min-w-0 gap-md' });
 const defaultGroupContent = cva({
 	base: 'min-w-0',
@@ -303,6 +305,7 @@ export const aiToolTheme = {
 	meta: defaultMeta,
 	statusWord: defaultStatusWord,
 	status: defaultStatus,
+	approval: defaultApproval,
 	content: defaultContent,
 	groupContent: defaultGroupContent,
 	section: defaultSection,

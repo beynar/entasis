@@ -23,6 +23,7 @@ import { resizableDescription } from '$lib/components/Resizable/resizable.mcp.js
 import { scrollAreaDescription } from '$lib/components/ScrollArea/scrollArea.mcp.js';
 import { separatorDescription } from '$lib/components/Separator/separator.mcp.js';
 import { stackDescription } from '$lib/components/Stack/stack.mcp.js';
+import { themeScopeDescription } from '$lib/components/ThemeScope/themeScope.mcp.js';
 import { appShellDescription } from '$lib/components/AppShell/appShell.mcp.js';
 import { pageShellDescription } from '$lib/components/PageShell/pageShell.mcp.js';
 import { sidebarDescription } from '$lib/components/Sidebar/sidebar.mcp.js';
@@ -68,6 +69,7 @@ import { textInputDescription } from '$lib/components/Form/TextInput/textInput.m
 import { textAreaDescription } from '$lib/components/Form/TextArea/textArea.mcp.js';
 import { timeInputDescription } from '$lib/components/Form/TimeInput/timeInput.mcp.js';
 import { transferListDescription } from '$lib/components/TransferList/transferList.mcp.js';
+import { uploadListDescription } from '$lib/components/UploadList/uploadList.mcp.js';
 import { voiceInputDescription } from '$lib/components/Form/VoiceInput/voiceInput.mcp.js';
 import { wheelPickerDescription } from '$lib/components/Form/WheelPicker/wheelPicker.mcp.js';
 import { addressDescription } from '$lib/components/Address/address.mcp.js';
@@ -200,6 +202,7 @@ export const componentMcpRegistry = {
 	'scroll-area': scrollAreaDescription,
 	separator: separatorDescription,
 	stack: stackDescription,
+	'theme-scope': themeScopeDescription,
 	'app-shell': appShellDescription,
 	'page-shell': pageShellDescription,
 	sidebar: sidebarDescription,
@@ -245,6 +248,7 @@ export const componentMcpRegistry = {
 	'text-area': textAreaDescription,
 	'time-input': timeInputDescription,
 	'transfer-list': transferListDescription,
+	'upload-list': uploadListDescription,
 	'voice-input': voiceInputDescription,
 	'wheel-picker': wheelPickerDescription,
 	address: addressDescription,

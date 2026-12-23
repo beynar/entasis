@@ -44,6 +44,7 @@
 	import Button from '../Button/Button.svelte';
 	import { fso } from '$lib/transitions/transition.js';
 	import { portal } from '$lib/attachments/portal.js';
+	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import { SAFE_AREA_CLOSE_DELAY } from '$lib/utils/safeArea.svelte.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
@@ -268,6 +269,8 @@
 	const maybePortal: Attachment<HTMLElement> = $derived(
 		inline ? () => {} : topLayer ? showInTopLayer : portal()
 	);
+	// Out of the page, the panel no longer inherits the corners of the `<ThemeScope>` around it.
+	const scope = getThemeScope();
 	// The browser's `[popover]` styles the wrapper does not already reset (its overflow and colour).
 	const topLayerClass = $derived(topLayer && !inline ? 'overflow-visible text-inherit' : undefined);
 
@@ -419,6 +422,7 @@
 	     panel's local transitions from playing. -->
 	<dialog
 		{@attach maybePortal}
+		{@attach themeScopeVariables(scope)}
 		{@attach popover.dialog}
 		open={true}
 		id={popover.id}
@@ -435,6 +439,7 @@
 {:else if visible}
 	<div
 		{@attach maybePortal}
+		{@attach themeScopeVariables(scope)}
 		{@attach popover.dialog}
 		id={popover.id}
 		class={classes.root({ mode: popover.computedMode, className: topLayerClass })}

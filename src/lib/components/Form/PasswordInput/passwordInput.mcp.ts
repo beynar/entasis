@@ -22,6 +22,7 @@ Extends all TextInput component props:
 - **placeholder**: string - Placeholder text
 - **autocomplete**: 'current-password' | 'new-password' | 'off' - Rendered as the input's \`autocomplete\` so browsers and password managers know what the field holds. Use \`current-password\` on sign-in forms and \`new-password\` on sign-up and change-password forms. Omitted, the attribute is left off
 - **minLength**: number - Fewest characters a non-empty value accepts during validation. Defaults to 6, or to no minimum when \`autocomplete\` is \`current-password\`; an explicit value always applies and \`0\` drops the rule. The message comes from the i18n catalog (\`passwordTooShort\`)
+- **strength**: boolean | (password: string) => 'weak' | 'fair' | 'good' | 'strong' | undefined - Shows four bars and a word under the field, before the helper. \`true\` uses \`getPasswordStrength\`: length first, then variety; repeats, runs, years and the best known passwords count for almost nothing. It knows neither leaked passwords nor the account name, so pass a function for your own estimator, and keep the check that matters on the server. It informs and never refuses: refuse with \`minLength\` and \`onValidate\`. Announced politely when the word changes, and part of the input's description. Use it with \`autocomplete="new-password"\`, not on a sign-in form
 - **inputAttrs**: native attributes for the underlying \`<input>\` (\`aria-*\`, \`data-*\`, \`maxlength\`, event handlers). \`autocomplete\`, \`type\`, \`value\`, \`id\`, \`name\`, \`placeholder\`, \`required\`, \`disabled\` and \`class\` stay owned by the component
 
 ### Field Props (inherited)
@@ -157,30 +158,23 @@ Extends all TextInput component props:
 </form>
 \`\`\`
 
-### Password Strength Indicator
+### Password Strength
 \`\`\`svelte
-<script>
+<script lang="ts">
+	import { getPasswordStrength, PasswordInput } from 'entasis/password-input';
+
 	let password = $state('');
-	
-	function getPasswordStrength(pwd) {
-		if (!pwd) return { label: '', strength: 0 };
-		if (pwd.length < 6) return { label: 'Weak', strength: 1 };
-		if (pwd.length < 10) return { label: 'Medium', strength: 2 };
-		return { label: 'Strong', strength: 3 };
-	}
-	
-	let strength = $derived(getPasswordStrength(password));
 </script>
 
-<PasswordInput 
-	label="Password"
+<PasswordInput
+	label="New password"
+	autocomplete="new-password"
+	helper="At least 8 characters"
+	minLength={8}
+	strength
 	bind:value={password}
-	description="Strength: {strength.label}"
-/>
-
-<Meter 
-	value={strength.strength * 33.33}
-	max={100}
+	onValidate={(value) =>
+		value && getPasswordStrength(value) === 'weak' ? 'Choose a password that is harder to guess' : null}
 />
 \`\`\`
 
@@ -313,7 +307,7 @@ for example \`inputAttrs={{ 'data-1p-ignore': true }}\` for 1Password.
 
 - Never show password in plain text by default
 - Always use HTTPS in production
-- Consider password strength requirements
+- Ask for length rather than for symbols, and show \`strength\` while a new password is typed
 - Don't limit password length unnecessarily
 - Support password managers with the \`autocomplete\` prop (\`current-password\` or \`new-password\`)
 
@@ -342,6 +336,7 @@ The PasswordInput component uses a theme object that can be customized using the
 The theme object contains the following parts:
 - **input**: Input element styles
 - **inputContainer**: Input container wrapper styles
+- **strength**, **strengthBar**, **strengthLabel**: the strength row, one bar and its word
 
 ### Available Variants
 

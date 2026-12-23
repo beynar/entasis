@@ -1,5 +1,6 @@
 export { default as AITool } from './AITool.svelte';
 export type {
+	AIToolApprovalResponse,
 	AIToolCall,
 	AIToolLabels,
 	AIToolProps,

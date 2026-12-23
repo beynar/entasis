@@ -742,6 +742,8 @@ export const en = {
 	aiFileStatusUploading: 'Uploading',
 	aiFileStatusUploaded: 'Uploaded',
 	aiFileStatusFailed: 'Failed',
+	uploadList: 'Uploads',
+	uploadCancel: (name: string | number) => `Cancel the upload of ${name}`,
 	// AI model selector
 	aiModelSelectorPlaceholder: 'Select model',
 	aiModelSelectorSearch: 'Search models...',
@@ -794,6 +796,8 @@ export const en = {
 	aiToolStatusAwaitingApproval: 'Awaiting approval',
 	aiToolStatusApproved: 'Approved',
 	aiToolStatusDenied: 'Denied',
+	aiToolApprove: 'Approve',
+	aiToolDeny: 'Deny',
 	aiToolGroupSummary: (titles: string, count: string | number) =>
 		`${titles} · ${count} call${Number(count) === 1 ? '' : 's'}`,
 	aiToolMoreTools: (count: string | number) => `+${count} more`,
@@ -845,6 +849,11 @@ export const en = {
 	aiContextUsage: (used: string | number, maximum: string | number, remaining: string | number) =>
 		`Context usage: ${used} of ${maximum} tokens used. ${remaining} tokens remaining.`,
 	// Password input
+	passwordStrength: (level: string) => `Password strength: ${level}`,
+	passwordWeak: 'Weak',
+	passwordFair: 'Fair',
+	passwordGood: 'Good',
+	passwordStrong: 'Strong',
 	passwordTooShort: (min: string | number) =>
 		`Password must be at least ${min} character${Number(min) === 1 ? '' : 's'}`,
 	// Meter

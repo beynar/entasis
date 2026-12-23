@@ -8,6 +8,11 @@
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import type { PasswordInputProps } from './passwordInput.props.js';
+	import {
+		getPasswordStrength,
+		passwordStrengths,
+		type PasswordStrength
+	} from './passwordStrength.js';
 	import { usePasswordInputTheme } from './passwordInput.theme.js';
 	import { eyeClosedIcon } from '$lib/components/Icons/eyeClosed.js';
 	import { eyeIcon } from '$lib/components/Icons/eye.js';
@@ -32,6 +37,7 @@
 		visible,
 		autocomplete,
 		minLength,
+		strength = false,
 		inputAttrs,
 		id: idProp,
 		...rest
@@ -109,6 +115,28 @@
 
 	const classes = $derived(usePasswordInputTheme(theme));
 
+	const level = $derived(
+		strength && field.value
+			? (strength === true ? getPasswordStrength : strength)(field.value)
+			: undefined
+	);
+	const strengthId = `${id}-strength`;
+	// The input is described by its strength as well, for a person who comes back to it.
+	const describedAttrs = $derived(
+		level
+			? {
+					...inputAttrs,
+					'aria-describedby': `${inputAttrs?.['aria-describedby'] ?? ''} ${strengthId}`.trim()
+				}
+			: inputAttrs
+	);
+	const strengthLabels = $derived<Record<PasswordStrength, string>>({
+		weak: t.passwordWeak,
+		fair: t.passwordFair,
+		good: t.passwordGood,
+		strong: t.passwordStrong
+	});
+
 	const togglePasswordVisibility = async () => {
 		const input = field.node instanceof HTMLInputElement ? field.node : null;
 		const selectionStart = input?.selectionStart;
@@ -140,6 +168,7 @@
 		}
 	}}
 	{...rest}
+	feedback={strength ? strengthMeter : undefined}
 >
 	<input
 		{...inputAttrs}
@@ -152,7 +181,7 @@
 		{placeholder}
 		class={classes.input({ disabled: field.disabled, size: rest.size })}
 		disabled={field.disabled}
-		{...field.ariaAttrs({ role: 'textbox', native: 'text', attrs: inputAttrs })}
+		{...field.ariaAttrs({ role: 'textbox', native: 'text', attrs: describedAttrs })}
 		onkeydown={(event) => {
 			inputAttrs?.onkeydown?.(event);
 			// The reveal button is out of the Tab order (Tab goes to the next field); Alt+F8, the
@@ -179,4 +208,27 @@
 		{#snippet from()}{@render eyeClosedIcon()}{/snippet}
 		{#snippet to()}{@render eyeIcon()}{/snippet}
 	</IconSwap>
+{/snippet}
+
+<!-- The bars and the word are drawn once and said once. -->
+{#snippet strengthMeter()}
+	<div data-slot="password-strength" data-strength={level} class={classes.strength()}>
+		{#each passwordStrengths as step, index (step)}
+			<span
+				aria-hidden="true"
+				class={classes.strengthBar({
+					level: level && index <= passwordStrengths.indexOf(level) ? level : 'none'
+				})}
+			></span>
+		{/each}
+		<!-- Every word holds its width, so the bars keep theirs while someone types. -->
+		<span aria-hidden="true" class={classes.strengthLabel()}>
+			{#each passwordStrengths as step (step)}
+				<span class={step === level ? undefined : 'invisible'}>{strengthLabels[step]}</span>
+			{/each}
+		</span>
+		<span id={strengthId} role="status" class="sr-only">
+			{level ? t.passwordStrength(strengthLabels[level]) : ''}
+		</span>
+	</div>
 {/snippet}

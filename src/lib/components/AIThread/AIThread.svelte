@@ -113,6 +113,7 @@
 		toolOutput,
 		toolError,
 		toolStatus,
+		onToolApprovalResponse,
 		marker: markerSlot,
 		markerIcon,
 		markerContent,
@@ -917,6 +918,7 @@
 				{toolOutput}
 				{toolError}
 				{toolStatus}
+				{onToolApprovalResponse}
 				marker={markerSlot}
 				{markerIcon}
 				{markerContent}

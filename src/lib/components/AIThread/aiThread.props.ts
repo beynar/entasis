@@ -333,6 +333,11 @@ export type AIThreadProps<TMessage extends AIThreadItem = AIThreadItem> = WithAt
 		toolError?: AIToolProps['error'];
 		/** Custom status renderer forwarded to default tool groups. */
 		toolStatus?: AIToolProps['status'];
+		/**
+		 * Answers a tool call that waits for approval (AI SDK `approval-requested`), and shows its
+		 * Approve and Deny buttons. `tool.approval.id` is the id `addToolApprovalResponse` expects.
+		 */
+		onToolApprovalResponse?: AIToolProps['onApprovalResponse'];
 		/** Custom marker renderer. */
 		marker?: Slot<AIThreadRenderPayload<TMessage>>;
 		/** Custom icon rendered by the default marker. */

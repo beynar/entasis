@@ -7,6 +7,8 @@
 		AIToolVariant
 	} from '$lib/components/AITool/aiTool.props.js';
 	import { magnifyingGlassIcon } from '$lib/components/Icons/magnifyingGlass.js';
+	import Button from '$lib/components/Button/Button.svelte';
+	import Stack from '$lib/components/Stack/Stack.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
@@ -104,6 +106,27 @@
 			approval: { approved: false, reason: 'Not on production' }
 		}
 	];
+	const requests: AIToolCall[] = [
+		{
+			id: 'deploy',
+			name: 'deploy_preview',
+			status: 'approval-requested',
+			input: { branch: 'release/1.4', region: 'eu-west-3' }
+		},
+		{
+			id: 'drop',
+			name: 'dropTable',
+			status: 'approval-requested',
+			input: { table: 'sessions' }
+		}
+	];
+	let requestedCall = $state.raw(requests[0]);
+	let requestedCalls = $state.raw(requests);
+	// Stands for the request that carries the answer.
+	const answer = async (call: AIToolCall, approved: boolean): Promise<AIToolCall> => {
+		await new Promise((done) => setTimeout(done, 600));
+		return { ...call, status: approved ? 'success' : 'output-denied' };
+	};
 	const iconTool: AIToolCall = {
 		id: 'web',
 		name: 'web_search',
@@ -132,7 +155,7 @@
 	features={[
 		'Single-call and aggregate group composition with one shared surface',
 		'Readable titles, optional icons, input summaries, status words and durations',
-		'AI SDK approval states: awaiting approval, approved, denied',
+		'AI SDK approval states, with Approve and Deny buttons when the app takes the answer',
 		'Highlighted, copyable JSON or a key/value tree',
 		'Plain-sentence errors and a “Show all” cap for long values',
 		'Circular-safe, depth- and entry-bounded values'
@@ -197,6 +220,76 @@ ${'</' + 'script>'}
 	</ComponentCard>
 
 	{#snippet examples()}
+		<ComponentCard
+			title="Ask for approval"
+			description="With onApprovalResponse, a waiting call opens so that its input is read, and shows Deny and Approve. The pressed button loads until the returned promise settles."
+			class="!min-h-[260px] p-4"
+			code={`<script lang="ts">
+  import { AITool, type AIToolCall } from 'entasis/ai-tool';
+
+  let call = $state<AIToolCall>({
+    id: 'deploy',
+    name: 'deploy_preview',
+    status: 'approval-requested',
+    input: { branch: 'release/1.4', region: 'eu-west-3' }
+  });
+${'</' + 'script>'}
+
+<AITool
+  variant="outline"
+  tool={call}
+  onApprovalResponse={async ({ tool, approved }) => {
+    await sendAnswer(tool.approval.id, approved);
+    call = { ...call, status: approved ? 'success' : 'output-denied' };
+  }}
+/>`}
+		>
+			<Stack align="center" gap="lg" width="full">
+				<AITool
+					variant="outline"
+					tool={requestedCall}
+					onApprovalResponse={async ({ approved }) => {
+						requestedCall = await answer(requestedCall, approved);
+					}}
+				/>
+				{#if requestedCall.status !== 'approval-requested'}
+					<Button size="small" variant="ghost" onclick={() => (requestedCall = requests[0])}>
+						Ask again
+					</Button>
+				{/if}
+			</Stack>
+		</ComponentCard>
+
+		<ComponentCard
+			title="Several requests"
+			description="In a group, every waiting call carries its own answer under its input. Answer them in any order."
+			class="!min-h-[320px] p-4"
+			code={`<AITool
+  variant="card"
+  {tools}
+  onApprovalResponse={async ({ tool, index, approved }) => {
+    await sendAnswer(tool.approval.id, approved);
+    tools = tools.with(index, { ...tools[index], status: approved ? 'success' : 'output-denied' });
+  }}
+/>`}
+		>
+			<Stack align="center" gap="lg" width="full">
+				<AITool
+					variant="card"
+					tools={requestedCalls}
+					onApprovalResponse={async ({ index, approved }) => {
+						const answered = await answer(requestedCalls[index], approved);
+						requestedCalls = requestedCalls.with(index, answered);
+					}}
+				/>
+				{#if requestedCalls.every(({ status }) => status !== 'approval-requested')}
+					<Button size="small" variant="ghost" onclick={() => (requestedCalls = requests)}>
+						Ask again
+					</Button>
+				{/if}
+			</Stack>
+		</ComponentCard>
+
 		<ComponentCard
 			title="Approval states"
 			description="AI SDK approval parts map onto approval-requested, approval-responded and output-denied with getAIToolStatusFromState. Awaiting and denied calls never spin."

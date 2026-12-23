@@ -266,6 +266,11 @@ export type FieldProps<T extends FieldType> = Omit<
 	labelFor?: string | false;
 	/** Custom control content composed with the shared field controller. */
 	children: Snippet;
+	/**
+	 * What the control says about its value, full width under it and before the description: a
+	 * strength meter, a counter. Name its element in the control's `aria-describedby` yourself.
+	 */
+	feedback?: Snippet;
 	/** Shared value, validation, and accessibility controller. */
 	field: FieldState<T>;
 };
@@ -281,6 +286,7 @@ export const fieldStructure = `
 		<Input />
 		<Suffix />
 	</InputContainer>
+	<Feedback />
 	<Footer>
 		<Description />
 		<Helper />
@@ -312,6 +318,7 @@ To customize the field component, you can use the following snippets:
 - header: it is the wrapper for the label and actions.
 - label: it is the label for the field.
 - actions: it is the actions for the field.
+- feedback: it is what the control says about its value, full width under it (a strength meter).
 - footer: it is the wrapper for the description and helper.
 - errorsContainer: it is the wrapper for the error.
 - error: it is the error for the field.

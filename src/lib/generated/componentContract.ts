@@ -534,6 +534,7 @@ export const componentInventory = [
 		sourceIndex: 'src/lib/components/AITool/index.ts',
 		exportedSymbols: [
 			'AITool',
+			'AIToolApprovalResponse',
 			'AIToolCall',
 			'AIToolLabels',
 			'AIToolProps',
@@ -893,6 +894,23 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'layout'],
 		relatedComponents: ['grid', 'card'],
+		visibility: 'public'
+	},
+	{
+		id: 'theme-scope',
+		subpath: 'entasis/theme-scope',
+		sourceIndex: 'src/lib/components/ThemeScope/index.ts',
+		exportedSymbols: ['ThemeScope', 'ThemeScopeProps'],
+		docs: [
+			{
+				id: 'theme-scope',
+				route: '/components/theme-scope',
+				category: 'Layout',
+				label: 'Theme scope'
+			}
+		],
+		capabilities: ['svelte', 'component', 'layout'],
+		relatedComponents: ['theme', 'card', 'stack'],
 		visibility: 'public'
 	},
 	{
@@ -1879,6 +1897,8 @@ export const componentInventory = [
 			'PasswordInputProps',
 			'PasswordInputTheme',
 			'PasswordInputThemeProps',
+			'PasswordStrength',
+			'getPasswordStrength',
 			'passwordInputTheme',
 			'setPasswordInputTheme',
 			'usePasswordInputTheme'
@@ -2329,6 +2349,34 @@ export const componentInventory = [
 		],
 		capabilities: ['svelte', 'component', 'forms'],
 		relatedComponents: ['checkboxes-input', 'sortable-list', 'select'],
+		visibility: 'public'
+	},
+	{
+		id: 'upload-list',
+		subpath: 'entasis/upload-list',
+		sourceIndex: 'src/lib/components/UploadList/index.ts',
+		exportedSymbols: [
+			'UploadList',
+			'UploadListItem',
+			'UploadListProps',
+			'UploadListTheme',
+			'UploadListThemeProps',
+			'UploadListVariant',
+			'UploadStatus',
+			'setUploadListTheme',
+			'uploadListTheme',
+			'useUploadListTheme'
+		],
+		docs: [
+			{
+				id: 'upload-list',
+				route: '/components/upload-list',
+				category: 'Forms',
+				label: 'Upload list'
+			}
+		],
+		capabilities: ['svelte', 'component', 'forms'],
+		relatedComponents: ['file-input', 'file-format', 'progress'],
 		visibility: 'public'
 	},
 	{
@@ -5214,7 +5262,7 @@ export const componentInventory = [
 			}
 		],
 		capabilities: ['svelte', 'component', 'content-&Graphics'],
-		relatedComponents: ['file-input', 'ai-file-preview', 'document-viewer'],
+		relatedComponents: ['file-input', 'upload-list', 'ai-file-preview', 'document-viewer'],
 		visibility: 'public'
 	},
 	{
@@ -5832,6 +5880,7 @@ export const relatedComponents = {
 	'scroll-area': [],
 	separator: [],
 	stack: ['grid', 'card'],
+	'theme-scope': ['theme', 'card', 'stack'],
 	'app-shell': ['page-shell', 'sidebar'],
 	'page-shell': ['app-shell', 'sidebar'],
 	sidebar: ['app-shell', 'page-shell'],
@@ -5877,6 +5926,7 @@ export const relatedComponents = {
 	'text-area': ['text-input', 'rich-text-input'],
 	'time-input': ['date-input', 'wheel-picker'],
 	'transfer-list': ['checkboxes-input', 'sortable-list', 'select'],
+	'upload-list': ['file-input', 'file-format', 'progress'],
 	'voice-input': ['text-input', 'ai-composer'],
 	'wheel-picker': ['time-input', 'select', 'slider'],
 	address: ['address-input'],
@@ -5960,7 +6010,7 @@ export const relatedComponents = {
 	code: ['diff', 'markdown'],
 	diff: ['code'],
 	'document-editor': ['rich-text-input', 'markdown', 'command'],
-	'file-format': ['file-input', 'ai-file-preview', 'document-viewer'],
+	'file-format': ['file-input', 'upload-list', 'ai-file-preview', 'document-viewer'],
 	globe: ['map'],
 	map: ['globe'],
 	markdown: ['code', 'rich-text-input'],

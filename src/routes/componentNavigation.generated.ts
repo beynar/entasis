@@ -103,6 +103,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/stack',
 				text: 'Stack'
+			},
+			{
+				href: '/components/theme-scope',
+				text: 'Theme scope'
 			}
 		]
 	},
@@ -290,6 +294,10 @@ export const componentNavigationSections = [
 			{
 				href: '/components/transfer-list',
 				text: 'Transfer list'
+			},
+			{
+				href: '/components/upload-list',
+				text: 'Upload list'
 			},
 			{
 				href: '/components/voice-input',

@@ -147,8 +147,9 @@ motion plays nothing.
   \`reference\` here so its panel opens against the box, not below the description.
 - class and theme: wrapper classes and Field part overrides.
 
-Slots include header, label, actions, prefix, suffix, footer, description, helper,
-errorsContainer, and error. Field renders required indicators and validation errors. A press on
+Slots include header, label, actions, prefix, suffix, feedback, footer, description, helper,
+errorsContainer, and error. \`feedback\` sits under the control, full width, for what it says about
+its value (a strength meter, a counter); add its id to the control's \`aria-describedby\`. Field renders required indicators and validation errors. A press on
 the input container around a text control (its padding, an icon, a chip) focuses the control;
 buttons and other controls inside keep their own behaviour.
 

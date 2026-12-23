@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { createFocusHandoff } from '$lib/utils/focusHandoff.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import Accordion from '../Accordion/Accordion.svelte';
 	import type { AIToolCall, AIToolLabels, AIToolProps, AIToolStatus } from './aiTool.props.js';
@@ -15,6 +17,7 @@
 	} from './toolRendering.js';
 	import AIToolCallList from './AIToolCallList.svelte';
 	import AIToolStatusMark from './AIToolStatusMark.svelte';
+	import { createAIToolApprovals } from './aiToolApprovals.svelte.js';
 	import { createAIToolClock } from './aiToolClock.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
 
@@ -25,9 +28,10 @@
 		size = 'normal',
 		tool,
 		tools = [],
-		defaultValue = [],
+		defaultValue,
 		value = $bindable(),
 		onValueChange,
+		onApprovalResponse,
 		multiple = true,
 		variant = 'ghost',
 		toggleIcon = 'none',
@@ -49,16 +53,67 @@
 		...rootAttributes
 	}: AIToolProps = $props();
 	const t = $derived(useI18n());
+	const resolvedTools = $derived(tools.length > 0 ? [...tools] : tool ? [tool] : []);
+	const approvals = createAIToolApprovals(() => onApprovalResponse);
+	// The calls that wait for the user, when the app takes the answer.
+	const awaiting = $derived(
+		approvals.answerable
+			? resolvedTools.flatMap((tool, index) =>
+					resolveAIToolStatus(tool) === 'approval-requested' ? getAIToolCallValue(tool, index) : []
+				)
+			: []
+	);
+	// Read before the state below writes its default into `value`.
+	let openedItself = untrack(
+		() => awaiting.length > 0 && value === undefined && defaultValue === undefined
+	);
 	const valueState = createBindableValue(
 		() => value,
 		(next) => {
 			value = next;
 		},
-		() => defaultValue
+		() => defaultValue ?? (awaiting.length > 0 ? [getAIToolGroupValue(resolvedTools)] : [])
 	);
+	let nestedValue = $state<string[]>(untrack(() => awaiting));
 
-	let nestedValue = $state<string[]>([]);
-	const resolvedTools = $derived(tools.length > 0 ? [...tools] : tool ? [tool] : []);
+	// What a call asks to do is open while it waits, so that it is read before it is approved, and
+	// closes once answered if it had opened by itself.
+	const setExpanded = (next: string[]) => {
+		valueState.value = next;
+		onValueChange?.(next);
+	};
+	let waited: readonly string[] = untrack(() => awaiting);
+	$effect.pre(() => {
+		const keys = awaiting;
+		untrack(() => {
+			const arrived = keys.filter((key) => !waited.includes(key));
+			const answered = waited.filter((key) => !keys.includes(key));
+			waited = keys;
+			if (arrived.length === 0 && answered.length === 0) return;
+			nestedValue = [
+				...nestedValue.filter((key) => !answered.includes(key) && !arrived.includes(key)),
+				...arrived
+			];
+			const id = getAIToolGroupValue(resolvedTools);
+			const isOpen = valueState.value.includes(id);
+			if (arrived.length > 0 && !isOpen) {
+				openedItself = true;
+				setExpanded([...valueState.value, id]);
+			} else if (keys.length === 0 && openedItself) {
+				openedItself = false;
+				if (isOpen) setExpanded(valueState.value.filter((entry) => entry !== id));
+			}
+		});
+	});
+	// An answered request leaves with its buttons: the focus goes to the next one, or to the row.
+	const focusHandoff = createFocusHandoff(() => [
+		...(ref?.querySelectorAll<HTMLElement>('[data-slot="ai-tool-approval"] button') ?? []),
+		ref?.querySelector('button')
+	]);
+	$effect(() => {
+		void awaiting;
+		focusHandoff.settle();
+	});
 	const singleTool = $derived(resolvedTools.length === 1 ? resolvedTools[0] : undefined);
 	const groupItems = $derived<ToolGroupAccordionItem[]>(
 		resolvedTools.length > 1
@@ -76,7 +131,9 @@
 		error: labels?.error ?? t.aiToolError,
 		empty: labels?.empty ?? t.aiToolEmpty,
 		showAll: labels?.showAll ?? t.aiToolShowAll,
-		showLess: labels?.showLess ?? t.aiToolShowLess
+		showLess: labels?.showLess ?? t.aiToolShowLess,
+		approve: labels?.approve ?? t.aiToolApprove,
+		deny: labels?.deny ?? t.aiToolDeny
 	});
 	const formatStatus = $derived(
 		formatStatusProp ?? ((value: AIToolStatus) => getAIToolStatusLabel(value, t))
@@ -138,6 +195,8 @@
 			{variant}
 			{toggleIcon}
 			labels={resolvedLabels}
+			{size}
+			{approvals}
 			{clock}
 			{formatStatus}
 			{icon}
@@ -159,6 +218,7 @@
 {#if singleTool}
 	<div
 		{...rootAttributes}
+		{@attach focusHandoff.track}
 		bind:this={ref}
 		data-slot="ai-tool"
 		data-variant={variant}
@@ -175,6 +235,8 @@
 			{variant}
 			{toggleIcon}
 			labels={resolvedLabels}
+			{size}
+			{approvals}
 			{clock}
 			{formatStatus}
 			{icon}
@@ -194,6 +256,7 @@
 {:else if groupItems.length > 0}
 	<div
 		{...rootAttributes}
+		{@attach focusHandoff.track}
 		bind:this={ref}
 		data-slot="ai-tool"
 		data-variant={variant}

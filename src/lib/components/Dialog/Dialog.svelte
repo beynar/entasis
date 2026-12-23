@@ -12,6 +12,7 @@
 	import Button from '../Button/Button.svelte';
 	import { fso } from '$lib/transitions/transition.js';
 	import { portal } from '$lib/attachments/portal.js';
+	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import { drawerInsetValue } from '../Theme/theme.designTokens.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
@@ -71,6 +72,7 @@
 		() => undefined
 	);
 
+	const scope = getThemeScope();
 	const t = $derived(useScopedI18n(DIALOG_I18N));
 	const id = $props.id();
 	const dialog = new DialogState({
@@ -211,6 +213,7 @@
 {#if dialog.isRendered}
 	<div
 		{@attach portal()}
+		{@attach themeScopeVariables(scope)}
 		id={dialog.id}
 		role={dialog.role}
 		aria-modal={dialog.modal ? 'true' : undefined}

@@ -29,6 +29,7 @@
 			value: 'top',
 			options: ['top', 'left']
 		},
+		{ name: 'strength', type: 'switch', label: 'Strength', value: false },
 		{ name: 'disabled', type: 'switch', label: 'Disabled', value: false },
 		{ name: 'readOnly', type: 'switch', label: 'Read only', value: false }
 	]);
@@ -39,7 +40,8 @@
 	subtitle="Password entry with a visibility toggle and strength cues."
 	component="PasswordInput"
 	features={[
-		'Show/hide toggle on prefix',
+		'Show/hide toggle',
+		'Opt-in strength meter, with your own estimator if you have one',
 		'Bindable value, errors & focused',
 		'Field validation via onValidate',
 		'Autocomplete hints for password managers',
@@ -53,6 +55,7 @@
 	size="${controls.value.size}"
 	density="${controls.value.density}"
 	labelPosition="${controls.value.labelPosition}"
+	strength={${controls.value.strength}}
 	disabled={${controls.value.disabled}}
 	readOnly={${controls.value.readOnly}}
 	label="Password"
@@ -65,6 +68,7 @@
 				size={controls.value.size}
 				density={controls.value.density}
 				labelPosition={controls.value.labelPosition}
+				strength={controls.value.strength}
 				disabled={controls.value.disabled}
 				readOnly={controls.value.readOnly}
 				label="Password"
@@ -81,13 +85,26 @@
 			</div>
 		</ComponentCard>
 
-		<ComponentCard description="Guide the user with requirements">
+		<ComponentCard
+			title="Strength"
+			description="strength shows how hard a new password is to guess. It rewards length first, and informs without refusing: minLength and onValidate decide what is accepted."
+			code={`<PasswordInput
+	label="New password"
+	placeholder="Choose a strong password"
+	helper="At least 8 characters"
+	autocomplete="new-password"
+	minLength={8}
+	strength
+/>`}
+		>
 			<div class="w-full max-w-md">
 				<PasswordInput
 					label="New password"
 					placeholder="Choose a strong password"
 					helper="At least 8 characters"
 					autocomplete="new-password"
+					minLength={8}
+					strength
 				/>
 			</div>
 		</ComponentCard>
