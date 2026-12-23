@@ -576,6 +576,11 @@ export interface PanelPositionerOptions {
 	/** Whether the panel opens over its reference instead of beside it. Default `false`. */
 	cover?: () => boolean;
 	/**
+	 * Whether the panel stays shown although its reference is out of sight. Asked each time the
+	 * reference is found out of sight; after one `true` the panel stays until it is back in sight.
+	 */
+	staysShown?: () => boolean;
+	/**
 	 * Receives the panel's minimum width in px: the reference width snapped to the device pixel
 	 * grid (`fitTrigger`), the `minWidth` returned by `positionPanel`, or `null` when the panel is
 	 * not floating.
@@ -620,6 +625,8 @@ const writeAnchorSize = (panel: HTMLElement, reference: PopoverReference) => {
 export const createPanelPositioner = (options: PanelPositionerOptions): PanelPositioner => {
 	/** The panel `fitTrigger: 'grow'` widened: its size no longer tells whether it needs to be. */
 	let grown: HTMLElement | null = null;
+	/** Whether the panel is shown although its reference is out of sight (`staysShown`). */
+	let kept = false;
 	const place = async (panel: HTMLElement, mount = false) => {
 		const reference = options.floating() ? options.reference() : null;
 		if (!reference) {
@@ -682,8 +689,10 @@ export const createPanelPositioner = (options: PanelPositionerOptions): PanelPos
 		);
 		// The panel unmounted while floating-ui measured it: nothing left to place or report.
 		if (!panel.isConnected) return;
-		const anchorHidden =
+		const outOfSight =
 			!!middlewareData?.hide?.referenceHidden && canReportHidden(reference, anchor.rect);
+		kept = outOfSight && ((kept && !mount) || !!options.staysShown?.());
+		const anchorHidden = outOfSight && !kept;
 		writePanelPosition(panel, x, y, strategy, { anchorHidden });
 		if (arrow?.isConnected) writeArrowPosition(arrow, placement, middlewareData?.arrow, direction);
 		panel.style.setProperty('--transform-origin', transformOriginFor(placement, direction));

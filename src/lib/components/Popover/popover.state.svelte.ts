@@ -1170,7 +1170,15 @@ export class PopoverState<Payload = unknown>
 				}
 				if (mount) this.#startMorph(panel);
 			}),
-		cover: () => this.morphs
+		cover: () => this.morphs,
+		// The on-screen keyboard hides a reference as scrolling does: it covers it, or shrinks the
+		// scroll container around it. Hiding the panel then would take the field being typed in
+		// away, and the keyboard with it.
+		staysShown: () => {
+			if (!this.morphs) return false;
+			const active = getDeepActiveElement(this.dialogElement?.ownerDocument ?? document);
+			return isTextField(active) && this.#focusInTree(active);
+		}
 	});
 
 	/** Places the floating panel against its reference once; see `PanelPositioner.place`. */

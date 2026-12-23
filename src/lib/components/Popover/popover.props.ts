@@ -308,7 +308,9 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	 * than the reference and no `arrow` is drawn. `transition` sets the duration, not the
 	 * easing: the box and the contents move on curves made for each other.
 	 * `directedTransition={false}` leaves the fade alone.
-	 * Focus moves into a dialog popup as it opens (`focusOnOpen` defaults to `'container'`).
+	 * Focus moves into a dialog popup as it opens (`focusOnOpen` defaults to `'container'`), and
+	 * while someone types in the panel it stays shown even if the on-screen keyboard covers the
+	 * reference.
 	 *
 	 * Needs an element to start from: a panel anchored to a virtual `ref`, an `inline` one and the
 	 * mobile sheet open as usual.

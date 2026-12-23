@@ -6,6 +6,10 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Fixed
+
+- **Popover & PopupMenu `morph`**: an on-screen keyboard that covers the trigger, or shrinks the app shell around it, no longer hides the open panel nor takes the focus from the field being typed in. The panel moves above the keyboard. With nobody typing in it, it is still hidden while its trigger is scrolled out of view.
+
 ## 0.38.0 — 2026-12-23
 
 ### Added
