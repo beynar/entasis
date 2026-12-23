@@ -906,6 +906,11 @@
 			"svelte": "./dist/components/DocumentEditor/index.js",
 			"default": "./dist/components/DocumentEditor/index.js"
 		},
+		"./file-format": {
+			"types": "./dist/components/FileFormat/index.d.ts",
+			"svelte": "./dist/components/FileFormat/index.js",
+			"default": "./dist/components/FileFormat/index.js"
+		},
 		"./globe": {
 			"types": "./dist/components/Globe/index.d.ts",
 			"svelte": "./dist/components/Globe/index.js",
@@ -1467,6 +1472,9 @@
 			],
 			"document-editor": [
 				"dist/components/DocumentEditor/index.d.ts"
+			],
+			"file-format": [
+				"dist/components/FileFormat/index.d.ts"
 			],
 			"globe": [
 				"dist/components/Globe/index.d.ts"

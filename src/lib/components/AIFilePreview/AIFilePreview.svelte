@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import { arrowClockwiseIcon } from '../Icons/arrowClockwise.js';
-	import { fileIcon } from '../Icons/file.js';
 	import { xIcon } from '../Icons/x.js';
+	import FileFormat from '../FileFormat/FileFormat.svelte';
 	import Spinner from '../Spinner/Spinner.svelte';
 	import type { AIFilePreviewProps, AIFilePreviewSource } from './aiFilePreview.props.js';
 	import { useAIFilePreviewTheme } from './aiFilePreview.theme.js';
@@ -41,6 +41,13 @@
 	);
 	const isImage = $derived(fileType.startsWith('image/'));
 	const imageUrl = $derived(configuredPreviewUrl ?? generatedPreviewUrl);
+	// An image the browser cannot decode, such as a HEIC photo outside Safari, falls back to its
+	// format. The server may have rendered it, and its error can come before the page is hydrated.
+	let brokenUrl = $state<string>();
+	const checkLoaded = (image: HTMLImageElement) => {
+		const url = image.src;
+		if (image.complete) image.decode?.().catch(() => image.src === url && (brokenUrl = imageUrl));
+	};
 	const classes = $derived(useAIFilePreviewTheme(theme));
 
 	$effect(() => {
@@ -71,10 +78,18 @@
 	class={classes.root({ className, status })}
 	{...attachments}
 >
-	{#if imageUrl && isImage}
-		<img src={imageUrl} alt="" class={classes.preview()} />
+	{#if imageUrl && isImage && imageUrl !== brokenUrl}
+		<img
+			src={imageUrl}
+			alt=""
+			class={classes.preview()}
+			onerror={() => (brokenUrl = imageUrl)}
+			{@attach checkLoaded}
+		/>
 	{:else}
-		<div class={classes.fallback()}>{@render fileIcon({ size: 16 })}</div>
+		<div class={classes.fallback()}>
+			<FileFormat name={fileName} file={{ type: fileType }} decorative class="size-full" />
+		</div>
 	{/if}
 	<div class={classes.content()}>
 		<div class={classes.name()} {@attach overflowTitle}>{fileName}</div>

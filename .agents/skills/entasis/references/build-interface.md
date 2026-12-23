@@ -73,6 +73,9 @@ Everything else about the plugin (every option, the generated tokens, dark mode)
 3. Read that component's page. Its _Props_ section is the contract; its examples are checked
    against the package on every release.
 
+Looking for a name from another library, such as `Badge`, `Sheet` or `DropdownMenu`?
+[common-mistakes.md](common-mistakes.md#components-with-another-name) says what it is called here.
+
 Families worth knowing before you start: Stack and Grid lay out; AppShell, Sidebar and PageShell
 frame an application; Card groups content; Form and Field own every value a person types; Dialog,
 Popover, Menu and PopupMenu are the overlays; `toast`, `confirmation()` and `ask()` are called

@@ -153,7 +153,7 @@ export class AIComposerFileController {
 	handlePaste(event: ClipboardEvent): void {
 		if (this.isDisabled) return;
 		const files = getFilesFromClipboard(event);
-		if (files.length === 0) return;
+		if (files.length === 0 || isPictureOfCells(event.clipboardData, files)) return;
 		this.addFiles(files);
 		if (!hasClipboardText(event.clipboardData)) event.preventDefault();
 	}
@@ -309,6 +309,18 @@ function hasClipboardText(clipboard: DataTransfer | null): boolean {
 		clipboard.getData('text/markdown') ||
 		clipboard.getData('text/x-markdown') ||
 		clipboard.getData('text/plain')
+	);
+}
+
+/**
+ * Cells copied from a spreadsheet carry a picture of themselves beside their text. The text is
+ * what the person copied; the picture would land as an attachment nobody asked for.
+ */
+function isPictureOfCells(clipboard: DataTransfer | null, files: File[]): boolean {
+	return (
+		files.every((file) => file.type.startsWith('image/')) &&
+		hasClipboardText(clipboard) &&
+		/<table[\s>]/i.test(clipboard?.getData('text/html') ?? '')
 	);
 }
 

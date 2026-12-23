@@ -18,6 +18,7 @@ describe('AIFilePreview in French', () => {
 		['uploaded', 'Téléversé']
 	] as const)('%s reads as %s, with the size in Mo', (status, label) => {
 		const { container } = render(Harness, { props: { status } });
-		expect(meta(container)).toBe(`plan.pdf ${label} · 1,5 Mo`);
+		// The icon prints the format before the name.
+		expect(meta(container)).toBe(`PDF plan.pdf ${label} · 1,5 Mo`);
 	});
 });

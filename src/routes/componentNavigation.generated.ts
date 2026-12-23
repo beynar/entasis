@@ -664,6 +664,10 @@ export const componentNavigationSections = [
 				text: 'Document editor'
 			},
 			{
+				href: '/components/file-format',
+				text: 'File format'
+			},
+			{
 				href: '/components/globe',
 				text: 'Globe'
 			},

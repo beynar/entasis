@@ -714,6 +714,8 @@ export const ar: Messages = {
 	aiComposerFileTypeVideos: 'مقاطع الفيديو',
 	aiComposerFileTypeAudio: 'الصوت',
 	aiComposerFileTypeText: 'الملفات النصية',
+	fileFormat: (format: string | number) => `ملف ${format}`,
+	fileFormatUnknown: 'ملف',
 	fileSizeUnits: ['بايت', 'ك.ب', 'م.ب', 'ج.ب', 'ت.ب'],
 	aiFileStatusPending: 'قيد الانتظار',
 	aiFileStatusUploading: 'جارٍ الرفع',

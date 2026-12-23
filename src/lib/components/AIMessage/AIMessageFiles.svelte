@@ -12,9 +12,7 @@
 				base: 'min-h-7 min-w-0 max-w-52 gap-1 rounded-md bg-surface/90 px-1 py-0.5 text-neutral shadow-xs'
 			},
 			preview: { base: 'size-5 rounded-sm' },
-			fallback: {
-				base: 'size-5 rounded-sm bg-surface text-neutral/55 [&_svg]:size-3'
-			},
+			fallback: { base: 'size-5' },
 			content: { base: 'flex min-w-0 items-center gap-1' },
 			name: { base: 'text-[0.6875rem] font-normal' },
 			meta: { base: 'shrink-0 gap-0 text-[0.625rem] text-neutral/55' },
@@ -25,9 +23,7 @@
 				base: 'min-h-8 min-w-0 max-w-60 gap-1.5 rounded-md bg-surface/90 px-1.5 py-1 text-neutral shadow-xs'
 			},
 			preview: { base: 'size-6 rounded-sm' },
-			fallback: {
-				base: 'size-6 rounded-sm bg-surface text-neutral/55 [&_svg]:size-3.5'
-			},
+			fallback: { base: 'size-6' },
 			content: { base: 'flex min-w-0 items-center gap-1.5' },
 			name: { base: 'text-xs font-normal' },
 			meta: { base: 'shrink-0 gap-0 text-[0.68rem] text-neutral/55' },
@@ -38,9 +34,7 @@
 				base: 'min-h-10 min-w-0 max-w-72 gap-2 rounded-md bg-surface/90 px-2 py-1.5 text-neutral shadow-xs'
 			},
 			preview: { base: 'size-8 rounded-sm' },
-			fallback: {
-				base: 'size-8 rounded-sm bg-surface text-neutral/55 [&_svg]:size-4'
-			},
+			fallback: { base: 'size-8' },
 			content: { base: 'flex min-w-0 items-center gap-2' },
 			name: { base: 'text-sm font-normal' },
 			meta: { base: 'shrink-0 gap-0.5 text-xs text-neutral/55' },

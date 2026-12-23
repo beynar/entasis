@@ -563,6 +563,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 			related: ['rich-text-input', 'markdown', 'command']
 		}
 	),
+	component('file-format', 'components/FileFormat', 'Content & graphics', 'File format', {
+		related: ['file-input', 'ai-file-preview', 'document-viewer']
+	}),
 	component('globe', 'components/Globe', 'Content & graphics', 'Globe', {
 		related: ['map']
 	}),
@@ -1977,6 +1980,20 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'wheelPickerCssVariables',
 		'wheelPickerDataAttributes',
 		'wheelPickerTheme'
+	],
+	'file-format': [
+		'FileFormat',
+		'FileFormatInfo',
+		'FileFormatKind',
+		'FileFormatProps',
+		'FileFormatSource',
+		'FileFormatTheme',
+		'FileFormatThemeProps',
+		'FileFormatVariant',
+		'fileFormatTheme',
+		'getFileFormat',
+		'setFileFormatTheme',
+		'useFileFormatTheme'
 	],
 	annotation: [
 		'Annotation',

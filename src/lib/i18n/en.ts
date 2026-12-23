@@ -733,6 +733,9 @@ export const en = {
 	aiComposerFileTypeVideos: 'videos',
 	aiComposerFileTypeAudio: 'audio',
 	aiComposerFileTypeText: 'text files',
+	/** FileFormat: the accessible name of a file icon, with its format (`PDF`) or without one. */
+	fileFormat: (format: string | number) => `${format} file`,
+	fileFormatUnknown: 'File',
 	/** Unit words of a file size, from bytes to terabytes, in base 1024. */
 	fileSizeUnits: ['B', 'KB', 'MB', 'GB', 'TB'] as readonly string[],
 	aiFileStatusPending: 'Pending',

@@ -10,8 +10,10 @@ export type FileSizeMessages = Pick<Messages, 'locale' | 'fileSizeUnits'>;
  */
 export function formatFileSize(bytes: number, messages: FileSizeMessages): string {
 	const units = messages.fileSizeUnits;
-	const index =
-		bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0;
+	const last = units.length - 1;
+	let index = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), last) : 0;
+	// Just below a unit, the rounded number is 1,024 of the one before it.
+	if (index < last && Math.round(bytes / 1024 ** index) >= 1024) index += 1;
 	const value = bytes / 1024 ** index;
 	const number = new Intl.NumberFormat(messages.locale, {
 		maximumFractionDigits: index > 0 && value < 10 ? 1 : 0

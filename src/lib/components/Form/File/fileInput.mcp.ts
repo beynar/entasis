@@ -1,7 +1,7 @@
 export const fileInputDescription = `
 # FileInput Component
 
-The FileInput component provides file upload functionality with drag-and-drop support and an inline list of the selected files (image files get a thumbnail preview). It supports a single-file mode and a multiple-file mode.
+The FileInput component provides file upload functionality with drag-and-drop support and an inline list of the selected files (image files get a thumbnail preview; other files, and images the browser cannot decode, show their \`FileFormat\`). It supports a single-file mode and a multiple-file mode.
 
 ## Basic Usage
 

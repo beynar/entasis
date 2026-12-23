@@ -275,6 +275,49 @@ describe('toast upsert by id', () => {
 	});
 });
 
+describe('a burst longer than the stack shows', () => {
+	test('an error pushed out of view waits, and counts down once it shows again', async () => {
+		render(Harness, { visibleToasts: 2 });
+		const failed = toast.danger({ title: 'Payment failed', duration: 1000 });
+		await tick();
+		run(200);
+		const first = toast.success({ title: 'Saved 1', duration: 1000 });
+		toast.success({ title: 'Saved 2', duration: 1000 });
+		await tick();
+		expect(failed.timer?.paused).toBe(true);
+		run(600);
+		expect(failed.timer?.remaining).toBe(800);
+		expect(first.timer?.paused).toBe(false);
+
+		// Both newer toasts leave, and the error is in view with the time it had left.
+		run(416);
+		await tick();
+		expect(toaster().toasts).toEqual([failed]);
+		expect(failed.timer?.paused).toBe(false);
+		run(816);
+		await tick();
+		expect(toaster().toasts).toEqual([]);
+	});
+
+	test('other toasts out of view keep counting down', async () => {
+		render(Harness, { visibleToasts: 1 });
+		const saved = toast.success({ title: 'Saved', duration: 1000 });
+		toast.info({ title: 'Synced', duration: 1000 });
+		await tick();
+		expect(saved.timer?.paused).toBe(false);
+	});
+
+	test('a toast that turns into an error while out of view starts waiting', async () => {
+		render(Harness, { visibleToasts: 1 });
+		const upload = toast.info({ id: 'upload', title: 'Uploading', duration: 1000 });
+		toast.info({ title: 'Synced', duration: 1000 });
+		await tick();
+		toast.danger({ id: 'upload', title: 'Upload failed' });
+		await tick();
+		expect(upload.timer?.paused).toBe(true);
+	});
+});
+
 describe('toast dedupe by content', () => {
 	test('the same color, title and description is one toast and restarts the timer', async () => {
 		render(Harness);

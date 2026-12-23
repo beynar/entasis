@@ -43,6 +43,10 @@ Every path ends with [When you're done](#when-youre-done).
 
 ## Rules for every task
 
+If you know shadcn-svelte or Bits UI better than entasis, read
+[references/common-mistakes.md](references/common-mistakes.md) before you write: most wrong first
+drafts come from their names.
+
 - **Public imports only.** Import each component from its kebab-case subpath with its PascalCase
   name: `import { DataTable } from 'entasis/data-table'`. There is no root `entasis` import, and
   never import from `entasis/dist/...` or a source path. Icons are snippets from
@@ -100,8 +104,10 @@ Every path ends with [When you're done](#when-youre-done).
    reason, report it, and leave the suite green.
 3. **Lint and format** with the project's own commands (`npx eslint <files>`,
    `npx prettier --check <files>`) when it has them.
-4. **Read your diff once more**: no `aria-*` props, no deep imports, no hand-rolled controls, no
-   index keys, no arbitrary color classes, no comment that restates the code.
+4. **Run [the final check](references/common-mistakes.md#the-final-check)** on what you changed. It
+   searches your diff for deep imports, hand-rolled controls, names from other libraries,
+   hand-written ARIA, colors that are not tokens and index keys, then lists what to look at on
+   screen. Fix or explain each line it prints, and drop any comment that restates the code.
 5. **Report** each command you ran with its exit code, anything you could not check (such as a
    real browser for WebMCP or color contrast), and anything the docs or types got wrong or left
    out.
@@ -110,6 +116,9 @@ Every path ends with [When you're done](#when-youre-done).
 
 - [references/components.md](references/components.md): every component and entrypoint, by
   category, with its import and its Markdown page (generated).
+- [references/common-mistakes.md](references/common-mistakes.md): the names, props and classes
+  people bring from shadcn-svelte, Bits UI, React or Svelte 4, what entasis takes instead, and the
+  final check.
 - [references/theming.md](references/theming.md): the Tailwind plugin, color tokens, design
   tokens, motion, responsive props, dark mode and theme overrides.
 - [references/form-inputs.md](references/form-inputs.md), [references/display.md](references/display.md),

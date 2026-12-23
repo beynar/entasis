@@ -6,6 +6,22 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **FileFormat** (`entasis/file-format`): the icon of a file. A sheet of paper with a folded corner, whose colour and glyph tell the kind (a spreadsheet, an image, an archive), with its extension printed on it from 36 px up. It reads a `File`, a name, a MIME type or a bare extension, in three variants and three sizes, and `getFileFormat()` gives the same answer to your own code.
+- **Agent skill**: a page of common mistakes, with the names, props and classes people bring from shadcn-svelte, Bits UI, React or Svelte 4 and what entasis takes instead, and a final check an agent runs on its own changes before it calls an interface done.
+
+### Changed
+
+- **File previews** (`AIFilePreview`, `AIMessage` attachments, `AIComposer`, `FileInput`): a file without a thumbnail shows its `FileFormat` instead of the same generic icon for every file.
+
+### Fixed
+
+- **File previews**: an image the browser cannot decode, such as a HEIC photo outside Safari, shows its format instead of a broken picture.
+- **Toast**: a `danger` toast pushed out of the visible stack no longer times out before anyone has seen it. Its countdown waits until it is back in view.
+- **AIComposer**: cells pasted from a spreadsheet no longer add a picture of themselves as an attachment. A picture copied alone is still attached.
+- **File sizes**: a size that rounds up to 1,024 moves to the next unit (`1 MB`, not `1,024 KB`).
+
 ## 0.38.2 — 2026-12-23
 
 ### Fixed

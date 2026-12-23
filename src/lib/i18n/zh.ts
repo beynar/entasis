@@ -700,6 +700,8 @@ export const zh: Messages = {
 	aiComposerFileTypeVideos: '视频',
 	aiComposerFileTypeAudio: '音频',
 	aiComposerFileTypeText: '文本文件',
+	fileFormat: (format: string | number) => `${format} 文件`,
+	fileFormatUnknown: '文件',
 	fileSizeUnits: ['B', 'KB', 'MB', 'GB', 'TB'],
 	aiFileStatusPending: '等待中',
 	aiFileStatusUploading: '上传中',

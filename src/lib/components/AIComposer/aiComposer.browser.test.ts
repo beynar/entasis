@@ -160,6 +160,30 @@ describe('suggestions and tokens', () => {
 		expect(editor().textContent).toBe('Pasted draft');
 	});
 
+	test('cells pasted from a spreadsheet are text, without the picture that comes with them', async () => {
+		mount();
+		const paste = (html: string, text: string) => {
+			const transfer = new DataTransfer();
+			if (text) transfer.setData('text/plain', text);
+			transfer.setData('text/html', html);
+			transfer.items.add(new File(['picture'], 'image.png', { type: 'image/png' }));
+			editor().dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+			);
+		};
+		const attached = () => document.querySelectorAll('[data-slot="ai-file-preview"]').length;
+		await userEvent.click(button('Focus composer'));
+		await expect.poll(editorFocused).toBe(true);
+
+		paste('<table><tr><td>Rent</td><td>1200</td></tr></table>', 'Rent\t1200');
+		await expect.poll(() => editor().textContent).toContain('Rent');
+		expect(attached()).toBe(0);
+
+		// A copied picture has no text of its own, and is attached.
+		paste('<img src="https://example.com/a.png">', '');
+		await expect.poll(attached).toBe(1);
+	});
+
 	test('empty composer accepts insertText("@") right after mount and opens suggestions', async () => {
 		mount();
 		await userEvent.click(button('Insert @'));

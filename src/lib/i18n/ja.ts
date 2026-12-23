@@ -710,6 +710,8 @@ export const ja: Messages = {
 	aiComposerFileTypeVideos: '動画',
 	aiComposerFileTypeAudio: '音声',
 	aiComposerFileTypeText: 'テキストファイル',
+	fileFormat: (format: string | number) => `${format}ファイル`,
+	fileFormatUnknown: 'ファイル',
 	fileSizeUnits: ['B', 'KB', 'MB', 'GB', 'TB'],
 	aiFileStatusPending: '待機中',
 	aiFileStatusUploading: 'アップロード中',

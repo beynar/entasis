@@ -734,6 +734,8 @@ export const fr: Messages = {
 	aiComposerFileTypeVideos: 'des vidéos',
 	aiComposerFileTypeAudio: "de l'audio",
 	aiComposerFileTypeText: 'des fichiers texte',
+	fileFormat: (format: string | number) => `Fichier ${format}`,
+	fileFormatUnknown: 'Fichier',
 	fileSizeUnits: ['o', 'Ko', 'Mo', 'Go', 'To'],
 	aiFileStatusPending: 'En attente',
 	aiFileStatusUploading: 'Téléversement',

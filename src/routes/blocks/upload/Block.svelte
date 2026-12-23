@@ -2,11 +2,11 @@
 	import { Alert } from 'entasis/alert';
 	import { Button } from 'entasis/button';
 	import { Card } from 'entasis/card';
+	import { FileFormat } from 'entasis/file-format';
 	import { FileInput, type FileInputProps } from 'entasis/file-input';
 	import { Meter } from 'entasis/meter';
 	import { arrowCounterClockwiseIcon } from 'entasis/icons/arrowCounterClockwise';
 	import { checkCircleIcon } from 'entasis/icons/checkCircle';
-	import { fileIcon } from 'entasis/icons/file';
 	import { uploadSimpleIcon } from 'entasis/icons/uploadSimple';
 
 	type UploadStatus = 'ready' | 'uploading' | 'success';
@@ -128,11 +128,7 @@
 					<div
 						class="border-neutral-muted bg-surface gap-md p-md flex items-center rounded-lg border"
 					>
-						<span
-							class="bg-primary-muted text-primary-muted-readable flex size-10 shrink-0 items-center justify-center rounded-lg"
-						>
-							{@render fileIcon({ size: 20 })}
-						</span>
+						<FileFormat file={selectedFile} decorative />
 						<div class="min-w-0 flex-1">
 							<p class="text-neutral truncate text-sm font-medium">{selectedFile.name}</p>
 							<p class="text-neutral/70 text-sm">{formatFileSize(selectedFile.size)}</p>

@@ -15,6 +15,14 @@ describe('formatFileSize', () => {
 		expect(formatFileSize(3 * 1024 ** 5, en)).toBe('3,072 TB');
 	});
 
+	test('a size just below a unit is written in that unit', () => {
+		expect(formatFileSize(1023, en)).toBe('1,023 B');
+		expect(formatFileSize(1023.4 * 1024, en)).toBe('1,023 KB');
+		expect(formatFileSize(1024 ** 2 - 1, en)).toBe('1 MB');
+		expect(formatFileSize(1024 ** 3 - 1, en)).toBe('1 GB');
+		expect(formatFileSize(1024 ** 5, en)).toBe('1,024 TB');
+	});
+
 	test('the locale writes the number and the units', () => {
 		expect(formatFileSize(512, fr)).toBe('512 o');
 		expect(formatFileSize(12 * 1024, fr)).toBe('12 Ko');

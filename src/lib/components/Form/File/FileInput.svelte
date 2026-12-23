@@ -1,5 +1,6 @@
 <script lang="ts" generics="Mode extends 'single' | 'multiple' = 'single'">
 	import { tick, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { fileIdentity } from './fileAcceptance.js';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -13,6 +14,7 @@
 	import { useFileInputTheme } from './fileInput.theme.js';
 	import { slide } from 'svelte/transition';
 	import { useRevealSlide } from '$lib/utils/motion/index.js';
+	import FileFormat from '../../FileFormat/FileFormat.svelte';
 	import Slot from '../../Slot/Slot.svelte';
 	import { paperclipIcon } from '../../Icons/paperclip.js';
 	import { fileIcon } from '../../Icons/file.js';
@@ -123,8 +125,10 @@
 	// Revealed content shares one timing across the library (see `defaultRevealMotion`).
 	const reveal = useRevealSlide();
 
+	// An image the browser cannot decode, such as a HEIC photo outside Safari, shows its format.
+	const undecodable = new SvelteSet<File>();
 	const isImage = (file: File): boolean => {
-		return file.type.startsWith('image/');
+		return file.type.startsWith('image/') && !undecodable.has(file);
 	};
 
 	const preview = (image: HTMLImageElement, file: File) => {
@@ -263,8 +267,16 @@
 								<img
 									{@attach (image) => preview(image, fil)}
 									alt={fil.name}
+									onerror={() => undecodable.add(fil)}
 									class="border-neutral-muted h-16 w-16 shrink-0 rounded border object-cover"
 								/>
+							{:else}
+								<!-- As wide as the previews when there are some, so the names line up. -->
+								<div
+									class="grid shrink-0 place-items-center {selected.some(isImage) ? 'w-16' : ''}"
+								>
+									<FileFormat file={fil} decorative />
+								</div>
 							{/if}
 							<div class="min-w-0 flex-1">
 								<div class="truncate">{fil.name}</div>

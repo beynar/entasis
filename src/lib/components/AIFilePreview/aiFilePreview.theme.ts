@@ -18,9 +18,7 @@ export const aiFilePreviewTheme = {
 		}
 	}),
 	preview: cva({ base: 'size-10 shrink-0 rounded-sm object-cover' }),
-	fallback: cva({
-		base: 'grid size-10 shrink-0 place-items-center rounded-sm bg-neutral-muted text-neutral-muted-readable'
-	}),
+	fallback: cva({ base: 'grid size-10 shrink-0 place-items-center' }),
 	content: cva({ base: 'grid min-w-0 flex-1 gap-micro' }),
 	name: cva({ base: 'truncate text-xs font-medium' }),
 	meta: cva({ base: 'flex items-center gap-xs text-xs text-neutral/70' }),

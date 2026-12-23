@@ -190,6 +190,7 @@ type ToasterOptions = Omit<
 const HOVER_REASON = 'hover';
 const FOCUS_REASON = 'focus';
 const SWIPE_REASON = 'swipe';
+const OUT_OF_VIEW_REASON = 'out-of-view';
 
 /** Whether `element` shows keyboard focus; engines without `:focus-visible` count every focus. */
 const isFocusVisible = (element: Element | null) => {
@@ -200,7 +201,13 @@ const isFocusVisible = (element: Element | null) => {
 		return true;
 	}
 };
-const HOLD_REASONS = [WINDOW_INACTIVE_REASON, HOVER_REASON, FOCUS_REASON, SWIPE_REASON];
+const HOLD_REASONS = [
+	WINDOW_INACTIVE_REASON,
+	HOVER_REASON,
+	FOCUS_REASON,
+	SWIPE_REASON,
+	OUT_OF_VIEW_REASON
+];
 
 export class Toaster extends createBindableStateClass<ToasterOptions>() {
 	toasts = $state<Toast[]>([]);
@@ -296,7 +303,7 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 
 	// Several things hold a toast's countdown at once, each under its own reason, and it runs only
 	// while none does: the pointer over its stack, keyboard focus in it, a press or swipe on one of
-	// its toasts, and an inactive window. Frames stop in a hidden tab while `performance.now()`
+	// its toasts, being an error out of view, and an inactive window. Frames stop in a hidden tab while `performance.now()`
 	// keeps counting, so without the window reason every pending toast would expire on the first
 	// frame after the user comes back.
 	private windowInactive = false;
@@ -313,10 +320,24 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 		return reasons;
 	};
 
+	/**
+	 * The reasons that hold one toast. An error pushed past `visibleToasts` waits for its turn: a
+	 * burst would otherwise use up its time while nobody can see it.
+	 */
+	private holdsFor = (toast: Toast) => {
+		const reasons = this.reasonsFor(toast.opts.position);
+		if (toast.opts.color === 'danger') {
+			const stack = this.toasts.filter((other) => other.opts.position === toast.opts.position);
+			const newer = stack.length - 1 - stack.indexOf(toast);
+			if (stack.includes(toast) && newer >= this.visibleToasts) reasons.push(OUT_OF_VIEW_REASON);
+		}
+		return reasons;
+	};
+
 	private syncToastHolds = (toast: Toast) => {
 		const timer = toast.timer;
 		if (!timer) return;
-		const wanted = this.reasonsFor(toast.opts.position);
+		const wanted = this.holdsFor(toast);
 		for (const reason of HOLD_REASONS) {
 			if (wanted.includes(reason)) timer.hold(reason);
 			else timer.release(reason);
@@ -367,7 +388,7 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 		if (!toast.timer) {
 			// Timeout is the only path that fires onAutoDismiss (the deferred-commit hook).
 			toast.timer = new Timer(() => toast.remove('auto'), duration, {
-				heldBy: this.reasonsFor(toast.opts.position)
+				heldBy: this.holdsFor(toast)
 			});
 			return;
 		}
@@ -491,6 +512,8 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 		}
 		this.toasts.push(toast);
 		this.isOpen = true;
+		// It may have pushed an error out of view.
+		this.syncHolds();
 	};
 
 	removeToast = (toast: Toast) =>

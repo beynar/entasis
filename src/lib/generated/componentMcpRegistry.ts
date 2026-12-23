@@ -150,6 +150,7 @@ import { annotationDescription } from '$lib/components/Annotation/annotation.mcp
 import { codeDescription } from '$lib/components/Code/code.mcp.js';
 import { diffDescription } from '$lib/components/Diff/diff.mcp.js';
 import { documentEditorDescription } from '$lib/components/DocumentEditor/documentEditor.mcp.js';
+import { fileFormatDescription } from '$lib/components/FileFormat/fileFormat.mcp.js';
 import { globeDescription } from '$lib/components/Globe/globe.mcp.js';
 import { mapDescription } from '$lib/components/Map/map.mcp.js';
 import { markdownDescription } from '$lib/components/Markdown/markdown.mcp.js';
@@ -327,6 +328,7 @@ export const componentMcpRegistry = {
 	code: codeDescription,
 	diff: diffDescription,
 	'document-editor': documentEditorDescription,
+	'file-format': fileFormatDescription,
 	globe: globeDescription,
 	map: mapDescription,
 	markdown: markdownDescription,

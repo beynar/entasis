@@ -652,6 +652,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'root',
 		'suffix'
 	],
+	'file-format': ['fold', 'format', 'glyph', 'page', 'root'],
 	'file-input': ['buttonContainer', 'file', 'fileList', 'inputContainer', 'placeholder'],
 	'filter-bar': [
 		'action',

@@ -5188,6 +5188,36 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'file-format',
+		subpath: 'entasis/file-format',
+		sourceIndex: 'src/lib/components/FileFormat/index.ts',
+		exportedSymbols: [
+			'FileFormat',
+			'FileFormatInfo',
+			'FileFormatKind',
+			'FileFormatProps',
+			'FileFormatSource',
+			'FileFormatTheme',
+			'FileFormatThemeProps',
+			'FileFormatVariant',
+			'fileFormatTheme',
+			'getFileFormat',
+			'setFileFormatTheme',
+			'useFileFormatTheme'
+		],
+		docs: [
+			{
+				id: 'file-format',
+				route: '/components/file-format',
+				category: 'Content & graphics',
+				label: 'File format'
+			}
+		],
+		capabilities: ['svelte', 'component', 'content-&Graphics'],
+		relatedComponents: ['file-input', 'ai-file-preview', 'document-viewer'],
+		visibility: 'public'
+	},
+	{
 		id: 'globe',
 		subpath: 'entasis/globe',
 		sourceIndex: 'src/lib/components/Globe/index.ts',
@@ -5930,6 +5960,7 @@ export const relatedComponents = {
 	code: ['diff', 'markdown'],
 	diff: ['code'],
 	'document-editor': ['rich-text-input', 'markdown', 'command'],
+	'file-format': ['file-input', 'ai-file-preview', 'document-viewer'],
 	globe: ['map'],
 	map: ['globe'],
 	markdown: ['code', 'rich-text-input'],

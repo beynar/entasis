@@ -733,6 +733,8 @@ export const de: Messages = {
 	aiComposerFileTypeVideos: 'Videos',
 	aiComposerFileTypeAudio: 'Audio',
 	aiComposerFileTypeText: 'Textdateien',
+	fileFormat: (format: string | number) => `${format}-Datei`,
+	fileFormatUnknown: 'Datei',
 	fileSizeUnits: ['B', 'KB', 'MB', 'GB', 'TB'],
 	aiFileStatusPending: 'Ausstehend',
 	aiFileStatusUploading: 'Wird hochgeladen',

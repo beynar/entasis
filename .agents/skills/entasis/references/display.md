@@ -5,6 +5,7 @@
 - [Button](#button)
 - [ButtonGroup](#buttongroup)
 - [Avatar / AvatarGroup](#avatar)
+- [FileFormat](#fileformat)
 - [Chip](#chip)
 - [Heading](#heading)
 - [Code](#code)
@@ -164,6 +165,26 @@ prefix = bottom-left badge, suffix = bottom-right badge (both are `Slot`s and ta
 	{/snippet}
 </Avatar>
 ```
+
+---
+
+## FileFormat
+
+`import { FileFormat } from 'entasis/file-format'`
+
+The icon of a file: its colour and glyph tell the kind, and its extension is printed on it from
+36 px up. AIFilePreview and FileInput already draw it.
+
+| Prop               | Type                           | Default        | Notes                                                                        |
+| ------------------ | ------------------------------ | -------------- | ---------------------------------------------------------------------------- |
+| file               | File \| `{ name?, type? }`     | -              | The extension decides the format, the MIME type when there is none           |
+| name / format      | string                         | -              | A file name, or the format itself (`pdf`), when there is no `file`           |
+| variant            | 'solid' \| 'soft' \| 'outline' | 'solid'        | `soft` with `color="neutral"` keeps a long list quiet                        |
+| color              | Colors                         | the format's   | Left out, a PDF is red and a spreadsheet green, whatever the theme's default |
+| size               | 'small' \| 'normal' \| 'large' | 'normal'       | 24, 40 or 64 px; a class sets any other size                                 |
+| label / decorative | string / boolean               | "PDF file" / - | Pass `decorative` when the file name is written beside it                    |
+
+`getFileFormat(source)` returns the same answer (`{ format, kind }`) without drawing.
 
 ---
 

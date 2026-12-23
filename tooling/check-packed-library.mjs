@@ -100,7 +100,8 @@ async function typecheckConsumer() {
 // Relative Markdown links of a packed page that do not resolve inside the package.
 async function brokenLinks(file, packageRoot) {
 	const broken = [];
-	const source = await readFile(file, 'utf8');
+	// A code block can hold `](` in a regular expression; only prose holds links.
+	const source = (await readFile(file, 'utf8')).replace(/^```[\s\S]*?^```/gm, '');
 	for (const [, target] of source.matchAll(/\]\(([^)\s]+)\)/g)) {
 		if (/^[a-z]+:/i.test(target) || target.startsWith('#')) continue;
 		const resolved = path.resolve(path.dirname(file), target.split('#')[0]);
