@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.40.0 — 2026-12-23
+
 ### Added
 
 - **ThemeScope** (`entasis/theme-scope`): gives one part of a page its own corner radius and density. Square corners and tight rows for a table of invoices, large corners and room for an offer. The menus, dialogs and floating windows opened inside follow it.
