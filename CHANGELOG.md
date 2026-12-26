@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.41.0 — 2026-12-26
+
 ### Added
 
 - **Command `rank`** (on by default): the search puts the best answers first and marks the letters that answered. The label itself comes before its start, the start of one of its words, a keyword and the middle of a word. When nothing matches, it falls back on words in another order, abbreviations (“btn” finds Button) and typing slips (“setings” finds Settings).
