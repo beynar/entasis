@@ -59,9 +59,11 @@
 <CodeTheme />
 
 {#snippet copyButton()}
+	<!-- The icon says how the copy went, and a second press copies again: nothing to wait for. -->
 	<Button
 		type="button"
 		tool={false}
+		loading={false}
 		variant="ghost"
 		color={clipboard.failed ? 'danger' : 'neutral'}
 		size="small"

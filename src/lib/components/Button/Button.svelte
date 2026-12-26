@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	// Clicks are refused from the first instant; the spinner waits this long, so that a copy or a
+	// cached answer never makes the button blink.
+	const SPINNER_DELAY = 150;
+</script>
+
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { safeHref } from '$lib/utils/safeHref.js';
@@ -13,7 +19,7 @@
 	} from '$lib/utils/webmcp/webmcp.registry.js';
 
 	let {
-		loading = false,
+		loading: loadingProp,
 		onclick = null,
 		onpointerenter = null,
 		onpointerleave = null,
@@ -55,6 +61,10 @@
 	);
 	const link = $derived(safeHref(href));
 	const isAnchor = $derived(!!link);
+	// The work `onclick` started is running, and has lasted long enough to be shown.
+	let working = false;
+	let showsWork = $state(false);
+	const loading = $derived(loadingProp ?? showsWork);
 	const inactive = $derived(disabled || loading);
 	// Before hydration a native disabled submitter also blocks implicit submission with Enter.
 	// Once the capture listener takes over, loading and opt-in disabled buttons can keep focus.
@@ -96,10 +106,10 @@
 	// button itself (`{@attach popover.trigger}`), Svelte's delegated `onclick` handlers, and a
 	// router listening on <html>, which runs before them for content portaled outside the app
 	// root. Cancelling it also stops a submit button from submitting and an anchor from
-	// navigating. The listener is registered once and reads `inactive` on each click.
+	// navigating. The listener is registered once and reads its state on each click.
 	const refuseInactiveActivation: Attachment<HTMLElement> = (node) => {
 		const refuse = (event: MouseEvent) => {
-			if (!inactive) return;
+			if (!inactive && !working) return;
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		};
@@ -113,6 +123,30 @@
 	const loadingOverlay = () => {
 		hasLoaded ||= loading;
 		return hasLoaded ? lazySpinnerOverlay({ loading, size }) : undefined;
+	};
+
+	// Unless the app holds `loading`, the button follows the promise its handler returns. Only a
+	// real promise counts: reading `then` on a lazy query object would run the query.
+	const handleClick: NonNullable<ButtonInternalProps['onclick']> = (event) => {
+		const node = event.currentTarget;
+		const result: unknown = onclick?.(event);
+		if (loadingProp !== undefined || !(result instanceof Promise)) return;
+		working = true;
+		let timer: ReturnType<typeof setTimeout>;
+		const showWork = () => {
+			if (!node.isConnected) return;
+			// Behind a modal its click opened, such as `confirmation()`, the button waits for a
+			// person, not for work: the spinner starts once they have answered.
+			if (node.closest('[inert]')) wait();
+			else showsWork = true;
+		};
+		const wait = () => (timer = setTimeout(showWork, SPINNER_DELAY));
+		wait();
+		// `finally` hands a rejection on, so a failure the handler left alone is still reported.
+		void result.finally(() => {
+			clearTimeout(timer);
+			working = showsWork = false;
+		});
 	};
 
 	const webmcp = useWebMCPConfig();
@@ -172,7 +206,7 @@
 	{@attach refuseInactiveActivation}
 	{@attach loadingOverlay()}
 	{@attach webmcp.options && tool !== false && !inactive ? offerToAgents : undefined}
-	{onclick}
+	onclick={onclick ? handleClick : undefined}
 	onpointerenter={onpointerenter ? handlePointerEnter : undefined}
 	onpointerleave={onpointerleave ? handlePointerLeave : undefined}
 	{...attachments}

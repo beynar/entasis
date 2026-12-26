@@ -1,6 +1,8 @@
 import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { POPUP_CONTROL, writePopupAria } from '$lib/utils/trigger.js';
+import type { TextRange } from '$lib/utils/listFilter.js';
 import { createItemMatcher } from '$lib/utils/match.js';
+import { createItemRanker } from '$lib/utils/matchRank.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import { useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
 import { tick, untrack } from 'svelte';
@@ -22,6 +24,7 @@ type CommandOptions<Value extends string = string> = Pick<
 	| 'closeOnSelect'
 	| 'shouldFilter'
 	| 'filter'
+	| 'rank'
 	| 'limit'
 	| 'autoHighlight'
 	| 'loop'
@@ -146,11 +149,63 @@ export class CommandState<Value extends string = string> extends BoundCommandOpt
 		return this.#sourceGroups.get(group) ?? group;
 	}
 
+	#narrowGroup(group: CommandGroup<Value>, items: CommandItem<Value>[]): CommandGroup<Value> {
+		if (
+			items.length === group.items.length &&
+			items.every((item, index) => item === group.items[index])
+		)
+			return group;
+		const narrowed = { ...group, items };
+		this.#sourceGroups.set(narrowed, group);
+		return narrowed;
+	}
+
+	/**
+	 * What the search finds, best first: items inside their group, groups by their best item.
+	 * `undefined` when the order given is kept.
+	 */
+	private ranked = $derived.by(() => {
+		const query = this.search.trim();
+		if (!this.shouldFilter || query === '' || this.filter || this.rank === false) return undefined;
+		/* eslint-disable svelte/prefer-svelte-reactivity -- built and read inside this derived */
+		type Found = { item: CommandItem<Value>; group: CommandGroup<Value>; rank: number };
+		const labels = new Map<Value, readonly TextRange[]>();
+		const collect = (match: ReturnType<typeof this.ranker.near>) => {
+			const found: Found[] = [];
+			for (const group of this.level.groups)
+				for (const item of group.items) {
+					const result = match(item);
+					if (!result) continue;
+					found.push({ item, group, rank: result.rank });
+					if (result.ranges.length) labels.set(item.value, result.ranges);
+				}
+			return found;
+		};
+		// Near matches answer only a search that would otherwise come back empty.
+		let found = collect((item) => this.ranker.literal(item, query));
+		if (!found.length) found = collect(this.ranker.near(query));
+		// `sort` is stable: items that answer equally well stay in the order given.
+		found.sort((a, b) => a.rank - b.rank);
+		if (this.limit !== undefined && this.limit >= 0) found = found.slice(0, this.limit);
+		const byGroup = new Map<CommandGroup<Value>, CommandItem<Value>[]>();
+		for (const { item, group } of found) {
+			const items = byGroup.get(group);
+			if (items) items.push(item);
+			else byGroup.set(group, [item]);
+		}
+		/* eslint-enable svelte/prefer-svelte-reactivity */
+		return {
+			groups: Array.from(byGroup, ([group, items]) => this.#narrowGroup(group, items)),
+			labels
+		};
+	});
+
 	/**
 	 * Groups whose items match the current search query (or all groups when filtering is off),
 	 * cut off after `limit` items.
 	 */
 	filteredGroups: CommandGroup<Value>[] = $derived.by(() => {
+		if (this.ranked) return this.ranked.groups;
 		const query = this.search.trim();
 		const limit = this.shouldFilter ? this.limit : undefined;
 		const source = this.level.groups;
@@ -168,13 +223,7 @@ export class CommandState<Value extends string = string> extends BoundCommandOpt
 				kept.push(item);
 				remaining -= 1;
 			}
-			if (!kept.length) continue;
-			if (kept.length === group.items.length) groups.push(group);
-			else {
-				const filtered = { ...group, items: kept };
-				this.#sourceGroups.set(filtered, group);
-				groups.push(filtered);
-			}
+			if (kept.length) groups.push(this.#narrowGroup(group, kept));
 		}
 		return groups;
 	});
@@ -193,6 +242,8 @@ export class CommandState<Value extends string = string> extends BoundCommandOpt
 	readonly current = $derived({
 		depth: this.depth,
 		groups: this.visibleGroups,
+		/** Where the search was found in the labels, by item value. */
+		labels: this.ranked?.labels,
 		parents: this.parents,
 		highlighted: this.highlighted,
 		loading: this.loading,
@@ -319,6 +370,7 @@ export class CommandState<Value extends string = string> extends BoundCommandOpt
 	defaultMatch: (item: CommandItem<Value>, query: string) => boolean = $derived(
 		createItemMatcher({ locale: this.locale })
 	);
+	private ranker = $derived(createItemRanker({ locale: this.locale }));
 
 	/** Set the highlight without scrolling — used by pointermove on rows. */
 	setHighlighted = (value: Value | undefined) => {

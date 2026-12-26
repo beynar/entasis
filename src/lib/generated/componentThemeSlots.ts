@@ -395,6 +395,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'inputWrapper',
 		'item',
 		'list',
+		'match',
 		'path',
 		'root',
 		'separator',

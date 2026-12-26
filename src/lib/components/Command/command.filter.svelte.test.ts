@@ -83,3 +83,85 @@ describe('Command default filter locale', () => {
 		expect(optionLabels()).toEqual(['Piña colada']);
 	});
 });
+
+describe('Command ranking', () => {
+	const pages = [
+		{
+			heading: 'Layout',
+			items: [
+				{ value: 'sortable', label: 'Sortable list' },
+				{ value: 'table', label: 'Table' }
+			]
+		},
+		{
+			heading: 'Navigation',
+			items: [
+				{ value: 'tabbar', label: 'Tabbar' },
+				{ value: 'tabs', label: 'Tabs' },
+				{ value: 'button', label: 'Button', keywords: ['press'] }
+			]
+		}
+	];
+	const headings = () =>
+		screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'));
+	const marks = () =>
+		Array.from(document.querySelectorAll('[role="option"] .font-semibold'), (node) =>
+			node.textContent?.trim()
+		);
+	const search = (value: string) =>
+		fireEvent.input(screen.getByRole('combobox'), { target: { value } });
+
+	test('the best answer comes first, with its group, and is the one Enter picks', async () => {
+		const onSelect = vi.fn();
+		renderInTheme(Command, { items: pages, onSelect });
+		await search('tab');
+		expect(optionLabels()).toEqual(['Tabs', 'Tabbar', 'Table', 'Sortable list']);
+		expect(headings()).toEqual(['Navigation', 'Layout']);
+		expect(marks()).toEqual(['Tab', 'Tab', 'Tab', 'tab']);
+		expect(screen.getByRole('option', { name: 'Tabs' })).toBeInTheDocument();
+		await fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('tabs');
+
+		await search('');
+		expect(optionLabels()).toEqual(['Sortable list', 'Table', 'Tabbar', 'Tabs', 'Button']);
+		expect(marks()).toEqual([]);
+	});
+
+	test('near matches show only when nothing matches', async () => {
+		renderInTheme(Command, { items: pages });
+		await search('btn');
+		expect(optionLabels()).toEqual(['Button']);
+		await search('tabel');
+		expect(optionLabels()).toEqual(['Table']);
+		await search('press');
+		expect(optionLabels()).toEqual(['Button']);
+		expect(marks()).toEqual([]);
+		await search('zzz');
+		expect(optionLabels()).toEqual([]);
+	});
+
+	test('the limit keeps the best items', async () => {
+		renderInTheme(Command, { items: pages, limit: 2 });
+		await search('tab');
+		expect(optionLabels()).toEqual(['Tabs', 'Table']);
+	});
+
+	test('rank={false} keeps the order given and literal matches', async () => {
+		renderInTheme(Command, { items: pages, rank: false });
+		await search('tab');
+		expect(optionLabels()).toEqual(['Sortable list', 'Table', 'Tabbar', 'Tabs']);
+		expect(marks()).toEqual([]);
+		await search('btn');
+		expect(optionLabels()).toEqual([]);
+	});
+
+	test('a custom filter keeps the order given', async () => {
+		renderInTheme(Command, {
+			items: pages,
+			filter: (item: { label: string }, query: string) => item.label.toLowerCase().includes(query)
+		});
+		await search('tab');
+		expect(optionLabels()).toEqual(['Sortable list', 'Table', 'Tabbar', 'Tabs']);
+		expect(marks()).toEqual([]);
+	});
+});

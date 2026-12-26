@@ -159,6 +159,12 @@ const defaultCommandShortcut = cva({
 	}
 });
 
+// The letters of a label that answer the search. Weight alone, so it reads on every color and on
+// the highlighted row.
+const defaultCommandMatch = cva({
+	base: 'font-semibold'
+});
+
 const defaultCommandFooter = cva({
 	// Bleeds the panel's p-xs so a border-t footer spans edge-to-edge; the panel's
 	// overflow-hidden + rounded-lg clip its bottom corners.
@@ -190,6 +196,7 @@ export const commandTheme = {
 	separator: defaultCommandSeparator,
 	item: defaultCommandItem,
 	shortcut: defaultCommandShortcut,
+	match: defaultCommandMatch,
 	footer: defaultCommandFooter,
 	trigger: defaultCommandTrigger
 };

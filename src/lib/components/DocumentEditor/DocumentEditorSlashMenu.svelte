@@ -5,6 +5,7 @@
 	the search field when opened from `+`).
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import type { VirtualElement } from '@floating-ui/dom';
 	import type { SlashItem, SlashMenuController, SlashMenuState } from 'edytor/core';
@@ -111,6 +112,7 @@
 	};
 
 	const onSearchKeyDown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
 			controller.move(1);

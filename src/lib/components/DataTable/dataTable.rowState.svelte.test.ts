@@ -138,3 +138,18 @@ describe('getRowAttrs and getCellAttrs', () => {
 		await waitFor(() => expect(row).not.toHaveAttribute('data-change'));
 	});
 });
+
+test('keys an input method uses neither commit nor cancel the edit', async () => {
+	const onCellCommit = vi.fn(async () => {});
+	const { container } = await mount({ onCellCommit });
+	await edit(container, '東京');
+	const input = cellOf(container, 'a', 'name').querySelector('input')!;
+	await fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+	await fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+	expect(editorOpen(container)).toBe(true);
+	expect(onCellCommit).not.toHaveBeenCalled();
+
+	await fireEvent.keyDown(input, { key: 'Enter' });
+	await waitFor(() => expect(editorOpen(container)).toBe(false));
+	expect(onCellCommit).toHaveBeenCalledOnce();
+});

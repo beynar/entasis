@@ -359,11 +359,11 @@ describe('commands', () => {
 		const global = await tool('run_command');
 		expect(optionsOf(global)).toEqual(['apple', 'banana', 'basil']);
 		await fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
-		await waitFor(async () => expect(optionsOf(await tool('run_command'))).toEqual(['banana']));
-		await global.execute({ id: 'basil' }, {});
+		await waitFor(async () => expect(optionsOf(await tool('run_command'))).toEqual(['basil']));
+		await global.execute({ id: 'banana' }, {});
 		expect(onSelect).not.toHaveBeenCalled();
-		await (await tool('run_command')).execute({ id: 'banana' }, {});
-		expect(onSelect).toHaveBeenCalledExactlyOnceWith('banana');
+		await (await tool('run_command')).execute({ id: 'basil' }, {});
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('basil');
 		await waitFor(async () =>
 			expect(optionsOf(await tool('run_command'))).toEqual(['apple', 'banana', 'basil'])
 		);

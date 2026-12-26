@@ -401,3 +401,117 @@ describe('Button props', () => {
 		expect(props.children).toBe('Save');
 	});
 });
+
+describe('Button loading by itself', () => {
+	const deferred = () => {
+		let resolve!: () => void;
+		let reject!: (error: Error) => void;
+		const promise = new Promise<void>((done, fail) => ((resolve = done), (reject = fail)));
+		return { promise, resolve, reject };
+	};
+	const busy = (button: HTMLElement) =>
+		vi.waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	test('loads while the promise of onclick is pending, then comes back', async () => {
+		const work = deferred();
+		const onclick = vi.fn(() => work.promise);
+		renderInTheme(Button, { children: 'Save', onclick });
+		const button = screen.getByRole('button', { name: 'Save' });
+		button.focus();
+
+		await fireEvent.click(button);
+		// Refused before the spinner shows, and while it does.
+		await fireEvent.click(button);
+		await busy(button);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		expect(button).not.toBeDisabled();
+		expect(button).toHaveFocus();
+		await fireEvent.click(button);
+		expect(onclick).toHaveBeenCalledOnce();
+
+		work.resolve();
+		await vi.waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
+		await fireEvent.click(button);
+		expect(onclick).toHaveBeenCalledTimes(2);
+	});
+
+	test('does not blink for work that ends at once', async () => {
+		const onclick = vi.fn(() => wait(20));
+		renderInTheme(Button, { children: 'Copy', onclick });
+		const button = screen.getByRole('button', { name: 'Copy' });
+		const seen = vi.fn();
+		const observer = new MutationObserver(seen);
+		observer.observe(button, { attributes: true, childList: true });
+
+		await fireEvent.click(button);
+		await wait(250);
+		observer.disconnect();
+		expect(seen).not.toHaveBeenCalled();
+		await fireEvent.click(button);
+		expect(onclick).toHaveBeenCalledTimes(2);
+	});
+
+	test('comes back after a failure, which is still reported once', async () => {
+		const listeners = process.rawListeners(
+			'unhandledRejection'
+		) as NodeJS.UnhandledRejectionListener[];
+		const reported = vi.fn();
+		process.removeAllListeners('unhandledRejection');
+		process.on('unhandledRejection', reported);
+		try {
+			const work = deferred();
+			const error = new Error('offline');
+			renderInTheme(Button, { children: 'Save', onclick: () => work.promise });
+			const button = screen.getByRole('button', { name: 'Save' });
+			await fireEvent.click(button);
+			await busy(button);
+			work.reject(error);
+			await vi.waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
+			await vi.waitFor(() => expect(reported).toHaveBeenCalledOnce());
+			expect(reported.mock.calls[0][0]).toBe(error);
+		} finally {
+			process.removeAllListeners('unhandledRejection');
+			for (const listener of listeners) process.on('unhandledRejection', listener);
+		}
+	});
+
+	test('leaves the button to an app that passes loading, false included', async () => {
+		const work = deferred();
+		const onclick = vi.fn(() => work.promise);
+		renderInTheme(Button, { children: 'Play', loading: false, onclick });
+		const button = screen.getByRole('button', { name: 'Play' });
+		await fireEvent.click(button);
+		await wait(250);
+		expect(button).not.toHaveAttribute('aria-busy');
+		await fireEvent.click(button);
+		expect(onclick).toHaveBeenCalledTimes(2);
+		work.resolve();
+	});
+
+	test('waits for the answer while a modal its click opened covers it', async () => {
+		const work = deferred();
+		renderInTheme(Button, { children: 'Delete', onclick: () => work.promise });
+		const button = screen.getByRole('button', { name: 'Delete' });
+		await fireEvent.click(button);
+		button.parentElement!.setAttribute('inert', '');
+		await wait(400);
+		expect(button).not.toHaveAttribute('aria-busy');
+
+		button.parentElement!.removeAttribute('inert');
+		await busy(button);
+		work.resolve();
+		await vi.waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
+	});
+
+	test('ignores a handler that returns no promise, and never runs a lazy query', async () => {
+		const then = vi.fn();
+		const onclick = vi.fn(() => ({ then }));
+		renderInTheme(Button, { children: 'Next', onclick });
+		const button = screen.getByRole('button', { name: 'Next' });
+		await fireEvent.click(button);
+		await fireEvent.click(button);
+		expect(onclick).toHaveBeenCalledTimes(2);
+		expect(then).not.toHaveBeenCalled();
+	});
+});

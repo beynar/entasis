@@ -16,7 +16,10 @@ type ButtonForwardedAttributes = Pick<
 	'id' | 'type' | 'tabindex' | 'onpointermove'
 >;
 type ButtonEventAttributes = {
-	/** Native click handler receiving the root element's MouseEvent. */
+	/**
+	 * Native click handler receiving the root element's MouseEvent. When it returns a promise, the
+	 * button loads until that promise settles, unless `loading` is passed.
+	 */
 	onclick?: MouseEventHandler<HTMLElement> | null;
 	/** Native pointer-enter handler receiving the root element's PointerEvent. */
 	onpointerenter?: PointerEventHandler<HTMLElement> | null;
@@ -89,6 +92,12 @@ export type ButtonPrimitiveProps = WithAttachments<
 			 * and the navigation of an anchor. Unlike
 			 * `disabled`, it never sets the native `disabled` attribute, so focus stays on the
 			 * button while the work runs.
+			 *
+			 * Left out, it follows `onclick`: a handler that returns a promise keeps the button
+			 * loading until that promise settles, whether it succeeds or fails, so the work cannot
+			 * be started twice. An error it rejects with stays yours to handle. Any value, `false`
+			 * included, takes that over: pass `loading={false}` when a second press has a meaning
+			 * while the first one runs, such as Play then Stop.
 			 */
 			loading?: boolean;
 			/**

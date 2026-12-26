@@ -148,6 +148,8 @@ uses it can end up half light, half dark.
   Heading; use one surface per level.
 - **Two primary buttons side by side.** One per view: the others take `variant="outline"` or
   `"ghost"`, and the one that destroys takes `color="danger"`.
+- **A `saving` state held by hand for a Button.** Return the promise from `onclick`: the button loads
+  until it settles. A value passed to `loading`, `false` included, turns that off.
 - **A loading toast without `duration: false`.** It leaves after four seconds while the work goes
   on. Keep the handle and `remove()` it, or use `toast.promise`.
 - **A control placed in a Form as `type: 'custom'`.** It shows and is never submitted. An entry

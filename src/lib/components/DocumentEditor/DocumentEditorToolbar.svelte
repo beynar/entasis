@@ -4,6 +4,7 @@
 	entry, and Escape returning focus to the editor.
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { setMark, type Editor, type ToolbarController, type ToolbarState } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
@@ -244,6 +245,7 @@
 	};
 
 	const onLinkKeyDown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Enter') {
 			event.preventDefault();
 			applyLink();

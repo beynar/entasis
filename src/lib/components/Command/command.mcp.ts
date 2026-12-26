@@ -93,13 +93,15 @@ children may also be an async function receiving { signal } and returning groups
 - **placeholder**: string (default: 'Type a command or search...')
 - **showInput**: boolean (default: true) - Render the search input row.
 - **shouldFilter**: boolean (default: true) - Filter internally; set false to filter externally.
-- **limit**: number - Show at most this many items across groups; matching stops once the limit is reached (while \`shouldFilter\` is on).
+- **rank**: boolean (default: true) - Puts the best answers first: the label itself, its start, the start of one of its words, a keyword, then the middle of a word. Items move inside their group and groups follow their best item; items that answer equally well keep the order given. The letters that answered are marked. When nothing matches, the search falls back on words in another order, abbreviations ("btn" finds Button) and typing slips ("setings" finds Settings). \`false\` keeps the order given and literal matches only.
+- **limit**: number - Show at most this many items across groups, the best ones when they are ranked. With \`rank={false}\` or a custom \`filter\`, matching stops once the limit is reached.
 - **autoHighlight**: boolean | 'always' (default: 'always') - \`'always'\` keeps the first match highlighted, \`true\` only while a search is typed, \`false\` highlights nothing until an arrow key or the pointer moves it.
 - **loop**: 'wrap' | 'input' | false (default: 'wrap') - Past either end of the list: continue at the other end, land on no highlight first, or stop.
 - **filter**: (item, search) => boolean - Custom match predicate (defaults to a case- and
   accent-insensitive substring match on label + keywords + value, compared with
   \`Intl.Collator\` in the active I18n locale, so "eclair" finds "Éclair"; in Spanish "n" does
-  not find "ñ", which is a letter of its own there).
+  not find "ñ", which is a letter of its own there). With a custom one the items it keeps stay in
+  the order given, without marks or near matches.
 
 ### Event Props
 - **onSelect**: (value: string) => void - Activation callback: fires for every selected item (after the item's own onSelect), including a repeat selection of the already-selected command.
@@ -116,7 +118,8 @@ children may also be an async function receiving { signal } and returning groups
 
 ### Advanced Props
 - **theme**: CommandThemeProps - Overrides for parts: command, inputWrapper, inputGroup, inputIcon,
-  input, list, empty, group, groupHeading, separator, item, shortcut, path.
+  input, list, empty, group, groupHeading, separator, item, shortcut, match (the letters that
+  answer the search), path.
 - **class**: string - Classes for the palette root.
 
 ## Keyboard

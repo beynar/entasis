@@ -3,6 +3,7 @@
 	the alt text button over the image's corner, and the alt text field under them.
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { setBlockData, type BlockId, type Editor } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
@@ -145,6 +146,7 @@
 						'aria-label': t.documentEditorAltText,
 						'data-edytor-image-alt': '',
 						onkeydown: (event: KeyboardEvent) => {
+							if (isCompositionKey(event)) return;
 							if (event.key === 'Escape' || event.key === 'Enter') {
 								event.preventDefault();
 								editingAlt = false;

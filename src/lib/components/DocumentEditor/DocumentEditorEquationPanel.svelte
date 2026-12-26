@@ -3,6 +3,7 @@
 	inline equations): the TeX source in a field, optional error under it, and Done.
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { setEquationTex, type BlockId, type Editor } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
@@ -44,6 +45,7 @@
 	};
 
 	const onkeydown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey)) {
 			event.preventDefault();
 			onClose?.();

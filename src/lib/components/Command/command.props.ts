@@ -140,12 +140,21 @@ export type CommandProps<Value extends string = string> = WithAttachments<
 			/**
 			 * Custom match predicate. Defaults to a case- and accent-insensitive substring match on
 			 * `label` + `keywords` + `value`, compared with `Intl.Collator` in the active I18n locale,
-			 * so "eclair" finds "Éclair".
+			 * so "eclair" finds "Éclair". The items it keeps stay in the order given.
 			 */
 			filter?: (item: CommandItem<Value>, search: string) => boolean;
 			/**
-			 * Shows at most this many items (across groups). Matching stops once the limit is reached,
-			 * so the rest of a long list is never compared. Applies while `shouldFilter` is on.
+			 * Puts the best answers to the search first, marks the letters that answered, and when
+			 * nothing matches, falls back on words in another order, abbreviations ("btn" for
+			 * "Button") and typing slips ("setings" for "Settings"). `false` keeps the order given
+			 * and literal matches only. A custom `filter` decides alone, without it.
+			 * @default true
+			 */
+			rank?: boolean;
+			/**
+			 * Shows at most this many items (across groups), the best ones when they are ranked.
+			 * With `rank={false}` or a custom `filter`, matching stops once the limit is reached, so
+			 * the rest of a long list is never compared. Applies while `shouldFilter` is on.
 			 */
 			limit?: number;
 			/**

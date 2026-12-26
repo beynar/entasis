@@ -19,6 +19,7 @@
 	import { magnifyingGlassIcon } from '../Icons/magnifyingGlass.js';
 	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import { useI18n } from '$lib/i18n/context.svelte.js';
+	import { splitByRanges } from '$lib/utils/matchRank.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { untrack } from 'svelte';
 
@@ -43,6 +44,7 @@
 		showInput = true,
 		shouldFilter = true,
 		filter,
+		rank = true,
 		limit,
 		autoHighlight,
 		loop,
@@ -130,6 +132,9 @@
 		},
 		get filter() {
 			return filter;
+		},
+		get rank() {
+			return rank;
 		},
 		get limit() {
 			return limit;
@@ -235,8 +240,20 @@
 	});
 </script>
 
-{#snippet optionRow(it: CommandItem<Value>, active: boolean, highlight?: Value)}
+{#snippet optionRow(
+	it: CommandItem<Value>,
+	active: boolean,
+	highlight?: Value,
+	found?: Parameters<typeof splitByRanges>[1]
+)}
 	{@const highlighted = highlight === it.value}
+	{#snippet label()}
+		{#each splitByRanges(it.label, found ?? []) as part, index (index)}{#if part.match}<span
+					class={classes.match()}
+				>
+					{part.text}
+				</span>{:else}{part.text}{/if}{/each}
+	{/snippet}
 	{#snippet nextPage()}
 		{@render caretRightIcon({ class: 'rtl:rotate-180 size-4' })}
 	{/snippet}
@@ -253,7 +270,7 @@
 		color={resolvedColor}
 		{size}
 		{density}
-		title={item ? undefined : it.label}
+		title={item ? undefined : found ? label : it.label}
 		description={item || !it.description ? undefined : it.description}
 		prefix={item ? undefined : it.icon}
 		suffix={it.children ? nextPage : item || !it.shortcut ? undefined : shortcut}
@@ -279,7 +296,7 @@
 {/snippet}
 
 {#snippet results(panel: CommandState<Value>['current'], active: boolean)}
-	{@const { groups, parents, highlighted: highlight, failed, loading } = panel}
+	{@const { groups, labels, parents, highlighted: highlight, failed, loading } = panel}
 	{#if parents.length}
 		<Breadcrumbs
 			tool={false}
@@ -336,7 +353,7 @@
 						</div>
 					{/if}
 					{#each group.items as it (it.value)}
-						{@render optionRow(it, active, highlight)}
+						{@render optionRow(it, active, highlight, labels?.get(it.value))}
 					{/each}
 				</div>
 			{/each}

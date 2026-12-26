@@ -7,7 +7,6 @@
 	import { colors, sizes, variants } from '$lib/utils/tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
-	let loading = $state(false);
 	const buttonVariants = [...variants, 'ghost', 'link'] satisfies ButtonVariant[];
 	const controls = createComponentControls([
 		{
@@ -41,10 +40,7 @@
 		{ name: 'loading', type: 'switch', label: 'Loading', value: false }
 	]);
 
-	const triggerLoading = () => {
-		loading = true;
-		setTimeout(() => (loading = false), 1200);
-	};
+	const save = () => new Promise((resolve) => setTimeout(resolve, 1200));
 </script>
 
 <DocPage
@@ -58,7 +54,7 @@
 			test: 'a11y:button.loading-stays-focusable'
 		},
 		'Disabled buttons can stay focusable (focusableWhenDisabled)',
-		'Loading spinner overlay attachment',
+		"Loads by itself while onclick's promise is pending",
 		'Bindable ref to root element',
 		'Renders as anchor when href set',
 		'Prefix & suffix icon slots'
@@ -117,9 +113,10 @@
 		</ComponentCard>
 
 		<ComponentCard
-			description="Loading buttons use the Spinner variant configured on Theme. They keep keyboard focus and announce aria-busy, while clicks, Enter, Space and form submission are ignored until loading ends."
+			description="When onclick returns a promise, the button loads until it settles, so the work cannot be started twice. It keeps keyboard focus and announces aria-busy, while clicks, Enter, Space and form submission are ignored. Pass loading to decide yourself."
+			code={`<Button onclick={save}>Save changes</Button>`}
 		>
-			<Button {loading} onclick={triggerLoading}>Save changes</Button>
+			<Button onclick={save}>Save changes</Button>
 		</ComponentCard>
 
 		<ComponentCard description="Disabled buttons are dimmed and ignore interaction.">

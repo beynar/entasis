@@ -114,12 +114,14 @@
 		'Arrow, Home, End, Enter navigation',
 		'Optional dialog mode with ⌘K shortcut and onOpenChange(open, details)',
 		'bind:open, bind:value, and bind:search',
+		'Best answers first, with the matching letters marked',
+		'Finds abbreviations and typing slips when nothing matches',
 		'Keyword-aware, case- and accent-insensitive filtering, with an optional limit'
 	]}
 >
 	<ComponentCard
 		{controls}
-		description="Type to filter. Navigate with ↑ and ↓ and press Enter to select. Calculator is disabled."
+		description="Type to filter: “set” puts Settings first, and “calender” or “prfl” still find their command. Navigate with ↑ and ↓ and press Enter to select. Calculator is disabled."
 		class="max-w-md"
 		code={`<Command
 	items={[

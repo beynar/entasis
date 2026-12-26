@@ -211,6 +211,18 @@ describe('DocumentEditor', () => {
 		expect(mounted.api.openFind('one')).toBe(true);
 		await expect.poll(() => shown('[data-testid="find-bar"]')).not.toBeNull();
 		await expect.poll(() => shown('[data-testid="find-count"]')?.textContent).toBe('1/3');
+
+		// Enter that accepts a word of an input method is not the Enter that looks further.
+		const query = shown('[data-testid="find-bar"]')!.querySelector('input')!;
+		const enter = (isComposing: boolean) =>
+			query.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Enter', isComposing, bubbles: true, cancelable: true })
+			);
+		enter(true);
+		await frames(4);
+		expect(shown('[data-testid="find-count"]')?.textContent).toBe('1/3');
+		enter(false);
+		await expect.poll(() => shown('[data-testid="find-count"]')?.textContent).toBe('2/3');
 	});
 
 	test('@ mentions a person', async () => {

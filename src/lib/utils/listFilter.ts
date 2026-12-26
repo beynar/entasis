@@ -1,6 +1,8 @@
 export type ListFilterOptions = Omit<Intl.CollatorOptions, 'usage'> & {
 	locale?: Intl.LocalesArgument;
 };
+/** The start and end of a piece of text. */
+export type TextRange = readonly [start: number, end: number];
 export type ListFilterMatch = 'contains' | 'startsWith';
 export type ListFilterQueryOptions<T> = {
 	text?: (item: T) => string | readonly (string | null | undefined)[];
@@ -12,6 +14,12 @@ export type ListFilter = {
 	contains: (text: string, query: string) => boolean;
 	startsWith: (text: string, query: string) => boolean;
 	equals: (text: string, query: string) => boolean;
+	/**
+	 * Where `query` is in `text`, as the start and end of the first match, or `undefined` without
+	 * one. `prefix` looks at the start of the text only. Expects composed (NFC) text, whose
+	 * positions it returns.
+	 */
+	locate: (text: string, query: string, prefix?: boolean) => TextRange | undefined;
 	filter: <T>(items: Iterable<T>, query: string, options?: ListFilterQueryOptions<T>) => T[];
 };
 
@@ -43,24 +51,26 @@ const buildFilter = (
 	const same = (s: string, a: number, b: number, q: string) =>
 		collator.compare(s.slice(a, b), q) === 0;
 
-	const matchesSlice = (text: string, query: string, prefixOnly: boolean) => {
+	const findSlice = (text: string, query: string, prefixOnly: boolean): TextRange | undefined => {
 		if (!MARK_RE.test(text) && !MARK_RE.test(query)) {
 			const last = prefixOnly ? 0 : text.length - query.length;
-			for (let i = 0; i <= last; i++) if (same(text, i, i + query.length, query)) return true;
-			return false;
+			for (let i = 0; i <= last; i++)
+				if (same(text, i, i + query.length, query)) return [i, i + query.length];
+			return undefined;
 		}
 		const count = baseOffsets(query).length;
 		const bases = baseOffsets(text);
-		if (!count || bases.length < count) return false;
+		if (!count || bases.length < count) return undefined;
 		const last = prefixOnly ? 0 : bases.length - count;
 		for (let f = 0; f <= last; f++) {
 			const start = f === 0 ? 0 : bases[f];
 			const withMarks = bases[f + count] ?? text.length;
 			const withoutMarks = bases[f + count - 1] + 1;
-			if (same(text, start, withMarks, query)) return true;
-			if (withoutMarks !== withMarks && same(text, start, withoutMarks, query)) return true;
+			if (same(text, start, withMarks, query)) return [start, withMarks];
+			if (withoutMarks !== withMarks && same(text, start, withoutMarks, query))
+				return [start, withoutMarks];
 		}
-		return false;
+		return undefined;
 	};
 
 	const match = (text: string, query: string, prefix: boolean) => {
@@ -69,7 +79,22 @@ const buildFilter = (
 		const fq = fold(query);
 		if (prefix ? ft.startsWith(fq) : ft.includes(fq)) return true;
 		if (!resolved.ignorePunctuation && ASCII_RE.test(text) && ASCII_RE.test(query)) return false;
-		return matchesSlice(text.normalize('NFC'), query.normalize('NFC'), prefix);
+		return findSlice(text.normalize('NFC'), query.normalize('NFC'), prefix) !== undefined;
+	};
+
+	const locate = (text: string, query: string, prefix = false): TextRange | undefined => {
+		const composed = query.normalize('NFC');
+		if (!composed) return undefined;
+		const ft = fold(text);
+		const fq = fold(composed);
+		// Folding can change a length ("İ" becomes two units), and positions with it.
+		if (ft.length === text.length && fq.length === composed.length) {
+			const start = prefix ? (ft.startsWith(fq) ? 0 : -1) : ft.indexOf(fq);
+			if (start >= 0) return [start, start + fq.length];
+		}
+		if (!resolved.ignorePunctuation && ASCII_RE.test(text) && ASCII_RE.test(composed))
+			return undefined;
+		return findSlice(text, composed, prefix);
 	};
 
 	const startsWith = (text: string, query: string) => match(text, query, true);
@@ -82,6 +107,7 @@ const buildFilter = (
 		contains,
 		startsWith,
 		equals,
+		locate,
 		filter: <T>(
 			items: Iterable<T>,
 			query: string,

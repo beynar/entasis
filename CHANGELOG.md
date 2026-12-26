@@ -6,6 +6,19 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Command `rank`** (on by default): the search puts the best answers first and marks the letters that answered. The label itself comes before its start, the start of one of its words, a keyword and the middle of a word. When nothing matches, it falls back on words in another order, abbreviations (“btn” finds Button) and typing slips (“setings” finds Settings).
+
+### Changed
+
+- **Button**: it loads by itself while the promise its `onclick` returns is pending, so the work cannot be started twice. Nothing to add to your code. The spinner waits 150 ms, so a quick copy does not blink, and does not show behind the dialog of a `confirmation()` or an `ask()` that waits for an answer. A button that is given `loading` keeps obeying it alone: pass `loading={false}` where a second press has a meaning while the first one runs, such as Play then Stop.
+- **Command**: results are no longer in the order given while a search is typed. `rank={false}` restores it, and a custom `filter` keeps it.
+
+### Fixed
+
+- **TextArea, DataTable, DocumentEditor**: Enter that accepts a word typed with a Japanese, Chinese or Korean input method no longer calls `onPressEnter`, commits the cell being edited, or runs the search, link, address, equation, slash and block menu fields of the editor. Escape no longer closes them either while a word is being composed.
+
 ## 0.40.0 — 2026-12-23
 
 ### Added

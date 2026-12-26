@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { setCodeLanguage, type BlockId, type Editor } from 'edytor/core';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
@@ -67,6 +68,7 @@
 	};
 
 	const onkeydown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
 			if (filtered.length) selectedIndex = (selectedIndex + 1) % filtered.length;

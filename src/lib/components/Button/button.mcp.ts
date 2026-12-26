@@ -35,7 +35,7 @@ The Button component is a flexible and customizable button element that supports
 - **disabled**: boolean (default: false) - Disables button interaction. A \`<button>\` gets the native \`disabled\` attribute and leaves the tab order; an anchor drops its href, leaves the tab order and renders \`aria-disabled="true"\`
 - Before hydration, a loading or disabled submit or reset button carries native disabled to block form actions. After hydration, loading and focusableWhenDisabled controls regain keyboard focusability while still blocking activation.
 - **focusableWhenDisabled**: boolean (default: false) - Keeps a \`disabled\` button focusable: it renders \`aria-disabled="true"\` instead of the native \`disabled\` attribute, stays in the tab order and still receives pointer events (so a tooltip can explain why it is unavailable), and refuses activation: clicks from the pointer, Enter and Space are cancelled before any other listener sees them, and a \`type="submit"\` button does not submit. A disabled anchor drops its href and takes \`tabindex="0"\`. Has no effect without \`disabled\`
-- **loading**: boolean (default: false) - Shows the Theme-configured loading spinner and refuses activation while staying focusable: renders \`aria-busy="true"\` and \`aria-disabled="true"\`, and cancels clicks (pointer, Enter and Space) before any other listener sees them, including attachments such as \`popover.trigger\`, as well as the form submission of a \`type="submit"\` button and the navigation of an anchor. It never sets the native \`disabled\` attribute, so keyboard focus stays on the button while the work runs
+- **loading**: boolean (default: follows \`onclick\`) - Shows the Theme-configured loading spinner and refuses activation while staying focusable: renders \`aria-busy="true"\` and \`aria-disabled="true"\`, and cancels clicks (pointer, Enter and Space) before any other listener sees them, including attachments such as \`popover.trigger\`, as well as the form submission of a \`type="submit"\` button and the navigation of an anchor. It never sets the native \`disabled\` attribute, so keyboard focus stays on the button while the work runs. Left out, the button loads by itself while the promise \`onclick\` returns is pending, so the work cannot be started twice, and comes back when it settles, whether it succeeds or fails; an error it rejects with stays yours to handle. The spinner waits 150 ms, so a quick copy does not blink, and does not show while a modal the click opened (\`confirmation()\`, \`ask()\`) waits for an answer. Any value, \`false\` included, takes that over: pass \`loading={false}\` when a second press has a meaning while the first one runs, such as Play then Stop
 
 ### State Props
 Describe the meaning; the Button writes the ARIA. Never pass an aria-* attribute to a Button.
@@ -50,7 +50,7 @@ Describe the meaning; the Button writes the ARIA. Never pass an aria-* attribute
 - **rel**: string - Link relationship
 
 ### Event Props
-- **onclick**: (event: MouseEvent) => void - Native click event handler
+- **onclick**: (event: MouseEvent) => void | Promise<void> - Native click event handler. When it returns a promise, the button loads until that promise settles, unless \`loading\` is passed. A handler attached with \`{@attach}\` is not watched
 - **onpointerenter**: (event: PointerEvent) => void - Native pointer enter event handler
 - **onpointerleave**: (event: PointerEvent) => void - Native pointer leave event handler
 
@@ -109,6 +109,21 @@ The button follows this DOM structure:
 <Button loading>Loading...</Button>
 <Button disabled>Disabled</Button>
 <Button fullWidth>Full Width Button</Button>
+\`\`\`
+
+### Loading
+No state to hold: return the promise of the work from \`onclick\`.
+
+\`\`\`svelte
+<script lang="ts">
+	import { Button } from 'entasis/button';
+
+	async function save() {
+		await fetch('/api/profile', { method: 'POST' });
+	}
+</script>
+
+<Button onclick={save}>Save</Button>
 \`\`\`
 
 ### As Link

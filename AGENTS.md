@@ -34,6 +34,8 @@ exempt until they get the same treatment.
 - Post-transition lifecycle uses `onAfterOpen` and `onAfterClose`.
 - Native DOM handlers use lowercase Svelte 5 names and receive native events.
 - Domain callbacks use explicit verbs and one object payload when several values are required.
+- Button follows the promise its `onclick` returns unless `loading` is passed. An internal Button whose
+  second press has a meaning while the first one runs (copy again, stop) passes `loading={false}`.
 
 Form is a programmatic state and validation component rendered with a `div`. Field and Form own
 validation; custom controls compose their public controllers instead of creating another

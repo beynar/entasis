@@ -33,7 +33,7 @@
 | -------------- | ----------------------------- | ------- | ----------------------------------------------- |
 | fullWidth      | boolean                       | false   | Takes full container width                      |
 | squared        | boolean                       | auto    | Auto-detected when only prefix/suffix provided  |
-| loading        | boolean                       | false   | Spinner; keeps focus, aria-busy, no activation  |
+| loading        | boolean                       | auto    | On while the promise of `onclick` is pending    |
 | href           | string                        | -       | Renders as `<a>` instead of `<button>`          |
 | target         | string                        | -       | Link target (with href)                         |
 | rel            | string                        | -       | Link relationship (with href)                   |
@@ -56,14 +56,16 @@ Defaults: `variant="solid"`, `size="normal"`, `color` = theme `defaultColor` (`n
 	import { Button } from 'entasis/button';
 	import { floppyDiskIcon } from 'entasis/icons/floppyDisk';
 
-	let saving = $state(false);
+	const save = () => fetch('/api/profile', { method: 'POST' });
 </script>
 
-<Button variant="outline" color="primary" loading={saving}>
+<Button variant="outline" color="primary" onclick={save}>
 	{#snippet prefix()}{@render floppyDiskIcon()}{/snippet}
 	Save
 </Button>
 ```
+
+The button loads by itself until the promise `onclick` returns settles: a spinner, `aria-busy`, the focus kept, and a second press refused. Pass `loading` only when something else decides: `loading={false}` for a button whose second press has a meaning while the first runs (Play then Stop).
 
 ---
 

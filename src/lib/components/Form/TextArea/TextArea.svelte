@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -118,7 +119,7 @@
 		bind:value={field.value}
 		onkeydown={(e) => {
 			textareaAttrs?.onkeydown?.(e);
-			if (e.defaultPrevented) return;
+			if (e.defaultPrevented || isCompositionKey(e)) return;
 			if (e.key === 'Enter' && !e.shiftKey && onPressEnter) {
 				e.preventDefault();
 				onPressEnter?.(field);

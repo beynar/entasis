@@ -1,4 +1,5 @@
 <script lang="ts" generics="TData">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
@@ -79,6 +80,10 @@
 
 	const handleKeydown = async (event: KeyboardEvent) => {
 		const editorElement = event.currentTarget as HTMLElement;
+		if (isCompositionKey(event)) {
+			event.stopPropagation();
+			return;
+		}
 		if (event.key === 'Escape') {
 			if (editor?.type === 'custom' && holdsOpenLayer(editorElement)) return;
 			event.preventDefault();

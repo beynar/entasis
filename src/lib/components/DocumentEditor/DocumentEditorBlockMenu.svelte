@@ -4,6 +4,7 @@
 	with full APG menu semantics (LTR and RTL) and focus returning to the grip on Escape.
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import type { VirtualElement } from '@floating-ui/dom';
 	import type { BlockMenuController, BlockMenuItem, BlockMenuState, Editor } from 'edytor/core';
@@ -228,6 +229,7 @@
 	};
 
 	const onMenuKeyDown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Tab') {
 			controller.close('blur');
 			return;

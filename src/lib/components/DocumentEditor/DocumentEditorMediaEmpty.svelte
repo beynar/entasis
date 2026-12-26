@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import {
 		embedSourceOf,
@@ -239,6 +240,7 @@
 				inputAttrs={{
 					'aria-label': own.field,
 					onkeydown: (event: KeyboardEvent) => {
+						if (isCompositionKey(event)) return;
 						if (event.key === 'Enter') {
 							event.preventDefault();
 							submitUrl();

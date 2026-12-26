@@ -3,6 +3,7 @@
 	the count, Match case, Previous/Next and Close, plus Replace and Replace all when editable.
 -->
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { FindController, FindState } from 'edytor/core';
@@ -104,6 +105,7 @@
 	]);
 
 	const onQueryKeyDown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeAndFocus();
@@ -115,6 +117,7 @@
 	};
 
 	const onReplaceKeyDown = (event: KeyboardEvent) => {
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeAndFocus();
