@@ -124,7 +124,7 @@ describe('Background from the server', { timeout: 60_000 }, () => {
 		await start(props);
 		expect(still()).toBeNull();
 		expect(compare(sent, first!).mean).toBeLessThan(4);
-		await expect.poll(async () => compare(sent, await seen()).mean).toBeGreaterThan(8);
+		await soon(async () => compare(sent, await seen()).mean).toBeGreaterThan(8);
 		for (const spy of errors) expect(spy).not.toHaveBeenCalled();
 	});
 

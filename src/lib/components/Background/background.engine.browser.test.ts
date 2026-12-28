@@ -81,7 +81,8 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-describe('Background engine', () => {
+// Many of these draw dozens of pictures, which is slow where the processor stands in for the GPU.
+describe('Background engine', { timeout: 60_000 }, () => {
 	test('without WebGL it says so once, and does not try again each frame', async () => {
 		watchContexts(true);
 		const { engine, onPaint } = await mount();
@@ -225,7 +226,7 @@ describe('Background engine', () => {
 				}
 		});
 
-		test('starts from the bare base wherever the shape is', async () => {
+		test.each(SHAPES)('starts from the bare base wherever the %s is', async (shape) => {
 			const picture = await draw();
 			const places = [
 				[0.85, 0.5, 0],
@@ -233,22 +234,21 @@ describe('Background engine', () => {
 				[1, 0, 2.5],
 				[0.2, 0.3, -1.57]
 			];
-			for (const shape of SHAPES)
-				for (const type of ENTRANCES)
-					// Only one that is drawn starts somewhere.
-					for (const from of type === 'draw' ? ORIGINS : (['start'] as const))
-						for (const texture of ['', 'ribbed-glass', 'smoke'] as const)
-							for (const [x, y, angle] of texture ? places.slice(0, 1) : places) {
-								const layers = texture ? [{ type: texture, scale: 1, strength: 1, angle: 0 }] : [];
-								const place = { shape, stops: COLORS, layers, x, y, angle };
-								const at = (progress: number) =>
-									picture({ ...place, entering: { type, from, progress } }).data;
-								const name = [shape, type, from, x, y, angle, texture].join(' ');
-								expect(share(at(0)), name).toBe(0);
-								const [whole, end] = [picture(place).data, at(1)];
-								const changed = end.filter((value, index) => Math.abs(value - whole[index]) > 3);
-								expect(changed.length, name).toBe(0);
-							}
+			for (const type of ENTRANCES)
+				// Only one that is drawn starts somewhere.
+				for (const from of type === 'draw' ? ORIGINS : (['start'] as const))
+					for (const texture of ['', 'ribbed-glass', 'smoke'] as const)
+						for (const [x, y, angle] of texture ? places.slice(0, 1) : places) {
+							const layers = texture ? [{ type: texture, scale: 1, strength: 1, angle: 0 }] : [];
+							const place = { width: 150, height: 100, shape, stops: COLORS, layers, x, y, angle };
+							const at = (progress: number) =>
+								picture({ ...place, entering: { type, from, progress } }).data;
+							const name = [shape, type, from, x, y, angle, texture].join(' ');
+							expect(share(at(0)), name).toBe(0);
+							const [whole, end] = [picture(place).data, at(1)];
+							const changed = end.filter((value, index) => Math.abs(value - whole[index]) > 3);
+							expect(changed.length, name).toBe(0);
+						}
 		});
 
 		test('plays once at the pace of the screen, then a still one rests', async () => {
