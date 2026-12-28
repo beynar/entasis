@@ -22,6 +22,9 @@
 		second = false,
 		bare = false,
 		badge = false,
+		ring = false,
+		page,
+		picture = false,
 		onAfterOpen,
 		onAfterClose,
 		...rest
@@ -43,6 +46,12 @@
 		bare?: boolean;
 		/** Puts a badge over the corner of the trigger. */
 		badge?: boolean;
+		/** Draws a focus ring around the trigger. */
+		ring?: boolean;
+		/** Paints what is around the trigger. */
+		page?: string;
+		/** Lays a picture behind the trigger, beside its ancestors. */
+		picture?: boolean;
 		onAfterOpen?: () => void;
 		onAfterClose?: () => void;
 	} & Pick<
@@ -57,12 +66,20 @@
 	});
 	const look = $derived(
 		'box-sizing: border-box; height: 40px; margin: 0; padding: 0 12px; display: inline-flex; align-items: center; font: 14px monospace; color: rgb(255, 255, 255); background: rgb(200, 30, 30) padding-box; border: 2px solid transparent; border-radius: 9999px; box-shadow: none; transition: background-color 150ms;' +
-			(bare ? ' background: transparent;' : '')
+			(bare ? ' background: transparent;' : '') +
+			(ring ? ' box-shadow: 0 0 0 3px rgb(0, 0, 255);' : '')
 	);
 </script>
 
 <Theme {reduceMotion}>
-	<div {dir} style="position: absolute; top: {top}px; left: {left}px; width: 400px">
+	<div
+		{dir}
+		style="position: absolute; top: {top}px; left: {left}px; width: 400px"
+		style:background={page}
+	>
+		{#if picture}
+			<div style="position: absolute; inset: 0; background: rgb(90, 20, 120)"></div>
+		{/if}
 		<p data-testid="before" style="margin: 0; height: 20px">Before</p>
 		{#if kind === 'menu'}
 			<PopupMenu

@@ -319,7 +319,7 @@
 		</ComponentCard>
 		<ComponentCard
 			title="Morph"
-			description="morph turns the trigger itself into the menu, and the menu back into it. The background, border, radius and shadow travel from one to the other, a ghost or link button fades its background in, and the two contents fade and slide toward the side the menu opens on. The trigger keeps its place, so nothing around it moves. Submenus open as usual."
+			description="morph turns the trigger itself into the menu, and the menu back into it. The box grows from the edges, radius and shadow of the trigger to those of the menu, the background of the trigger fades where it is, and the two contents fade and slide toward the side the menu opens on. The trigger keeps its place, so nothing around it moves. Submenus open as usual."
 			code={`<PopupMenu
 	morph
 	trigger={{ content: 'New', prefix: plusIcon }}

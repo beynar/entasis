@@ -179,7 +179,7 @@
 	{#snippet examples()}
 		<ComponentCard
 			title="Morph"
-			description="morph turns the trigger itself into the panel, and the panel back into it. The background, border, radius and shadow travel from one to the other, and the two contents fade and slide toward the side the panel opens on. The trigger keeps its place, so nothing around it moves. Any element with popover.trigger can be the start, a card as much as a button."
+			description="morph turns the trigger itself into the panel, and the panel back into it. The box grows from the edges, radius and shadow of the trigger to those of the panel, the background of the trigger fades where it is, and the two contents fade and slide toward the side the panel opens on. The trigger keeps its place, so nothing around it moves. Any element with popover.trigger can be the start, a card as much as a button."
 			code={`<Popover morph position="bottom-start" label="Feedback" focusOnOpen="first"
 	trigger={{ content: 'Feedback', prefix: chatCircleIcon, variant: 'outline' }}
 >

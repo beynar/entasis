@@ -1,10 +1,13 @@
 // The morph of a Popover (`morph`): the reference turns into the panel and back. Three layers play
 // between two ends, "closed" (the reference as painted) and "open" (the panel at rest):
 //
-// - the surface, an empty box that owns the background, border, radius and shadow and travels from
-//   the reference's box to the panel's. The panel's own ones are held off meanwhile, so nothing is
+// - the surface, an empty box painted as the panel, whose edges, border, radius and shadow travel
+//   from the reference's to the panel's. The panel's own ones are held off meanwhile, so nothing is
 //   painted twice;
-// - the ghost, an inert copy of the reference's content, which fades and slides away;
+// - the ghost, an inert copy of the reference over the surface: its paint fades where it is, its
+//   content fades with it and slides away. The colour of a reference is never spread over the
+//   surface: turning from black to white while it grows tenfold, it would flash grey over a part
+//   of the page that is light before and after;
 // - the panel, laid out at its final size from the first frame, so its content never reflows. It is
 //   carried by the surface's start corner and cut at its edges, as in a box with `overflow: hidden`,
 //   and fades and slides in from the reference's side once the surface has made room for it.
@@ -32,6 +35,7 @@ type Slide = [x: number, y: number, opacity: number];
 interface Pose {
 	/** The surface's edges and radii, those inside its border, and how far it carries the panel. */
 	box: number[];
+	/** Its place is the one of its content: the paint behind it stays where the reference is. */
 	ghost: Slide;
 	panel: Slide;
 }
@@ -60,8 +64,10 @@ const LOOK = [
  * its size, the arriving one waits for the surface to have made most of its way: neither is seen
  * cut by a box too small for it.
  */
-const OPENING = { ghost: { delay: 0, duration: 0.35 }, panel: { delay: 0.2, duration: 0.8 } };
-const CLOSING = { ghost: { delay: 0.35, duration: 0.65 }, panel: { delay: 0, duration: 0.45 } };
+const OPENING = { ghost: { delay: 0, duration: 0.4 }, panel: { delay: 0.15, duration: 0.7 } };
+const CLOSING = { ghost: { delay: 0.4, duration: 0.6 }, panel: { delay: 0, duration: 0.45 } };
+/** The curve of the ghost: a dark button that starts to fade at full speed blinks. */
+const FADING = 'sineInOut';
 /**
  * The curves of the surface: it opens at once and settles while the panel's content slides in, and
  * on the way back it starts slowly, while that content leaves. They go with the shares above, which
@@ -72,11 +78,12 @@ const CURVES = { open: 'quintOut', closed: 'cubicInOut' } as const;
  * When the surface changes its width: first on the way out, last on the way back, so that a line of
  * the panel or a button as wide as it never meets the side of a box still too narrow.
  */
-const WIDENING = { delay: 0, duration: 0.65 };
+const WIDENING = { delay: 0, duration: 0.55 };
 const NARROWING = { delay: 0.25, duration: 0.75 };
 /**
- * How the background of a reference that has none, or a translucent one, comes and goes: while the
- * surface is still about the reference's size, so the page never shows through a larger one.
+ * How the surface comes and goes under a reference one sees through, over a page that cannot be
+ * copied behind it (see `backdropOf`): while it is still about the reference's size, so the page
+ * never shows through a larger one.
  */
 const FILLING = { delay: 0, duration: 0.15 };
 const EMPTYING = { delay: 0.65, duration: 0.35 };
@@ -104,6 +111,14 @@ const COPIED = [
 		`border-${side}-color`
 	]),
 	...['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) => `border-${c}-radius`)
+];
+/** How an element paints its own box, and the borders that box is measured with. */
+const GROUND = [
+	'opacity',
+	...['Color', 'Image', 'Size', 'Position', 'Repeat', 'Origin', 'Clip'].map(
+		(n) => `background${n}`
+	),
+	...BORDERS.map((side) => `border${side}Width`)
 ];
 /** Elements whose size may come from a custom property set above the reference. */
 const REPLACED = 'svg, img, canvas, video';
@@ -161,31 +176,41 @@ const usedRadii = (style: CSSStyleDeclaration, width: number, height: number) =>
 	return radii.map((radius) => radius * fit);
 };
 
+const split = (value: string) =>
+	!value || value === 'none' ? [] : value.split(/,(?![^(]*\))/).map((shadow) => shadow.trim());
+const join = (shadows: string[]) => shadows.join(', ') || 'none';
+/** The offsets, blur and spread of a computed shadow, in px. */
+const lengthsOf = (shadow: string) => (shadow.match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+
+/**
+ * The shadows a box casts, which travel with it, apart from those that belong to its paint: a ring
+ * (no blur) and a light on its edge (`inset`), which stay with the reference.
+ */
+const sortShadows = (value: string) => {
+	const drawn = (shadow: string) => /\binset\b/.test(shadow) || !lengthsOf(shadow)[2];
+	const shadows = split(value);
+	return {
+		cast: join(shadows.filter((shadow) => !drawn(shadow))),
+		worn: join(shadows.filter(drawn))
+	};
+};
+
 /**
  * Two shadow lists that interpolate smoothly into each other: CSS pairs shadows by position and
  * cuts when one of a pair is `inset`, so each list gets the other's own shadows, transparent.
  */
 export const pairShadows = (from: string, to: string): [string, string] => {
-	const split = (value: string) =>
-		!value || value === 'none' ? [] : value.split(/,(?![^(]*\))/).map((shadow) => shadow.trim());
 	const faded = (shadow: string) =>
 		shadow.replace(/^[a-z-]+\([^)]*\)|^#\w+|^[a-z]+/i, 'transparent');
 	const [a, b] = [split(from), split(to)];
 	const leaving = a.filter((shadow) => !b.includes(shadow));
 	const arriving = b.filter((shadow) => !a.includes(shadow));
 	const shared = b.filter((shadow) => a.includes(shadow));
-	const list = (shadows: string[]) => shadows.join(', ') || 'none';
 	return [
-		list([...shared, ...leaving, ...arriving.map(faded)]),
-		list([...shared, ...leaving.map(faded), ...arriving])
+		join([...shared, ...leaving, ...arriving.map(faded)]),
+		join([...shared, ...leaving.map(faded), ...arriving])
 	];
 };
-
-/** A paint over the surface that cannot interpolate (a gradient) or sits on it (a hover tint). */
-interface Coat {
-	style: Partial<CSSStyleDeclaration>;
-	opacity: number;
-}
 
 /** How a box is painted: its own edges, and what the surface needs to look like it. */
 interface Look {
@@ -193,11 +218,15 @@ interface Look {
 	radii: number[];
 	/** The box inside the border, which content is clipped to. */
 	inner: { edges: Edges; radii: number[] };
-	/** Whether its border is left out, being transparent and beside the background. */
-	hollow: boolean;
 	frame: Frame;
-	coats: Coat[];
+	/** Its border box, and everything painted in it but the border. */
+	paint: { edges: Edges; frame: Frame };
 }
+
+const read = (element: Element, names: readonly string[]): Frame => {
+	const style = getComputedStyle(element) as unknown as Frame;
+	return Object.fromEntries(names.map((name) => [name, style[name] ?? '']));
+};
 
 /** The state tints an element paints through its pseudo-elements, and their opacity. */
 const tintsOf = (element: Element) =>
@@ -233,10 +262,18 @@ const lookOf = (element: HTMLElement, rect: DOMRect): Look => {
 	let edges: Edges = rect;
 	// A background kept inside a transparent border (every solid Button): the border is not seen,
 	// so the surface starts from the box that is.
-	const hollow =
-		style.backgroundClip === 'padding-box' &&
-		BORDERS.every((side) => transparent(style[`border${side}Color`]));
-	if (hollow) {
+	const bare = BORDERS.every((side) => transparent(style[`border${side}Color`]));
+	const paint: Look['paint'] = {
+		edges: rect,
+		frame: {
+			...read(element, GROUND),
+			// The surface keeps the border: a background under it would cover it.
+			backgroundClip: bare ? style.backgroundClip : 'padding-box',
+			borderRadius: radii.map(px).join(' '),
+			boxShadow: sortShadows(style.boxShadow).worn
+		}
+	};
+	if (bare && style.backgroundClip === 'padding-box') {
 		({ edges, radii } = inside(edges, radii));
 		width = [0, 0, 0, 0];
 		frame.backgroundClip = 'border-box';
@@ -246,15 +283,7 @@ const lookOf = (element: HTMLElement, rect: DOMRect): Look => {
 		frame[`border${side}Color`] = style[`border${side}Color`];
 		frame[`border${side}Style`] = style[`border${side}Style`];
 	});
-	const coats: Coat[] = [];
-	if (style.backgroundImage !== 'none') {
-		const { backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat } = style;
-		coats.push({
-			style: { backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat },
-			opacity: 1
-		});
-	}
-	return { edges, radii, inner: inside(edges, radii), hollow, frame, coats };
+	return { edges, radii, inner: inside(edges, radii), frame, paint };
 };
 
 /** Makes both frames of a surface agree on what CSS cannot blend: shadow lists and border styles. */
@@ -268,10 +297,7 @@ const reconcile = (from: Frame, to: Frame): [Frame, Frame] => {
 			return;
 		bare[`border${side}Width`] = bordered[`border${side}Width`];
 		bare[`border${side}Style`] = bordered[`border${side}Style`];
-		// Over a plain background, from its colour: a light border would ring a surface still dark.
-		bare[`border${side}Color`] = opaque(bare.backgroundColor)
-			? bare.backgroundColor
-			: 'transparent';
+		bare[`border${side}Color`] = 'transparent';
 	};
 	for (const side of BORDERS) {
 		lend(a, b, side);
@@ -280,17 +306,68 @@ const reconcile = (from: Frame, to: Frame): [Frame, Frame] => {
 	return [a, b];
 };
 
-const read = (element: Element, names: readonly string[]): Frame => {
-	const style = getComputedStyle(element) as unknown as Frame;
-	return Object.fromEntries(names.map((name) => [name, style[name] ?? '']));
-};
-
 const layer = (doc: Document) => {
 	const node = doc.createElement('div');
 	node.setAttribute('aria-hidden', 'true');
 	node.inert = true;
 	Object.assign(node.style, { position: 'absolute', pointerEvents: 'none', margin: '0' });
 	return node;
+};
+
+/** A layer that paints a box as `frame` says, placed from the corner of `origin`. */
+const painted = (doc: Document, box: Edges, origin: Edges, frame: Frame) => {
+	const node = layer(doc);
+	Object.assign(
+		node.style,
+		{
+			boxSizing: 'border-box',
+			top: px(box.top - origin.top),
+			left: px(box.left - origin.left),
+			width: px(box.right - box.left),
+			height: px(box.bottom - box.top),
+			borderStyle: 'solid',
+			borderColor: 'transparent',
+			borderWidth: '0'
+		},
+		frame
+	);
+	return node;
+};
+
+/**
+ * What the page shows behind the reference, for a copy one sees through: the backgrounds of its
+ * ancestors down from the first opaque one, each at its place. Null when something else shows
+ * there: a picture beside the reference's ancestors, or one of them blurred, masked or faded.
+ */
+const backdropOf = (
+	reference: HTMLElement,
+	origin: Edges,
+	box: Look['inner'],
+	wrapper: HTMLElement
+) => {
+	const doc = reference.ownerDocument;
+	const { left, top, width, height } = reference.getBoundingClientRect();
+	const under = doc
+		.elementsFromPoint(left + width / 2, top + height / 2)
+		.find((element) => !reference.contains(element) && !wrapper.contains(element));
+	if (under && !under.contains(reference)) return null;
+	const patch = painted(doc, box.edges, origin, {
+		overflow: 'hidden',
+		backgroundColor: 'Canvas',
+		borderRadius: box.radii.map(px).join(' ')
+	});
+	for (let node = reference.parentElement; node; node = node.parentElement) {
+		const style = getComputedStyle(node);
+		const plain = (value: string | undefined) => !value || value === 'none';
+		if (!plain(style.backdropFilter) || !plain(style.maskImage) || +style.opacity < 1) return null;
+		if (transparent(style.backgroundColor) && plain(style.backgroundImage)) continue;
+		patch.prepend(painted(doc, node.getBoundingClientRect(), box.edges, read(node, GROUND)));
+		if (!opaque(style.backgroundColor)) continue;
+		// The page's own background reaches past the box of `body`.
+		patch.style.backgroundColor = style.backgroundColor;
+		break;
+	}
+	return patch;
 };
 
 /**
@@ -347,10 +424,27 @@ interface Stage {
 	bleed: number[];
 }
 
+/**
+ * How far the reference's content can slide towards `x` and `y` before it leaves the paint behind
+ * it: white text would be cut at the edge of a dark button, being out of sight past it.
+ */
+const slideIn = (reference: HTMLElement, { edges, frame }: Look['paint'], x: number, y: number) => {
+	if (transparent(frame.backgroundColor) && frame.backgroundImage === 'none') return [x, y];
+	const range = reference.ownerDocument.createRange();
+	range.selectNodeContents(reference);
+	const content = range.getBoundingClientRect();
+	const within = (way: number, before: number, after: number) =>
+		Math.sign(way) * Math.min(Math.abs(way), Math.max(0, way < 0 ? before : after));
+	return [
+		within(x, content.left - edges.left, edges.right - content.right),
+		within(y, content.top - edges.top, edges.bottom - content.bottom)
+	];
+};
+
 /** What of a pose's `box` lies across the page: its left and right edges, and `carryX`. */
 const ACROSS = new Set([1, 3, 9, 11, 16]);
 
-/** The styles of the three layers at one moment. */
+/** The styles of the three layers at one moment, and of the content inside the ghost. */
 const draw = ({ box, ghost, panel }: Pose, { wrapper, layout, bleed }: Stage) => {
 	const [edges, radii, inner, innerRadii] = [0, 4, 8, 12].map((at) => box.slice(at, at + 4));
 	/** The box as seen from a layer whose top left corner is drawn at `x`, `y`. */
@@ -362,10 +456,7 @@ const draw = ({ box, ghost, panel }: Pose, { wrapper, layout, bleed }: Stage) =>
 	];
 	const [x, y] = [box[16] + panel[0], box[17] + panel[1]];
 	const wide = [edges[0] - bleed[0], edges[1] + bleed[1], edges[2] + bleed[2], edges[3] - bleed[3]];
-	const seat = [
-		layout.left - wrapper.left + ghost[0],
-		layout.top - wrapper.top + ghost[1]
-	] as const;
+	const seat = [layout.left - wrapper.left, layout.top - wrapper.top] as const;
 	return {
 		surface: {
 			top: px(edges[0]),
@@ -381,16 +472,23 @@ const draw = ({ box, ghost, panel }: Pose, { wrapper, layout, bleed }: Stage) =>
 		} as Frame,
 		ghost: {
 			opacity: String(ghost[2]),
-			translate: `${px(ghost[0])} ${px(ghost[1])}`,
 			clipPath: cut(
 				from(wide, ...seat),
 				bleed.some(Boolean) ? [0, 0, 0, 0] : radii,
 				layout.width,
 				layout.height
 			)
-		} as Frame
+		} as Frame,
+		content: { translate: `${px(ghost[0])} ${px(ghost[1])}` } as Frame
 	};
 };
+
+/** What shows the reference in its ghost, besides its content. */
+interface Behind {
+	own: Look;
+	tints: ReturnType<typeof tintsOf>;
+	backdrop: HTMLElement | null;
+}
 
 /** One popover's morph, from the panel's first placement until the panel leaves the page. */
 export class PanelMorph {
@@ -399,8 +497,9 @@ export class PanelMorph {
 	#reference: HTMLElement | null = null;
 	#surface: HTMLElement | null = null;
 	#ghost: HTMLElement | null = null;
+	/** The copied content inside the ghost, the only part of it that moves. */
+	#content: HTMLElement | null = null;
 	#bleed = [0, 0, 0, 0];
-	#coats: Array<{ node: HTMLElement; open: number; closed: number }> = [];
 	#playing: Animation[] = [];
 	/** The next frame the layers are brought to; see `#follow`. */
 	#frame = 0;
@@ -460,7 +559,6 @@ export class PanelMorph {
 		// What is on screen, when a morph is under way.
 		const current = this.#surface &&
 			this.#pose && { pose: this.#pose(), look: read(this.#surface, LOOK) };
-		const coats = this.#coats.map(({ node }) => getComputedStyle(node).opacity);
 
 		// Both ends are measured with nothing held: the panel's own look, the reference's own paint.
 		this.#stop();
@@ -473,14 +571,25 @@ export class PanelMorph {
 		const own = lookOf(reference, back ? layout : reference.getBoundingClientRect());
 		const rest = lookOf(this.#panel, wrapper);
 		const tints = tintsOf(reference);
-		if (!current || back) this.#copy(reference, layout, wrapper);
+		const solid = opaque(own.paint.frame.backgroundColor) && +own.frame.opacity === 1;
+		const backdrop = solid ? null : backdropOf(reference, layout, own.inner, this.#wrapper);
+		if (!current || back) this.#copy(reference, layout, wrapper, { own, tints, backdrop });
 		if (back) {
 			reference.style.transition = transition;
 			this.#left = { look: own, tints, duration: duration / 2 };
 		}
-		if (!current) this.#paint(back ? rest : own, own, rest, back ? [] : tints);
+		// The surface is painted as the panel all along, under the ghost that shows the reference.
+		const covered = solid || backdrop !== null;
+		const { opacity, backgroundColor, backgroundClip } = rest.frame;
+		const closed: Frame = {
+			...own.frame,
+			...(covered ? { opacity, backgroundColor } : { backgroundColor: 'transparent' }),
+			backgroundClip,
+			boxShadow: sortShadows(own.frame.boxShadow).cast
+		};
+		if (!current) this.#paint(back ? rest.frame : closed, rest);
 
-		const ends = this.#ends(own, rest, wrapper, layout, params);
+		const ends = this.#ends(reference, own, rest, wrapper, layout, params);
 		const from = current?.pose ?? ends[back ? 'open' : 'closed'];
 		const to = ends[target];
 		const parts = back ? CLOSING : OPENING;
@@ -491,21 +600,21 @@ export class PanelMorph {
 					: easingFunctions[easing](time);
 				return value + (to.box[index] - value) * share;
 			}),
-			ghost: mix(from.ghost, to.ghost, progress(parts.ghost, time)),
+			ghost: mix(from.ghost, to.ghost, progress(parts.ghost, time, FADING)),
 			panel: mix(from.panel, to.panel, progress(parts.panel, time))
 		});
 		const stage = { wrapper, layout, bleed: this.#bleed };
 		const frames = Array.from({ length: FRAMES + 1 }, (_, index) =>
 			draw(at(index / FRAMES), stage)
 		);
-		const [surface, ghost, panel] = [this.#surface!, this.#ghost!, this.#panel];
-		const layers = { surface, ghost, panel };
+		const [surface, panel] = [this.#surface!, this.#panel];
+		const layers = { ghost: this.#ghost!, content: this.#content!, panel };
 		const clock = this.#animate(
 			surface,
 			frames.map((frame) => frame.surface),
 			{ duration }
 		);
-		for (const name of ['ghost', 'panel'] as const)
+		for (const name of ['ghost', 'content', 'panel'] as const)
 			this.#animate(
 				layers[name],
 				frames.map((frame) => frame[name]),
@@ -513,9 +622,12 @@ export class PanelMorph {
 			);
 
 		const timing = { duration, easing: easingBezierStrings[easing] };
-		const looks = [current?.look ?? (back ? rest : own).frame, (back ? own : rest).frame] as const;
+		const looks = [
+			current?.look ?? (back ? rest.frame : closed),
+			back ? closed : rest.frame
+		] as const;
 		this.#animate(surface, reconcile(...looks), timing);
-		if (!opaque(own.frame.backgroundColor)) {
+		if (!covered) {
 			const { delay, duration: part } = back ? EMPTYING : FILLING;
 			this.#animate(
 				surface,
@@ -523,10 +635,6 @@ export class PanelMorph {
 				{ ...timing, delay: delay * duration, duration: part * duration }
 			);
 		}
-		this.#coats.forEach(({ node, open, closed }, index) => {
-			const start = coats[index] ?? String(back ? open : closed);
-			this.#animate(node, [{ opacity: start }, { opacity: String(back ? closed : open) }], timing);
-		});
 		this.#pose = () => at(Math.min(1, Number(clock.currentTime ?? 0) / duration));
 		this.#follow(clock);
 
@@ -547,8 +655,16 @@ export class PanelMorph {
 	}
 
 	/** The two ends every layer plays between, whichever way it goes. */
-	#ends(own: Look, rest: Look, wrapper: DOMRect, layout: DOMRect, params: FSOParams) {
+	#ends(
+		reference: HTMLElement,
+		own: Look,
+		rest: Look,
+		wrapper: DOMRect,
+		layout: DOMRect,
+		params: FSOParams
+	) {
 		const [x, y] = [this.#travel(params.x, 'width'), this.#travel(params.y, 'height')];
+		const [away, down] = slideIn(reference, own.paint, -x, -y);
 		const hidden = params.opacity ?? 0;
 		const { opacity, direction } = getComputedStyle(this.#panel);
 		const box = (look: Look, carryX: number, carryY: number) => [
@@ -570,7 +686,7 @@ export class PanelMorph {
 			},
 			open: {
 				box: box(rest, 0, 0),
-				ghost: [-x, -y, hidden],
+				ghost: [away, down, hidden],
 				panel: [0, 0, +opacity]
 			}
 		} satisfies Record<string, Pose>;
@@ -582,44 +698,28 @@ export class PanelMorph {
 		return ((parseFloat(value) || 0) / 100) * this.#wrapper.getBoundingClientRect()[side];
 	}
 
-	/** Puts the surface behind the panel, with a coat for each paint only one end has. */
-	#paint(start: Look, own: Look, rest: Look, tints: ReturnType<typeof tintsOf>) {
-		const doc = this.#wrapper.ownerDocument;
-		const surface = layer(doc);
-		surface.style.boxSizing = 'border-box';
-		Object.assign(surface.style, start.frame);
-		const coat = ({ style }: Coat, open: number, closed: number, inset = '0') => {
-			const node = layer(doc);
-			Object.assign(node.style, { inset, borderRadius: 'inherit', ...style });
-			surface.append(node);
-			return { node, open, closed };
-		};
-		// The surface may carry the panel's border where the reference shows its own paint.
-		const over = own.hollow
-			? BORDERS.map((side) => px(-parseFloat(rest.frame[`border${side}Width`]))).join(' ')
-			: '0';
-		this.#coats = [
-			...own.coats.map((paint) => coat(paint, 0, paint.opacity, over)),
-			...rest.coats.map((paint) => coat(paint, paint.opacity, 0)),
-			// The hover or press tint the trigger was painted with when it was pressed.
-			...tints
-				.filter((tint) => tint.opacity > 0)
-				.map(({ color: backgroundColor, opacity }) =>
-					coat({ style: { backgroundColor }, opacity }, 0, opacity, over)
-				)
-		];
+	/** Puts the surface behind the panel, with the panel's own image if it has one. */
+	#paint(start: Frame, { paint }: Look) {
+		const surface = layer(this.#wrapper.ownerDocument);
+		Object.assign(surface.style, { boxSizing: 'border-box' }, paint.frame, start);
 		this.#wrapper.prepend(surface);
 		this.#surface = surface;
 	}
 
-	/** Puts a fresh copy of the reference's content over the surface, where the reference is. */
-	#copy(reference: HTMLElement, layout: DOMRect, wrapper: DOMRect) {
+	/** Puts a fresh copy of the reference over the surface, where the reference is. */
+	#copy(
+		reference: HTMLElement,
+		layout: DOMRect,
+		wrapper: DOMRect,
+		{ own, tints, backdrop }: Behind
+	) {
+		const doc = this.#wrapper.ownerDocument;
 		// A reference inside a zoomed canvas is laid out at another size than it is drawn. Otherwise
 		// the drawn size is the exact one: `offsetWidth` rounds it, which would move centred text.
 		const ratio = layout.width / (reference.offsetWidth || layout.width);
 		const zoom = Math.abs(ratio - 1) * layout.width > 1 ? ratio : 1;
 		const [width, height] = [layout.width / zoom, layout.height / zoom];
-		const ghost = layer(this.#wrapper.ownerDocument);
+		const ghost = layer(doc);
 		const { copy, bleed } = copyContent(reference, width, height);
 		Object.assign(ghost.style, {
 			display: 'flex',
@@ -627,15 +727,37 @@ export class PanelMorph {
 			top: px(layout.top - wrapper.top),
 			width: px(layout.width),
 			height: px(layout.height),
-			willChange: 'translate, opacity'
+			willChange: 'opacity'
 		});
+		copy.style.willChange = 'translate';
 		if (zoom !== 1)
 			Object.assign(copy.style, { transform: `scale(${zoom})`, transformOrigin: '0 0' });
-		ghost.append(copy);
+		const { edges, frame } = own.paint;
+		const paint = painted(doc, edges, layout, frame);
+		// The hover or press tint the trigger was painted with when it was pressed.
+		for (const { color, opacity } of tints)
+			if (opacity > 0) {
+				const tint = layer(doc);
+				Object.assign(tint.style, {
+					inset: '0',
+					borderRadius: 'inherit',
+					backgroundColor: color,
+					opacity: String(opacity)
+				});
+				paint.append(tint);
+			}
+		ghost.append(...(backdrop ? [backdrop] : []), paint, copy);
 		this.#ghost?.remove();
 		this.#wrapper.insertBefore(ghost, this.#panel);
 		this.#ghost = ghost;
-		this.#bleed = bleed;
+		this.#content = copy;
+		// A ring is drawn outside the border, which the surface may leave out.
+		const rings = split(frame.boxShadow).filter((shadow) => !/\binset\b/.test(shadow));
+		const ring = Math.max(0, ...rings.map((shadow) => lengthsOf(shadow)[3] ?? 0));
+		const [border, drawn] = [edgesOf(edges), edgesOf(own.edges)];
+		this.#bleed = bleed.map((out, side) =>
+			ring ? Math.max(out, ring + Math.abs(border[side] - drawn[side])) : out
+		);
 	}
 
 	#animate(node: HTMLElement, frames: Frame[], timing: KeyframeAnimationOptions) {
@@ -685,8 +807,7 @@ export class PanelMorph {
 		this.#stop();
 		this.#surface?.remove();
 		this.#ghost?.remove();
-		this.#surface = this.#ghost = this.#pose = null;
-		this.#coats = [];
+		this.#surface = this.#ghost = this.#content = this.#pose = null;
 		this.#wrapper.style.pointerEvents = '';
 		this.#panel.style.willChange = '';
 	}

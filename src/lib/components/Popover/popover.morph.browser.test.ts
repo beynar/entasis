@@ -14,11 +14,13 @@ const mount = (props: Partial<Props> = {}) =>
 
 const trigger = () => document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
 const panel = () => document.querySelector<HTMLElement>('[data-side]');
-/** The surface and the copy of the trigger's content, in this order, while they play. */
+/** The surface and the ghost of the trigger, in this order, while they play. */
 const layers = () =>
 	[...(panel()?.parentElement?.children ?? [])].filter(
 		(node): node is HTMLElement => node !== panel() && node instanceof HTMLElement
 	);
+/** The copied content, the part of the ghost that slides. */
+const content = () => layers()[1].lastElementChild!;
 const box = (element: Element) => {
 	const { left, top, right, bottom } = element.getBoundingClientRect();
 	return { left, top, right, bottom };
@@ -32,14 +34,20 @@ const shift = (element: Element) => {
 	return { x: x || 0, y };
 };
 
-/** Whether a colour is the trigger's, whatever space the engine interpolates in. */
-const isRed = (color: string) => {
+/** The red, green, blue and alpha of a colour, whatever space the engine writes it in. */
+const rgba = (color: string) => {
 	const context = document.createElement('canvas').getContext('2d')!;
 	context.fillStyle = color;
 	context.fillRect(0, 0, 1, 1);
-	const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-	return Math.abs(r - 200) < 3 && Math.abs(g - 30) < 3 && Math.abs(b - 30) < 3;
+	return [...context.getImageData(0, 0, 1, 1).data];
 };
+const background = (element: Element) => rgba(getComputedStyle(element).backgroundColor);
+/** Whether two colours look the same. */
+const same = (a: number[], b: number[]) => a.every((value, at) => Math.abs(value - b[at]) < 3);
+const RED = [200, 30, 30, 255];
+/** What a box of `color` inside the ghost covers. */
+const paintOf = (color: number[]) =>
+	[...layers()[1].querySelectorAll('*')].find((node) => same(background(node), color));
 
 /** The page's own animations: everything the morph plays, but not a press or hover transition. */
 const morphs = () =>
@@ -101,7 +109,9 @@ describe('the two ends', () => {
 		const [surface, ghost] = layers();
 		near(box(surface), painted);
 		const start = getComputedStyle(surface);
-		expect(isRed(start.backgroundColor)).toBe(true);
+		// The copy is painted as the trigger, over a surface that has the panel's colour already.
+		near(box(paintOf(RED)!), seen);
+		expect(same(background(surface), RED)).toBe(false);
 		// A pill keeps the radius it is drawn with, not the `9999px` it is written with.
 		expect(parseFloat(start.borderTopLeftRadius)).toBeCloseTo(18, 0);
 		expect(getComputedStyle(trigger()).opacity).toBe('0');
@@ -137,7 +147,8 @@ describe('the two ends', () => {
 			right: seen.right - 2,
 			bottom: seen.bottom - 2
 		});
-		expect(isRed(getComputedStyle(layers()[0]).backgroundColor)).toBe(true);
+		near(box(paintOf(RED)!), seen);
+		expect(+getComputedStyle(layers()[1]).opacity).toBeCloseTo(1, 1);
 		await resume();
 		await expect.poll(panel).toBeNull();
 		expect(onAfterClose).toHaveBeenCalledTimes(1);
@@ -157,35 +168,95 @@ describe('the two ends', () => {
 	});
 });
 
-describe('a trigger without a background', () => {
-	/** The alpha a colour is painted with. */
-	const alpha = (color: string) => {
-		const context = document.createElement('canvas').getContext('2d')!;
-		context.fillStyle = color;
-		context.fillRect(0, 0, 1, 1);
-		return context.getImageData(0, 0, 1, 1).data[3] / 255;
+describe('the colours', () => {
+	const moments = [0, 0.1, 0.2, 0.35, 0.5, 0.75, 0.99];
+	const seek = async (progress: number, duration: number) => {
+		for (const animation of morphs()) animation.currentTime = progress * duration;
+		await nextFrame();
+		await nextFrame();
 	};
-	const filled = () => alpha(getComputedStyle(layers()[0]).backgroundColor);
 
-	test.each([
-		[0, 0],
-		[0.4, 1]
-	])('is filled before the panel spreads over its neighbours: %s in', async (progress, alpha) => {
-		mount({ bare: true });
-		await freeze(press, progress);
-		expect(filled()).toBeCloseTo(alpha, 1);
+	test('the colour of the trigger never spreads: it fades where the trigger is', async () => {
+		const { rerender } = await mount();
+		await opened();
+		const own = background(panel()!);
+		await rerender({ duration: 4000 });
+		await freeze(() => userEvent.keyboard('{Escape}'), 0);
+		const seen = box(trigger());
+		const check = () => {
+			expect(same(background(layers()[0]), own)).toBe(true);
+			near(box(paintOf(RED)!), seen);
+		};
+		for (const moment of moments) {
+			await seek(moment, 4000);
+			check();
+		}
+		await resume();
+		await expect.poll(panel).toBeNull();
+		await freeze(press, 0);
+		for (const moment of moments) {
+			await seek(moment, 4000);
+			check();
+		}
+		await rerender({ duration: 200 });
+	});
+
+	test('the text of a painted trigger slides no further than its paint', async () => {
+		mount();
+		await freeze(press, 0.44);
+		const [paint, text] = [box(paintOf(RED)!), box(content().querySelector('span')!)];
+		expect(shift(content()).y).toBeGreaterThan(2);
+		expect(text.bottom).toBeLessThanOrEqual(paint.bottom + 0.5);
 		await resume();
 	});
 
-	test.each([
-		[0.5, 1],
-		[1, 0]
-	])('is emptied once the panel is back to its size: %s out', async (progress, alpha) => {
-		mount({ bare: true });
-		await opened();
-		await freeze(() => userEvent.keyboard('{Escape}'), progress);
-		expect(filled()).toBeCloseTo(alpha, 1);
+	test('a focus ring stays around the copy of the trigger', async () => {
+		mount({ ring: true });
+		await freeze(press, 0);
+		expect(getComputedStyle(layers()[0]).boxShadow).not.toContain('0px 0px 0px 3px');
+		expect(getComputedStyle(paintOf(RED)!).boxShadow).toContain('0px 0px 0px 3px');
+		// Three pixels from the border, itself two from the surface.
+		expect(getComputedStyle(layers()[1]).clipPath).toMatch(/inset\(-3px/);
 		await resume();
+	});
+
+	describe('behind a trigger one sees through', () => {
+		test('the page is copied, and fades with it', async () => {
+			mount({ bare: true, page: 'rgb(20, 90, 60)' });
+			await freeze(press, 0);
+			expect(background(layers()[0])[3]).toBe(255);
+			const seen = box(trigger());
+			near(box(paintOf([20, 90, 60, 255])!), {
+				left: seen.left + 2,
+				top: seen.top + 2,
+				right: seen.right - 2,
+				bottom: seen.bottom - 2
+			});
+			await resume();
+		});
+
+		// A picture beside the trigger's ancestors cannot be copied: the surface comes in early and
+		// goes late, while it is about the size of the trigger.
+		const filled = () => background(layers()[0])[3] / 255;
+		test.each([
+			[0, 0],
+			[0.4, 1]
+		])('a picture: filled before it spreads over its neighbours: %s in', async (at, alpha) => {
+			mount({ bare: true, picture: true });
+			await freeze(press, at);
+			expect(filled()).toBeCloseTo(alpha, 1);
+			await resume();
+		});
+		test.each([
+			[0.5, 1],
+			[1, 0]
+		])('a picture: emptied once it is back to its size: %s out', async (at, alpha) => {
+			mount({ bare: true, picture: true });
+			await opened();
+			await freeze(() => userEvent.keyboard('{Escape}'), at);
+			expect(filled()).toBeCloseTo(alpha, 1);
+			await resume();
+		});
 	});
 });
 
@@ -237,7 +308,7 @@ describe('the contents follow the side', () => {
 		expect(panel()!.dataset.side).toBe(side);
 		// The panel comes from the trigger's side, the copy leaves toward the panel's.
 		for (const [element, sign] of [
-			[layers()[1], 1],
+			[content(), 1],
 			[panel()!, -1]
 		] as const) {
 			const { x, y } = shift(element);
@@ -259,7 +330,7 @@ describe('the contents follow the side', () => {
 		mount({ top: window.innerHeight - 90 });
 		await freeze(press, 0.5);
 		expect(panel()!.dataset.side).toBe('top');
-		expect(shift(layers()[1]).y).toBeLessThan(0);
+		expect(shift(content()).y).toBeLessThan(0);
 		expect(shift(panel()!).y).toBeGreaterThan(0);
 		await resume();
 		expect(Math.abs(box(panel()!).bottom - box(trigger()).bottom)).toBeLessThanOrEqual(0.5);
@@ -392,14 +463,15 @@ describe('the contents stay in their box', () => {
 		press();
 		await expect.poll(() => layers().length).toBe(2);
 		await expect.poll(() => +getComputedStyle(panel()!).opacity).toBeGreaterThan(0.2);
-		const [surface, ghost] = layers();
+		const [surface] = layers();
+		const copy = content() as HTMLElement;
 		const [clock] = surface.getAnimations();
-		for (const layer of [ghost, panel()!])
+		for (const layer of [copy, panel()!])
 			expect(slides(layer).map((animation) => animation.playState)).toEqual(['paused']);
 		await new Promise<void>((done) =>
 			requestAnimationFrame(() => {
 				// Registered after the morph's own frame: what is about to be painted.
-				expect(slides(ghost)[0].currentTime).toBe(clock.currentTime);
+				expect(slides(copy)[0].currentTime).toBe(clock.currentTime);
 				done();
 			})
 		);
@@ -433,7 +505,7 @@ describe('where it opens', () => {
 		await freeze(press, 0.5);
 		expect(panel()!.dataset.side).toBe('inline-end');
 		expect(shift(panel()!).x).toBeGreaterThan(0);
-		expect(shift(layers()[1]).x).toBeLessThan(0);
+		expect(shift(content()).x).toBeLessThan(0);
 		await resume();
 	});
 

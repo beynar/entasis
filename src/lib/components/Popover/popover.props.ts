@@ -297,11 +297,12 @@ export type PopoverProps<Payload = unknown> = WithAttachments<{
 	 */
 	inline?: boolean;
 	/**
-	 * Turns the reference into the panel and back, instead of opening a panel beside it: the
-	 * background, border, radius and shadow of the reference travel to the panel's own (one without
-	 * a background fades it in). The content of the reference fades and slides out toward the side
-	 * the panel opens on, and the panel's own follows it in the same way, cut at the edges of the
-	 * box as it grows. The reference keeps its place in the page, so nothing around it moves.
+	 * Turns the reference into the panel and back, instead of opening a panel beside it: the box
+	 * grows from the edges, radius and shadow of the reference to the panel's own, in the panel's
+	 * colour from the start, and the background of the reference fades where it is. The content of
+	 * the reference fades with it and slides toward the side the panel opens on, and the panel's own
+	 * follows it in the same way, cut at the edges of the box as it grows. The reference keeps its
+	 * place in the page, so nothing around it moves.
 	 *
 	 * The panel opens over the reference, from the edge and the alignment `position` names, and
 	 * flips like any other; `offset` counts from that edge (default 0), the panel is never narrower
