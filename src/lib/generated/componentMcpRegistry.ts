@@ -140,6 +140,7 @@ import { popoverDescription } from '$lib/components/Popover/popover.mcp.js';
 import { tourDescription } from '$lib/components/Tour/tour.mcp.js';
 import { tooltipDescription } from '$lib/components/Tooltip/tooltip.mcp.js';
 import { audioPlayerDescription } from '$lib/components/AudioPlayer/audioPlayer.mcp.js';
+import { backgroundDescription } from '$lib/components/Background/background.mcp.js';
 import { beforeAfterDescription } from '$lib/components/BeforeAfter/beforeAfter.mcp.js';
 import { carouselDescription } from '$lib/components/Carousel/carousel.mcp.js';
 import { imageGalleryDescription } from '$lib/components/ImageGallery/imageGallery.mcp.js';
@@ -320,6 +321,7 @@ export const componentMcpRegistry = {
 	tour: tourDescription,
 	tooltip: tooltipDescription,
 	'audio-player': audioPlayerDescription,
+	background: backgroundDescription,
 	'before-after': beforeAfterDescription,
 	carousel: carouselDescription,
 	'image-gallery': imageGalleryDescription,

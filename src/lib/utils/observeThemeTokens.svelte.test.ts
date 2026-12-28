@@ -24,4 +24,24 @@ describe('observeThemeTokens', () => {
 		await nextFrame();
 		expect(callback).toHaveBeenCalledTimes(2);
 	});
+
+	it('also follows a node and its ancestors, when it is given one', async () => {
+		const callback = vi.fn();
+		const zone = document.body.appendChild(document.createElement('div'));
+		const node = zone
+			.appendChild(document.createElement('div'))
+			.appendChild(document.createElement('div'));
+		const stop = observeThemeTokens(callback, node);
+
+		zone.style.setProperty('--color-primary', 'red');
+		await nextFrame();
+		expect(callback).toHaveBeenCalledTimes(1);
+
+		node.style.setProperty('--color-primary', 'blue');
+		await nextFrame();
+		expect(callback).toHaveBeenCalledTimes(2);
+
+		stop();
+		zone.remove();
+	});
 });

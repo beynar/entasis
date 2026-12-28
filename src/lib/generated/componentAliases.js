@@ -143,6 +143,7 @@ export const componentAliases = {
 	'entasis/tour': './src/lib/components/Tour/index.ts',
 	'entasis/tooltip': './src/lib/components/Tooltip/index.ts',
 	'entasis/audio-player': './src/lib/components/AudioPlayer/index.ts',
+	'entasis/background': './src/lib/components/Background/index.ts',
 	'entasis/before-after': './src/lib/components/BeforeAfter/index.ts',
 	'entasis/carousel': './src/lib/components/Carousel/index.ts',
 	'entasis/image-gallery': './src/lib/components/ImageGallery/index.ts',

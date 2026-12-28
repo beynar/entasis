@@ -619,6 +619,10 @@ export const componentNavigationSections = [
 				text: 'Audio player'
 			},
 			{
+				href: '/components/background',
+				text: 'Background'
+			},
+			{
 				href: '/components/before-after',
 				text: 'Before / after'
 			},

@@ -216,6 +216,9 @@
 				if (!resolved || !designTokens) return undefined;
 				return (designTokens as Record<string, ThemeDesignTokens | undefined>)[resolved]
 					?.selectedColor;
+			},
+			get designTokens() {
+				return designTokens;
 			}
 		},
 		theme

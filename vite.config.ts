@@ -1,3 +1,5 @@
+import type { BackgroundProps } from './src/lib/components/Background/background.props.js';
+import type { ThemeDesignTokenMap } from './src/lib/components/Theme/theme.designTokens.js';
 import font from '@svelte-plugin/font';
 import tailwindcss from '@tailwindcss/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
@@ -147,6 +149,16 @@ export default defineConfig(async ({ mode }) => ({
 									typeof import('./src/lib/testing/hydrationForm.test-helper.js')
 								>('/src/lib/testing/hydrationForm.test-helper.ts');
 								return renderForm();
+							},
+							async renderBackground(
+								{ project }: BrowserCommandContext,
+								props: BackgroundProps,
+								designTokens?: ThemeDesignTokenMap
+							) {
+								const { renderBackground } = await project.import<
+									typeof import('./src/lib/components/Background/background.test-helper.js')
+								>('/src/lib/components/Background/background.test-helper.ts');
+								return renderBackground(props, designTokens);
 							}
 						}
 					}

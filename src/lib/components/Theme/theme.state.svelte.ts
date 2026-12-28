@@ -4,6 +4,7 @@ import { BROWSER as browser } from 'esm-env';
 import { MediaQuery } from 'svelte/reactivity';
 import type { SpinnerVariant } from '../Spinner/spinner.props.js';
 import type { ThemeProps } from './theme.props.js';
+import type { ThemeDesignTokenMap } from './theme.designTokens.js';
 import type { PopoverProps } from '../Popover/popover.props.js';
 import type { ResponsiveProps, Breakpoint } from './theme.js';
 import { resolveResponsive } from './responsive.js';
@@ -54,6 +55,8 @@ interface ThemeOptions {
 	readonly defaultDensity?: Density;
 	/** The theme's `selectedColor`; value indicators fill with it when they omit `color`. */
 	readonly selectedColor?: Colors;
+	/** The `<Theme designTokens>` value, by theme name. */
+	readonly designTokens?: ThemeDesignTokenMap;
 	readonly reduceMotion?: boolean;
 	/** The partial scale passed as `<Theme motion>`; `motion` below is the resolved one. */
 	readonly motionTokens?: DeepPartial<MotionTokens>;

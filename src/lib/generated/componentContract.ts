@@ -4830,6 +4830,38 @@ export const componentInventory = [
 		visibility: 'public'
 	},
 	{
+		id: 'background',
+		subpath: 'entasis/background',
+		sourceIndex: 'src/lib/components/Background/index.ts',
+		exportedSymbols: [
+			'Background',
+			'BackgroundColor',
+			'BackgroundEntrance',
+			'BackgroundEntranceOptions',
+			'BackgroundInteractiveOptions',
+			'BackgroundProps',
+			'BackgroundShape',
+			'BackgroundTexture',
+			'BackgroundTextureLayer',
+			'BackgroundTheme',
+			'BackgroundThemeProps',
+			'backgroundTheme',
+			'setBackgroundTheme',
+			'useBackgroundTheme'
+		],
+		docs: [
+			{
+				id: 'background',
+				route: '/components/background',
+				category: 'Media',
+				label: 'Background'
+			}
+		],
+		capabilities: ['svelte', 'component', 'media'],
+		relatedComponents: ['card', 'page-shell', 'aspect-ratio'],
+		visibility: 'public'
+	},
+	{
 		id: 'before-after',
 		subpath: 'entasis/before-after',
 		sourceIndex: 'src/lib/components/BeforeAfter/index.ts',
@@ -5998,6 +6030,7 @@ export const relatedComponents = {
 	tour: ['popover', 'dialog'],
 	tooltip: ['popover', 'hover-card'],
 	'audio-player': ['media-volume', 'video-player'],
+	background: ['card', 'page-shell', 'aspect-ratio'],
 	'before-after': ['slider', 'aspect-ratio', 'image-zoom'],
 	carousel: ['image-gallery'],
 	'image-gallery': ['image-zoom', 'carousel'],

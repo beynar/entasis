@@ -185,6 +185,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 ## Media
 
 - [Audio player](https://entasis.beynar.workers.dev/components/audio-player.md) `entasis/audio-player` — AudioPlayer is a native HTML5 audio player with Entasis chrome.
+- [Background](https://entasis.beynar.workers.dev/components/background.md) `entasis/background` — A living background in the colors of your theme: a band of colors that follows a shape, made of the texture you choose (grain, dither, halftone, silk, smoke, ribbed glass, liquid metal…).
 - [Before / after](https://entasis.beynar.workers.dev/components/before-after.md) `entasis/before-after` — Two contents laid one over the other with a draggable divider between them: the before side shows up to the divider, the after side past it.
 - [Carousel](https://entasis.beynar.workers.dev/components/carousel.md) `entasis/carousel` — Carousel renders a scrollable collection from items.
 - [Image gallery](https://entasis.beynar.workers.dev/components/image-gallery.md) `entasis/image-gallery` — ImageGallery enhances descendant images inside arbitrary HTML.

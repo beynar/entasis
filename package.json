@@ -7,7 +7,7 @@
 		"build": "vite build && npm run prepack",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync",
-		"prepack": "svelte-kit sync && npm run check:component-contract && npm run check:feature-chips && npm run check:semantic-theme-tokens && npm run check:template-purity && npm run check:public-api-contract && svelte-package && npm run generate:package-docs && npm run check:declaration-size && npm run check:packed-library && npm run check:package-consumer && npm run check:doc-fences && node tooling/check-document-viewer-package.mjs && publint",
+		"prepack": "svelte-kit sync && npm run check:component-contract && npm run check:feature-chips && npm run check:semantic-theme-tokens && npm run check:template-purity && npm run check:public-api-contract && svelte-package && node tooling/shader-comments/strip.mjs && npm run generate:package-docs && npm run check:declaration-size && npm run check:packed-library && npm run check:package-consumer && npm run check:doc-fences && node tooling/check-document-viewer-package.mjs && publint",
 		"check:document-viewer-package": "node tooling/check-document-viewer-package.mjs",
 		"check:semantic-theme-tokens": "node tooling/check-semantic-theme-tokens.mjs",
 		"check:template-purity": "node tooling/check-template-purity.mjs",
@@ -29,7 +29,7 @@
 		"check:component-contract": "node tooling/component-contract/generate.mjs --check",
 		"check:declaration-size": "node tooling/check-declaration-size.mjs",
 		"check:packed-library": "node tooling/check-packed-library.mjs",
-		"test:contracts": "node --test tooling/component-contract/verify-checks.mjs tooling/test-coverage/coverage.test.mjs tooling/bundle-absent/graph.test.mjs",
+		"test:contracts": "node --test tooling/component-contract/verify-checks.mjs tooling/test-coverage/coverage.test.mjs tooling/bundle-absent/graph.test.mjs tooling/shader-comments/strip.test.mjs",
 		"check:test-coverage": "node tooling/test-coverage/check.mjs",
 		"check:bundle-absent": "node tooling/bundle-absent/check.mjs",
 		"check:doc-fences": "node tooling/check-doc-fences.mjs",
@@ -856,6 +856,11 @@
 			"svelte": "./dist/components/AudioPlayer/index.js",
 			"default": "./dist/components/AudioPlayer/index.js"
 		},
+		"./background": {
+			"types": "./dist/components/Background/index.d.ts",
+			"svelte": "./dist/components/Background/index.js",
+			"default": "./dist/components/Background/index.js"
+		},
 		"./before-after": {
 			"types": "./dist/components/BeforeAfter/index.d.ts",
 			"svelte": "./dist/components/BeforeAfter/index.js",
@@ -1452,6 +1457,9 @@
 			],
 			"audio-player": [
 				"dist/components/AudioPlayer/index.d.ts"
+			],
+			"background": [
+				"dist/components/Background/index.d.ts"
 			],
 			"before-after": [
 				"dist/components/BeforeAfter/index.d.ts"

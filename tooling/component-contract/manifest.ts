@@ -526,6 +526,9 @@ const entries: Omit<ComponentContractEntry, 'exportedSymbols'>[] = [
 	component('audio-player', 'components/AudioPlayer', 'Media', 'Audio player', {
 		related: ['media-volume', 'video-player']
 	}),
+	component('background', 'components/Background', 'Media', 'Background', {
+		related: ['card', 'page-shell', 'aspect-ratio']
+	}),
 	component('before-after', 'components/BeforeAfter', 'Media', 'Before / after', {
 		related: ['slider', 'aspect-ratio', 'image-zoom']
 	}),
@@ -2150,6 +2153,22 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'documentEditorTheme',
 		'setDocumentEditorTheme',
 		'useDocumentEditorTheme'
+	],
+	background: [
+		'Background',
+		'BackgroundColor',
+		'BackgroundEntrance',
+		'BackgroundEntranceOptions',
+		'BackgroundInteractiveOptions',
+		'BackgroundProps',
+		'BackgroundShape',
+		'BackgroundTexture',
+		'BackgroundTextureLayer',
+		'BackgroundTheme',
+		'BackgroundThemeProps',
+		'backgroundTheme',
+		'setBackgroundTheme',
+		'useBackgroundTheme'
 	],
 	'before-after': [
 		'BeforeAfter',

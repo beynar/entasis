@@ -6,6 +6,10 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Background** (`entasis/background`): a living background in the colors of your theme. A shape lays the gradient down (wave, arch, slope, ring, orb, spiral or flow) and textures say what it is made of: grain, dither, halftone, thread, pixel, ribbed glass, smoke, silk and liquid metal, alone or stacked. Size, amplitude, breadth, softness, tail, warp, angle, place and seed are all props, and so are the scale, strength and angle of each texture. It drifts slowly, holds still under reduced motion and stops drawing off screen. It comes in once, when it is first in view, in a way made for its shape: a wave unrolls, a hill rises, a ring closes, a spiral winds out, and a halftone grows dot by dot; `entrance` sets its kind, duration, delay, easing and starting point. `interactive` has it follow the pointer, or the finger, that pulls its colors along like a liquid. With `entrance={false}` it is there at once: the server sends the same shape and colors as the first picture the browser draws, so nothing jumps when the page loads, and the textures come up from it. Its page has a generator: shuffle, turn the dials, copy the code or save the picture.
+
 ## 0.41.0 — 2026-12-26
 
 ### Added
