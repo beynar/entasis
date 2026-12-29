@@ -44,8 +44,10 @@ const defaultProgressCircleTrack = cva({
 	base: 'stroke-neutral/20'
 });
 
+// Leaves at once: a value that changes often starts this over each time, and a curve with a slow
+// start would leave the fill far behind the figure.
 const defaultProgressCircleIndicator = cva({
-	base: 'origin-center -rotate-90 stroke-current transition-[stroke-dashoffset] duration-slower ease-standard motion-reduce:transition-none'
+	base: 'origin-center -rotate-90 stroke-current transition-[stroke-dashoffset] duration-slower ease-enter motion-reduce:transition-none'
 });
 
 export const progressCircleTheme = {

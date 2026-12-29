@@ -65,8 +65,10 @@ const defaultProgressTrack = cva({
 	}
 });
 
+// Leaves at once: a value that changes often starts this over each time, and a curve with a slow
+// start would leave the fill far behind the figure.
 const defaultProgressIndicator = cva({
-	base: 'block h-full rounded-full transition-[width] duration-slower ease-standard motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none',
+	base: 'block h-full rounded-full transition-[width] duration-slower ease-enter motion-reduce:transition-none [html[data-entasis-reduce-motion]_&]:transition-none',
 	variants: {
 		color: {
 			primary: 'bg-primary',
