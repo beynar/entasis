@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.42.1 — 2026-12-29
+
 ### Fixed
 
 - **Progress, ProgressCircle**: the fill keeps up with a value that changes often, such as the progress of an upload. It started slowly again at each change, so a file sent in two seconds showed a bar a third full when it was done. It still glides for as long when the value rarely changes. UploadList and the uploads of DocumentEditor follow.
