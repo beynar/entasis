@@ -1,3 +1,4 @@
+import { parseCSS } from 'colorizr';
 import plugin from 'tailwindcss/plugin.js';
 import { colors, generateColorPalette, toTailwindCssTheme, type ColorTheme } from './colors.js';
 import type { Spinner } from './spinner.js';
@@ -74,7 +75,7 @@ export default plugin.withOptions<ThemeOptions>(
 		assertKnownOptions(theme);
 		return (api) => {
 			const { addBase } = api;
-			const { cssVariables } = generateColorPalette(theme);
+			const { cssVariables } = generateColorPalette(theme, (color) => parseCSS(color, 'rgb'));
 			const root = theme.name && !theme.default ? `html[data-theme="${theme.name}"]` : 'html';
 			const roots = [root, theme.name ? `.${theme.name}` : ''].filter(Boolean);
 			const rootBase = Object.fromEntries(roots.map((root) => [root, cssVariables]));

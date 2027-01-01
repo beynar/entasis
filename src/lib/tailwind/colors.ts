@@ -1,22 +1,19 @@
 import {
-	contrast,
-	convertCSS,
-	formatHex,
-	darken,
-	lighten,
-	saturate,
-	formatCSS,
-	hex2oklch,
-	oklch2hex,
-	toGamut
-} from 'colorizr';
+	HEX_COLOR,
+	contrastOf,
+	fitOklch,
+	oklchToHex,
+	parseNotation,
+	shiftHsl,
+	toHex,
+	toOklabText,
+	toOklch,
+	type Rgb
+} from '../utils/colorMath.js';
 
-/** Any CSS color (hex, rgb(), hsl(), named) as a 6-digit hex string. */
-const toHex = (color: string) =>
-	color.startsWith('#') ? formatHex(color) : convertCSS(color, 'hex');
 /** WCAG contrast below `threshold` (3:1 for large/UI, 4.5:1 for body text). */
 const hasBadContrast = (foreground: string, background: string, threshold = 3) =>
-	contrast(foreground, background) < threshold;
+	contrastOf(foreground, background) < threshold;
 
 const isHex = (color: string): color is `#${string}` => {
 	if (!color) {
@@ -415,6 +412,37 @@ const defaultColorsDark = {
 	neutral: '#fafafa'
 } as const;
 
+const colorKeys = [
+	...colors,
+	...colors.flatMap((color) =>
+		variants.map(
+			(variant) => `${color}-${variant.toLowerCase() as Lowercase<typeof variant>}` as const
+		)
+	),
+	'surface',
+	'surface-recessed',
+	'surface-canvas',
+	'surface-raised',
+	'surface-floating'
+] as const satisfies readonly (keyof ColorTheme)[];
+
+/** Every colour given, as hex: what the generator counts in. A Tailwind hue keeps its name. */
+const toHexColors = (
+	options: ColorPaletteOptions,
+	read: (color: string) => Rgb | null
+): ColorPaletteOptions => {
+	const given = { ...options };
+	for (const key of colorKeys) {
+		const color = given[key];
+		if (!color || HEX_COLOR.test(color)) continue;
+		if (color in tailwindColors && (colors as readonly string[]).includes(key)) continue;
+		const channels = color.startsWith('#') ? null : read(color);
+		if (!channels) throw new Error(`generateColorPalette: \`${key}\` is not a color: ${color}`);
+		given[key] = toHex(channels);
+	}
+	return given;
+};
+
 /** Inputs of {@link generateColorPalette}: the seed colours plus mode and tuning options. */
 export type ColorPaletteOptions = {
 	saturation?: number;
@@ -479,18 +507,25 @@ export const generateBaseColors = (theme: ColorPaletteOptions) => {
  * its generated variants, the surface ladder, and the state-layer opacities. `cssVariables` maps
  * `--color-*` and `--state-*` custom properties to values, ready to set on an element to theme its
  * subtree (a brand colour chosen at runtime, a preview of a palette).
+ *
+ * `read` turns a colour that is not hex into channels. The names of CSS colours need a list or a
+ * browser, so each caller brings its own: `palette.ts` at runtime, `theme.ts` at build time.
  */
-export const generateColorPalette = (opts: ColorPaletteOptions) => {
+export const generateColorPalette = (
+	options: ColorPaletteOptions,
+	read: (color: string) => Rgb | null = parseNotation
+) => {
+	const opts = toHexColors(options, read);
 	const { luminance, saturation, colorscheme } = opts;
 	const { colors, surface } = generateBaseColors(opts);
 	const isDark = colorscheme === 'dark';
 
 	const adjustColor = (color: string) => {
 		if (luminance) {
-			color = lighten(color, luminance);
+			color = shiftHsl(color, { l: luminance });
 		}
 		if (saturation) {
-			color = saturate(color, saturation);
+			color = shiftHsl(color, { s: saturation });
 		}
 
 		return color;
@@ -502,16 +537,15 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 	// accents (e.g. secondary) keep ~0 chroma and stay gray. The surface only drives the
 	// contrast-safety nudge, so each variant gets text readable against the surface it sits on.
 	const readableOn = (accent: string, surface: string) => {
-		const { h, c } = hex2oklch(toHex(accent));
-		const surfaceHex = toHex(surface);
+		const { h, c } = toOklch(accent);
 		// Achromatic roles (neutral, secondary) have no hue to carry legibility, so start them
 		// darker — a -700 grey rather than a -500 — or they fail AA on any tinted surface.
 		let l = isDark ? 0.78 : c < 0.03 ? 0.4 : 0.55;
-		let text = oklch2hex({ l, c, h });
+		let text = oklchToHex({ l, c, h });
 		// `-readable` is body text on this surface, so it must clear AA (4.5:1) with headroom for browser colour-space rounding.
-		while (hasBadContrast(surfaceHex, text, 4.75) && l > 0.15 && l < 0.95) {
+		while (hasBadContrast(surface, text, 4.75) && l > 0.15 && l < 0.95) {
 			l += isDark ? 0.02 : -0.02;
-			text = oklch2hex({ l, c, h });
+			text = oklchToHex({ l, c, h });
 		}
 		return text;
 	};
@@ -521,9 +555,8 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 		: { DEFAULT: 0.985, recessed: 0.966, canvas: 0.976, raised: 0.993, floating: 1 };
 
 	const setPerceptualLightness = (color: string, lightness: number) => {
-		const { c, h } = hex2oklch(toHex(color));
-		const oklch = formatCSS({ l: lightness, c, h }, { format: 'oklch' });
-		return toGamut(oklch, 'hex');
+		const { c, h } = toOklch(color);
+		return fitOklch({ l: lightness, c, h });
 	};
 
 	const surfacePalette = {
@@ -540,11 +573,11 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 	// step with capped chroma, so a near-black neutral and a vivid indigo produce tints of
 	// the same weight. (A fixed mix ratio made neutral's tint 3-4× heavier than the others.)
 	const mutedOn = (accent: string, surface: string) => {
-		const { l: surfaceL } = hex2oklch(toHex(surface));
-		const { c, h } = hex2oklch(toHex(accent));
+		const { l: surfaceL } = toOklch(surface);
+		const { c, h } = toOklch(accent);
 		const l = isDark ? surfaceL + 0.06 : surfaceL - 0.045;
 		const chroma = Math.min(c * 0.3, isDark ? 0.06 : 0.045);
-		return toGamut(formatCSS({ l, c: chroma, h }, { format: 'oklch' }), 'hex');
+		return fitOklch({ l, c: chroma, h });
 	};
 
 	const generateSemanticPalette = (color: ColorRecord, surface: string) => {
@@ -552,9 +585,9 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 		const muted = color.muted || mutedOn(baseColor, surface);
 		return {
 			DEFAULT: baseColor,
-			dark: color.dark || darken(baseColor, 15),
-			light: color.light || lighten(baseColor, 15),
-			lighter: color.lighter || lighten(baseColor, 25),
+			dark: color.dark || shiftHsl(baseColor, { l: -15 }),
+			light: color.light || shiftHsl(baseColor, { l: 15 }),
+			lighter: color.lighter || shiftHsl(baseColor, { l: 25 }),
 			muted,
 			contrast:
 				color.contrast || (readableColorIsBlack(baseColor) ? baseBlackColor : baseWhiteColor),
@@ -576,9 +609,9 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 		const muted = color.muted || mutedOn(baseColor, isDark ? surfacePalette.floating : baseSurface);
 		return {
 			DEFAULT: baseColor,
-			dark: color.dark || darken(baseColor, 2),
-			light: color.light || lighten(baseColor, 5),
-			lighter: color.lighter || lighten(baseColor, 15),
+			dark: color.dark || shiftHsl(baseColor, { l: -2 }),
+			light: color.light || shiftHsl(baseColor, { l: 5 }),
+			lighter: color.lighter || shiftHsl(baseColor, { l: 15 }),
 			muted,
 			contrast:
 				color.contrast || (readableColorIsBlack(baseColor) ? baseBlackColor : baseWhiteColor),
@@ -625,11 +658,11 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 };
 
 const surfaceToCssVariables = (surface: SurfacePalette) => ({
-	'--color-surface': formatCSS(surface.DEFAULT as `#${string}`, { format: 'oklab' }),
-	'--color-surface-recessed': formatCSS(surface.recessed as `#${string}`, { format: 'oklab' }),
-	'--color-surface-canvas': formatCSS(surface.canvas as `#${string}`, { format: 'oklab' }),
-	'--color-surface-raised': formatCSS(surface.raised as `#${string}`, { format: 'oklab' }),
-	'--color-surface-floating': formatCSS(surface.floating as `#${string}`, { format: 'oklab' })
+	'--color-surface': toOklabText(surface.DEFAULT),
+	'--color-surface-recessed': toOklabText(surface.recessed),
+	'--color-surface-canvas': toOklabText(surface.canvas),
+	'--color-surface-raised': toOklabText(surface.raised),
+	'--color-surface-floating': toOklabText(surface.floating)
 });
 
 const paletteToCssVariables = (colors: DeepNonNullable<Colors>) => {
@@ -640,10 +673,7 @@ const paletteToCssVariables = (colors: DeepNonNullable<Colors>) => {
 				throw new Error(`Missing generated color value for ${key}-${k}`);
 			}
 			Object.assign(colorVariables, {
-				[k === 'DEFAULT' ? `--color-${key}` : `--color-${key}-${k}`]: formatCSS(
-					isHex(v) ? v : (toHex(v) as `#${string}`),
-					{ format: 'oklab' }
-				)
+				[k === 'DEFAULT' ? `--color-${key}` : `--color-${key}-${k}`]: toOklabText(v)
 			});
 		});
 	});

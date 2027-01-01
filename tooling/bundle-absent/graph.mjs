@@ -57,10 +57,10 @@ export const absentRules = [
 	{
 		name: 'A browser reads the names of colors itself, without colorizr',
 		// The color fields ask a canvas. The server has colorizr through `#color-names`, never by the
-		// path of its module; the Tailwind plugin computes its palettes with it, at build time.
+		// path of its module; the Tailwind plugin reads them with it, at build time.
 		file: /\/parseColor\.names\.server\.(?:js|ts)$/,
 		package: 'colorizr',
-		allowFrom: [/\/tailwind\/colors\.(js|ts)$/]
+		allowFrom: [/\/tailwind\/theme\.(js|ts)$/]
 	},
 	{
 		name: "DocumentEditor's collaborative half loads only with `collaboration`",

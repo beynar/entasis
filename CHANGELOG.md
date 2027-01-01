@@ -11,6 +11,7 @@ Unreleased section under the new version.
 - **Form, MultiStepForm, Ask**: the editors of `rich-text` and `json` inputs are no longer part of every form. The page fetches them with the first form that has one, hidden fields and later steps included, and keeps them for the next ones. Every other form loads about 100 KB less, compressed. The label, the value, `required` and the room the editor takes are there from the start, and the server still draws the whole editor, so nothing moves when it arrives. A submit that comes first waits for the `json` editor to check its schema. `RichTextInput` and `JsonEditor` used on their own have not changed.
 - **Form**: in a test, a `rich-text` or `json` input is ready a moment after the form. Wait for it, with `await screen.findByRole('textbox')` for instance.
 - **ColorInput, ColorPicker, Map**: `colorizr`, which only the server uses there, is out of the browser's code with every version of Vite. 0.43.0 took it out with Vite 8.4 only.
+- **Color palette**: `generateColorPalette` counts by itself, without `colorizr`: a page that builds its palettes in the browser loads 6 KB less, compressed, and each palette takes about 0.1 ms instead of 1. The colors are the same. It takes any notation for the surfaces too (`surface-raised: 'white'`), which used to throw, and an input it cannot read is named in the error.
 
 ### Fixed
 
