@@ -6,6 +6,17 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Markdown, AIMessage, AIChat**: twenty messages draw in almost half the time on the server and a fifth less in the browser (`svelte-streamdown` 5.1.2).
+
+### Fixed
+
+- **VoiceInput**: it no longer fills the whole window when the page also shows Markdown.
+- **Markdown, AIMessage**: prices keep their dollar. `$12k; est. margin $(3k)` was read as a formula and lost both. Currencies (`US$`) and variables (`$HOME and $PATH`) stay text too, and a finished message no longer gains a `$` after a formula such as `$3x$`.
+- **Markdown, AIMessage**: `~5-~10` and a line ending in `~20%` are approximate amounts, not subscripts.
+- **Markdown, AIMessage**: a component named in inline code (`` `<Note>` ``) no longer shows a stray closing tag at the end of the text.
+
 ## 0.43.0 — 2027-01-01
 
 ### Changed
@@ -22,7 +33,7 @@ Unreleased section under the new version.
 - **ColorPicker, ColorInput**: colors are read and converted by entasis' own code, and names by the browser.
 - **RichTextInput**: the `title` of a trigger names its list of suggestions for a screen reader. It had no effect before.
 - **Class names**: the merge of Tailwind classes is entasis' own, made for its utilities. It answers as before.
-- `@maskito/kit`, `cn`, `melt` and `runed` are no longer installed with entasis.
+- `@maskito/kit`, `melt` and `runed` are no longer installed with entasis, and it no longer uses `cn` itself (`svelte-streamdown` still installs it).
 - **One way to do each thing**: behaviors that several components had each written for themselves (dragging, scrolling near an edge, Escape, pressing outside, moving in a list, time zones, field styles, remembered sizes, the wiring of each input, the rows of the menus) are now written once, and what nothing called is gone. Nothing changes in your code. `@date-fns/tz` is no longer installed with entasis.
 - **Globe**: a screen with two pixels per point draws the same globe with a quarter of the pixels. It is only drawn while it is in view and moves, and gives its graphics context back when it leaves.
 
