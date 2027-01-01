@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/svelte';
 import { afterEach, vi } from 'vitest';
 import { installJsdomStubs, resetJsdomStubs } from './src/lib/testing/jsdom.test-helper.js';
+
+// What a press opens is fetched then, once per test file: on a busy machine that takes longer than
+// the second `waitFor` and `findBy…` wait by default.
+configure({ asyncUtilTimeout: 4000 });
 
 // required for svelte5 + jsdom as jsdom does not support matchMedia
 Object.defineProperty(window, 'matchMedia', {

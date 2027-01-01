@@ -43,9 +43,12 @@ jobs:
       - run: npm run check
       - run: npm run check:test-coverage
       - run: npm run check:bundle-absent
-      # The full suite, serially. Vitest browser tests and Playwright retry twice on CI; a test that
-      # passed only on a retry is a warning in the job summary instead of a failed release.
-      - run: npm run test:unit -- --run
+      # The full suite, one engine after the other: together they starve each other on this machine.
+      # Vitest browser tests and Playwright retry twice on CI; a test that passed only on a retry is
+      # a warning in the job summary instead of a failed release.
+      - run: npm run test:unit -- --run --project client --project server
+      - run: npm run test:unit -- --run --project "browser (chromium)"
+      - run: npm run test:unit -- --run --project "browser (webkit)"
       - run: npm run test:e2e
       # The tag must be the version being published, or the package on npm and the git history
       # disagree about what a version is.

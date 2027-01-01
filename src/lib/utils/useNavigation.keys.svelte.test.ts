@@ -55,6 +55,7 @@ const openMenuBarMenu = async (label: string) => {
 	const trigger = screen.getByRole('menuitem', { name: label });
 	trigger.focus();
 	await fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+	await waitFor(() => screen.getByRole('menu'));
 	await settle();
 	return document.activeElement as HTMLElement;
 };
