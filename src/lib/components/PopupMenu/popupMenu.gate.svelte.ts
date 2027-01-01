@@ -48,6 +48,8 @@ export class PopupMenuGate {
 	#handle = $state.raw<PopupMenuHandle | null>(null);
 	/** The last request made while the menu was on its way. */
 	#queued: ((menu: PopupMenuHandle) => void) | null = null;
+	/** How many times the snippet opened, closed or toggled it itself: its press is then answered. */
+	#requests = 0;
 	/** The element the snippet attached, if it attached one. */
 	#anchor: HTMLElement | null = null;
 	/** The press the snippet's own handler is answering, which may not pass it on. */
@@ -171,8 +173,13 @@ export class PopupMenuGate {
 		const trigger: Attachment<HTMLElement> = (node) => {
 			const offActivation = triggerActivation(node, {
 				enabled: options.openOnClick,
-				requests: () => 0,
-				activate: (event) => this.press(event, node)
+				requests: () => this.#requests,
+				// The menu may arrive right after the press, and its own trigger takes this one's place on
+				// the same element: the press still opens it.
+				outlives: () => this.#handle !== null,
+				activate: (event) => {
+					if (node.isConnected) this.press(event, node);
+				}
 			});
 			const offReference = reference(node);
 			return () => {
@@ -189,9 +196,11 @@ export class PopupMenuGate {
 		};
 		const open = (input?: PopoverOpenChangeInput) => {
 			const init = pressed(input);
+			this.#requests++;
 			this.#request(({ popover }) => popover.open(init));
 		};
 		const close = () => {
+			this.#requests++;
 			this.#queued = null;
 			return true;
 		};
@@ -210,7 +219,10 @@ export class PopupMenuGate {
 			triggerFor = () => trigger;
 			open = open;
 			close = close;
-			toggle = (input?: PopoverOpenChangeInput) => gate.#toggle(pressed(input));
+			toggle = (input?: PopoverOpenChangeInput) => {
+				gate.#requests++;
+				gate.#toggle(pressed(input));
+			};
 			setOpen = (next: boolean, input?: PopoverOpenChangeInput) => {
 				if (next) open(input);
 				else close();

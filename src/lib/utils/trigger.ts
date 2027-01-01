@@ -38,6 +38,8 @@ export interface TriggerActivationOptions {
 	activate: (event: MouseEvent | KeyboardEvent) => void;
 	requests: () => number;
 	enabled?: () => boolean;
+	/** Whether a press waiting for its answer still counts once the attachment is taken off. */
+	outlives?: () => boolean;
 }
 
 export function triggerActivation(node: HTMLElement, options: TriggerActivationOptions) {
@@ -80,7 +82,7 @@ export function triggerActivation(node: HTMLElement, options: TriggerActivationO
 	node.addEventListener('click', press);
 	node.addEventListener('keydown', onKeydown);
 	return () => {
-		clearTimeout(pending);
+		if (!options.outlives?.()) clearTimeout(pending);
 		node.removeEventListener('click', press);
 		node.removeEventListener('keydown', onKeydown);
 	};
