@@ -59,5 +59,9 @@ export class GalleryListeners {
 		// LightGallery listens for drags 50 ms after it was made, even when it is gone by then.
 		const { lgId } = this.gallery as { lgId: number };
 		setTimeout(() => (this.$LG as $LG)(window).off(`.global${lgId}`), 100);
+		// The blanks around its markup, which it leaves in the page.
+		const container = document.getElementById(`lg-container-${lgId}`);
+		for (const blank of [container?.previousSibling, container?.nextSibling])
+			if (blank instanceof Text && /^\s+$/.test(blank.data)) blank.remove();
 	}
 }

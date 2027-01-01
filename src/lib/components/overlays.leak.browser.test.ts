@@ -279,11 +279,13 @@ describe.skipIf(engine !== 'chromium')('overlay leaks (Chromium, CDP)', () => {
 				controller.setMounted!(false);
 				await tick();
 			};
+			// The galleries' own timers, a tenth of a second at most, hold the last ones until then.
+			const rest = () => new Promise((resolve) => setTimeout(resolve, 200));
 			for (let index = 0; index < 3; index += 1) await cycle();
+			await rest();
 			const before = await sample();
 			for (let index = 0; index < 20; index += 1) await cycle();
-			// The galleries' own timers, a tenth of a second at most.
-			await new Promise((resolve) => setTimeout(resolve, 150));
+			await rest();
 			const last = await sample();
 			expectNoGrowth(kind, growth(before, last));
 			view.unmount();
