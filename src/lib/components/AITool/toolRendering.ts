@@ -1,6 +1,32 @@
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import type { Colors } from '$lib/types/theme.js';
 import type { AIToolCall, AIToolStatus } from './aiTool.props.js';
+
+/** The English words of a tool's status and group summary; a component spreads them into its own. */
+export const TOOL_I18N = {
+	aiToolGroupSummary: en.aiToolGroupSummary,
+	aiToolMoreTools: en.aiToolMoreTools,
+	aiToolStatusApproved: en.aiToolStatusApproved,
+	aiToolStatusAwaitingApproval: en.aiToolStatusAwaitingApproval,
+	aiToolStatusCancelled: en.aiToolStatusCancelled,
+	aiToolStatusDenied: en.aiToolStatusDenied,
+	aiToolStatusError: en.aiToolStatusError,
+	aiToolStatusPending: en.aiToolStatusPending,
+	aiToolStatusRunning: en.aiToolStatusRunning,
+	aiToolStatusStreaming: en.aiToolStatusStreaming,
+	aiToolStatusSuccess: en.aiToolStatusSuccess
+};
+/** The English words of an elapsed time. */
+export const ELAPSED_I18N = {
+	aiElapsedHours: en.aiElapsedHours,
+	aiElapsedMinutes: en.aiElapsedMinutes,
+	aiElapsedSeconds: en.aiElapsedSeconds,
+	aiElapsedUnderSecond: en.aiElapsedUnderSecond
+};
+
+type AIToolMessages = Pick<Messages, keyof typeof TOOL_I18N>;
+type AIElapsedMessages = Pick<Messages, keyof typeof ELAPSED_I18N>;
 
 export type AIToolStatusTone =
 	'active' | 'awaiting' | 'success' | 'error' | 'denied' | 'cancelled' | 'default';
@@ -73,7 +99,7 @@ export function formatAIToolStatus(status: AIToolStatus): string {
 }
 
 /** Localized word for a built-in status; app-defined statuses fall back to their readable form. */
-export function getAIToolStatusLabel(status: AIToolStatus, t: Messages): string {
+export function getAIToolStatusLabel(status: AIToolStatus, t: AIToolMessages): string {
 	switch (status) {
 		case 'pending':
 			return t.aiToolStatusPending;
@@ -205,7 +231,7 @@ function capitalize(value: string): string {
 export function getAIToolGroupSummary(
 	tools: readonly AIToolCall[],
 	fallbackTitle: string,
-	t: Messages
+	t: AIToolMessages
 ): string {
 	const titles = [...new Set(tools.map((tool) => getAIToolTitle(tool, fallbackTitle)))];
 	const shown = titles.slice(0, 2).join(', ');
@@ -235,7 +261,7 @@ export function getAIToolTiming(tool: AIToolCall): AIToolTiming {
 }
 
 /** Compact elapsed time: "<1s", "6s", "1m 12s", "1h 4m". */
-export function formatAIElapsed(milliseconds: number, t: Messages): string {
+export function formatAIElapsed(milliseconds: number, t: AIElapsedMessages): string {
 	const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
 	if (totalSeconds < 1) return t.aiElapsedUnderSecond;
 	if (totalSeconds < 60) return t.aiElapsedSeconds(totalSeconds);

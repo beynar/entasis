@@ -1,8 +1,12 @@
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { TOOL_VALUE_I18N } from './toolValueTree.js';
+</script>
+
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import Code from '../Code/Code.svelte';
 	import Slot from '../Slot/Slot.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { AIToolCall, AIToolSnippet, AIToolValueView } from './aiTool.props.js';
 	import type { AIToolThemeProps } from './aiTool.theme.js';
 	import { useAIToolTheme } from './aiTool.theme.js';
@@ -48,7 +52,7 @@
 	} = $props();
 
 	const id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(TOOL_VALUE_I18N));
 	const classes = $derived(useAIToolTheme(theme));
 	let expanded = $state(false);
 

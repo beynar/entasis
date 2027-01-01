@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { of: en.of };
+</script>
+
 <script lang="ts">
 	import { starIcon, starIconFill } from '../Icons/star.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { RatingProps } from './rating.props.js';
 	import { useRatingTheme } from './rating.theme.js';
 
@@ -22,7 +28,7 @@
 		...attachments
 	}: RatingProps = $props();
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useRatingTheme(theme));
 
 	const displayValue = $derived(value ?? 0);

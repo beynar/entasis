@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { calendarWeekShort: en.calendarWeekShort, choose: en.choose, date: en.date };
+</script>
+
 <script lang="ts">
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
@@ -5,7 +12,8 @@
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
 	import { Maskito } from '@maskito/core';
-	import { maskitoDateOptionsGenerator, maskitoDateTime } from '@maskito/kit';
+	import { segmentMask } from '$lib/utils/segmentMask.js';
+	import { timeSegments } from '../TimeInput/timeInputValue.js';
 	import DateSelector from '../DateSelector/DateSelector.svelte';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
@@ -15,9 +23,10 @@
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import type { DateInputProps } from './dateInput.props.js';
 	import { useDateInputTheme } from './dateInput.theme.js';
-	import { useI18n, useI18nLocale } from '$lib/i18n/context.svelte.js';
+	import { useI18nLocale } from '$lib/i18n/context.svelte.js';
 	import { getPeriodStart, getWeekNumber } from '../Calendar/calendar.periods.js';
 	import {
+		dateSegments,
 		defaultGranularityFormat,
 		formatDateValue,
 		fromPickedDay,
@@ -62,7 +71,7 @@
 		id: idProp,
 		...rest
 	}: DateInputProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();
@@ -111,9 +120,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -125,9 +131,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;
@@ -189,17 +192,10 @@
 	};
 
 	const maskAction = (input: HTMLInputElement) => {
-		const options = mask.time
-			? maskitoDateTime({
-					dateMode: mask.date as 'dd/mm/yyyy',
-					timeMode: 'HH:MM',
-					// Explicitly off: left undefined, Maskito's arrow-key stepping still runs, with no
-					// step, and ArrowDown (which opens the calendar) wrote NaN minutes into the text.
-					timeStep: 0,
-					dateSeparator,
-					dateTimeSeparator: ' '
-				})
-			: maskitoDateOptionsGenerator({ mode: mask.date, separator: dateSeparator });
+		const options = segmentMask([
+			...dateSegments(mask.date, dateSeparator),
+			...(mask.time ? timeSegments('HH:MM', { separator: ' ' }) : [])
+		]);
 		const maskedElement = new Maskito(input, options);
 
 		return () => {

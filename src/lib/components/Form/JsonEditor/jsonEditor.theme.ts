@@ -483,16 +483,17 @@ export const jsonEditorFieldTheme = {
 	inputContainer: { hasError: { true: '!ring-1 !ring-offset-0 !ring-danger' } }
 };
 
-/** SortableList gives the order; a row of the tree stays a row, with no card around it. */
-export const jsonEditorListTheme = {
-	root: { size: { normal: 'gap-0' } },
-	item: {
-		base: 'block rounded-none border-0 bg-transparent',
-		size: { normal: 'gap-0 p-0 text-inherit' },
-		// A list that cannot move is still being read and edited.
-		disabled: { true: 'cursor-auto opacity-100' }
+// The rows of a list. The one being dragged is lifted above the others, which make room for it.
+const defaultList = cva({ base: 'm-0 flex list-none flex-col p-0 text-neutral' });
+
+const defaultItem = cva({
+	variants: {
+		dragging: {
+			true: 'relative z-20 cursor-grabbing rounded-md bg-surface lift-2',
+			false: ''
+		}
 	}
-};
+});
 
 export const jsonEditorTheme = {
 	inputContainer: defaultInputContainer,
@@ -509,6 +510,8 @@ export const jsonEditorTheme = {
 	keyContent: defaultKeyContent,
 	toggle: defaultToggle,
 	handle: defaultHandle,
+	list: defaultList,
+	item: defaultItem,
 	typeIcon: defaultTypeIcon,
 	keyLabel: defaultKeyLabel,
 	keyInput: defaultKeyInput,

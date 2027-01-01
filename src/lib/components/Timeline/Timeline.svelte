@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { loading: en.loading };
+</script>
+
 <script lang="ts" generics="Item extends TimelineItem = TimelineItem">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import TimelineEntry from './TimelineEntry.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import { useOverflowObserver } from '$lib/utils/useOverflowObserver.svelte.js';
@@ -37,7 +43,7 @@
 
 	const density = $derived(useDefaultDensity(densityProp));
 
-	const messages = $derived(useI18n(i18n));
+	const messages = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useTimelineTheme(theme));
 	const resolvedItems = $derived(
 		resolveTimelineItems(items, orientation, placement, color, connectorColor, selectable)

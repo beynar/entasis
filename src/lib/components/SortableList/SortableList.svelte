@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		dragCancelled: en.dragCancelled,
+		dragCannotMove: en.dragCannotMove,
+		dragDropped: en.dragDropped,
+		dragInstructions: en.dragInstructions,
+		dragPickedUp: en.dragPickedUp,
+		dragPosition: en.dragPosition,
+		dragToReorder: en.dragToReorder
+	};
+</script>
+
 <script lang="ts" generics="T">
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
@@ -6,7 +21,6 @@
 	import { useDndList, type DndKeyboardDrag } from '$lib/utils/useDndList.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { dotsSixVerticalIcon } from '../Icons/dotsSixVertical.js';
 	import type { SortableListProps } from './sortableList.props.js';
@@ -37,7 +51,7 @@
 		...attachments
 	}: SortableListProps<T> = $props();
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useSortableListTheme(theme));
 
 	// Rows are matched by object `id`, primitives by value.

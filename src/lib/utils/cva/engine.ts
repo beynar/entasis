@@ -1,9 +1,8 @@
 /**
  * Class-variance engine vendored and trimmed from `cva`
  * (Copyright 2022 Joe Bell, Apache-2.0). The join + merge steps
- * come from `./merge.js`, where the `cn` engine is extended with the library's
- * own utility groups, and the original `defineConfig`/hooks indirection is
- * removed.
+ * come from `./merge.js`, which knows the library's own utility groups, and the
+ * original `defineConfig`/hooks indirection is removed.
  */
 
 import { cn } from './merge.js';

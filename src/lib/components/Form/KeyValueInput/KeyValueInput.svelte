@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { add: en.add, keyLabel: en.keyLabel, remove: en.remove, valueLabel: en.valueLabel };
+</script>
+
 <script lang="ts">
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
@@ -7,7 +14,6 @@
 	import { useKeyValueInputTheme } from './keyValueInput.theme.js';
 	import { plusIcon } from '../../Icons/plus.js';
 	import { xIcon } from '../../Icons/x.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { flip } from 'svelte/animate';
@@ -91,9 +97,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -105,9 +108,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;
@@ -250,7 +250,7 @@
 		}
 	};
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useKeyValueInputTheme(theme));
 </script>
 

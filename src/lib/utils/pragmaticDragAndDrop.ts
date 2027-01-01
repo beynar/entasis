@@ -7,53 +7,34 @@ import type * as SetCustomNativeDragPreview from '@atlaskit/pragmatic-drag-and-d
 import type * as PreventUnhandled from '@atlaskit/pragmatic-drag-and-drop/prevent-unhandled';
 import type * as Reorder from '@atlaskit/pragmatic-drag-and-drop/reorder';
 
-// The installed Atlaskit packages publish typed directory entry points that Node ESM cannot
-// load after SSR externalization. Their explicit CommonJS files are runtime-safe but omit
-// adjacent declarations, so this boundary reconnects each verified runtime to its public type.
-// The auto-scroll element entry point binds itself to `@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter`,
-// which bundlers resolve to the package's ESM copy while the CommonJS adapter below is a second
-// copy. Its monitor would then never see a drag, so the scroller is built here on our own adapter.
-// @ts-expect-error See compatibility boundary above.
-import * as autoScrollApiRuntime from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/dist/cjs/over-element/make-api.js';
-// @ts-expect-error See compatibility boundary above.
-import * as combineRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/combine.js';
-// @ts-expect-error See compatibility boundary above.
-import * as elementAdapterRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/element/adapter.js';
-// @ts-expect-error See compatibility boundary above.
-import * as disableNativeDragPreviewRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/element/disable-native-drag-preview.js';
-// @ts-expect-error See compatibility boundary above.
-import * as pointerOutsideOfPreviewRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/element/pointer-outside-of-preview.js';
-// @ts-expect-error See compatibility boundary above.
-import * as setCustomNativeDragPreviewRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/element/set-custom-native-drag-preview.js';
-// @ts-expect-error See compatibility boundary above.
-import * as preventUnhandledRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/prevent-unhandled.js';
-// @ts-expect-error See compatibility boundary above.
-import * as reorderRuntime from '@atlaskit/pragmatic-drag-and-drop/dist/cjs/entry-point/reorder.js';
+// The Atlaskit packages publish directory entry points that Node cannot load after SSR
+// externalization. `npm run generate:drag-and-drop` writes what this module uses of them as one
+// file, and this boundary reconnects it to their public types.
+// The auto-scroll element entry point would bind itself to its own copy of the adapter, whose monitor
+// never sees a drag, so the scroller is built here on the same adapter as everything else.
+import * as bundle from './pragmaticDragAndDrop.bundle.js';
 
-const combineEntry = combineRuntime as typeof Combine;
-const elementAdapter = elementAdapterRuntime as typeof ElementAdapter;
-const disableNativeDragPreviewEntry =
-	disableNativeDragPreviewRuntime as typeof DisableNativeDragPreview;
-const pointerOutsideOfPreviewEntry =
-	pointerOutsideOfPreviewRuntime as typeof PointerOutsideOfPreview;
-const setCustomNativeDragPreviewEntry =
-	setCustomNativeDragPreviewRuntime as typeof SetCustomNativeDragPreview;
-const preventUnhandledEntry = preventUnhandledRuntime as typeof PreventUnhandled;
-const reorderEntry = reorderRuntime as typeof Reorder;
-const { preventUnhandled } = preventUnhandledEntry;
-const { makeApi } = autoScrollApiRuntime as {
-	makeApi: (args: { monitor: typeof elementAdapter.monitorForElements }) => {
-		autoScroll: typeof AutoScrollElement.autoScrollForElements;
-		autoScrollWindow: typeof AutoScrollElement.autoScrollWindowForElements;
+type Runtime = Pick<typeof Combine, 'combine'> &
+	Pick<typeof ElementAdapter, 'draggable' | 'dropTargetForElements' | 'monitorForElements'> &
+	Pick<typeof DisableNativeDragPreview, 'disableNativeDragPreview'> &
+	Pick<typeof PointerOutsideOfPreview, 'pointerOutsideOfPreview'> &
+	Pick<typeof SetCustomNativeDragPreview, 'setCustomNativeDragPreview'> &
+	Pick<typeof PreventUnhandled, 'preventUnhandled'> &
+	Pick<typeof Reorder, 'reorder'> & {
+		makeApi: (args: { monitor: typeof ElementAdapter.monitorForElements }) => {
+			autoScroll: typeof AutoScrollElement.autoScrollForElements;
+			autoScrollWindow: typeof AutoScrollElement.autoScrollWindowForElements;
+		};
 	};
-};
-const autoScroll = makeApi({ monitor: elementAdapter.monitorForElements });
+
+const runtime = bundle as unknown as Runtime;
+const { preventUnhandled } = runtime;
+const autoScroll = runtime.makeApi({ monitor: runtime.monitorForElements });
 
 export const autoScrollForElements = autoScroll.autoScroll;
 export const autoScrollWindowForElements = autoScroll.autoScrollWindow;
-export const { combine } = combineEntry;
-export const draggable: typeof elementAdapter.draggable = (args) =>
-	elementAdapter.draggable({
+export const draggable: typeof ElementAdapter.draggable = (args) =>
+	runtime.draggable({
 		...args,
 		onDragStart(payload) {
 			// Keep every library-owned drag on the managed drop path instead of native snap-back.
@@ -65,10 +46,14 @@ export const draggable: typeof elementAdapter.draggable = (args) =>
 			args.onDrop?.(payload);
 		}
 	});
-export const { dropTargetForElements, monitorForElements } = elementAdapter;
-export const { disableNativeDragPreview } = disableNativeDragPreviewEntry;
-export const { pointerOutsideOfPreview } = pointerOutsideOfPreviewEntry;
-export const { setCustomNativeDragPreview } = setCustomNativeDragPreviewEntry;
-export const { reorder } = reorderEntry;
+export const {
+	combine,
+	disableNativeDragPreview,
+	dropTargetForElements,
+	monitorForElements,
+	pointerOutsideOfPreview,
+	reorder,
+	setCustomNativeDragPreview
+} = runtime;
 
 export type { ElementEventPayloadMap } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';

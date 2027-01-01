@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { copied: en.copied, copy: en.copy, copyFailed: en.copyFailed };
+</script>
+
 <script lang="ts">
 	import type { CodeProps } from './code.props.js';
 	import { useCodeTheme } from './code.theme.js';
@@ -12,7 +19,6 @@
 	import { warningCircleIcon } from '../Icons/warningCircle.js';
 	import { checkIcon } from '../Icons/check.js';
 	import { useClipboard } from '$lib/utils/useClipboard.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		code,
@@ -30,7 +36,7 @@
 		theme,
 		...attachments
 	}: CodeProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useCodeTheme(theme));
 

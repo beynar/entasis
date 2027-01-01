@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { askedBy: en.askedBy, goToQuestion: en.goToQuestion, questions: en.questions };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { AIAskQuestion } from './aiAskUserQuestion.props.js';
 	import {
 		useAIAskUserQuestionTheme,
@@ -29,7 +35,7 @@
 	} = $props();
 
 	const classes = $derived(useAIAskUserQuestionTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 </script>
 
 <div data-slot="ai-ask-user-question-header" class={classes.header()}>

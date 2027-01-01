@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { selectAll: en.selectAll };
+</script>
+
 <script lang="ts" generics="Option extends CheckboxOption, Value extends string = Option['value']">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -9,7 +16,6 @@
 	import CheckboxLine from './CheckboxLine.svelte';
 	import { continueFormFromChoice } from './choiceEnter.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		defaultValue = [] as Value[],
@@ -63,9 +69,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -86,9 +89,6 @@
 		get name() {
 			return name;
 		},
-		set name(v: string | undefined) {
-			name = v;
-		},
 		get visible() {
 			return visible;
 		},
@@ -96,7 +96,7 @@
 	});
 
 	const componentTheme = $derived(useCheckboxesInputTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	// Option ids come from field.id, unique per instance, and the index, always a valid id
 	// token: name + value collides across instances that share a name and breaks on spaces.

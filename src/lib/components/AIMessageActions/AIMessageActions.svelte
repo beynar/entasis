@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiMessageCopyCallbackFailed: en.aiMessageCopyCallbackFailed,
+		aiMessageCopyFailed: en.aiMessageCopyFailed,
+		aiMessageEdit: en.aiMessageEdit,
+		aiMessageEditFailed: en.aiMessageEditFailed,
+		aiMessageRetry: en.aiMessageRetry,
+		aiMessageRetryFailed: en.aiMessageRetryFailed,
+		copied: en.copied,
+		copy: en.copy
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import { getContext } from 'svelte';
 	import IconSwap from '$lib/transitions/IconSwap.svelte';
@@ -15,7 +31,6 @@
 	import { getAIConversation } from '../AIConversation/aiConversation.state.svelte.js';
 	import type { AIMessageActionState, AIMessageActionsProps } from './aiMessageActions.props.js';
 	import { useAIMessageActionsTheme } from './aiMessageActions.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -42,7 +57,7 @@
 		theme,
 		...attachments
 	}: AIMessageActionsProps<TMessage> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const clipboard = useClipboard();
 	const contextConversation = getAIConversation<TMessage>();
 	const conversation = $derived(

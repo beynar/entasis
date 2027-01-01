@@ -1,7 +1,11 @@
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { ELAPSED_I18N } from './toolRendering.js';
+</script>
+
 <script lang="ts">
 	import Accordion from '../Accordion/Accordion.svelte';
 	import Slot from '../Slot/Slot.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type {
 		AIToolCall,
 		AIToolLabels,
@@ -91,7 +95,7 @@
 		theme?: AIToolThemeProps;
 	} = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(ELAPSED_I18N));
 	const items = $derived<ToolAccordionItem[]>(
 		tools.map((tool, index) => ({
 			id: scope === 'single' ? getAIToolGroupValue([tool]) : getAIToolCallValue(tool, index),

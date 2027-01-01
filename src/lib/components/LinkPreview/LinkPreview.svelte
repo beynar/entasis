@@ -1,3 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		linkPreviewLoading: en.linkPreviewLoading,
+		linkPreviewUnavailable: en.linkPreviewUnavailable
+	};
+</script>
+
 <script lang="ts">
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -10,7 +20,6 @@
 		DEFAULT_LINK_PREVIEW_METADATA_ENDPOINT
 	} from './linkPreview.state.svelte.js';
 	import { useLinkPreviewTheme } from './linkPreview.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		id: customId,
@@ -57,7 +66,7 @@
 		hoverCardTheme,
 		...attachments
 	}: LinkPreviewProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

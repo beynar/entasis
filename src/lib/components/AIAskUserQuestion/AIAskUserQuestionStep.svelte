@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiAskOther: en.aiAskOther,
+		aiAskOtherPlaceholder: en.aiAskOtherPlaceholder,
+		aiAskPlaceholder: en.aiAskPlaceholder,
+		aiAskRequiredMarker: en.aiAskRequiredMarker
+	};
+</script>
+
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import CheckboxesInput from '../Form/CheckboxesInput/CheckboxesInput.svelte';
@@ -7,7 +19,6 @@
 	import Slot from '../Slot/Slot.svelte';
 	import type { Slot as SlotType } from '../Slot/slot.js';
 	import { composedContains, getDeepActiveElement } from '$lib/utils/focus.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import AIAskUserQuestionFileStep from './AIAskUserQuestionFileStep.svelte';
 	import {
 		AI_ASK_OTHER_VALUE,
@@ -66,7 +77,7 @@
 	} = $props();
 
 	const id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useAIAskUserQuestionTheme(theme));
 	const required = $derived(isAIAskQuestionRequired(question));
 	const errorId = $derived(`${id}-error`);

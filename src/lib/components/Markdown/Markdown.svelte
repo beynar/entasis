@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { taskComplete: en.taskComplete, taskIncomplete: en.taskIncomplete };
+</script>
+
 <script lang="ts">
 	import { Streamdown, type StreamdownToken } from 'svelte-streamdown';
 	import type { Snippet } from 'svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Card from '../Card/Card.svelte';
 	import Code from '../Code/Code.svelte';
 	import { Grid, GridSpan } from '../Grid/index.js';
@@ -32,7 +38,7 @@
 
 	const classes = $derived(useMarkdownTheme(theme));
 	const streamdownTheme = $derived(buildMarkdownStreamdownTheme(size));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	// The `token` carried by the code/mermaid override snippets is a marked
 	// `Tokens.Code`; we only need its raw source and language string here.

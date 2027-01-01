@@ -10,3 +10,9 @@ yarn.lock
 
 # Written by `npm run bench:baseline` (Vitest benchmark results)
 /src/benchmarks/baselines
+
+# Written by `npm run generate:class-merge`
+/src/lib/utils/cva/merge.tables.ts
+
+# Written by `npm run generate:drag-and-drop`
+/src/lib/utils/pragmaticDragAndDrop.bundle.js

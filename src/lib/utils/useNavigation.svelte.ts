@@ -2,6 +2,7 @@
 import { useKeyDown } from './useKeyDown.svelte.js';
 import { on } from 'svelte/events';
 import { onDestroy, untrack } from 'svelte';
+import { beforePaint } from './layoutPhase.js';
 import { usePointerDown } from './usePointerDown.svelte.js';
 import { useDirection } from './useDirection.svelte.js';
 import { createTypeahead, isTextEntry } from './typeahead.js';
@@ -222,12 +223,15 @@ export const useNavigation = (opts: NavigationOptions) => {
 		return -1;
 	};
 
-	const resolveTabStop = (): HTMLElement | null => {
+	const resolveTabStop = (layoutKnown = true): HTMLElement | null => {
 		if (opts.virtualFocus) return null;
 		if (focusedItem && !isUnfocusable(focusedItem)) return focusedItem;
 		const items = ordered();
 		const prefIdx = opts.defaultFocusedIndex?.();
 		const pref = prefIdx == null ? undefined : items[prefIdx];
+		if (!layoutKnown) {
+			return [pref, ...items].find((item) => item && !isUnfocusable(item)) ?? null;
+		}
 		if (pref && isNavigable(pref)) return pref;
 		const edge = findEdge(1);
 		if (edge !== -1 && isRendered(items[edge])) return items[edge];
@@ -244,8 +248,7 @@ export const useNavigation = (opts: NavigationOptions) => {
 		return -1;
 	});
 
-	const sync = () => {
-		const tabStop = resolveTabStop();
+	const sync = (tabStop = resolveTabStop()) => {
 		if (appliedTabStop && appliedTabStop !== tabStop && positions.has(appliedTabStop)) {
 			setAttr(appliedTabStop, 'tabindex', '-1');
 		}
@@ -429,9 +432,22 @@ export const useNavigation = (opts: NavigationOptions) => {
 		});
 	};
 
+	// The first tab stop goes to the first item that could hold it, whether it shows or not: that is
+	// read from the layout, with everyone else's, before the paint.
+	let settled = false;
+	const settle = () => {
+		if (!containerRef && !registered.length) return;
+		const tabStop = untrack(resolveTabStop);
+		return () => {
+			settled = true;
+			untrack(() => sync(positions.has(tabStop!) ? tabStop : resolveTabStop()));
+		};
+	};
 	$effect(() => {
 		void revision;
-		sync();
+		if (settled) return sync();
+		sync(resolveTabStop(false));
+		beforePaint(settle);
 	});
 
 	const pointerDown = usePointerDown({ isActive: () => true });

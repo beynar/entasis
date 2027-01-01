@@ -2,18 +2,18 @@
 	// The rows of a list: added, removed, duplicated and moved, by pointer or by keyboard. Rows keep
 	// their identity through all of it (law 7), so the row being moved keeps focus and its state.
 	import { tick } from 'svelte';
+	import { flip } from 'svelte/animate';
 	import { arrowDownIcon } from '../../Icons/arrowDown.js';
 	import { arrowUpIcon } from '../../Icons/arrowUp.js';
 	import { copySimpleIcon } from '../../Icons/copySimple.js';
 	import { dotsSixVerticalIcon } from '../../Icons/dotsSixVertical.js';
 	import { plusIcon } from '../../Icons/plus.js';
 	import { trashSimpleIcon } from '../../Icons/trashSimple.js';
-	import SortableList from '../../SortableList/SortableList.svelte';
 	import JsonEditorGuides from './JsonEditorGuides.svelte';
 	import JsonEditorNode from './JsonEditorNode.svelte';
+	import { JsonRowDrag } from './jsonEditor.drag.svelte.js';
 	import { rowTransition } from './jsonEditor.motion.js';
 	import { JsonRowIds, useJsonEditor } from './jsonEditor.state.svelte.js';
-	import { jsonEditorListTheme } from './jsonEditor.theme.js';
 	import {
 		blankFromInferred,
 		blankJsonValue,
@@ -44,22 +44,11 @@
 	const iconSize = $derived(size === 'small' ? 12 : 14);
 	const id = $props.id();
 
-	type Row = { id: string };
 	const ids = new JsonRowIds(`${id}-row`);
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- A cache of stable objects, never read reactively.
-	const rowObjects = new Map<string, Row>();
-	const rowFor = (rowId: string) => {
-		let row = rowObjects.get(rowId);
-		if (!row) {
-			row = { id: rowId };
-			rowObjects.set(rowId, row);
-		}
-		return row;
-	};
-	const rows = $derived(ids.sync(list.length).map(rowFor));
+	const rows = $derived(ids.sync(list.length));
 	// Where a row really is. While it is dragged the list draws a preview of the new order, and a row's
 	// path and value must not follow that until it is dropped.
-	const positions = $derived(new Map(rows.map((row, index) => [row.id, index])));
+	const positions = $derived(new Map(rows.map((rowId, index) => [rowId, index])));
 	// Rows made here start open: the user is about to fill them in.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Read once, when a row mounts.
 	const fresh = new Set<string>();
@@ -101,8 +90,8 @@
 
 	const removeAt = (index: number) => {
 		if (!canRemove) return;
-		const neighbour = rows[index + 1]?.id ?? rows[index - 1]?.id;
-		animated.add(rows[index].id);
+		const neighbour = rows[index + 1] ?? rows[index - 1];
+		animated.add(rows[index]);
 		ids.remove(index);
 		editor.set(
 			path,
@@ -137,6 +126,12 @@
 			if (active?.isConnected && document.activeElement !== active) active.focus();
 		});
 	};
+
+	const drag = new JsonRowDrag({
+		disabled: () => !canMove,
+		ids: () => rows,
+		move: moveTo
+	});
 
 	let addButton = $state<HTMLButtonElement | null>(null);
 	const focusAdd = async () => {
@@ -214,7 +209,9 @@
 		aria-haspopup="menu"
 		aria-label={t.jsonRowActions(index)}
 		title={t.dragToReorder}
-		onclick={(event) => openRowMenu(event, index)}
+		onclick={(event) => {
+			if (!drag.dragged || event.detail === 0) openRowMenu(event, index);
+		}}
 		onkeydown={(event) => {
 			if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 				event.preventDefault();
@@ -227,37 +224,38 @@
 {/snippet}
 
 <div class={classes.rows()} data-slot="json-editor-rows">
-	<SortableList
-		items={rows}
-		customHandle
-		disabled={!canMove}
-		theme={jsonEditorListTheme}
-		onReorder={({ from, to }) => moveTo(from, to)}
-	>
-		{#snippet item({ item: row })}
+	<ul class={classes.list()} {@attach drag.list}>
+		{#each drag.order as rowId (rowId)}
 			<!-- A row hears of a change in the list only if its own item changed: a long list stays quick. -->
-			{@const index = positions.get(row.id) ?? 0}
-			<div transition:rowMotion|global={row.id}>
-				{#snippet handle()}
-					{#if !editor.locked}{@render grip(index)}{/if}
-				{/snippet}
-				<JsonEditorNode
-					path={[...path, index]}
-					value={list[index]}
-					schema={itemSchema(schema, index)}
-					{depth}
-					rowId={row.id}
-					name={String(index)}
-					kind="item"
-					removable={canRemove}
-					startOpen={fresh.has(row.id)}
-					{handle}
-					onRemove={() => removeAt(index)}
-					onKeyCommand={(event) => onRowKey(event, index)}
-				/>
-			</div>
-		{/snippet}
-	</SortableList>
+			{@const index = positions.get(rowId) ?? 0}
+			{@const dragging = drag.id === rowId}
+			<li animate:flip={drag.flip(rowId)}>
+				<div
+					transition:rowMotion|global={rowId}
+					class={classes.item({ dragging })}
+					style:transform={dragging ? `translateY(${drag.offset}px)` : undefined}
+				>
+					{#snippet handle()}
+						{#if !editor.locked}{@render grip(index)}{/if}
+					{/snippet}
+					<JsonEditorNode
+						path={[...path, index]}
+						value={list[index]}
+						schema={itemSchema(schema, index)}
+						{depth}
+						{rowId}
+						name={String(index)}
+						kind="item"
+						removable={canRemove}
+						startOpen={fresh.has(rowId)}
+						{handle}
+						onRemove={() => removeAt(index)}
+						onKeyCommand={(event) => onRowKey(event, index)}
+					/>
+				</div>
+			</li>
+		{/each}
+	</ul>
 
 	{#if list.length === 0 && !canAdd}
 		<div class={classes.addRow()}>

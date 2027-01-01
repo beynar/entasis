@@ -1,3 +1,5 @@
+import { nextFrame } from './layoutPhase.js';
+
 export type OverflowAxis = 'x' | 'y';
 
 export type OverflowObserverOptions = {
@@ -20,13 +22,15 @@ export const useOverflowObserver = (options: OverflowObserverOptions = {}) => {
 			return;
 		}
 		const axis = (typeof options.axis === 'function' ? options.axis() : options.axis) ?? 'x';
-		let frame: number | undefined;
+		const read = () => {
+			const next = isOverflowing(node, axis);
+			return () => {
+				overflowing = next;
+			};
+		};
+		let cancel: (() => void) | undefined;
 		const schedule = () => {
-			if (frame !== undefined) cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				frame = undefined;
-				overflowing = isOverflowing(node, axis);
-			});
+			cancel = nextFrame(read);
 		};
 		const ro = new ResizeObserver(schedule);
 		const observeLayout = () => {
@@ -40,7 +44,7 @@ export const useOverflowObserver = (options: OverflowObserverOptions = {}) => {
 		observeLayout();
 
 		return () => {
-			if (frame !== undefined) cancelAnimationFrame(frame);
+			cancel?.();
 			mo.disconnect();
 			ro.disconnect();
 		};

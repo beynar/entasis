@@ -66,7 +66,7 @@ import type {
 	ChartPalette,
 	ChartProps
 } from './chart.props.js';
-import type { Messages } from '$lib/i18n/en.js';
+import type { ChartMessages } from './chart.tooltip.js';
 import {
 	compileChartTooltip,
 	resolveChartTooltipGroupBy,
@@ -83,7 +83,7 @@ type ChartPlotConfiguration<TRow extends object> = Pick<
 	/** Receives the resolved categorical series the Svelte legend draws, or `undefined`. */
 	onLegendSurface?: (surface: ChartLegendSurface | undefined) => void;
 	/** Active i18n catalog, used for the built-in tooltip row labels. */
-	messages?: Messages;
+	messages?: ChartMessages;
 };
 
 type CreateChartOptionsInput<TRow extends object> = Pick<
@@ -113,7 +113,7 @@ type CreateChartOptionsInput<TRow extends object> = Pick<
 	/** Receives the resolved categorical series the Svelte legend draws, or `undefined`. */
 	onLegendSurface?: (surface: ChartLegendSurface | undefined) => void;
 	/** Active i18n catalog, used for the built-in tooltip row labels. */
-	messages?: Messages;
+	messages?: ChartMessages;
 };
 
 /**

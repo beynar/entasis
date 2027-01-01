@@ -4,7 +4,7 @@
 	import { setI18n, setI18nDirection } from './context.svelte.js';
 	import { loadLocaleMessages, localeDirection } from './localeCatalogs.js';
 	import type { LocaleCode } from './locales.js';
-	import { en, type Messages } from './en.js';
+	import type { Messages } from './en.js';
 
 	let {
 		locale = $bindable('en'),
@@ -33,10 +33,13 @@
 	} = $props();
 
 	let loaded = $state<Partial<Record<LocaleCode, Messages>>>({});
+	// Components bring their own English words, so English needs no catalog here.
+	const ENGLISH: Partial<Messages> = { locale: 'en' };
 	// While a switched-to locale loads, keep showing the previous catalog rather than English.
-	let shown: Messages = en;
+	let shown = ENGLISH;
 	const catalog = $derived.by(() => {
-		const next = locale === 'en' ? en : (catalogs?.[locale] ?? loaded[locale]);
+		const next =
+			locale === 'en' ? (catalogs?.en ?? ENGLISH) : (catalogs?.[locale] ?? loaded[locale]);
 		if (next) shown = next;
 		return next ?? shown;
 	});
@@ -56,7 +59,9 @@
 	});
 
 	// Provide the merged catalog to all descendants. The getter keeps them reactive to `locale`.
-	setI18n(() => ({ ...catalog, ...messages }));
+	// Merged once per change, not once per component that reads it.
+	const active = $derived(messages ? { ...catalog, ...messages } : catalog);
+	setI18n(() => active);
 	setI18nDirection(() => dir ?? localeDirection(locale));
 
 	// Client-only: mirror direction + language onto the document element.

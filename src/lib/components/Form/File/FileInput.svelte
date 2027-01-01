@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { FILE_SIZE_I18N } from '$lib/utils/formatFileSize.js';
+
+	const I18N = {
+		...FILE_SIZE_I18N,
+		addMoreFiles: en.addMoreFiles,
+		addMoreFilesUnbounded: en.addMoreFilesUnbounded,
+		aiComposerAttach: en.aiComposerAttach,
+		fileDropzone: en.fileDropzone,
+		remove: en.remove
+	};
+</script>
+
 <script lang="ts" generics="Mode extends 'single' | 'multiple' = 'single'">
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -20,7 +35,6 @@
 	import { fileIcon } from '../../Icons/file.js';
 	import { plusIcon } from '../../Icons/plus.js';
 	import { xIcon } from '../../Icons/x.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		defaultValue = null,
@@ -59,7 +73,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const isButton = $derived(variant === 'button');
 	const resolvedPlaceholder = $derived(
 		placeholder ?? (isButton ? t.aiComposerAttach : t.fileDropzone)
@@ -92,9 +106,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -106,9 +117,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;

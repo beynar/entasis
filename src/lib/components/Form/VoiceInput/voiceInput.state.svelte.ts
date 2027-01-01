@@ -2,7 +2,24 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { VoiceInputResult } from './voiceInput.props.js';
 import { drawVoiceInputWaveform, resizeVoiceInputCanvas } from './voiceInput.waveform.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const VOICE_RECORDER_I18N = {
+	voiceInputErrorDenied: en.voiceInputErrorDenied,
+	voiceInputErrorFailed: en.voiceInputErrorFailed,
+	voiceInputErrorNotFound: en.voiceInputErrorNotFound,
+	voiceInputErrorPlayback: en.voiceInputErrorPlayback,
+	voiceInputErrorStart: en.voiceInputErrorStart,
+	voiceInputErrorStopped: en.voiceInputErrorStopped,
+	voiceInputErrorUnavailable: en.voiceInputErrorUnavailable,
+	voiceInputErrorUnsupportedAudio: en.voiceInputErrorUnsupportedAudio,
+	voiceInputErrorUnsupportedContext: en.voiceInputErrorUnsupportedContext,
+	voiceInputErrorUnsupportedRecorder: en.voiceInputErrorUnsupportedRecorder
+};
+
+export type VoiceRecorderMessages = Pick<Messages, keyof typeof VOICE_RECORDER_I18N>;
 
 export type VoiceInputStatus = 'idle' | 'requesting' | 'recording' | 'stopping' | 'error';
 
@@ -19,7 +36,7 @@ type VoiceInputStateOptions = {
 	onStop?: (payload: VoiceInputResult) => void;
 	onError?: (error: Error) => void;
 	/** Active i18n catalog, used for the user-facing recorder error messages. */
-	getMessages?: () => Messages;
+	getMessages?: () => VoiceRecorderMessages;
 };
 
 type WindowWithWebkitAudioContext = Window &
@@ -44,7 +61,7 @@ export class VoiceInputState {
 	samples = $state<number[]>([]);
 
 	private get messages() {
-		return this.options.getMessages?.() ?? en;
+		return this.options.getMessages?.() ?? VOICE_RECORDER_I18N;
 	}
 
 	private ownerWindow: WindowWithWebkitAudioContext | null = null;
@@ -571,7 +588,7 @@ function stopStream(stream: MediaStream | null) {
 	stream?.getTracks().forEach((track) => track.stop());
 }
 
-function toVoiceInputError(cause: unknown, messages: Messages) {
+function toVoiceInputError(cause: unknown, messages: VoiceRecorderMessages) {
 	if (!(cause instanceof DOMException)) {
 		return cause instanceof Error ? cause : new Error(messages.voiceInputErrorStart);
 	}

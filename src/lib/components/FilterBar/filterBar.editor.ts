@@ -1,7 +1,21 @@
 import { isCivilDateOnly } from '$lib/scheduling/civilDate.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { formatDateCached } from '$lib/utils/intl.js';
 import type { FilterField, FilterOperator, FilterRule } from './filterBar.props.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const FILTER_RULE_I18N = {
+	filterContains: en.filterContains,
+	filterEmpty: en.filterEmpty,
+	filterNo: en.filterNo,
+	filterNotEmpty: en.filterNotEmpty,
+	filterStartsWith: en.filterStartsWith,
+	filterYes: en.filterYes,
+	locale: en.locale
+};
+
+export type FilterRuleMessages = Pick<Messages, keyof typeof FILTER_RULE_I18N>;
 
 export type EditorTarget =
 	| { kind: 'save' }
@@ -16,7 +30,7 @@ export function operatorsFor(field: FilterField) {
 	if (field.type === 'number' || field.type === 'date') return ordered;
 	return field.type === 'select' || field.type === 'boolean' ? equality : text;
 }
-export const operatorLabels = (t: Messages): Record<FilterOperator, string> => ({
+export const operatorLabels = (t: FilterRuleMessages): Record<FilterOperator, string> => ({
 	eq: '=',
 	neq: '≠',
 	contains: t.filterContains,
@@ -32,7 +46,11 @@ export const operatorLabels = (t: Messages): Record<FilterOperator, string> => (
 export const readDay = (value: FilterRule['value']) =>
 	isCivilDateOnly(value) ? new Date(value + 'T00:00:00') : null;
 
-export function displayValue(field: FilterField | undefined, rule: FilterRule, t: Messages) {
+export function displayValue(
+	field: FilterField | undefined,
+	rule: FilterRule,
+	t: FilterRuleMessages
+) {
 	const { value, operator } = rule;
 	if (operator === 'empty' || operator === 'notEmpty' || value === undefined) return '';
 	if (typeof value === 'boolean') return value ? t.filterYes : t.filterNo;

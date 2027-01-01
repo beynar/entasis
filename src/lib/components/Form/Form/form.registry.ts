@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import * as v from 'valibot';
+import * as v from '../Field/checks.js';
 import type { RegisteredInputType } from '../Field/field.js';
 import type { FieldValidatorResult } from '../Field/field.state.svelte.js';
 import { schemas } from '../Field/schemas.js';
@@ -73,14 +73,14 @@ export const isRegisteredFormInput = (input: FormRenderableInput): input is Form
 
 const registeredSchemas = new WeakMap<
 	RegisteredFormInputDefinition,
-	{ required: v.GenericSchema; optional: v.GenericSchema }
+	{ required: v.Check; optional: v.Check }
 >();
 
 /** The `required`/optional check a registered type gets, in the built-in schemas' terms. */
 export function getRegisteredInputSchema(
 	definition: RegisteredFormInputDefinition,
 	required: boolean
-): v.GenericSchema {
+): v.Check {
 	let entry = registeredSchemas.get(definition);
 	if (!entry) {
 		entry = {

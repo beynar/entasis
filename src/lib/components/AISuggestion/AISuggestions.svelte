@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { promptSuggestions: en.promptSuggestions };
+</script>
+
 <script lang="ts">
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
@@ -6,7 +13,6 @@
 	import type { AISuggestionsProps } from './aiSuggestions.props.js';
 	import { useAISuggestionTheme } from './aiSuggestion.theme.js';
 	import AISuggestion from './AISuggestion.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -28,7 +34,7 @@
 		scrollAreaTheme,
 		...scrollAreaProps
 	}: AISuggestionsProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const valueState = createBindableValue(
 		() => value,
 		(next) => {

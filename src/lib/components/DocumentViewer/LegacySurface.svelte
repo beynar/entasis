@@ -1,13 +1,24 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		documentPages: en.documentPages,
+		documentSlides: en.documentSlides,
+		pageIndex: en.pageIndex,
+		slideIndex: en.slideIndex
+	};
+</script>
+
 <script lang="ts">
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import { documentViewerScrollAreaTheme } from './documentViewer.theme.js';
 	import { createDocumentSurfaceViewport } from './documentViewer.surfaceViewport.svelte.js';
 	import type { DocumentViewerState } from './documentViewer.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Classes = { surface: () => string; legacyPage: () => string };
 	let { viewer, classes }: { viewer: DocumentViewerState; classes: Classes } = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const model = $derived(viewer.model?.kind === 'legacy' ? viewer.model : null);
 	const isSlide = $derived(model?.format === 'ppt');
 	const baseWidth = $derived(isSlide ? 960 : 816);

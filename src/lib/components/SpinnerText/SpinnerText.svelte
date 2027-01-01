@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { loading: en.loading };
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
@@ -8,7 +15,6 @@
 	import type { SpinnerTextProps } from './spinnerText.props.js';
 	import { useSpinnerTextMotion, useSpinnerTextTheme } from './spinnerText.theme.js';
 	import { revealText, verticalText } from './spinnerText.transition.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -27,7 +33,7 @@
 		theme,
 		...attachments
 	}: SpinnerTextProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let activeIndex = $state(0);
 	const themeState = useTheme();

@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { SLIDER_TRACK_I18N } from './SliderTrack.svelte';
+
+	const I18N = {
+		...SLIDER_TRACK_I18N,
+		maximumValue: en.maximumValue,
+		minimumValue: en.minimumValue,
+		sliderThumbGroupMax: en.sliderThumbGroupMax,
+		sliderThumbGroupMin: en.sliderThumbGroupMin,
+		sliderThumbGroupValue: en.sliderThumbGroupValue,
+		sliderThumbValue: en.sliderThumbValue
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -10,7 +26,7 @@
 	import type { SliderProps } from './slider.props.js';
 	import { SliderState } from './slider.state.svelte.js';
 	import { useSliderTheme } from './slider.theme.js';
-	import { useI18n, useI18nDirection } from '$lib/i18n/context.svelte.js';
+	import { useI18nDirection } from '$lib/i18n/context.svelte.js';
 	import { useSelectedColor } from '../../Theme/theme.state.svelte.js';
 
 	let {
@@ -56,7 +72,7 @@
 	}: SliderProps = $props();
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	// An i18n direction that the document does not carry still has to mirror the whole field, so
 	// the label lines up with the track and the thumbs' logical positions agree with the arrow
 	// keys and the pointer reading, which follow that direction too.
@@ -157,9 +173,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -171,9 +184,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		onValidate: (val) => slider.validate(val, onValidate),
 		get visible() {

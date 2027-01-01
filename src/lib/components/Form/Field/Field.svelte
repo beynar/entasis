@@ -89,7 +89,6 @@
 	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
 	import Slot from '$lib/components/Slot/Slot.svelte';
-	import { presence } from '$lib/utils/stateAttributes.js';
 	import type { FieldType, FieldProps } from './field.js';
 	import { easingBezierStrings } from '$lib/transitions/easingFunctions.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
@@ -133,9 +132,11 @@
 	const density = $derived(densityProp ?? field.density);
 
 	// Controls forward their `validationMode` and `validationDebounce` props here.
-	$effect.pre(() => {
-		field.configureValidation({ mode: validationMode, debounce: validationDebounce });
-	});
+	if (untrack(() => validationMode !== undefined || validationDebounce !== undefined)) {
+		$effect.pre(() => {
+			field.configureValidation({ mode: validationMode, debounce: validationDebounce });
+		});
+	}
 
 	// Hidden inputs rendered inside the field read the `form` prop through its controller.
 	untrack(() => setFieldFormAttribute(field, () => form));
@@ -249,26 +250,32 @@
 		});
 	}
 
+	const joinForm: Attachment<HTMLElement> = (root) => {
+		const leave = untrack(() => fieldNativeForm(field)(root));
+		if (form) {
+			const mirrored = mirrorFieldForm(form)(root);
+			return () => {
+				if (typeof leave === 'function') leave();
+				mirrored?.();
+			};
+		}
+		return leave;
+	};
+
 	const labelClick: Attachment<HTMLElement> = (labelNode) => focusFromLabel(field)(labelNode);
 
 	// A press on the container around a text control (its padding, an icon, a chip) focuses the
 	// control instead of blurring it; buttons and other controls inside keep their own behaviour.
-	// Tracks `field.node` reactively so non-text controls skip attaching the listener, while a
-	// dynamic control swap to a text input automatically attaches it.
-	const focusFromContainer: Attachment<HTMLElement> = (container) => {
-		const controlNode = field.node;
-		if (controlNode && !isTextEntry(controlNode)) return;
-		return on(container, 'mousedown', (event) => {
-			if (event.button !== 0 || event.defaultPrevented || field.disabled) return;
-			const control = field.node;
-			const target = event.target;
-			if (!control || !(target instanceof Element) || !isTextEntry(control)) return;
-			if (control.contains(target)) return;
-			const interactive = target.closest(INTERACTIVE);
-			if (interactive && container.contains(interactive)) return;
-			event.preventDefault();
-			if (control.ownerDocument.activeElement !== control) control.focus();
-		});
+	const focusFromContainer = (event: MouseEvent & { currentTarget: HTMLElement }) => {
+		if (event.button !== 0 || event.defaultPrevented || field.disabled) return;
+		const control = field.node;
+		const target = event.target;
+		if (!control || !(target instanceof Element) || !isTextEntry(control)) return;
+		if (control.contains(target)) return;
+		const interactive = target.closest(INTERACTIVE);
+		if (interactive && event.currentTarget.contains(interactive)) return;
+		event.preventDefault();
+		if (control.ownerDocument.activeElement !== control) control.focus();
 	};
 </script>
 
@@ -279,14 +286,14 @@
 <svelte:element
 	this={as}
 	data-label-position={resolvedLabelPosition}
-	data-invalid={presence(field.hasError)}
-	data-disabled={presence(field.disabled)}
-	data-readonly={presence(field.readOnly)}
-	data-focused={presence(field.focused)}
-	data-filled={presence(field.filled)}
-	data-dirty={presence(field.dirty)}
-	data-touched={presence(field.touched)}
-	data-validating={presence(field.validating)}
+	data-invalid={field.hasError ? '' : undefined}
+	data-disabled={field.disabled ? '' : undefined}
+	data-readonly={field.readOnly ? '' : undefined}
+	data-focused={field.focused ? '' : undefined}
+	data-filled={field.filled ? '' : undefined}
+	data-dirty={field.dirty ? '' : undefined}
+	data-touched={field.touched ? '' : undefined}
+	data-validating={field.validating ? '' : undefined}
 	{...as === 'fieldset' ? { disabled: field.disabled || undefined } : {}}
 	class={classes.root({
 		className,
@@ -298,8 +305,7 @@
 	{...fieldAttrs}
 	id={as === 'fieldset' ? field.id : `${field.id}-field`}
 	{...attachments}
-	{@attach fieldNativeForm(field)}
-	{@attach form ? mirrorFieldForm(form) : undefined}
+	{@attach joinForm}
 >
 	{#if label || actions || header}
 		{#if as === 'fieldset'}
@@ -390,6 +396,7 @@
 			</Slot>
 		{/if}
 	{/if}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class={classes.inputContainer({
 			density,
@@ -397,7 +404,7 @@
 			labelPosition: resolvedLabelPosition
 		})}
 		data-webmcp-owned
-		{@attach focusFromContainer}
+		onmousedown={focusFromContainer}
 		{@attach anchor}
 	>
 		<!-- Most fields have neither: an absent prefix or suffix mounts nothing and resolves no class. -->

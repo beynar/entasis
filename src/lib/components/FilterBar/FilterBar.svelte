@@ -1,5 +1,27 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { FILTER_EDITOR_I18N } from './FilterEditor.svelte';
+
+	const I18N = {
+		...FILTER_EDITOR_I18N,
+		and: en.and,
+		clear: en.clear,
+		dataTableClearFilters: en.dataTableClearFilters,
+		filter: en.filter,
+		filterAddGroup: en.filterAddGroup,
+		filterAddRule: en.filterAddRule,
+		filterChangeJoin: en.filterChangeJoin,
+		filterGroup: en.filterGroup,
+		filterLocked: en.filterLocked,
+		filterModified: en.filterModified,
+		filterOr: en.filterOr,
+		filterViews: en.filterViews,
+		remove: en.remove
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -41,7 +63,7 @@
 		theme,
 		i18n
 	}: FilterBarProps = $props();
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useFilterBarTheme(theme));
 	const density = $derived(useDefaultDensity(densityProp));
 	const color = $derived(useDefaultColor(colorProp));

@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { submenu: en.submenu, toggle: en.toggle };
+</script>
+
 <script lang="ts">
 	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import { disclosurePanel } from '$lib/attachments/disclosurePanel.svelte.js';
@@ -8,7 +15,6 @@
 	import { dotsThreeIcon } from '$lib/components/Icons/dotsThree.js';
 	import { minusIcon } from '$lib/components/Icons/minus.js';
 	import { plusIcon } from '$lib/components/Icons/plus.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import type { DisclosureIndicator } from '$lib/types/theme.js';
 	import type {
@@ -71,7 +77,7 @@
 	// (registry → `setSidebarTheme` → the instance `theme.motion` slot).
 	const resolveMotion = useSidebarMotion();
 	const collapseMotion = $derived(resolveMotion(undefined, { motion: theme?.motion }));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const isOpen = $derived(open ?? item.defaultOpen ?? false);
 	// A hover peek renders the collapsed panel at full width, so icon-mode behaviour has to
 	// stop with it: labels, badges, and inline submenus must match the width on screen.

@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { notifications: en.notifications };
+</script>
+
 <script lang="ts">
 	import { useHotKey } from '$lib/utils/useHotKey.svelte.js';
 	import { useSafeArea } from '$lib/utils/safeArea.svelte.js';
@@ -6,7 +13,6 @@
 	import { Toaster as ToasterState, type ToasterProps } from './toast.state.svelte.js';
 	import Toast from './Toast.svelte';
 	import { useToastTheme } from './toast.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	let {
 		theme,
 		collapseHorizontalAxis = { xs: false, sm: true, md: false },
@@ -31,7 +37,7 @@
 		transition
 	}: ToasterProps = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const toaster = new ToasterState({
 		get collapseHorizontalAxis() {

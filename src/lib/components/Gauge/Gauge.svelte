@@ -1,9 +1,21 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { CHART_RANGE_I18N } from '$lib/utils/chartRange.js';
+
+	const I18N = {
+		...CHART_RANGE_I18N,
+		chartUnavailable: en.chartUnavailable,
+		locale: en.locale,
+		meter: en.meter
+	};
+</script>
+
 <script lang="ts">
 	import ArcMask from '../Slot/ArcMask.svelte';
 	import AnimatedNumber from '../AnimatedNumber/AnimatedNumber.svelte';
 	import { useTextFit } from '$lib/utils/useTextFit.js';
 	import TextFit from '$lib/components/Slot/TextFit.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatNumber } from '$lib/utils/number.js';
 	import { toPercent } from '$lib/utils/range.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
@@ -38,7 +50,7 @@
 	}: GaugeProps = $props();
 
 	const classes = $derived(useGaugeTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const baseColor = $derived(useDefaultColor(color));
 	const { min, max } = $derived(chartRange(lower, upper));

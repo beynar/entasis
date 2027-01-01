@@ -1,5 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		countries: en.countries,
+		locale: en.locale,
+		noCountries: en.noCountries,
+		resultsCount: en.resultsCount
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { on } from 'svelte/events';
 	import { setContext } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
@@ -47,7 +58,7 @@
 	const listboxId = $derived(`${id}-listbox`);
 	const classes = $derived(usePhoneInputTheme(theme));
 	const menuClasses = $derived(useMenuTheme());
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const filteredCountries = $derived(filterPhoneCountryOptions(countries, searchQuery, t.locale));
 	const optionId = (iso2: string) => `${id}-option-${iso2}`;
 

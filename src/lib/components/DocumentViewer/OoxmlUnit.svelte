@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { pageIndex: en.pageIndex, slideIndex: en.slideIndex };
+</script>
+
 <script lang="ts">
 	import type { DocumentViewerState } from './documentViewer.state.svelte.js';
 	import { renderOoxmlUnit, type OoxmlModel, type OoxmlTextRun } from './ooxmlAdapter.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Classes = {
 		ooxmlPage: () => string;
@@ -30,7 +36,7 @@
 		horizontal?: boolean;
 		classes: Classes;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let page = $state<HTMLDivElement | null>(null);
 	let canvas = $state<HTMLCanvasElement | null>(null);

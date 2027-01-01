@@ -1,10 +1,20 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		locale: en.locale,
+		progress: en.progress,
+		progressIndeterminate: en.progressIndeterminate
+	};
+</script>
+
 <script lang="ts">
 	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import type { ProgressProps, ProgressValueState } from './progress.props.js';
 	import { useProgressTheme } from './progress.theme.js';
 	import { useDefaultDensity, useSelectedColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 
@@ -28,7 +38,7 @@
 	}: ProgressProps = $props();
 
 	const density = $derived(useDefaultDensity(densityProp));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const id = $props.id();
 	const labelId = `${id}-label`;

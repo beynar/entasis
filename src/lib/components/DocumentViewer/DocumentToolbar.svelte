@@ -1,3 +1,31 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		clockwise: en.clockwise,
+		counterclockwise: en.counterclockwise,
+		download: en.download,
+		fitToWidth: en.fitToWidth,
+		flow: en.flow,
+		hidePageThumbnails: en.hidePageThumbnails,
+		next: en.next,
+		page: en.page,
+		previous: en.previous,
+		print: en.print,
+		rotate: en.rotate,
+		sheet: en.sheet,
+		showPageThumbnails: en.showPageThumbnails,
+		slide: en.slide,
+		switchToContinuousScroll: en.switchToContinuousScroll,
+		switchToHorizontalLayout: en.switchToHorizontalLayout,
+		switchToSingleUnit: en.switchToSingleUnit,
+		switchToVerticalLayout: en.switchToVerticalLayout,
+		zoomIn: en.zoomIn,
+		zoomOut: en.zoomOut
+	};
+</script>
+
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import { arrowClockwiseIcon } from '../Icons/arrowClockwise.js';
@@ -20,7 +48,6 @@
 	import DocumentSearchControl from './DocumentSearchControl.svelte';
 	import type { DocumentToolbarPosition, DocumentViewerControl } from './documentViewer.props.js';
 	import type { DocumentViewerState } from './documentViewer.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Classes = {
 		toolbar: (options: { size: Sizes; position: DocumentToolbarPosition }) => string;
@@ -61,7 +88,7 @@
 		size,
 		squared: true
 	});
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const unitLabel = $derived(t[viewer.unit ?? 'page']);
 
 	const runViewerTask = (task: Promise<void>) => {

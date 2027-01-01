@@ -15,14 +15,10 @@ import {
 
 export type { CalendarGranularity } from './calendar.periods.js';
 
-export type CalendarType = 'calendar' | 'calendar-range' | 'calendar-multiple';
+export type { CalendarType, CalendarValue } from './calendar.dates.js';
+import { getCalendarDateKey, type CalendarType, type CalendarValue } from './calendar.dates.js';
+export { getCalendarDateKey };
 export type CalendarWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-
-export type CalendarValue<T extends CalendarType> = T extends 'calendar'
-	? Date | null
-	: T extends 'calendar-range'
-		? [Date | null, Date | null] | null
-		: Date[];
 
 export type CalendarValueChangeHandler<T extends CalendarType> = (value: CalendarValue<T>) => void;
 
@@ -107,11 +103,6 @@ export const isSameCalendarDay = (first: Date, second: Date) =>
 	first.getFullYear() === second.getFullYear() &&
 	first.getMonth() === second.getMonth() &&
 	first.getDate() === second.getDate();
-
-export const getCalendarDateKey = (date: Date) =>
-	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-		date.getDate()
-	).padStart(2, '0')}`;
 
 const parseCalendarDateKey = (dateKey: string) => {
 	const [year, month, day] = dateKey.split('-').map(Number);

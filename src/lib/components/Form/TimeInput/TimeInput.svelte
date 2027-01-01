@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { timePicker: en.timePicker };
+</script>
+
 <script lang="ts">
 	import { useTheme } from '../../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import Field from '../Field/Field.svelte';
@@ -12,14 +18,16 @@
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import type { TimeInputProps } from './timeInput.props.js';
 	import { useTimeInputTheme } from './timeInput.theme.js';
-	import { denormalizeTimeValue, normalizeTimeValue } from './timeInputValue.js';
-	import { Maskito } from '@maskito/core';
 	import {
-		maskitoTimeOptionsGenerator,
-		type MaskitoTimeParams,
-		maskitoStringifyTime,
-		maskitoParseTime
-	} from '@maskito/kit';
+		denormalizeTimeValue,
+		hasPeriod,
+		normalizeTimeValue,
+		parseTime,
+		stringifyTime,
+		timeSegments
+	} from './timeInputValue.js';
+	import { Maskito } from '@maskito/core';
+	import { segmentMask } from '$lib/utils/segmentMask.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { on } from 'svelte/events';
@@ -79,9 +87,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -93,9 +98,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;
@@ -111,21 +113,13 @@
 	);
 
 	const layout = useTheme();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useTimeInputTheme(theme));
 
-	const params = $derived({
-		timeSegmentMaxValues: maxValues,
-		timeSegmentMinValues: minValues,
-		mode: format
-	} satisfies MaskitoTimeParams);
-
-	// Segment bounds constrain the mask. Passing them to the conversion functions
-	// would also change the length of an hour when e.g. minutes are capped at 45.
-	const clock = $derived({ mode: format });
+	const segments = $derived(timeSegments(format, { min: minValues, max: maxValues }));
 	const columns = $derived(format.split(/[:. ]/).length as 1 | 2 | 3 | 4 | 5);
 	const display = $derived(
-		normalizedValue === null ? null : maskitoStringifyTime(normalizedValue, clock)
+		normalizedValue === null ? null : stringifyTime(normalizedValue, format)
 	);
 
 	function setPickerValue(text: string) {
@@ -140,15 +134,13 @@
 	let typed: { value: unknown; format: typeof format; unit: typeof as } | undefined;
 
 	const acceptInput = (input: HTMLInputElement) => {
-		field.setValue(
-			input.value ? denormalizeTimeValue(maskitoParseTime(input.value, clock), as) : null
-		);
+		field.setValue(input.value ? denormalizeTimeValue(parseTime(input.value, format), as) : null);
 		typed = { value: field.value, format, unit: as };
 	};
 	const text = inputValue(() => display ?? '', acceptInput, { manual: true });
 
 	const maskAction = (input: HTMLInputElement) => {
-		const mask = maskitoTimeOptionsGenerator(params);
+		const mask = segmentMask(segments, hasPeriod(format));
 		return untrack(() => {
 			const maskedElement = new Maskito(input, mask);
 			const off = on(input, 'input', () => acceptInput(input));
@@ -185,7 +177,8 @@
 >
 	<TimeInputPicker
 		id={`${id}-time-picker`}
-		{params}
+		{format}
+		{segments}
 		{display}
 		disabled={field.disabled || !pickerOpen}
 		readOnly={field.readOnly}

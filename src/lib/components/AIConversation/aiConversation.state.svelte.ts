@@ -20,7 +20,19 @@ import {
 	type AIConversationToolUpdate,
 	type AIConversationToolUpdateChange
 } from './AIConversationToolLifecycle.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const AI_CONVERSATION_I18N = {
+	aiComposerAttach: en.aiComposerAttach,
+	aiComposerPlaceholder: en.aiComposerPlaceholder,
+	aiComposerSend: en.aiComposerSend,
+	aiComposerStop: en.aiComposerStop,
+	aiModelSelectorPlaceholder: en.aiModelSelectorPlaceholder
+};
+
+export type AIConversationMessages = Pick<Messages, keyof typeof AI_CONVERSATION_I18N>;
 
 export const AI_CONVERSATION_CONTEXT_KEY = 'ai-conversation';
 
@@ -576,7 +588,7 @@ export class AIConversationState<TMessage extends AIThreadItem = AIThreadItem>
 
 export function resolveAIConversationLabels(
 	labels?: AIConversationLabelOverrides,
-	messages: Messages = en
+	messages: AIConversationMessages = AI_CONVERSATION_I18N
 ): AIConversationLabels {
 	return {
 		composer: {

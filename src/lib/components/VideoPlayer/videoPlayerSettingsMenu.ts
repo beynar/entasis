@@ -11,7 +11,25 @@ import { subtitlesSlashIcon } from '../Icons/subtitlesSlash.js';
 import type { VideoPlayerTrack } from './videoPlayer.props.js';
 import type { VideoPlayerState } from './videoPlayer.state.svelte.js';
 import type { useVideoPlayerTheme } from './videoPlayer.theme.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const VIDEO_SETTINGS_I18N = {
+	captions: en.captions,
+	captionsOff: en.captionsOff,
+	download: en.download,
+	exitFullscreen: en.exitFullscreen,
+	exitPictureInPicture: en.exitPictureInPicture,
+	fullscreen: en.fullscreen,
+	loop: en.loop,
+	mediaNormalSpeed: en.mediaNormalSpeed,
+	mediaSpeedLabel: en.mediaSpeedLabel,
+	mediaTrack: en.mediaTrack,
+	pictureInPicture: en.pictureInPicture
+};
+
+export type VideoSettingsMessages = Pick<Messages, keyof typeof VIDEO_SETTINGS_I18N>;
 
 type VideoPlayerClasses = ReturnType<typeof useVideoPlayerTheme>;
 type CaptionTrackOption = {
@@ -37,7 +55,7 @@ type VideoPlayerSettingsMenuOptions = {
 	downloadHref: string;
 	runIfEnabled: (action: () => void) => void;
 	/** Active i18n catalog, used for the menu item titles. */
-	messages?: Messages;
+	messages?: VideoSettingsMessages;
 };
 
 export function getVideoPlayerSettingsMenuItems({
@@ -54,7 +72,7 @@ export function getVideoPlayerSettingsMenuItems({
 	includeFullscreen,
 	downloadHref,
 	runIfEnabled,
-	messages = en
+	messages = VIDEO_SETTINGS_I18N
 }: VideoPlayerSettingsMenuOptions): MenuItem[] {
 	const items: MenuItem[] = [];
 	const availableRates = getAvailablePlaybackRates(playbackRates);
@@ -123,13 +141,17 @@ function getAvailablePlaybackRates(playbackRates: number[]) {
 		.filter((rate, index, rates) => rates.indexOf(rate) === index);
 }
 
-function getCaptionTrackOptions(tracks: VideoPlayerTrack[], messages: Messages) {
+function getCaptionTrackOptions(tracks: VideoPlayerTrack[], messages: VideoSettingsMessages) {
 	return tracks
 		.map((track, index) => getCaptionTrackOption(track, index, messages))
 		.filter((track): track is CaptionTrackOption => track !== null);
 }
 
-function getCaptionTrackOption(track: VideoPlayerTrack, index: number, messages: Messages) {
+function getCaptionTrackOption(
+	track: VideoPlayerTrack,
+	index: number,
+	messages: VideoSettingsMessages
+) {
 	const kind = track.kind ?? 'subtitles';
 	if (kind !== 'captions' && kind !== 'subtitles') return null;
 	const value = track.id ?? track.label ?? track.srclang ?? `${kind}:${index}`;
@@ -148,7 +170,7 @@ function getCaptionsMenuItem({
 	messages
 }: Pick<VideoPlayerSettingsMenuOptions, 'player' | 'classes' | 'disabled' | 'runIfEnabled'> & {
 	captionTracks: CaptionTrackOption[];
-	messages: Messages;
+	messages: VideoSettingsMessages;
 }): VideoPlayerSubmenuItem {
 	const captionsDisabled = disabled || captionTracks.length === 0;
 	return {
@@ -196,7 +218,7 @@ function getActionMenuItems({
 	| 'includeFullscreen'
 	| 'downloadHref'
 	| 'runIfEnabled'
-> & { messages: Messages }): MenuItem[] {
+> & { messages: VideoSettingsMessages }): MenuItem[] {
 	const actionItems: MenuItem[] = [];
 
 	if (includePictureInPicture) {
@@ -239,6 +261,6 @@ function getActionMenuItems({
 	return actionItems;
 }
 
-function formatPlaybackRate(rate: number, messages: Messages) {
+function formatPlaybackRate(rate: number, messages: VideoSettingsMessages) {
 	return rate === 1 ? messages.mediaNormalSpeed : `${rate}x`;
 }

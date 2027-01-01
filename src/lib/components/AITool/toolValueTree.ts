@@ -1,4 +1,18 @@
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const TOOL_VALUE_I18N = {
+	aiToolValueCircular: en.aiToolValueCircular,
+	aiToolValueEmptyArray: en.aiToolValueEmptyArray,
+	aiToolValueEmptyObject: en.aiToolValueEmptyObject,
+	aiToolValueInvalidDate: en.aiToolValueInvalidDate,
+	aiToolValueItems: en.aiToolValueItems,
+	aiToolValueKeys: en.aiToolValueKeys,
+	aiToolValueMaxDepth: en.aiToolValueMaxDepth,
+	aiToolValueMore: en.aiToolValueMore,
+	aiToolValueUnreadable: en.aiToolValueUnreadable
+};
 
 export type AIToolValueTreeNode =
 	| {
@@ -17,18 +31,7 @@ export type AIToolValueTreeNode =
 	  };
 
 /** Words the value renderers need, read from the i18n catalog. */
-export type AIToolValueMessages = Pick<
-	Messages,
-	| 'aiToolValueItems'
-	| 'aiToolValueKeys'
-	| 'aiToolValueMore'
-	| 'aiToolValueEmptyArray'
-	| 'aiToolValueEmptyObject'
-	| 'aiToolValueCircular'
-	| 'aiToolValueMaxDepth'
-	| 'aiToolValueInvalidDate'
-	| 'aiToolValueUnreadable'
->;
+export type AIToolValueMessages = Pick<Messages, keyof typeof TOOL_VALUE_I18N>;
 
 const DEFAULT_MAX_DEPTH = 8;
 const DEFAULT_MAX_ENTRIES = 80;
@@ -47,7 +50,7 @@ export function buildToolValueTree(
 	value: unknown,
 	maxDepth = DEFAULT_MAX_DEPTH,
 	maxEntries = DEFAULT_MAX_ENTRIES,
-	t: AIToolValueMessages = en
+	t: AIToolValueMessages = TOOL_VALUE_I18N
 ): AIToolValueTreeNode[] {
 	const tree = buildNode('', value, new WeakSet(), 0, limits(maxDepth, maxEntries, t));
 	return tree.kind === 'branch' && tree.key === '' ? tree.children : [tree];
@@ -145,7 +148,7 @@ export function toToolJsonValue(
 	value: unknown,
 	maxDepth = DEFAULT_MAX_DEPTH,
 	maxEntries = DEFAULT_MAX_ENTRIES,
-	t: AIToolValueMessages = en
+	t: AIToolValueMessages = TOOL_VALUE_I18N
 ): unknown {
 	return jsonNode(value, new WeakSet(), 0, limits(maxDepth, maxEntries, t));
 }

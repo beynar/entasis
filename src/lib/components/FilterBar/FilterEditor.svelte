@@ -1,10 +1,29 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+	import { FILTER_RULE_I18N } from './filterBar.editor.js';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const FILTER_EDITOR_I18N = {
+		...FILTER_RULE_I18N,
+		confirmationCancel: en.confirmationCancel,
+		filterApply: en.filterApply,
+		filterField: en.filterField,
+		filterOperator: en.filterOperator,
+		filterSaveView: en.filterSaveView,
+		filterValue: en.filterValue,
+		filterViewName: en.filterViewName
+	};
+
+	type FilterEditorMessages = Pick<Messages, keyof typeof FILTER_EDITOR_I18N>;
+</script>
+
 <script lang="ts">
 	import { useTheme } from '../Theme/theme.state.svelte.js';
 	import { untrack } from 'svelte';
 	import { createId } from '$lib/utils/id.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { getCalendarDateKey } from '../Form/Calendar/useCalendar.svelte.js';
-	import type { Messages } from '$lib/i18n/en.js';
 	import type { Colors, Sizes } from '$lib/types/theme.js';
 	import Button from '../Button/Button.svelte';
 	import Select from '../Form/Select/Select.svelte';
@@ -32,7 +51,7 @@
 		classes: ReturnType<typeof useFilterBarTheme>;
 		size: Sizes;
 		color: Colors;
-		t: Messages;
+		t: FilterEditorMessages;
 		onApply: (rule: FilterRule) => void;
 		onSave: (name: string) => void;
 		close: () => void;

@@ -46,6 +46,26 @@ export const useLiveAnnouncer = (
 	};
 };
 
+/**
+ * A live region for what a search finds: `message` is announced once typing settles. A region
+ * that mounts already filled is skipped.
+ */
+export const useResultAnnouncer = (baseId: string, message: () => string) => {
+	const announcer = useLiveAnnouncer(baseId);
+	$effect(() => {
+		const next = message();
+		return untrack(() => {
+			if (!next) {
+				announcer.reset();
+				return;
+			}
+			const timer = setTimeout(() => announcer.announce(next), 250);
+			return () => clearTimeout(timer);
+		});
+	});
+	return announcer;
+};
+
 export type LiveAnnouncer = ReturnType<typeof useLiveAnnouncer>;
 export type LiveRegionsOptions = { settleDelay?: number; clearAfter?: number };
 

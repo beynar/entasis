@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { clusterOfMarkers: en.clusterOfMarkers };
+</script>
+
 <script lang="ts" generics="TData = unknown">
 	import type { Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
@@ -6,7 +13,6 @@
 	import { toMapError } from './map-errors.js';
 	import type { MapClusterSnippetArg } from './map-types.js';
 	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Props<TData = unknown> = {
 		map: MapLibreMap;
@@ -26,7 +32,7 @@
 
 	let { map, Marker, cluster, content, zoomOnClick, onClusterClick, onError }: Props<TData> =
 		$props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let lngLat = $derived(cluster.coordinates);
 	let defaultClusterClass = $derived(getDefaultClusterClass(cluster.count));

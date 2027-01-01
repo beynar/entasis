@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { segmentedControl: en.segmentedControl };
+</script>
+
 <script
 	lang="ts"
 	generics="Value extends string = string, Items extends readonly SegmentedControlItem<Value>[] = readonly SegmentedControlItem<Value>[]"
@@ -12,7 +19,6 @@
 	import { useSegmentedControlTheme } from './segmentedControl.theme.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		items,
@@ -29,7 +35,7 @@
 		theme,
 		...attachments
 	}: SegmentedControlProps<Items> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const valueState = createBindableValue(
 		() => value,
 		(next) => {

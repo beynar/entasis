@@ -1,9 +1,25 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+	import { CELL_CONTENT_I18N } from './DataTableCellContent.svelte';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const TABLE_ROW_I18N = {
+		...CELL_CONTENT_I18N,
+		dataTableMoveRow: en.dataTableMoveRow,
+		dataTableRowReorderPaused: en.dataTableRowReorderPaused,
+		dataTableSelectRow: en.dataTableSelectRow
+	};
+
+	type TableRowMessages = Pick<Messages, keyof typeof TABLE_ROW_I18N>;
+</script>
+
 <script lang="ts" generics="TData">
 	import type { Attachment } from 'svelte/attachments';
 	import Slot from '../Slot/Slot.svelte';
 	import DataTableCellContent from './DataTableCellContent.svelte';
-	import DataTableEditor from './DataTableEditor.svelte';
 	import DataTableSelectionCheckbox from './DataTableSelectionCheckbox.svelte';
+	import { dataTableEditor } from './dataTable.lazy.js';
 	import { dotsSixVerticalIcon } from '../Icons/dotsSixVertical.js';
 	import {
 		DATA_TABLE_ACTIONS_COLUMN,
@@ -14,7 +30,6 @@
 	import type { DataTableColumnInstance, DataTableRowInstance } from './dataTable.table.js';
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableCellPayload, DataTableProps } from './dataTable.props.js';
-	import type { Messages } from '$lib/i18n/en.js';
 
 	let {
 		row,
@@ -35,7 +50,6 @@
 		getCellAttrs,
 		measureAttachment,
 		detailMeasureAttachment,
-		dragAttachment,
 		reorder,
 		onNavigate
 	}: {
@@ -50,7 +64,7 @@
 			string,
 			{ side: 'left' | 'right' | false; boundary: 'left' | 'right' | 'none'; offset: number }
 		>;
-		t: Messages;
+		t: TableRowMessages;
 		gridTemplate: string;
 		model: DataTableModel<TData>;
 		classes: DataTableClasses;
@@ -61,7 +75,6 @@
 		measureAttachment?: Attachment<HTMLElement>;
 		detailMeasureAttachment?: Attachment<HTMLElement>;
 		/** The row's drag registration, with `sortableRows`. */
-		dragAttachment?: Attachment<HTMLElement>;
 		/** Whether rows reorder now, whether this one may move, and its keyboard move. */
 		reorder?: {
 			active: boolean;
@@ -251,7 +264,6 @@
 	style:grid-template-columns={gridTemplate}
 	onfocusin={handleRowFocusIn}
 	{@attach measureAttachment}
-	{@attach dragAttachment}
 >
 	{#each columns as column (column.id)}
 		{@const allIndex = columnIndexMap.get(column.id) ?? -1}
@@ -350,7 +362,8 @@
 				{:else if model.props.rowActions}
 					{model.props.rowActions}
 				{/if}
-			{:else if isEditing}
+			{:else if isEditing && dataTableEditor.current}
+				{@const DataTableEditor = dataTableEditor.current.default}
 				<DataTableEditor {row} columnId={column.id} {model} {classes} {density} />
 			{:else if cell && config}
 				{#if !model.props.cell && !config.cell && !cell.getIsGrouped() && !model.isCellAggregated(cell) && !cell.getIsPlaceholder() && !(cell.column.id === firstDataColumnId && row.getCanExpand() && !row.getIsGrouped())}

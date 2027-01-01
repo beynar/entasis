@@ -56,50 +56,53 @@
 		...attachments
 	}: ButtonInternalProps = $props();
 
-	const isSquared = $derived(
-		squared ?? !!((!children && prefix && !suffix) || (!children && !prefix && suffix))
-	);
-	const link = $derived(safeHref(href));
-	const isAnchor = $derived(!!link);
 	// The work `onclick` started is running, and has lasted long enough to be shown.
 	let working = false;
 	let showsWork = $state(false);
-	const loading = $derived(loadingProp ?? showsWork);
-	const inactive = $derived(disabled || loading);
-	// Before hydration a native disabled submitter also blocks implicit submission with Enter.
-	// Once the capture listener takes over, loading and opt-in disabled buttons can keep focus.
-	const nativeDisabled = $derived(
-		!isAnchor &&
-			((disabled && !focusableWhenDisabled) || (!BROWSER && inactive && type !== 'button'))
-	);
-	// An inactive anchor drops its `href`: refusing the click from script cannot stop a middle
-	// click (`auxclick` opens a new tab) or a click before hydration. Without `href` only a
-	// tabindex keeps it focusable: a loading link keeps its place like a loading button, a
-	// disabled one leaves the tab order unless it is `focusableWhenDisabled`.
-	const anchorTabindex = $derived(
-		isAnchor && disabled
-			? focusableWhenDisabled
-				? (tabindex ?? 0)
-				: -1
-			: isAnchor && loading
-				? (tabindex ?? 0)
-				: tabindex
-	);
-
-	const resolvedColor = $derived(useDefaultColor(color));
-	// One set of variant values for every slot; the template reads `slots.x()`.
-	const slots = $derived(
-		useButtonTheme(theme, {
-			color: resolvedColor,
-			squared: isSquared,
-			variant,
-			size,
+	// Everything the template reads, in one derived: a page holds hundreds of buttons, and each
+	// derived of its own costs every one of them.
+	const view = $derived.by(() => {
+		const link = safeHref(href);
+		const isAnchor = !!link;
+		const loading = loadingProp ?? showsWork;
+		const inactive = disabled || loading;
+		const resolvedColor = useDefaultColor(color);
+		return {
+			link,
+			isAnchor,
 			loading,
-			disabled,
-			focusable: focusableWhenDisabled,
-			fullWidth
-		})
-	);
+			inactive,
+			resolvedColor,
+			// Before hydration a native disabled submitter also blocks implicit submission with Enter.
+			// Once the capture listener takes over, loading and opt-in disabled buttons can keep focus.
+			nativeDisabled:
+				!isAnchor &&
+				((disabled && !focusableWhenDisabled) || (!BROWSER && inactive && type !== 'button')),
+			// An inactive anchor drops its `href`: refusing the click from script cannot stop a middle
+			// click (`auxclick` opens a new tab) or a click before hydration. Without `href` only a
+			// tabindex keeps it focusable: a loading link keeps its place like a loading button, a
+			// disabled one leaves the tab order unless it is `focusableWhenDisabled`.
+			tabindex:
+				isAnchor && disabled
+					? focusableWhenDisabled
+						? (tabindex ?? 0)
+						: -1
+					: isAnchor && loading
+						? (tabindex ?? 0)
+						: tabindex,
+			// One set of variant values for every slot; the template reads `classes.x()`.
+			classes: useButtonTheme(theme, {
+				color: resolvedColor,
+				squared: squared ?? (!children && !prefix !== !suffix),
+				variant,
+				size,
+				loading,
+				disabled,
+				focusable: focusableWhenDisabled,
+				fullWidth
+			})
+		};
+	});
 
 	// Enter and Space still dispatch `click` on a focusable loading button. A capture listener on
 	// the element cancels that click before anything else sees it: listeners attached to the
@@ -107,22 +110,18 @@
 	// router listening on <html>, which runs before them for content portaled outside the app
 	// root. Cancelling it also stops a submit button from submitting and an anchor from
 	// navigating. The listener is registered once and reads its state on each click.
-	const refuseInactiveActivation: Attachment<HTMLElement> = (node) => {
-		const refuse = (event: MouseEvent) => {
-			if (!inactive && !working) return;
-			event.preventDefault();
-			event.stopImmediatePropagation();
-		};
-		node.addEventListener('click', refuse, { capture: true });
-		return () => node.removeEventListener('click', refuse, { capture: true });
+	const refuseInactiveActivation = (event: MouseEvent) => {
+		if (!view.inactive && !working) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
 	};
 
 	// Most buttons never load, so the overlay attaches from the first time this one does (it stays
 	// attached afterwards, to fade out), and its code is fetched the first time any host loads.
 	let hasLoaded = false;
 	const loadingOverlay = () => {
-		hasLoaded ||= loading;
-		return hasLoaded ? lazySpinnerOverlay({ loading, size }) : undefined;
+		hasLoaded ||= view.loading;
+		return hasLoaded ? lazySpinnerOverlay({ loading: view.loading, size }) : undefined;
 	};
 
 	// Unless the app holds `loading`, the button follows the promise its handler returns. Only a
@@ -155,10 +154,10 @@
 	// option it stops at the first line.
 	const offerToAgents: Attachment<HTMLElement> = (node) => {
 		const options = webmcp.options;
-		if (!options || tool === false || inactive || !getModelContext()) return;
+		if (!options || tool === false || view.inactive || !getModelContext()) return;
 		const button = {
 			node,
-			danger: resolvedColor === 'danger',
+			danger: view.resolvedColor === 'danger',
 			tool: typeof tool === 'object' ? tool : undefined,
 			webmcp: options,
 			surface: webmcp.surface
@@ -167,6 +166,18 @@
 			() => import('./button.webmcp.js'),
 			({ expose }) => expose(button)
 		);
+	};
+
+	// One attachment for what most buttons never need: each `{@attach}` costs every button on the
+	// page an effect of its own, even one that attaches nothing.
+	const extras = (): Attachment<HTMLElement> | undefined => {
+		const overlay = loadingOverlay();
+		const offer = webmcp.options && tool !== false && !view.inactive ? offerToAgents : undefined;
+		if (!overlay || !offer) return overlay ?? offer;
+		return (node) => {
+			const undo = [overlay(node), offer(node)];
+			return () => undo.forEach((off) => off?.());
+		};
 	};
 
 	// A focusable disabled button keeps its pointer events, so hover callbacks (a tooltip) still fire.
@@ -180,32 +191,31 @@
 </script>
 
 <svelte:element
-	this={isAnchor ? 'a' : 'button'}
+	this={view.isAnchor ? 'a' : 'button'}
 	aria-label={label}
 	aria-haspopup={haspopup}
 	aria-expanded={expanded}
 	aria-controls={controls}
 	aria-selected={selected}
 	aria-pressed={pressed}
-	aria-disabled={inactive && !nativeDisabled ? true : undefined}
-	aria-busy={loading ? true : undefined}
-	role={role ?? (isAnchor ? 'link' : 'button')}
-	href={isAnchor && !inactive ? link : undefined}
+	aria-disabled={view.inactive && !view.nativeDisabled ? true : undefined}
+	aria-busy={view.loading ? true : undefined}
+	role={role ?? (view.isAnchor ? 'link' : 'button')}
+	href={view.isAnchor && !view.inactive ? view.link : undefined}
 	{rel}
 	{target}
 	{download}
-	type={href && !link ? 'button' : type}
-	tabindex={anchorTabindex}
+	type={href && !view.link ? 'button' : type}
+	tabindex={view.tabindex}
 	bind:this={ref}
 	data-active={dataActive}
 	data-highlighted={dataHighlighted}
 	data-slot={dataSlot}
-	data-color={resolvedColor}
-	disabled={nativeDisabled ? true : undefined}
-	class={slots.root({ className })}
-	{@attach refuseInactiveActivation}
-	{@attach loadingOverlay()}
-	{@attach webmcp.options && tool !== false && !inactive ? offerToAgents : undefined}
+	data-color={view.resolvedColor}
+	disabled={view.nativeDisabled ? true : undefined}
+	class={view.classes.root({ className })}
+	onclickcapture={refuseInactiveActivation}
+	{@attach extras()}
 	onclick={onclick ? handleClick : undefined}
 	onpointerenter={onpointerenter ? handlePointerEnter : undefined}
 	onpointerleave={onpointerleave ? handlePointerLeave : undefined}
@@ -213,13 +223,13 @@
 >
 	<!-- Most buttons have neither: an absent prefix or suffix mounts nothing and resolves no class. -->
 	{#if prefix}
-		<span class={slots.prefix()}>
+		<span class={view.classes.prefix()}>
 			{#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
 		</span>
 	{/if}
 	{#if typeof children === 'string'}{children}{:else if children}{@render children()}{/if}
 	{#if suffix}
-		<span class={slots.suffix()}>
+		<span class={view.classes.suffix()}>
 			{#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
 		</span>
 	{/if}

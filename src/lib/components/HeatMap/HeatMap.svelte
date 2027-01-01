@@ -1,9 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+</script>
+
 <script lang="ts">
 	import ChartDetail from '../Slot/ChartDetail.svelte';
 	import { chartTap } from '../chartTap.js';
 	import { flushSync, hasContext, tick } from 'svelte';
 	import { tooltip as hint } from '../Tooltip/tooltip.attachment.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatNumber } from '$lib/utils/number.js';
 	import { heatMapExtent, heatMapScale } from './heatMap.scale.js';
 	import { on } from 'svelte/events';
@@ -42,7 +48,7 @@
 	const hints = $derived(themed && tooltip !== false);
 	const hintColor = $derived(typeof tooltip === 'string' ? tooltip : 'neutral');
 	const classes = $derived(useHeatMapTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const roleColor = $derived(useDefaultColor(color));
 	const extent = $derived(heatMapExtent(data));

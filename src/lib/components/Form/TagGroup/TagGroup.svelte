@@ -89,9 +89,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(nextDisabled: boolean | undefined) {
-			disabled = nextDisabled;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -104,9 +101,6 @@
 		onValidate: (nextValue) => onValidate?.(normalizeValue(nextValue)) || false,
 		get name() {
 			return name;
-		},
-		set name(nextName: string | undefined) {
-			name = nextName;
 		},
 		get visible() {
 			return visible;

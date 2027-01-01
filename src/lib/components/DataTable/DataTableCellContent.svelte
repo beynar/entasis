@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const CELL_CONTENT_I18N = {
+		dataTableCollapseGroup: en.dataTableCollapseGroup,
+		dataTableCollapseRow: en.dataTableCollapseRow,
+		dataTableExpandGroup: en.dataTableExpandGroup,
+		dataTableExpandRow: en.dataTableExpandRow
+	};
+
+	type CellContentMessages = Pick<Messages, keyof typeof CELL_CONTENT_I18N>;
+</script>
+
 <script lang="ts" generics="TData">
 	import Button from '../Button/Button.svelte';
 	import { caretDownIcon } from '../Icons/caretDown.js';
@@ -7,7 +22,6 @@
 	import type { DataTableCellInstance, DataTableRowInstance } from './dataTable.table.js';
 	import type { DataTableCellPayload, DataTableColumn } from './dataTable.props.js';
 	import type { DataTableClasses } from './dataTable.theme.js';
-	import type { Messages } from '$lib/i18n/en.js';
 
 	let {
 		row,
@@ -29,7 +43,7 @@
 		rowExpanded: boolean;
 		model: DataTableModel<TData>;
 		classes: DataTableClasses;
-		t: Messages;
+		t: CellContentMessages;
 		/** A group row's label runs on over the empty cells after it (see the `group` cell variant). */
 		spill?: boolean;
 	} = $props();

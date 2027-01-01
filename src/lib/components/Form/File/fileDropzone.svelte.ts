@@ -1,5 +1,8 @@
-import { en } from '$lib/i18n/en.js';
-import { formatFileSize, type FileSizeMessages } from '$lib/utils/formatFileSize.js';
+import {
+	FILE_SIZE_I18N,
+	formatFileSize,
+	type FileSizeMessages
+} from '$lib/utils/formatFileSize.js';
 import { fromEvent } from 'file-selector';
 import { untrack } from 'svelte';
 import { on } from 'svelte/events';
@@ -83,7 +86,7 @@ export class FileDropzone {
 	}
 
 	/** A size in the words of `messages` (the `I18n` catalog), English when left out. */
-	formatSize(bytes: number, messages: FileSizeMessages = en): string {
+	formatSize(bytes: number, messages: FileSizeMessages = FILE_SIZE_I18N): string {
 		return formatFileSize(bytes, messages);
 	}
 

@@ -1,12 +1,21 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		dataTableReorderRows: en.dataTableReorderRows,
+		dataTableSelectPage: en.dataTableSelectPage
+	};
+</script>
+
 <script lang="ts" generics="TData">
-	import { useDndList } from '$lib/utils/useDndList.svelte.js';
+	import { reorderList } from '$lib/utils/reorderList.js';
 	import type { DataTableColumnInstance } from './dataTable.table.js';
 	import DataTableHeaderCell from './DataTableHeaderCell.svelte';
 	import DataTableSelectionCheckbox from './DataTableSelectionCheckbox.svelte';
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableModel } from './dataTable.model.svelte.js';
 	import type { DataTableColumn } from './dataTable.props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		columns,
@@ -27,7 +36,7 @@
 		sticky: boolean;
 		revision: number;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const orderedPublicColumns = $derived(
 		columns
@@ -48,23 +57,21 @@
 		return 'none';
 	};
 
-	const dnd = useDndList<DataTableColumn<TData>>({
-		id: 'data-table-columns',
+	const reorderColumns = reorderList<DataTableColumn<TData>>({
 		items: () => orderedPublicColumns,
 		itemId: (column) => column.id,
-		axis: 'horizontal',
-		autoScrollAxis: 'horizontal',
-		handle: true,
+		attribute: 'data-column-id',
+		axis: 'x',
 		disabled: () => !!model.props.disabled,
 		canDrag: (column) => column.reorderable !== false,
-		onReorder: (next, detail) => {
-			const sourceRegion = pinRegion(detail.item.id);
-			const before = next[detail.to - 1];
-			const after = next[detail.to + 1];
+		onReorder: (next, { item, to }) => {
+			const sourceRegion = pinRegion(item.id);
+			const before = next[to - 1];
+			const after = next[to + 1];
 			const staysInRegion = [before, after].some(
 				(column) => column && pinRegion(column.id) === sourceRegion
 			);
-			if (detail.from !== detail.to && !staysInRegion) return;
+			if (!staysInRegion) return;
 			model.reorderColumns(next.filter((column) => pinRegion(column.id) === sourceRegion));
 		}
 	});
@@ -103,7 +110,11 @@
 	style:position={sticky ? 'sticky' : undefined}
 	style:top={sticky ? '0' : undefined}
 >
-	<tr class={classes.headerRow()} style:grid-template-columns={gridTemplate} {@attach dnd.list}>
+	<tr
+		class={classes.headerRow()}
+		style:grid-template-columns={gridTemplate}
+		{@attach reorderColumns}
+	>
 		{#each columns as column (column.id)}
 			{@const allIndex = allColumns.findIndex((entry) => entry.id === column.id)}
 			{@const gridColumn = allIndex + 1 + (model.getColumnPinning(column) === 'right' ? 1 : 0)}
@@ -157,10 +168,6 @@
 					{/if}
 				</th>
 			{:else}
-				{@const config = model.getColumnConfig(column.id)}
-				{@const publicIndex = config
-					? orderedPublicColumns.findIndex((entry) => entry.id === config.id)
-					: -1}
 				<DataTableHeaderCell
 					{column}
 					columnIndex={allIndex}
@@ -169,7 +176,6 @@
 					{classes}
 					{density}
 					{revision}
-					dragAttachment={config && publicIndex >= 0 ? dnd.item(config, publicIndex) : undefined}
 				/>
 			{/if}
 		{/each}

@@ -1,5 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiChatErrorDescription: en.aiChatErrorDescription,
+		aiChatErrorTitle: en.aiChatErrorTitle
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Alert from '../Alert/Alert.svelte';
 	import type { WithAttachments } from '$lib/types/props.js';
 	import type { AIComposerQueuedMessage } from '../AIComposer/aiComposer.props.js';
@@ -162,7 +171,7 @@
 
 	let composerSurface = $state<{ focus: () => void }>();
 	const classes = $derived(useAIChatTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedContentWidth = $derived(
 		typeof contentWidth === 'number' ? `${contentWidth}px` : contentWidth
 	);

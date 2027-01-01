@@ -3,11 +3,10 @@
 // the union branch picked, the identity of their children.
 import { getContext, setContext, tick, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
-import type { Messages } from '$lib/i18n/en.js';
 import type { Density, Sizes } from '$lib/types/theme.js';
 import type { FieldMessages } from '../Field/field.messages.js';
 import type { JsonIconSnippet } from './jsonEditor.icons.js';
-import { describeJsonIssue } from './jsonEditor.messages.js';
+import { describeJsonIssue, type JsonEditorMessages } from './jsonEditor.messages.js';
 import type { JsonEditorDescriptions, JsonEditorIssue } from './jsonEditor.props.js';
 import {
 	jsonPathKey,
@@ -26,7 +25,7 @@ type Classes = ReturnType<typeof useJsonEditorTheme>;
 export type JsonEditorStateOptions = {
 	readonly value: unknown;
 	readonly schema: JsonSchema | undefined;
-	readonly t: Messages;
+	readonly t: JsonEditorMessages;
 	readonly messages: FieldMessages;
 	readonly classes: Classes;
 	readonly size: Sizes;

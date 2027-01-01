@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { aiAskClarify: en.aiAskClarify };
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import AIAskUserQuestion from '../AIAskUserQuestion/AIAskUserQuestion.svelte';
 	import type {
@@ -9,7 +16,6 @@
 		AIThreadItem,
 		AIThreadProps
 	} from './aiThread.props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Props<TMessage extends AIThreadItem> = Pick<
 		AIThreadProps<TMessage>,
@@ -37,7 +43,7 @@
 		onValuesChange,
 		onResolve
 	}: Props<TMessage> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const values = $derived(value ?? request.value ?? {});
 </script>

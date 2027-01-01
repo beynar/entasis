@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		back: en.back,
+		commentResolved: en.commentResolved,
+		commentUnread: en.commentUnread,
+		documentEditorComments: en.documentEditorComments
+	};
+</script>
+
 <script lang="ts" generics="Item extends CommentPinItem">
 	import { tick, untrack } from 'svelte';
 	import { resolveInitialFocus } from '$lib/utils/focus.js';
@@ -5,7 +17,6 @@
 	import { useResizeObserver } from '$lib/utils/useResizeObserver.svelte.js';
 	import { clusterPins, coordinate } from './commentPin.clusters.js';
 	import { commentPinDrag, roundCoordinate } from './commentPin.drag.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { createOpenChangeDetails, requestOpenChange } from '$lib/utils/openChange.js';
@@ -48,7 +59,7 @@
 	const layout = useTheme();
 	const color = $derived(useDefaultColor(colorProp));
 	const classes = $derived(useCommentPinTheme(theme));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

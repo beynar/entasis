@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import TextFit from '$lib/components/Slot/TextFit.svelte';
@@ -6,7 +13,6 @@
 	import AnimatedNumber from '../AnimatedNumber/AnimatedNumber.svelte';
 	import Sparkline from '../Sparkline/Sparkline.svelte';
 	import { sparklineTrend } from '../Sparkline/sparkline.geometry.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { getNumberFormatter } from '$lib/utils/number.js';
 	import { arrowDownRightIcon } from '../Icons/arrowDownRight.js';
 	import { arrowUpRightIcon } from '../Icons/arrowUpRight.js';
@@ -46,7 +52,7 @@
 	const density = $derived(useDefaultDensity(densityProp));
 
 	const classes = $derived(useStatTheme(theme));
-	const messages = $derived(useI18n());
+	const messages = $derived(useScopedI18n(I18N));
 	const numberProps = $derived(typeof animatedNumber === 'object' ? animatedNumber : {});
 	const sparklineProps = $derived.by(() => {
 		if (!sparkline) return null;

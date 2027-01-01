@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		mediaForward: en.mediaForward,
+		mediaRewind: en.mediaRewind,
+		pause: en.pause,
+		play: en.play,
+		seek: en.seek
+	};
+</script>
+
 <script lang="ts">
 	import type { Sizes } from '$lib/types/theme.js';
 	import { fastForwardIcon } from '../Icons/fastForward.js';
@@ -18,7 +31,6 @@
 	import VideoPlayerSettings from './VideoPlayerSettings.svelte';
 	import VideoPlayerTimelineSlider from './VideoPlayerTimelineSlider.svelte';
 	import VideoPlayerTime from './VideoPlayerTime.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type VideoPlayerClasses = ReturnType<typeof useVideoPlayerTheme>;
 
@@ -57,7 +69,7 @@
 		visible: boolean;
 		onOverlayOpenChange: (open: boolean) => void;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const controlSet = $derived(new Set(controls));
 	const canSeek = $derived(player.duration > 0 && Number.isFinite(player.duration));

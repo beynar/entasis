@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		beforeAfterAfter: en.beforeAfterAfter,
+		beforeAfterBefore: en.beforeAfterBefore,
+		beforeAfterLabel: en.beforeAfterLabel,
+		beforeAfterValueText: en.beforeAfterValueText
+	};
+</script>
+
 <script lang="ts">
 	// Two contents laid one over the other and a divider between them. The divider is a slider:
 	// its value, steps, keys, drags and screen-reader adjustments are the Slider's own state,
@@ -11,7 +23,6 @@
 	import { dotsSixVerticalIcon } from '../Icons/dotsSixVertical.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -53,7 +64,7 @@
 	const GLIDE_MS = 150;
 
 	const generatedId = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useBeforeAfterTheme(theme));
 	const resolvedColor = $derived(useDefaultColor(color));
 	const vertical = $derived(orientation === 'vertical');

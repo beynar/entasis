@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { mapMarker: en.mapMarker, openMarker: en.openMarker };
+</script>
+
 <script lang="ts" generics="TData = unknown">
 	import { untrack, type Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
@@ -13,7 +20,6 @@
 		MapMarkerTooltipContentArg
 	} from './map-types.js';
 	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Props<TData = unknown> = {
 		map: MapLibreMap;
@@ -32,7 +38,7 @@
 	};
 
 	let { map, Marker, marker, content, popup, tooltip, onMarkerClick }: Props<TData> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let popupOpen = $state(false);
 	let markerColor = $derived(marker.color ?? 'var(--color-neutral)');

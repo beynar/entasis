@@ -1,8 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+</script>
+
 <script lang="ts">
 	import TextFit from '$lib/components/Slot/TextFit.svelte';
 	import { untrack } from 'svelte';
 	import Slot from '../Slot/Slot.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { formatSpokenClock, nextChangeDelay, resolveCountdown, toEpoch } from './countdown.js';
 	import type { CountdownProps } from './countdown.props.js';
@@ -27,7 +33,7 @@
 	// With `from`, wake at least this many times over the span so `fraction` moves smoothly.
 	const FRACTION_STEPS = 200;
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useCountdownTheme(theme));
 	const locale = $derived(localeProp ?? t.locale);
 	const untilTime = $derived(toEpoch(until));

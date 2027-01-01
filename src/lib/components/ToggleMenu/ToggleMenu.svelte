@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { moreTools: en.moreTools };
+</script>
+
 <script lang="ts">
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import Button from '../Button/Button.svelte';
@@ -21,7 +28,6 @@
 	} from './toggleMenu.props.js';
 	import { useToggleMenuOverflow } from './toggleMenu.state.svelte.js';
 	import { useToggleMenuTheme } from './toggleMenu.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		items = $bindable(),
@@ -35,7 +41,7 @@
 		theme,
 		...attachments
 	}: ToggleMenuProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useToggleMenuTheme(theme));
 	// Where each item's buttons start in the toolbar's arrow-key order, and how many there are: a

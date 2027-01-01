@@ -1,7 +1,23 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const TRANSFER_PANE_I18N = {
+		clear: en.clear,
+		locale: en.locale,
+		noResults: en.noResults,
+		search: en.search,
+		searchEllipsis: en.searchEllipsis,
+		selectAll: en.selectAll
+	};
+
+	type TransferPaneMessages = Pick<Messages, keyof typeof TRANSFER_PANE_I18N>;
+</script>
+
 <script lang="ts" generics="Item extends TransferListItem">
 	import { tick, type Snippet } from 'svelte';
 	import Pagination from '../Pagination/Pagination.svelte';
-	import type { Messages } from '$lib/i18n/en.js';
 	import type { Colors, Density, Sizes } from '$lib/types/theme.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
@@ -55,7 +71,7 @@
 		draggable: boolean;
 		readOnly: boolean;
 		disabled: boolean;
-		t: Messages;
+		t: TransferPaneMessages;
 		hint: string;
 	} = $props();
 	let list = $state<HTMLElement>();

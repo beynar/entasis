@@ -1,10 +1,25 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		voiceIndicatorConnecting: en.voiceIndicatorConnecting,
+		voiceIndicatorError: en.voiceIndicatorError,
+		voiceIndicatorIdle: en.voiceIndicatorIdle,
+		voiceIndicatorListening: en.voiceIndicatorListening,
+		voiceIndicatorSpeaking: en.voiceIndicatorSpeaking,
+		voiceIndicatorStart: en.voiceIndicatorStart,
+		voiceIndicatorStop: en.voiceIndicatorStop,
+		voiceIndicatorThinking: en.voiceIndicatorThinking
+	};
+</script>
+
 <script lang="ts">
 	// Shows where a voice conversation is and how loud the voice is: a ring or an orb, in light
 	// or solid, drawn on a canvas by an engine that reads these props every frame. The component
 	// owns what the engine cannot know: the resolved colours, the surface it sits on, reduced
 	// motion and the accessible name.
 	import { untrack } from 'svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { observeThemeTokens } from '$lib/utils/observeThemeTokens.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
@@ -53,7 +68,7 @@
 	const HOVER_BEND = 0.55;
 
 	const describedBy = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useVoiceIndicatorTheme(theme));
 	const interactive = $derived(!!(onStart || onStop));
 	const inactive = $derived(phase === 'idle' || phase === 'error');

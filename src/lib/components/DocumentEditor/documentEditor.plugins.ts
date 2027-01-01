@@ -35,7 +35,6 @@ import {
 	type Plugin,
 	type SlashItem
 } from 'edytor/core';
-import type { Messages } from '$lib/i18n/en.js';
 import type {
 	DocumentEditorPage,
 	DocumentEditorPerson,
@@ -44,7 +43,7 @@ import type {
 	DocumentEditorPlugins,
 	DocumentEditorUploader
 } from './documentEditor.props.js';
-import { colorName } from './documentEditor.words.js';
+import { colorName, type DocumentEditorMessages } from './documentEditor.words.js';
 
 export type DocumentEditorPluginInput = {
 	plugins?: DocumentEditorPlugins;
@@ -234,7 +233,10 @@ const insertVoidAt = (
 };
 
 /** Default localized slash items, filtered to the block kinds registered on `editor`. */
-export const documentEditorSlashItems = (editor: Editor, t: Messages): readonly SlashItem[] => {
+export const documentEditorSlashItems = (
+	editor: Editor,
+	t: DocumentEditorMessages
+): readonly SlashItem[] => {
 	const has = (type: string) => editor.blocks.has(type);
 	const items: SlashItem[] = [];
 	const push = (enabled: boolean, item: SlashItem) => {

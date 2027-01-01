@@ -1,5 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		chooseMonthAndYear: en.chooseMonthAndYear,
+		monthLabel: en.monthLabel,
+		yearLabel: en.yearLabel
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
 	import { untrack } from 'svelte';
 	import { on } from 'svelte/events';
@@ -41,7 +51,7 @@
 	const yearWindowRadius = 100;
 	const yearWindowSpan = yearWindowRadius * 2;
 	const classes = $derived(useCalendarInputTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const months = $derived(
 		Array.from({ length: 12 }, (_, month) =>
 			createCalendarDate(2024, month, 1).toLocaleDateString(locale, { month: 'long' })

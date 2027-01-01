@@ -1,4 +1,9 @@
 <script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { aiChatConnecting: en.aiChatConnecting };
+
 	// Assistant replies are flat prose of varying length; user turns are short bubbles.
 	const assistantRows = [
 		['w-full', 'w-11/12', 'w-3/5'],
@@ -25,7 +30,6 @@
 	import Skeleton from '../Skeleton/Skeleton.svelte';
 	import type { AIChatSkeletonProps } from './aiChatSkeleton.props.js';
 	import { useAIChatTheme } from './aiChat.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -41,7 +45,7 @@
 		theme,
 		...rootAttributes
 	}: AIChatSkeletonProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const rows = $derived(createSkeletonRows(messageCount));
 	const classes = $derived(useAIChatTheme(theme));
 	const resolvedContentWidth = $derived(

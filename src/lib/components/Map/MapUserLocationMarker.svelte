@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { location: en.location, user: en.user };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
 	import type { MapUserLocation, MapUserLocationSnippetArg } from './map-types.js';
@@ -22,7 +28,7 @@
 
 	let lngLat = $derived(location.lngLat);
 	let snippetArg = $derived({ ...location, map });
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	function resetMarkerRootAccessibility(markerElement: HTMLElement): void {
 		markerElement.removeAttribute('aria-label');

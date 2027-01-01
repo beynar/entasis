@@ -66,14 +66,14 @@ describe('library search fields built on TextInput', () => {
 		expect(screen.getByPlaceholderText('Search countries')).toHaveAttribute('data-1p-ignore');
 	});
 
-	test('the AIModelSelector search keeps the 1Password opt-out', () => {
+	test('the AIModelSelector search keeps the 1Password opt-out', async () => {
 		renderInTheme(AIModelSelector, {
 			models: [{ id: 'small', label: 'Small model' }],
 			defaultOpen: true,
 			labels: { searchPlaceholder: 'Search models' }
 		});
 
-		expect(screen.getByPlaceholderText('Search models')).toHaveAttribute('data-1p-ignore');
+		expect(await screen.findByPlaceholderText('Search models')).toHaveAttribute('data-1p-ignore');
 	});
 
 	test('the DataTable toolbar search keeps the 1Password opt-out', () => {

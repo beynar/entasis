@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { ImageZoomLightbox } from './imageZoom.lightbox.js';
 import {
 	createOpenChangeDetails,
@@ -11,6 +12,18 @@ import {
 	type OpenChangeInit
 } from '$lib/utils/openChange.js';
 import type { ImageZoomPayload, ImageZoomProps } from './imageZoom.props.js';
+
+/** The English words the lightbox shows. */
+export const IMAGE_ZOOM_I18N = {
+	download: en.download,
+	imageLoadError: en.imageLoadError,
+	nextImage: en.nextImage,
+	playVideo: en.playVideo,
+	previousImage: en.previousImage,
+	toggleMaximize: en.toggleMaximize
+};
+
+type ImageZoomMessages = Pick<Messages, keyof typeof IMAGE_ZOOM_I18N>;
 
 type MakeRequired<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>;
 
@@ -49,7 +62,7 @@ type ImageZoomStateOptions = MakeRequired<
 	/** Zoom animation duration in ms, resolved from the `motion` theme slot. */
 	transitionDuration: number;
 	/** Active i18n catalog, used for the lightbox chrome strings. */
-	messages: Messages;
+	messages: ImageZoomMessages;
 };
 
 type ImageZoomAttachmentConfig = Pick<

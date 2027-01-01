@@ -52,6 +52,7 @@ describe('Tabbar selects an enabled tab', () => {
 			externalValue: 'Studio',
 			onValueChange
 		});
+		await tick();
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Set external value' }));
 		await tick();

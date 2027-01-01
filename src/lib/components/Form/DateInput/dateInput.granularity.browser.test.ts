@@ -92,7 +92,9 @@ test('the calendar popup picks a week and keeps the time zone', async () => {
 	// 15:00 UTC on 1 March is 00:00 on 2 March in Tokyo: the week of Monday 2 March.
 	await expect.poll(() => input().value).toBe('02/03/2026');
 	await userEvent.click(box());
-	await expect.poll(() => document.querySelector('dialog[open]')).not.toBeNull();
+	await expect
+		.poll(() => document.querySelector('dialog[open] [data-date="2026-03-12"]'))
+		.not.toBeNull();
 	await userEvent.click(
 		document.querySelector<HTMLElement>('dialog[open] [data-date="2026-03-12"]')!
 	);

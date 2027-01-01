@@ -1,10 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { documentPages: en.documentPages, documentSlides: en.documentSlides };
+</script>
+
 <script lang="ts">
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import OoxmlUnit from './OoxmlUnit.svelte';
 	import { documentViewerScrollAreaTheme } from './documentViewer.theme.js';
 	import { createDocumentSurfaceViewport } from './documentViewer.surfaceViewport.svelte.js';
 	import { getOoxmlNaturalSize, type DocumentViewerState } from './documentViewer.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Classes = {
 		surface: () => string;
@@ -14,7 +20,7 @@
 	};
 
 	let { viewer, classes }: { viewer: DocumentViewerState; classes: Classes } = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const model = $derived(viewer.model?.kind === 'ooxml' ? viewer.model : null);
 	const isPresentation = $derived(model?.format === 'pptx');

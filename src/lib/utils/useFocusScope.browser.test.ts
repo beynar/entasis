@@ -173,6 +173,7 @@ describe('nearest survivor', () => {
 			mountRows('popover');
 			element('Actions 2').focus();
 			await userEvent.keyboard('{Enter}');
+			await expect.element(page.getByRole('button', { name: 'Delete 2' })).toBeInTheDocument();
 			await expect.poll(() => document.activeElement).toBe(element('Delete 2'));
 			await userEvent.keyboard('{Enter}');
 			await expect

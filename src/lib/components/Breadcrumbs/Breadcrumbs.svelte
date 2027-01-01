@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { breadcrumbs: en.breadcrumbs };
+</script>
+
 <script lang="ts" generics="Items extends BreadcrumbItem[] = BreadcrumbItem[]">
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import type { BreadcrumbsProps, BreadcrumbItem } from './breadcrumbs.props.js';
@@ -28,7 +34,7 @@
 	}: BreadcrumbsProps<Items> = $props();
 
 	const classes = $derived(useBreadcrumbsTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const navigation = useNavigation({
 		orientation: 'horizontal',

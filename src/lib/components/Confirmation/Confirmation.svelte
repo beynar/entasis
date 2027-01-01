@@ -1,7 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		confirmationCancel: en.confirmationCancel,
+		confirmationConfirm: en.confirmationConfirm,
+		confirmationTitle: en.confirmationTitle
+	};
+</script>
+
 <script lang="ts">
 	import Dialog from '../Dialog/Dialog.svelte';
 	import Popover from '../Popover/Popover.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Button from '../Button/Button.svelte';
 	import type { ButtonProps } from '../Button/button.props.js';
 	import type { ConfirmationOutcome, ConfirmationState } from './confirmation.state.svelte.js';
@@ -19,7 +29,7 @@
 	const classes = $derived(useConfirmationTheme(theme));
 	const themeState = useTheme();
 	const arrow = $derived(usePopoverArrow(undefined, true));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	// Requests the user has not answered yet. A plain set, not `$state`: the unmount teardown
 	// reads it, and a `$state` read in teardown can return the value from before the last change.

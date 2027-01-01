@@ -6,6 +6,21 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Lighter and faster**: a DataTable or a marketing page loads 37 % less code at first, a PopupMenu less than half, a Select 28 %, a page with a Form 21 %. An admin page with a sidebar, tabs, twelve fields and 50 rows, each with its menu, mounts in a fifth less time, holds a quarter less memory and is ready a quarter sooner on a slow machine. Nothing to change in your code; the lines below say where it comes from.
+- **PopupMenu, Popover, Select, date fields, DataTable**: what is only seen once open (the rows of a menu, the placement of a panel, the calendar, the fields of a cell or of a filter) is fetched when the browser is idle after the page has loaded, or at the first press if that comes sooner. A closed menu is its trigger and nothing else. A panel opens once what it shows is here, never empty. **In your tests**, wait for what a press opens: `await screen.findByRole('menu')`, not `getByRole` right after the click.
+- **Tabs, SegmentedControl, TextArea, ScrollArea**: many of them mounted together measure the page once, all at the same time, instead of once each. 200 text areas mount five times faster, 200 tab lists twice as fast.
+- **Interface texts**: a component brings its own English words, not the whole catalog. `<I18n>`, its locales and the `i18n` prop work as before.
+- **AnimatedNumber, Stat**: a number that has not changed yet is plain text in one element. Its first change cuts it into digits, in the same place. A `theme` for its digits or symbols cuts it from the start.
+- **Checkbox, CheckboxesInput**: the icons of a box come with its first mark.
+- **DataTable, JsonEditor**: rows and columns are dragged with the pointer itself instead of the browser's own drag and drop, so a finger moves them at once, without a long press first. In a table, a line still shows where the row lands and a copy of it follows the pointer; in a JSON list the row itself does, and the others make room. Escape puts it back. The whole drag and drop engine is no longer in a page with a Form or a table. SortableList, Kanban and `useDndList` keep it, in a lighter build.
+- **DateInput, TimeInput, MaskedInput**: typing a date, an hour or a color with transparency runs on entasis' own code. A whole date pasted over another replaces it.
+- **ColorPicker, ColorInput**: colors are read and converted by entasis' own code, and names by the browser.
+- **RichTextInput**: the `title` of a trigger names its list of suggestions for a screen reader. It had no effect before.
+- **Class names**: the merge of Tailwind classes is entasis' own, made for its utilities. It answers as before.
+- `@maskito/kit` and `cn` are no longer installed with entasis.
+
 ## 0.42.1 — 2026-12-29
 
 ### Fixed

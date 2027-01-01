@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale, next: en.next, previous: en.previous };
+</script>
+
 <script lang="ts">
 	import { cubicOut } from 'svelte/easing';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -5,7 +12,6 @@
 	import Slot from '../Slot/Slot.svelte';
 	import { caretLeftIcon } from '../Icons/caretLeft.js';
 	import { caretRightIcon } from '../Icons/caretRight.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatDateCached } from '$lib/utils/intl.js';
 	import type { MiniCalendarDayPayload, MiniCalendarProps } from './miniCalendar.props.js';
 	import { useMiniCalendarTheme } from './miniCalendar.theme.js';
@@ -56,7 +62,7 @@
 		() => normalizeDay(new Date())
 	);
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useMiniCalendarTheme(theme));
 	const resolvedColor = $derived(useDefaultColor(color));
 

@@ -3,8 +3,10 @@
 // Never loaded during SSR, initial paint/hydration, or on `readOnly` grids (for pointer gestures).
 import { tick } from 'svelte';
 import { on } from 'svelte/events';
+import { edgeScroll, findScroller } from '$lib/utils/edgeScroll.js';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import {
 	bounds,
 	clamp,
@@ -21,6 +23,19 @@ import {
 import { resizeRect } from './dndGrid.resize.js';
 import type { DndGridChangeReason, DndGridProps } from './dndGrid.props.js';
 import type { GroupHandle, GroupPeer, Pt } from './dndGrid.group.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const DND_GRID_I18N = {
+	dndGridCannotResize: en.dndGridCannotResize,
+	dndGridNoRoom: en.dndGridNoRoom,
+	dndGridPlace: en.dndGridPlace,
+	dragCancelled: en.dragCancelled,
+	dragCannotMove: en.dragCannotMove,
+	dragDropped: en.dragDropped,
+	dragPickedUp: en.dragPickedUp
+};
+
+export type DndGridMessages = Pick<Messages, keyof typeof DND_GRID_I18N>;
 
 export type Box = [number, number, number, number];
 // Session kinds: 1=drag, 2=resize, 3=incoming, 4=drop
@@ -49,7 +64,7 @@ export type Session<I extends DndGridItem = DndGridItem> = Gest<I> | Arr<I>;
 export type InteractHost<I extends DndGridItem = DndGridItem> = {
 	P: () => DndGridProps<I>;
 	R: () => HTMLElement | null;
-	M: () => Messages;
+	M: () => DndGridMessages;
 	cols: () => number;
 	rowH: () => number;
 	gap: () => number;
@@ -62,7 +77,7 @@ export type InteractHost<I extends DndGridItem = DndGridItem> = {
 	setSync: (fn: () => void) => void;
 };
 
-const { max, min, round, floor, ceil } = Math;
+const { max, min, round, floor } = Math;
 const fin = Number.isFinite;
 const spanPx = (n: number, unit: number, g: number) =>
 	fin(n) ? n * unit + max(0, n - 1) * g : Infinity;
@@ -121,24 +136,6 @@ const edge = (
 		return [p + sz - n, n];
 	}
 	return [p, sz];
-};
-
-const findScroller = (el: HTMLElement): HTMLElement | null => {
-	const d = el.ownerDocument;
-	for (
-		let n = el.parentElement;
-		n && n !== d.body && n !== d.documentElement;
-		n = n.parentElement
-	) {
-		const cs = getComputedStyle(n);
-		if (
-			/(auto|scroll|overlay)/.test(cs.overflowY + cs.overflowX) &&
-			(n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth)
-		) {
-			return n;
-		}
-	}
-	return null;
 };
 
 const itemElOf = (root: HTMLElement | null, target: EventTarget | null): HTMLElement | null => {
@@ -284,14 +281,7 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 
 	const autoScroll = () => {
 		frame = requestAnimationFrame(autoScroll);
-		if (!ptr || !h.R()) return;
-		const v = scroller
-				? scroller.getBoundingClientRect()
-				: { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth },
-			spd = (x: number) => (x < 48 ? ceil(18 * (1 - x / 48)) : 0),
-			dx = spd(ptr[0] - v.left) || -spd(v.right - ptr[0]),
-			dy = spd(ptr[1] - v.top) || -spd(v.bottom - ptr[1]);
-		if (dx || dy) (scroller ?? window).scrollBy(-dx, -dy);
+		if (ptr && h.R()) edgeScroll(scroller, ptr[0], ptr[1]);
 	};
 
 	const updatePointer = () => {

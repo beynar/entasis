@@ -20,6 +20,7 @@ const mount = async (props: Props = {}) => {
 	render(PopoverDismissHarness, { props: { onOpenChange, onDismissAttempt, ...props } });
 	await fireEvent.click(button('Open popover'), { detail: 1 });
 	await waitFor(() => expect(isOpen()).toBe(true));
+	await screen.findByLabelText('Inside field');
 	await settle();
 	onOpenChange.mockClear();
 	return { onOpenChange, onDismissAttempt };

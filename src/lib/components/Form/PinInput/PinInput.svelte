@@ -1,10 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { oneTimeCode: en.oneTimeCode };
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import PinInputCells from './PinInputCells.svelte';
 	import type { PinInputProps } from './pinInput.props.js';
 	import {
@@ -44,7 +50,7 @@
 		id: idProp,
 		...rest
 	}: PinInputProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();
@@ -75,9 +81,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -89,9 +92,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		onValidate: (currentValue): FieldValidatorResult => {
 			if (required && typeof currentValue === 'string' && currentValue.length < resolvedLength()) {

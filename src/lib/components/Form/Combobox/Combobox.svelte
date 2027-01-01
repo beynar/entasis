@@ -1,6 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { COMBOBOX_STATE_I18N } from './combobox.state.svelte.js';
+
+	const I18N = { ...COMBOBOX_STATE_I18N, clear: en.clear, selection: en.selection };
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
@@ -73,7 +80,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {
@@ -110,9 +117,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -124,9 +128,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;

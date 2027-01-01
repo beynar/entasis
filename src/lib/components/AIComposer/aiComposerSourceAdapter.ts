@@ -1,4 +1,5 @@
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { atIcon } from '../Icons/at.js';
 import { fileTextIcon } from '../Icons/fileText.js';
 import { lightningIcon } from '../Icons/lightning.js';
@@ -26,11 +27,24 @@ import type {
 	AIComposerTriggerSource
 } from './aiComposer.props.js';
 
+/** The English words this module shows; a component spreads them into its own. */
+export const AI_COMPOSER_SOURCE_I18N = {
+	aiComposerCommands: en.aiComposerCommands,
+	aiComposerFiles: en.aiComposerFiles,
+	aiComposerMentions: en.aiComposerMentions,
+	aiComposerNoCommands: en.aiComposerNoCommands,
+	aiComposerNoSkills: en.aiComposerNoSkills,
+	aiComposerReferences: en.aiComposerReferences,
+	aiComposerSkills: en.aiComposerSkills
+};
+
+export type AIComposerSourceMessages = Pick<Messages, keyof typeof AI_COMPOSER_SOURCE_I18N>;
+
 type MentionKind = 'mention' | 'file' | 'reference' | 'skill';
 
 export type AIComposerSourceOptions = {
 	/** Active i18n catalog, used for the default trigger titles and group headings. */
-	messages?: Messages;
+	messages?: AIComposerSourceMessages;
 	commands?: AIComposerTriggerSource<AIComposerCommand> | readonly AIComposerCommand[];
 	mentionItems?: readonly AIComposerMentionItem[];
 	mentions?: AIComposerTriggerSource<AIComposerMentionItem>;
@@ -91,8 +105,8 @@ function resolveCommands(
 	if (!source && !options.onCommandSearch) return undefined;
 	return mergeSource(source, {
 		kind: 'command',
-		title: (options.messages ?? en).aiComposerCommands,
-		empty: (options.messages ?? en).aiComposerNoCommands,
+		title: (options.messages ?? AI_COMPOSER_SOURCE_I18N).aiComposerCommands,
+		empty: (options.messages ?? AI_COMPOSER_SOURCE_I18N).aiComposerNoCommands,
 		onSearch: options.onCommandSearch,
 		onSelect: (item) => {
 			options.onCommandInsert?.(item);
@@ -111,7 +125,13 @@ function resolveMentions(
 		const kind = getAIComposerMentionKind(item, 'mention');
 		const matches = group === 'mention' ? kind === 'mention' || kind === 'file' : kind === group;
 		if (!matches) return [];
-		return [{ ...item, kind, group: item.group ?? defaultGroup(kind, options.messages ?? en) }];
+		return [
+			{
+				...item,
+				kind,
+				group: item.group ?? defaultGroup(kind, options.messages ?? AI_COMPOSER_SOURCE_I18N)
+			}
+		];
 	});
 	if (!source && items.length === 0) return undefined;
 	return mergeSource(source, {
@@ -128,20 +148,20 @@ function resolveSkills(
 	options: AIComposerSourceOptions
 ): AIComposerTriggerSource<AIComposerSkillItem> | undefined {
 	const source = toSource(options.skills);
-	const items = toSkills(options.mentionItems ?? [], options.messages ?? en);
+	const items = toSkills(options.mentionItems ?? [], options.messages ?? AI_COMPOSER_SOURCE_I18N);
 	let search = options.onSkillSearch;
 	if (!search && options.onMentionSearch) {
 		const mentionSearch = options.onMentionSearch;
 		search = (query) =>
 			mapSearchResult(searchMentions(mentionSearch, query, 'skill'), (items) =>
-				toSkills(items, options.messages ?? en)
+				toSkills(items, options.messages ?? AI_COMPOSER_SOURCE_I18N)
 			);
 	}
 	if (!source && items.length === 0 && !search) return undefined;
 	return mergeSource(source, {
 		kind: 'skill',
-		title: (options.messages ?? en).aiComposerSkills,
-		empty: (options.messages ?? en).aiComposerNoSkills,
+		title: (options.messages ?? AI_COMPOSER_SOURCE_I18N).aiComposerSkills,
+		empty: (options.messages ?? AI_COMPOSER_SOURCE_I18N).aiComposerNoSkills,
 		items,
 		onSearch: search,
 		onSelect: (item) => {
@@ -230,7 +250,7 @@ function toAtTrigger(
 	options: AIComposerSourceOptions
 ): RichTextInputTriggerConfig {
 	return {
-		title: (options.messages ?? en).aiComposerMentions,
+		title: (options.messages ?? AI_COMPOSER_SOURCE_I18N).aiComposerMentions,
 		empty: mentions?.empty ?? references?.empty,
 		items: dedupe([
 			...withKind(mentions?.items, 'mention'),
@@ -312,7 +332,7 @@ function toSource<Item extends RichTextInputItem>(
 
 function toSkills(
 	items: readonly AIComposerMentionItem[],
-	messages: Messages
+	messages: AIComposerSourceMessages
 ): AIComposerSkillItem[] {
 	return items.flatMap((item) => {
 		if (getAIComposerMentionKind(item, 'mention') !== 'skill') return [];
@@ -399,7 +419,7 @@ function isAtMention(item: AIComposerMentionItem): boolean {
 	return kind === 'mention' || kind === 'file' || kind === 'reference';
 }
 
-function defaultGroup(kind: MentionKind, messages: Messages): string | undefined {
+function defaultGroup(kind: MentionKind, messages: AIComposerSourceMessages): string | undefined {
 	if (kind === 'file') return messages.aiComposerFiles;
 	if (kind === 'reference') return messages.aiComposerReferences;
 	if (kind === 'skill') return messages.aiComposerSkills;

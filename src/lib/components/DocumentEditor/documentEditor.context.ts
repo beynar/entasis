@@ -2,7 +2,7 @@
 // inside the tree and forwards all contexts (Theme, i18n, and this one) to dynamically mounted
 // islands (`DocumentEditorCodeHeader`, `DocumentEditorMediaEmpty`) via `getAllContexts()`.
 import { getContext, setContext } from 'svelte';
-import type { Messages } from '$lib/i18n/en.js';
+import type { DocumentEditorMessages } from './documentEditor.words.js';
 import type { Sizes } from '$lib/types/theme.js';
 import type { useDocumentEditorTheme } from './documentEditor.theme.js';
 
@@ -10,7 +10,7 @@ export type DocumentEditorClasses = ReturnType<typeof useDocumentEditorTheme>;
 
 export type DocumentEditorUi = {
 	/** The catalog, with the editor's `i18n` overrides. */
-	readonly t: Messages;
+	readonly t: DocumentEditorMessages;
 	readonly size: Sizes;
 	readonly classes: DocumentEditorClasses;
 	/** The people of mentions and comments, by id. */

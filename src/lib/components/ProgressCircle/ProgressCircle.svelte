@@ -1,8 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		locale: en.locale,
+		progress: en.progress,
+		progressIndeterminate: en.progressIndeterminate
+	};
+</script>
+
 <script lang="ts">
 	import type { ProgressCircleProps } from './progressCircle.props.js';
 	import { useProgressCircleTheme } from './progressCircle.theme.js';
 	import { useSelectedColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 
@@ -23,7 +33,7 @@
 		theme,
 		...attachments
 	}: ProgressCircleProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useProgressCircleTheme(theme));
 	const resolvedColor = $derived(useSelectedColor(color));

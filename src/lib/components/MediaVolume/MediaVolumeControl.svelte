@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { mute: en.mute, unmute: en.unmute, volume: en.volume };
+</script>
+
 <script lang="ts">
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import Slider from '../Form/Slider/Slider.svelte';
@@ -16,7 +23,6 @@
 	import { useMediaVolumeControlTheme } from './mediaVolumeControl.theme.js';
 	import { getMediaVolumeControlSliderTheme } from './mediaVolumeControl.slider.theme.js';
 	import { useDefaultColor, usePopoverArrow } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		volume,
@@ -54,7 +60,7 @@
 		toggleButton: toggleButtonSnippet,
 		theme
 	}: MediaVolumeControlProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedLabel = $derived(label ?? t.volume);
 	const openState = createBindableValue(
 		() => open,

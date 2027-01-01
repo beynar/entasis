@@ -1,10 +1,22 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { CHART_RANGE_I18N } from '$lib/utils/chartRange.js';
+
+	const I18N = {
+		...CHART_RANGE_I18N,
+		chartRange: en.chartRange,
+		chartUnavailable: en.chartUnavailable,
+		locale: en.locale
+	};
+</script>
+
 <script lang="ts">
 	import ChartDetail from '../Slot/ChartDetail.svelte';
 	import { chartTap } from '../chartTap.js';
 	import ArcMask from '../Slot/ArcMask.svelte';
 	import { hasContext } from 'svelte';
 	import { tooltip as hint } from '../Tooltip/tooltip.attachment.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatNumber } from '$lib/utils/number.js';
 	import { chartRange, chartReading } from '$lib/utils/chartRange.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
@@ -42,7 +54,7 @@
 	const hints = $derived(themed && tooltip !== false);
 	const hintColor = $derived(typeof tooltip === 'string' ? tooltip : 'neutral');
 	const classes = $derived(useRadialBarTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const roleColor = $derived(useDefaultColor(color));
 	const percentage = $derived(showIndicatorAs === 'percentage');

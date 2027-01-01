@@ -1,3 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiThreadTocMoreFiles: en.aiThreadTocMoreFiles,
+		aiThreadTocTurn: en.aiThreadTocTurn
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import { aiThreadTocPreviewFileTheme } from './aiThreadTocPreview.file.theme.js';
 	import AIFilePreview from '../AIFilePreview/AIFilePreview.svelte';
@@ -9,7 +19,6 @@
 		AIThreadTocProps
 	} from './aiThreadToc.props.js';
 	import { useAIThreadTocTheme } from './aiThreadToc.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Props = Pick<
 		AIThreadTocProps<TMessage>,
@@ -37,7 +46,7 @@
 		theme
 	}: Props = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useAIThreadTocTheme(theme));
 	const files = $derived(previewFiles(entry));

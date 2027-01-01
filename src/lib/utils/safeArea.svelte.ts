@@ -1,3 +1,4 @@
+import { SAFE_AREA_CLOSE_DELAY } from './safeArea.constants.js';
 /* eslint-disable svelte/prefer-svelte-reactivity -- imperative DOM/geometry bookkeeping */
 import { onDestroy, untrack } from 'svelte';
 import { on } from 'svelte/events';
@@ -77,7 +78,7 @@ function drawAreaInDOM(points: Point[], style: DebugAreaStyle): SVGSVGElement {
 	return svg;
 }
 
-export const SAFE_AREA_CLOSE_DELAY = 120;
+export { SAFE_AREA_CLOSE_DELAY };
 
 export const useSafeArea = (opts: {
 	isActive: () => boolean;

@@ -52,11 +52,46 @@ const showsFocusRing = (target: EventTarget | null) => {
 	}
 };
 
+const INTENTS = ['pointerenter', 'mouseenter', 'focusin', 'pointerdown'] as const;
+
+/**
+ * A tooltip nobody has reached for is four listeners: a table has one in every row. The first
+ * pointer or focus on its trigger builds the rest, in the same event.
+ */
 export const tooltip = (props: TooltipOptions) => {
 	const theme = useTheme();
 	// The first tooltip of the page brings the shared surface: `<Theme>` renders it once. In the
 	// browser only: an attachment written in a template is not evaluated on the server.
 	theme.mountHost(TooltipHost, { clientOnly: true });
+	const attach = (ref: HTMLElement, onwake?: (ref: HTMLElement) => void) => {
+		let stop: (() => void) | undefined;
+		const sleep = () => {
+			for (const type of INTENTS) ref.removeEventListener(type, wake, true);
+		};
+		const wake = () => {
+			if (stop) return;
+			sleep();
+			// The trigger's own listeners are there at once: they hear the event that woke this one.
+			stop = $effect.root(() => {
+				onwake?.(ref);
+				return createTooltip(props, theme)(ref);
+			});
+		};
+		// Keyboard users reach the tooltip by focusing its trigger, so an element the browser
+		// cannot focus (an icon, a badge, a truncated label) joins the tab order.
+		if (!ref.matches(FOCUSABLE)) ref.tabIndex = 0;
+		for (const type of INTENTS) ref.addEventListener(type, wake, true);
+		attach.wake = wake;
+		return () => {
+			sleep();
+			stop?.();
+		};
+	};
+	attach.wake = () => {};
+	return attach;
+};
+
+const createTooltip = (props: TooltipOptions, theme: ReturnType<typeof useTheme>) => {
 	let refElement: HTMLElement | null = null;
 	// A press closes the tooltip and keeps it closed until the pointer leaves or focus moves on.
 	let pressed = false;
@@ -183,9 +218,6 @@ export const tooltip = (props: TooltipOptions) => {
 
 	return (ref: HTMLElement) => {
 		refElement = ref;
-		// Keyboard users reach the tooltip by focusing its trigger, so an element the browser
-		// cannot focus (an icon, a badge, a truncated label) joins the tab order.
-		if (!ref.matches(FOCUSABLE)) ref.tabIndex = 0;
 		const off = hoverAction.reference?.(ref);
 		const press = (event: Event) => {
 			if (props.closeOnClick === false) return;

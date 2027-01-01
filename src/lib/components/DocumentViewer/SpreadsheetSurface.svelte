@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { spreadsheetGrid: en.spreadsheetGrid };
+</script>
+
 <script lang="ts">
 	import { createVirtualizer, type VirtualItem } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
@@ -5,7 +12,6 @@
 	import type { SpreadsheetMerge } from './spreadsheetAdapter.js';
 	import { documentViewerScrollAreaTheme } from './documentViewer.theme.js';
 	import type { DocumentViewerState } from './documentViewer.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
 	type Classes = {
@@ -15,7 +21,7 @@
 	};
 
 	let { viewer, classes }: { viewer: DocumentViewerState; classes: Classes } = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	let viewport = $state<HTMLDivElement | null>(null);
 	let scrollLeft = $state(0);
 	let scrollTop = $state(0);

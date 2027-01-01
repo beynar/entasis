@@ -1,10 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { messageFiles: en.messageFiles };
+</script>
+
 <script lang="ts">
 	import AIFilePreview from '../AIFilePreview/AIFilePreview.svelte';
 	import type { AIFilePreviewThemeProps } from '../AIFilePreview/aiFilePreview.theme.js';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import type { AIFileSource } from '../AIThread/aiThread.props.js';
 	import type { AIMessageSize } from './aiMessage.props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const MESSAGE_FILE_THEMES = {
 		small: {
@@ -53,7 +59,7 @@
 		size?: AIMessageSize;
 		class?: string;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	function isNativeFile(file: AIFileSource): file is File {
 		return typeof File !== 'undefined' && file instanceof File;

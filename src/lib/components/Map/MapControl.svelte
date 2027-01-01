@@ -1,5 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { MAP_CONTROLS_I18N } from './map-controls.js';
+
+	const I18N = { ...MAP_CONTROLS_I18N, controls: en.controls, map: en.map };
+</script>
+
 <script lang="ts" generics="TData = unknown">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
 	import { arrowsInIcon } from '../Icons/arrowsIn.js';
@@ -64,7 +71,7 @@
 	let isLocating = false;
 	let hasUserLocation = false;
 	let actionList = $derived(resolveMapControlActions(controls));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	function reportError(error: Error): void {
 		reportMapError(error, onError);

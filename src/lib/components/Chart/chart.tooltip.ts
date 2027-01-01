@@ -19,7 +19,25 @@ import type {
 	ChartTooltipDefinition,
 	ChartTooltipField
 } from './chart.props.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words of the tooltip and the legend; Chart spreads them into its own. */
+export const CHART_I18N = {
+	chartSeriesVisibility: en.chartSeriesVisibility,
+	chartLegend: en.chartLegend,
+	chartGroup: en.chartGroup,
+	chartInterval: en.chartInterval,
+	chartMean: en.chartMean,
+	chartMedian: en.chartMedian,
+	chartQuartiles: en.chartQuartiles,
+	chartSamples: en.chartSamples,
+	chartShare: en.chartShare,
+	chartWhiskers: en.chartWhiskers,
+	valueLabel: en.valueLabel
+};
+
+export type ChartMessages = Pick<Messages, keyof typeof CHART_I18N>;
 
 const GROUPED_TOOLTIP_PLACEMENTS = ['top', 'right', 'left', 'bottom'] as const;
 const PROPORTION_VALUE_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -39,7 +57,7 @@ export function compileChartTooltip<TRow extends object>(
 	className: string | undefined,
 	groupBy: 'x' | 'y' | undefined,
 	specialization?: ChartTooltipSpecialization,
-	messages: Messages = en
+	messages: ChartMessages = CHART_I18N
 ): {
 	input: false | ChartTooltipInput<TRow, ChartValue, ChartValue, 'dom'>;
 	focus?: ChartFocusPreset;
@@ -127,7 +145,7 @@ export function compileChartTooltip<TRow extends object>(
 function compileRelationTooltip<TRow extends object>(
 	points: readonly ChartPoint<TRow>[],
 	_context: ChartTooltipContentContext,
-	messages: Messages
+	messages: ChartMessages
 ): ChartTooltipContent {
 	const point = points.find((candidate) => isRelationDatum(candidate.datum));
 	if (!point || !isRelationDatum(point.datum)) {
@@ -165,7 +183,7 @@ function compileRelationTooltip<TRow extends object>(
 function compileProportionTooltip<TRow extends object>(
 	points: readonly ChartPoint<TRow>[],
 	_context: ChartTooltipContentContext,
-	messages: Messages
+	messages: ChartMessages
 ): ChartTooltipContent {
 	const point = points.find((candidate) => isProportionDatum(candidate.datum));
 	if (!point || !isProportionDatum(point.datum)) {
@@ -198,7 +216,7 @@ export function resolveChartTooltipGroupBy(configuration: {
 function compileDistributionTooltip<TRow extends object>(
 	points: readonly ChartPoint<TRow>[],
 	context: ChartTooltipContentContext,
-	messages: Messages
+	messages: ChartMessages
 ): ChartTooltipContent {
 	const point = points.find((candidate) => isDistributionSummary(candidate.datum));
 	if (!point || !isDistributionSummary(point.datum)) {

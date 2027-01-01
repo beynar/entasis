@@ -1,6 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiAskFileDuplicate: en.aiAskFileDuplicate,
+		aiAskFileLimit: en.aiAskFileLimit,
+		aiAskFileRejected: en.aiAskFileRejected,
+		aiAskFileSize: en.aiAskFileSize,
+		aiAskFileType: en.aiAskFileType
+	};
+</script>
+
 <script lang="ts">
 	import FileInput from '../Form/File/FileInput.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { FileRejection } from '../Form/File/fileAcceptance.js';
 	import type { AIFileQuestion } from './aiAskUserQuestion.props.js';
 	import {
@@ -37,7 +49,7 @@
 
 	const types = $derived(normalizeAccept(question.accept));
 	const classes = $derived(useAIAskUserQuestionTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	function normalizeAccept(accept: string | readonly string[] | undefined): string[] {
 		if (!accept) return [];

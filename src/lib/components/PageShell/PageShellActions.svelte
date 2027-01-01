@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { moreActions: en.moreActions };
+</script>
+
 <script lang="ts">
 	import Button from '$lib/components/Button/Button.svelte';
 	import { dotsThreeIcon } from '$lib/components/Icons/dotsThree.js';
@@ -13,7 +20,6 @@
 		PageShellMobileActionCount
 	} from './pageShell.props.js';
 	import { usePageShellTheme, type PageShellThemeProps } from './pageShell.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		api,
@@ -28,7 +34,7 @@
 		mobileActionCount?: PageShellMobileActionCount;
 		theme?: PageShellThemeProps;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(usePageShellTheme(theme));
 	const actionItems = $derived(Array.isArray(actions) ? actions : []);

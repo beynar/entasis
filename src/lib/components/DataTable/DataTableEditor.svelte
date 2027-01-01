@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { dataTableEditColumn: en.dataTableEditColumn };
+</script>
+
 <script lang="ts" generics="TData">
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { tick } from 'svelte';
@@ -12,7 +19,6 @@
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableModel } from './dataTable.model.svelte.js';
 	import type { DataTableRowInstance } from './dataTable.table.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useTheme } from '../Theme/theme.state.svelte.js';
 
 	let {
@@ -28,7 +34,7 @@
 		classes: DataTableClasses;
 		density: 'compact' | 'normal' | 'comfortable';
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const layers = useTheme().layers;
 
 	const config = $derived(model.getColumnConfig(columnId));

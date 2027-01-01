@@ -7,7 +7,7 @@ export type {
 	FieldHiddenInputsProps
 } from './fieldHiddenInputs.props.js';
 export { createFieldState } from './field.state.svelte.js';
-export { schemas as fieldSchemas } from './schemas.js';
+export { fieldSchemas } from './fieldSchemas.js';
 export type {
 	FieldControlAttributes,
 	FieldState,

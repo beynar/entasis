@@ -1,8 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		back: en.back,
+		noResults: en.noResults,
+		search: en.search,
+		searchEllipsis: en.searchEllipsis
+	};
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import Button from '../Button/Button.svelte';
@@ -78,7 +89,7 @@
 	const id = $props.id();
 	const parentPopover = usePopoverContext();
 	const classes = $derived(useMenuTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const maxDepth = $derived(getMenuMaxDepth(items));
 	const panels = $derived(Array.from({ length: maxDepth + 1 }, (_, depth) => depth));
 

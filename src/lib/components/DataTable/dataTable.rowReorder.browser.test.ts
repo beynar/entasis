@@ -1,7 +1,7 @@
 // DataTable row reordering in real engines (Chromium and WebKit): a row drags by its grip or moves
 // with the keyboard, the table shows the new order, and `onRowMove` reports it once, in `items`
 // indices. A sort pauses it, and `canDragRow` holds a row in place.
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
@@ -22,55 +22,90 @@ const grip = (rowId: string) =>
 	document.querySelector<HTMLButtonElement>(`tr[data-row-id="${rowId}"] [data-dnd-handle]`)!;
 const row = (rowId: string) => document.querySelector<HTMLElement>(`tr[data-row-id="${rowId}"]`)!;
 
+// The events below are synthetic: no pointer is really down to be captured.
+beforeEach(() => {
+	const capture = HTMLElement.prototype.setPointerCapture;
+	vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(function (
+		this: HTMLElement,
+		pointerId
+	) {
+		if (pointerId !== 5) capture.call(this, pointerId);
+	});
+	return () => vi.restoreAllMocks();
+});
 const frames = async (count: number) => {
 	for (let index = 0; index < count; index += 1) await nextFrame();
 };
-const fire = (type: string, target: Element, x: number, y: number, dataTransfer: DataTransfer) =>
+const fire = (type: string, target: Element, clientX: number, clientY: number) =>
 	target.dispatchEvent(
-		new DragEvent(type, {
+		new PointerEvent(type, {
 			bubbles: true,
 			cancelable: true,
-			composed: true,
-			clientX: x,
-			clientY: y,
-			dataTransfer
+			pointerId: 5,
+			pointerType: 'touch',
+			buttons: type === 'pointerup' ? 0 : 1,
+			clientX,
+			clientY
 		})
 	);
 
-// Synthetic native drag events: the element adapter starts from `dragstart` on the draggable row
-// and tracks the pointer from `dragover`, as it does for a trusted gesture.
-async function dragRow(rowId: string, overRowId: string, half: 'top' | 'bottom') {
-	const handle = grip(rowId);
-	const source = handle.closest<HTMLElement>('[draggable="true"]')!;
-	const dataTransfer = new DataTransfer();
-	const start = handle.getBoundingClientRect();
-	const startX = start.left + start.width / 2;
-	const startY = start.top + start.height / 2;
-	handle.dispatchEvent(
-		new PointerEvent('pointerdown', {
-			bubbles: true,
-			clientX: startX,
-			clientY: startY,
-			isPrimary: true
-		})
-	);
-	fire('dragstart', source, startX, startY, dataTransfer);
-	await frames(2);
+// Takes a row by its grip and holds it over another one. The table hears the pointer itself, so
+// that a row leaving the page while it scrolls does not lose it.
+async function holdRow(rowId: string, overRowId: string, half: 'top' | 'bottom') {
+	const start = grip(rowId).getBoundingClientRect();
 	const over = row(overRowId).getBoundingClientRect();
 	const x = over.left + over.width / 2;
-	const y = half === 'top' ? over.top + over.height * 0.25 : over.top + over.height * 0.75;
-	for (let index = 0; index < 6; index += 1) {
-		const target = document.elementFromPoint(x, y) ?? document.body;
-		fire('dragenter', target, x, y, dataTransfer);
-		fire('dragover', target, x, y, dataTransfer);
-		await nextFrame();
-	}
-	fire('drop', document.elementFromPoint(x, y) ?? document.body, x, y, dataTransfer);
-	fire('dragend', source, x, y, dataTransfer);
+	const y = over.top + over.height * (half === 'top' ? 0.25 : 0.75);
+	const body = row(rowId).parentElement!;
+	if (!grip(rowId).disabled) fire('pointerdown', grip(rowId), start.left + 4, start.top + 4);
+	fire('pointermove', body, start.left + 4, start.top + 12);
+	fire('pointermove', body, x, y);
+	await nextFrame();
+	return () => fire('pointerup', body, x, y);
+}
+async function dragRow(rowId: string, overRowId: string, half: 'top' | 'bottom') {
+	const drop = await holdRow(rowId, overRowId, half);
+	drop();
 	await frames(3);
 }
 
 describe('DataTable row reordering', () => {
+	test('a mouse drags a row by its grip', async () => {
+		await mount();
+		const box = row('p3').getBoundingClientRect();
+		await userEvent.dragAndDrop(grip('p1'), row('p3'), {
+			targetPosition: { x: box.width / 2, y: box.height * 0.75 }
+		});
+		await expect.poll(order).toBe('p2,p3,p1,p4,p5');
+		expect(document.querySelector('[data-dnd-indicator]')).toBeNull();
+	});
+
+	test.each([undefined, 'rtl'] as const)(
+		'a mouse drags a column by its grip (dir: %s)',
+		async (dir) => {
+			await mount({ columnIds: ['b', 'c'], dir });
+			const cells = () => [...document.querySelectorAll<HTMLElement>('thead th[data-column-id]')];
+			const columns = () =>
+				cells()
+					.filter((cell) => cell.querySelector('[data-dnd-handle]'))
+					.map((cell) => cell.dataset.columnId)
+					.join(',');
+			const cell = (id: string) => cells().find((entry) => entry.dataset.columnId === id)!;
+			const drag = async (id: string, over: string, part: number) => {
+				await userEvent.hover(cell(id));
+				await userEvent.dragAndDrop(cell(id).querySelector('[data-dnd-handle]')!, cell(over), {
+					targetPosition: { x: cell(over).offsetWidth * part, y: cell(over).offsetHeight / 2 }
+				});
+			};
+			expect(columns()).toBe('name,b,c');
+			// The far half of a column, in the direction of reading, is after it.
+			await drag('name', 'b', dir === 'rtl' ? 0.25 : 0.75);
+			await expect.poll(columns).toBe('b,name,c');
+			await drag('c', 'b', dir === 'rtl' ? 0.75 : 0.25);
+			await expect.poll(columns).toBe('c,b,name');
+		}
+	);
+
 	test('a row dragged by its grip lands in its new place and is reported once', async () => {
 		const onRowMove = vi.fn();
 		await mount({ onRowMove });
@@ -94,6 +129,18 @@ describe('DataTable row reordering', () => {
 		]);
 		expect([move.after?.id, move.before?.id]).toEqual(['p3', 'p4']);
 	});
+
+	// WebKit on macOS focuses no button that is clicked.
+	test.runIf(navigator.userAgent.includes('Chrome'))(
+		'a click on a grip focuses it, ready for the arrow keys',
+		async () => {
+			await mount();
+			await userEvent.click(grip('p2'));
+			expect(document.activeElement).toBe(grip('p2'));
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.poll(order).toBe('p1,p3,p2,p4,p5');
+		}
+	);
 
 	test('a drop on its own place moves nothing and reports nothing', async () => {
 		const onRowMove = vi.fn();
@@ -173,5 +220,32 @@ describe('DataTable row reordering', () => {
 		await expect
 			.poll(order)
 			.toBe('p2,p1,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20');
+	});
+
+	test('a line shows where the row would land, and Escape gives up', async () => {
+		const onRowMove = vi.fn();
+		await mount({ onRowMove });
+		const drop = await holdRow('p1', 'p3', 'bottom');
+		const line = document.querySelector<HTMLElement>('[data-dnd-indicator]')!;
+		expect(
+			Math.abs(line.getBoundingClientRect().top - row('p3').getBoundingClientRect().bottom)
+		).toBeLessThan(3);
+		expect(row('p1').dataset.dndDragging).toBe('true');
+		expect(renderedOrder()).toBe('p1,p2,p3,p4,p5');
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+		expect(document.querySelector('[data-dnd-indicator]')).toBeNull();
+		expect(document.querySelector('[data-dnd-dragging]')).toBeNull();
+		drop();
+		await frames(2);
+		expect(order()).toBe('p1,p2,p3,p4,p5');
+		expect(onRowMove).not.toHaveBeenCalled();
+	});
+
+	test('no line shows over the place the row already has', async () => {
+		await mount();
+		const drop = await holdRow('p2', 'p1', 'bottom');
+		expect(document.querySelector<HTMLElement>('[data-dnd-indicator]')!.style.display).toBe('none');
+		drop();
 	});
 });

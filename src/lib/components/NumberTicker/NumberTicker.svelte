@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { chartUnavailable: en.chartUnavailable, locale: en.locale };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatNumber } from '$lib/utils/number.js';
 	import AnimatedNumber from '../AnimatedNumber/AnimatedNumber.svelte';
 	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
@@ -31,7 +37,7 @@
 	const density = $derived(useDefaultDensity(densityProp));
 	const classes = $derived(useNumberTickerTheme(theme));
 	const roleColor = $derived(useDefaultColor(color));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const reading = $derived(typeof value === 'bigint' || Number.isFinite(value) ? value : null);
 	const timing = $derived(Number.isFinite(duration) ? Math.max(0, duration) : 650);

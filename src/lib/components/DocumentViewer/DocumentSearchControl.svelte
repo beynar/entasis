@@ -1,5 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		match: en.match,
+		next: en.next,
+		previous: en.previous,
+		search: en.search,
+		searchDocument: en.searchDocument,
+		searchEllipsis: en.searchEllipsis
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { onDestroy } from 'svelte';
 	import Button from '../Button/Button.svelte';
 	import { caretDownIcon } from '../Icons/caretDown.js';
@@ -39,7 +52,7 @@
 		size,
 		squared: true
 	});
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const position = $derived.by(() => {
 		switch (toolbarPosition) {
 			case 'left':

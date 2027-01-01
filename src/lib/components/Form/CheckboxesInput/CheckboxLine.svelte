@@ -62,29 +62,41 @@
 		onCheckedChange(!checked);
 	};
 
-	// `control` is the compact, label-less checkbox: a string name is spoken rather than painted,
-	// so the row keeps its accessible name without growing visible text.
-	const hiddenLabel = $derived(mode === 'control' && typeof label === 'string' ? label : undefined);
+	// One derived for everything that names the row: these change together, and a table mounts one
+	// checkbox per row.
+	const names = $derived.by(() => {
+		// `control` is the compact, label-less checkbox: a string name is spoken rather than painted,
+		// so the row keeps its accessible name without growing visible text.
+		const hiddenLabel = mode === 'control' && typeof label === 'string' ? label : undefined;
+		// The painted label names the row and the description describes it, so the description does
+		// not become part of the accessible name. An `aria-label` from `inputAttrs` names the row
+		// instead of the label; an `aria-labelledby` there wins over both.
+		// Not `${id}-label` and `${id}-description`: those are Field's own ids, which Field manages.
+		const labelId = `${id}-item-label`;
+		const descriptionId = `${id}-item-description`;
+		const own = attrs?.['aria-describedby'];
+		const describedBy = description ? (own ? `${own} ${descriptionId}` : descriptionId) : own;
+		return {
+			hiddenLabel,
+			labelId,
+			descriptionId,
+			labelledBy:
+				attrs?.['aria-labelledby'] ??
+				(label && !hiddenLabel && !attrs?.['aria-label'] ? labelId : undefined),
+			// Only spread when there is something to say. An `aria-describedby={undefined}` in the
+			// template would make Svelte own the attribute and remove what Field wrote for the helper,
+			// the description and the errors on the next attribute update (the first toggle).
+			describedBy: describedBy ? { 'aria-describedby': describedBy } : undefined
+		};
+	});
 
-	// The painted label names the row and the description describes it, so the description does
-	// not become part of the accessible name. An `aria-label` from `inputAttrs` names the row
-	// instead of the label; an `aria-labelledby` there wins over both.
-	// Not `${id}-label` and `${id}-description`: those are Field's own ids, which Field manages.
-	const labelId = $derived(`${id}-item-label`);
-	const descriptionId = $derived(`${id}-item-description`);
-	const labelledBy = $derived(
-		attrs?.['aria-labelledby'] ??
-			(label && !hiddenLabel && !attrs?.['aria-label'] ? labelId : undefined)
-	);
-	// Only spread when there is something to say. An `aria-describedby={undefined}` in the
-	// template would make Svelte own the attribute and remove what Field wrote for the helper,
-	// the description and the errors on the next attribute update (the first toggle).
-	const describedBy = $derived(
-		[attrs?.['aria-describedby'], description ? descriptionId : undefined]
-			.filter(Boolean)
-			.join(' ') || undefined
-	);
-	const describedByAttrs = $derived(describedBy ? { 'aria-describedby': describedBy } : {});
+	// The icons come with the first mark and stay for the transitions after it: a box that was
+	// never checked has nothing to show, and five elements less in every row of a table.
+	let marked = false;
+	const drawn = $derived.by(() => {
+		if (checked || indeterminate) marked = true;
+		return marked;
+	});
 </script>
 
 <button
@@ -93,9 +105,9 @@
 	{id}
 	type="button"
 	role="checkbox"
-	aria-label={hiddenLabel ?? attrs?.['aria-label']}
-	aria-labelledby={labelledBy}
-	{...describedByAttrs}
+	aria-label={names.hiddenLabel ?? attrs?.['aria-label']}
+	aria-labelledby={names.labelledBy}
+	{...names.describedBy}
 	aria-controls={controls}
 	aria-checked={indeterminate ? 'mixed' : checked}
 	aria-readonly={readOnly || undefined}
@@ -139,22 +151,26 @@
 			standalone
 		})}
 	>
-		<IconSwap swapped={indeterminate} class="size-full">
-			{#snippet from()}{@render checkIcon({ size: 40 })}{/snippet}
-			{#snippet to()}{@render minusIcon({ size: 40 })}{/snippet}
-		</IconSwap>
+		{#if drawn}
+			<IconSwap swapped={indeterminate} class="size-full">
+				{#snippet from()}{@render checkIcon({ size: 40 })}{/snippet}
+				{#snippet to()}{@render minusIcon({ size: 40 })}{/snippet}
+			</IconSwap>
+		{/if}
 	</div>
 
-	{#if !hiddenLabel}
+	{#if label && !names.hiddenLabel}
 		<Slot
 			render={label}
-			attrs={{ id: labelId }}
+			attrs={{ id: names.labelId }}
 			class={classes.checkboxesInputItemLabel({ size })}
 		/>
 	{/if}
-	<Slot
-		render={description}
-		attrs={{ id: descriptionId }}
-		class={classes.checkboxesInputItemDescription({ mode, checked })}
-	/>
+	{#if description}
+		<Slot
+			render={description}
+			attrs={{ id: names.descriptionId }}
+			class={classes.checkboxesInputItemDescription({ mode, checked })}
+		/>
+	{/if}
 </button>

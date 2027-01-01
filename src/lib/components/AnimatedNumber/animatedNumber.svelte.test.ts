@@ -11,12 +11,21 @@ const read = (container: HTMLElement) =>
 	root(container).querySelector('[data-slot="animated-number-text"]')!.textContent;
 const shown = (container: HTMLElement) =>
 	root(container).querySelector('[data-slot="animated-number-visual"]')!.textContent;
+/** A style on the digits cuts the number into its characters before it ever changes. */
+const CUT = { theme: { digit: { base: 'cut' } } };
 const keys = (container: HTMLElement) =>
 	[...root(container).querySelectorAll<HTMLElement>('[data-key]')].map((node) => node.dataset.key);
 
 describe('AnimatedNumber without animations', () => {
-	test('a change is drawn at once, in both what is read and what is seen', async () => {
+	test('a number that cannot be animated stays plain text', async () => {
 		const { container, rerender } = render(AnimatedNumber, { props: { value: 987 } });
+		await rerender({ value: 12345 });
+		expect(read(container)).toBe('12,345');
+		expect(root(container).childElementCount).toBe(1);
+	});
+
+	test('a change is drawn at once, in both what is read and what is seen', async () => {
+		const { container, rerender } = render(AnimatedNumber, { props: { ...CUT, value: 987 } });
 		expect(read(container)).toBe('987');
 		expect(shown(container)).toBe('987');
 
@@ -39,7 +48,7 @@ describe('AnimatedNumber without animations', () => {
 	});
 
 	test('the units stay the same element when the number gains a digit', async () => {
-		const { container, rerender } = render(AnimatedNumber, { props: { value: 9 } });
+		const { container, rerender } = render(AnimatedNumber, { props: { ...CUT, value: 9 } });
 		const units = root(container).querySelector('[data-key="integer:0"]');
 
 		await rerender({ value: 10 });
@@ -52,7 +61,7 @@ describe('AnimatedNumber without animations', () => {
 
 	test('format, locale, prefix and suffix redraw the number', async () => {
 		const { container, rerender } = render(AnimatedNumber, {
-			props: { value: 1234.5, locale: 'en-US' }
+			props: { ...CUT, value: 1234.5, locale: 'en-US' }
 		});
 		expect(shown(container)).toBe('1,234.5');
 
@@ -68,7 +77,7 @@ describe('AnimatedNumber without animations', () => {
 	});
 
 	test('the variant changes how digits are drawn, not the number', async () => {
-		const { container, rerender } = render(AnimatedNumber, { props: { value: 42 } });
+		const { container, rerender } = render(AnimatedNumber, { props: { ...CUT, value: 42 } });
 		expect(root(container).querySelectorAll('[data-wheel]')).toHaveLength(2);
 
 		await rerender({ variant: 'blur' });

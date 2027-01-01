@@ -7,7 +7,19 @@ import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 import { resolveContainerBreakpoint, resolveResponsive } from '../Theme/responsive.js';
 import type { Breakpoint } from '../Theme/theme.js';
 import type { CarouselProps } from './carousel.props.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const CAROUSEL_I18N = {
+	next: en.next,
+	previous: en.previous,
+	slide: en.slide,
+	slideIndex: en.slideIndex,
+	slideOf: en.slideOf
+};
+
+export type CarouselMessages = Pick<Messages, keyof typeof CAROUSEL_I18N>;
 
 // Keep type optional in the public spread so existing snippets can spell it out first.
 const buttonType: { type?: 'button' } = { type: 'button' };
@@ -46,7 +58,7 @@ const memoizedDerived = <T>(fn: () => T) => {
 
 type CarouselOptions = Pick<CarouselProps<unknown>, 'layout' | 'gaps' | 'partialDelta'> & {
 	/** Active i18n catalog, used for the slide and navigation accessible names. */
-	messages?: Messages;
+	messages?: CarouselMessages;
 };
 // `bind(this, options)` installs the option properties on the instance; this type-only base
 // class is what declares them to TypeScript. (Merging an empty `interface` into the class
@@ -119,7 +131,7 @@ export class CarouselState extends CarouselOptionsBase {
 					...buttonType,
 					'data-active': active,
 					'aria-controls': `${this.id}-slide-${startIndex + 1}`,
-					'aria-label': (this.messages ?? en).slideIndex(startIndex + 1),
+					'aria-label': (this.messages ?? CAROUSEL_I18N).slideIndex(startIndex + 1),
 					'aria-current': active ? ('true' as const) : undefined,
 					onclick: () => {
 						this.moveToSlide(this.sortedSlides[startIndex]);
@@ -134,7 +146,7 @@ export class CarouselState extends CarouselOptionsBase {
 			...buttonType,
 			disabled: !this.canScrollNext,
 			'aria-controls': `${this.id}`,
-			'aria-label': `${(this.messages ?? en).next} ${(this.messages ?? en).slide}`,
+			'aria-label': `${(this.messages ?? CAROUSEL_I18N).next} ${(this.messages ?? CAROUSEL_I18N).slide}`,
 			onclick: () => {
 				this.next();
 			}
@@ -146,7 +158,7 @@ export class CarouselState extends CarouselOptionsBase {
 			...buttonType,
 			disabled: !this.canScrollPrev,
 			'aria-controls': `${this.id}`,
-			'aria-label': `${(this.messages ?? en).previous} ${(this.messages ?? en).slide}`,
+			'aria-label': `${(this.messages ?? CAROUSEL_I18N).previous} ${(this.messages ?? CAROUSEL_I18N).slide}`,
 			onclick: () => {
 				this.prev();
 			}
@@ -173,7 +185,10 @@ export class CarouselState extends CarouselOptionsBase {
 			node.setAttribute('aria-roledescription', 'slide');
 			node.setAttribute('role', 'tabpanel');
 			node.setAttribute('data-carousel-slide', index.toString());
-			node.setAttribute('aria-label', (this.messages ?? en).slideOf(index + 1, slideNodes.length));
+			node.setAttribute(
+				'aria-label',
+				(this.messages ?? CAROUSEL_I18N).slideOf(index + 1, slideNodes.length)
+			);
 			this.slides.set(node, {
 				...slide,
 				index

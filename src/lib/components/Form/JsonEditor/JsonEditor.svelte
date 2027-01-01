@@ -1,10 +1,14 @@
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { JSON_EDITOR_I18N } from './jsonEditor.messages.js';
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { BROWSER } from 'esm-env';
 	import IconSwap from '$lib/transitions/IconSwap.svelte';
 	import { setContext, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { boundDefault, createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useClipboard } from '$lib/utils/useClipboard.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
@@ -80,7 +84,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(JSON_EDITOR_I18N, i18n));
 	const classes = $derived(useJsonEditorTheme(theme));
 
 	const modeState = createBindableValue<JsonEditorMode>(
@@ -117,9 +121,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(next: boolean | undefined) {
-			disabled = next;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -131,9 +132,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(next: string | undefined) {
-			name = next;
 		},
 		get onValidate() {
 			return checkValue;

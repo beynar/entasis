@@ -19,7 +19,7 @@ import type { ChartKey, ChartMark, ChartProps } from './chart.props.js';
 import { useChartMotion, useChartTheme } from './chart.theme.js';
 import { resolveChartSize } from './chart.validation.js';
 import { ChartViewportState } from './chart.viewport.svelte.js';
-import type { Messages } from '$lib/i18n/en.js';
+import type { ChartMessages } from './chart.tooltip.js';
 
 interface ChartStateOptions<TRow extends object> {
 	readonly data: ChartProps<TRow>['data'];
@@ -42,7 +42,7 @@ interface ChartStateOptions<TRow extends object> {
 	readonly idPrefix: string;
 	readonly className?: string;
 	/** Active i18n catalog, used for the built-in tooltip row labels. */
-	readonly messages?: Messages;
+	readonly messages?: ChartMessages;
 }
 
 // `bind()` copies the option accessors onto the instance; this typed base is what declares

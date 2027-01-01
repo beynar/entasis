@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { AI_CONVERSATION_I18N } from './aiConversation.state.svelte.js';
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import { untrack } from 'svelte';
 	import type { AIContextUsage } from '../AIContext/aiContext.props.js';
@@ -9,7 +14,6 @@
 		resolveAIConversationLabels,
 		type AIConversationStatus
 	} from './aiConversation.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		api = $bindable<AIConversationState<TMessage>>(),
@@ -52,7 +56,7 @@
 		onAskUserQuestionStateChange,
 		children
 	}: AIConversationProps<TMessage> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(AI_CONVERSATION_I18N));
 
 	const state = untrack(
 		() =>

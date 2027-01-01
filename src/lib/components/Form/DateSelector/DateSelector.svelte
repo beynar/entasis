@@ -1,15 +1,30 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { LazyModule } from '$lib/utils/lazyModule.svelte.js';
+
+	const I18N = {
+		calendarWeekLabel: en.calendarWeekLabel,
+		chooseDates: en.chooseDates,
+		presetDates: en.presetDates
+	};
+	// The calendar is in the panel, which most fields never open.
+	const calendar = /* @__PURE__ */ new LazyModule(
+		() => import('../Calendar/CalendarPrimitive.svelte')
+	);
+</script>
+
 <script lang="ts" generics="Mode extends DateSelectorMode">
-	import { useI18n, useI18nLocale } from '$lib/i18n/context.svelte.js';
+	import { useI18nLocale } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import Button from '$lib/components/Button/Button.svelte';
 	import { calendarBlankIcon } from '$lib/components/Icons/calendarBlank.js';
 	import Popover from '$lib/components/Popover/Popover.svelte';
-	import CalendarPrimitive from '../Calendar/CalendarPrimitive.svelte';
 	import {
 		getCalendarDateKey,
 		type CalendarType,
 		type CalendarValue
-	} from '../Calendar/useCalendar.svelte.js';
+	} from '../Calendar/calendar.dates.js';
 	import { formatPeriod, getPeriodEnd, getPeriodStart } from '../Calendar/calendar.periods.js';
 	import type {
 		DateSelectorMode,
@@ -67,7 +82,7 @@
 	);
 
 	const classes = $derived(useDateSelectorTheme(theme));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const locale = $derived(localeProp ?? useI18nLocale());
 	const calendarType = $derived(
 		(mode === 'date'
@@ -201,6 +216,7 @@
 	{id}
 	open={openState.value}
 	onOpenChange={setOpen}
+	contents={calendar}
 	label={calendarLabel ?? t.chooseDates}
 	{position}
 	{offset}
@@ -229,22 +245,25 @@
 			</div>
 		{/if}
 
-		<CalendarPrimitive
-			type={calendarType}
-			{granularity}
-			value={valueState.value as CalendarValue<CalendarType>}
-			{view}
-			{weekStartsOnMonday}
-			{weekdayLength}
-			{locale}
-			{minDate}
-			{maxDate}
-			{disabledDates}
-			{disabled}
-			{readOnly}
-			label={calendarLabel ?? t.chooseDates}
-			theme={mergedCalendarTheme}
-			onValueChange={handleCalendarChange}
-		/>
+		{#if calendar.current}
+			{@const CalendarPrimitive = calendar.current.default}
+			<CalendarPrimitive
+				type={calendarType}
+				{granularity}
+				value={valueState.value as CalendarValue<CalendarType>}
+				{view}
+				{weekStartsOnMonday}
+				{weekdayLength}
+				{locale}
+				{minDate}
+				{maxDate}
+				{disabledDates}
+				{disabled}
+				{readOnly}
+				label={calendarLabel ?? t.chooseDates}
+				theme={mergedCalendarTheme}
+				onValueChange={handleCalendarChange}
+			/>
+		{/if}
 	</div>
 </Popover>

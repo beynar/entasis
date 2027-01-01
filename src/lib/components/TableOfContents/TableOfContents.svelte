@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { tableOfContents: en.tableOfContents };
+</script>
+
 <script lang="ts">
 	import type { Sizes } from '$lib/types/theme.js';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
@@ -21,7 +28,6 @@
 	import { TableOfContentsState } from './tableOfContents.state.svelte.js';
 	import { useTableOfContentsTheme } from './tableOfContents.theme.js';
 	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const densityFactors = {
 		compact: 0.6,
@@ -82,7 +88,7 @@
 	}: TableOfContentsProps = $props();
 
 	const density = $derived(densityProp ?? useDefaultDensity());
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const componentId = $props.id();
 	const clipId = `${componentId}-active-rail`;

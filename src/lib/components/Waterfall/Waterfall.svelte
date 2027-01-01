@@ -1,8 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		chartBalance: en.chartBalance,
+		chartUnavailable: en.chartUnavailable,
+		locale: en.locale
+	};
+</script>
+
 <script lang="ts">
 	import ChartDetail from '../Slot/ChartDetail.svelte';
 	import { chartTap } from '../chartTap.js';
 	import { hasContext } from 'svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatNumber } from '$lib/utils/number.js';
 	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
 	import { tooltip as hint } from '../Tooltip/tooltip.attachment.svelte.js';
@@ -38,7 +48,7 @@
 	const density = $derived(useDefaultDensity(densityProp));
 	const classes = $derived(useWaterfallTheme(theme));
 	const roleColor = $derived(useDefaultColor(color));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const themed = hasContext('entasisTheme');
 	const hintColor = $derived(typeof tooltip === 'string' ? tooltip : 'neutral');

@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { FILE_SIZE_I18N } from '$lib/utils/formatFileSize.js';
+
+	const I18N = {
+		...FILE_SIZE_I18N,
+		aiFileStatusFailed: en.aiFileStatusFailed,
+		aiFileStatusPending: en.aiFileStatusPending,
+		aiFileStatusUploaded: en.aiFileStatusUploaded,
+		aiFileStatusUploading: en.aiFileStatusUploading,
+		remove: en.remove,
+		retry: en.retry
+	};
+</script>
+
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import { arrowClockwiseIcon } from '../Icons/arrowClockwise.js';
@@ -6,7 +22,6 @@
 	import Spinner from '../Spinner/Spinner.svelte';
 	import type { AIFilePreviewProps, AIFilePreviewSource } from './aiFilePreview.props.js';
 	import { useAIFilePreviewTheme } from './aiFilePreview.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatFileSize } from '$lib/utils/formatFileSize.js';
 	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
@@ -23,7 +38,7 @@
 		theme,
 		...attachments
 	}: AIFilePreviewProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let generatedPreviewUrl = $state<string>();
 	const fileName = $derived(name ?? file.name);

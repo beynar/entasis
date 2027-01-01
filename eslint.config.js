@@ -10,7 +10,14 @@ const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
 export default ts.config(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['svelte-pro/**', '.playwright-cli/**', '.playwright-mcp/**'] },
+	{
+		ignores: [
+			'svelte-pro/**',
+			'.playwright-cli/**',
+			'.playwright-mcp/**',
+			'src/lib/utils/pragmaticDragAndDrop.bundle.js'
+		]
+	},
 	// These fixtures are type-checked in their installed-tarball project, without source aliases.
 	{
 		ignores: [

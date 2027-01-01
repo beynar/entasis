@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { FORMATTING_TOOLBAR_I18N } from './formatting-toolbar-controls.js';
+
+	const I18N = {
+		...FORMATTING_TOOLBAR_I18N,
+		richTextBlockStyle: en.richTextBlockStyle,
+		richTextDismissToolbar: en.richTextDismissToolbar,
+		richTextFormatting: en.richTextFormatting,
+		richTextInlineFormatting: en.richTextInlineFormatting,
+		richTextLists: en.richTextLists
+	};
+</script>
+
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
 	import type { Sizes } from '$lib/types/theme.js';
@@ -32,7 +47,6 @@
 		AIComposerSelectionFormats,
 		AIComposerSelectionListType
 	} from './composer/selection-formatting.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type Props = {
 		size: Sizes;
@@ -79,7 +93,7 @@
 		onSelectionFocusReturn,
 		class: className
 	}: Props = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let isEditingLink = $state(false);
 	let selectionMenu = $state<{ focusFirst: () => void } | null>(null);

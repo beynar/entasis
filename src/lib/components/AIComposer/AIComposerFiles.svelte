@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { aiComposerAttachedFiles: en.aiComposerAttachedFiles };
+</script>
+
 <script lang="ts">
 	import AIFilePreview from '../AIFilePreview/AIFilePreview.svelte';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
@@ -6,7 +13,6 @@
 	import { flip } from 'svelte/animate';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		files,
@@ -25,7 +31,7 @@
 		onRetry: (attachmentId: string) => void;
 		theme?: AIComposerThemeProps;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useAIComposerTheme(theme));
 	const flipDuration = $derived(prefersReducedMotion() ? 0 : 180);

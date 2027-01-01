@@ -1,5 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { IMAGE_GALLERY_I18N } from './imageGallery.state.svelte.js';
+
+	const I18N = {
+		...IMAGE_GALLERY_I18N,
+		closeImageGallery: en.closeImageGallery,
+		nextImage: en.nextImage,
+		openImageGallery: en.openImageGallery,
+		previousImage: en.previousImage
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	// The stylesheets load through a JavaScript module, which keeps them out of the emitted declaration.
 	import './imageGallery.styles.js';
@@ -44,7 +57,7 @@
 	const generatedId = $props.id();
 	const id = $derived(customId || generatedId);
 	const classes = $derived(useImageGalleryTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// Lightbox timing from `imageGalleryTheme.motion`, through the override ladder
 	// (registry → `setImageGalleryTheme` → instance `theme.motion`).
 	const resolveMotion = useImageGalleryMotion();

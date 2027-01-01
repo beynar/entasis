@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiReasoningThinking: en.aiReasoningThinking,
+		aiThreadFollowUps: en.aiThreadFollowUps,
+		aiThreadQuestionFailed: en.aiThreadQuestionFailed,
+		aiThreadScrollToLatest: en.aiThreadScrollToLatest,
+		aiThreadTranscript: en.aiThreadTranscript
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { on } from 'svelte/events';
@@ -36,7 +49,6 @@
 	import { AIThreadAskUserQuestionPublisher } from './threadAskUserQuestionPublisher.js';
 	import { deriveAIThreadRenderItems } from './threadRenderItems.js';
 	import { AIThreadScrollController } from './threadScrollController.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const DENSITY_PADDING: Record<AIThreadDensity, number> = {
 		compact: 8,
@@ -129,7 +141,7 @@
 		theme,
 		...rootAttributes
 	}: AIThreadProps<TMessage> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const conversation = getAIConversation<TMessage>();
 	const generatedKeys = new WeakMap<object, string>();

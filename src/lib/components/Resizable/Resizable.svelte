@@ -1,8 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { expandPanel: en.expandPanel, resizePanels: en.resizePanels };
+</script>
+
 <script lang="ts">
 	import type { ResizableProps } from './resizable.props.js';
 	import { ResizableState } from './resizable.state.svelte.js';
 	import { useResizableTheme } from './resizable.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		id: customId,
@@ -31,7 +37,7 @@
 		getHandleAriaLabel,
 		...attachments
 	}: ResizableProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const gripDots = [0, 1, 2, 3, 4, 5];
 

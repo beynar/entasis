@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		disableLoop: en.disableLoop,
+		download: en.download,
+		loop: en.loop,
+		mediaBack: en.mediaBack,
+		mediaForward: en.mediaForward,
+		pause: en.pause,
+		play: en.play
+	};
+</script>
+
 <script lang="ts">
 	import type { Colors, Sizes } from '$lib/types/theme.js';
 	import { downloadSimpleIcon } from '../Icons/downloadSimple.js';
@@ -17,7 +32,6 @@
 	import MediaIconButton from '../MediaVolume/MediaIconButton.svelte';
 	import AudioPlayerTime from './AudioPlayerTime.svelte';
 	import AudioPlayerVolumeControl from './AudioPlayerVolumeControl.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type AudioPlayerClasses = ReturnType<typeof useAudioPlayerTheme>;
 
@@ -50,7 +64,7 @@
 		volumeStep: number;
 		disabled: boolean;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const controlSet = $derived(new Set(controls));
 	const canSeek = $derived(player.duration > 0 && Number.isFinite(player.duration));

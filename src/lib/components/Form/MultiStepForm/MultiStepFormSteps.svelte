@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { formStep: en.formStep, progress: en.progress };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import type { Colors } from '$lib/types/theme.js';
 	import { checkIconBold } from '../../Icons/check.js';
@@ -30,7 +36,7 @@
 		theme?: MultiStepFormThemeProps;
 	} = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useMultiStepFormTheme(theme));
 	const locked = (index: number) =>
 		index > active + 1 ||

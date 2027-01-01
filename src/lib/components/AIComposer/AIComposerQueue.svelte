@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiComposerCancelQueued: en.aiComposerCancelQueued,
+		aiComposerCancelQueuedEdit: en.aiComposerCancelQueuedEdit,
+		aiComposerEditingQueued: en.aiComposerEditingQueued,
+		aiComposerEditQueued: en.aiComposerEditQueued,
+		aiComposerFilesOnly: en.aiComposerFilesOnly,
+		aiComposerQueuedFiles: en.aiComposerQueuedFiles,
+		aiComposerSteering: en.aiComposerSteering,
+		aiComposerSteerQueued: en.aiComposerSteerQueued
+	};
+</script>
+
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import { arrowBendDownRightIcon } from '../Icons/arrowBendDownRight.js';
@@ -8,7 +24,6 @@
 	import type { SortableListItemPayload } from '../SortableList/sortableList.props.js';
 	import type { AIComposerQueuedMessage } from './aiComposer.props.js';
 	import { useAIComposerTheme, type AIComposerThemeProps } from './aiComposer.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		messages,
@@ -31,7 +46,7 @@
 		onCancelEdit: () => void;
 		theme?: AIComposerThemeProps;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const classes = $derived(useAIComposerTheme(theme));
 

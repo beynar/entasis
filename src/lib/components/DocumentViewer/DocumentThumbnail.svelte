@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { goTo: en.goTo, page: en.page, slide: en.slide };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Slot from '../Slot/Slot.svelte';
@@ -27,7 +33,7 @@
 	} = $props();
 
 	let button = $state<HTMLButtonElement | null>(null);
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let isVisible = $state(false);
 	let renderError = $state(false);

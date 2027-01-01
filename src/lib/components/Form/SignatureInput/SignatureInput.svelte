@@ -1,3 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		signatureInput: en.signatureInput,
+		signatureInputClear: en.signatureInputClear,
+		signatureInputEmpty: en.signatureInputEmpty,
+		signatureInputPlaceholder: en.signatureInputPlaceholder,
+		signatureInputSigned: en.signatureInputSigned,
+		signatureInputUndo: en.signatureInputUndo
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -9,7 +23,6 @@
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { createFieldState } from '../Field/field.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { SignatureInputProps } from './signatureInput.props.js';
 	import {
 		exportStrokes,
@@ -76,9 +89,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(nextDisabled: boolean | undefined) {
-			disabled = nextDisabled;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -91,9 +101,6 @@
 		get name() {
 			return name;
 		},
-		set name(nextName: string | undefined) {
-			name = nextName;
-		},
 		get onValidate() {
 			return onValidate;
 		},
@@ -103,7 +110,7 @@
 		type: 'signature'
 	});
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useSignatureInputTheme(theme));
 	const interactive = $derived(!field.disabled && !field.readOnly);
 	const resolvedClearLabel = $derived(clearLabel ?? t.signatureInputClear);

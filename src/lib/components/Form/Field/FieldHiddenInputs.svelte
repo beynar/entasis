@@ -1,8 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18nResolver } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+</script>
+
 <script lang="ts" generics="T extends FieldType">
 	import { DEV } from 'esm-env';
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { getFirstTabbable } from '$lib/utils/focus.js';
 	import { createListFilter } from '$lib/utils/listFilter.js';
 	import type { FieldType, FieldValue } from './field.js';
@@ -25,39 +31,44 @@
 		readOnly
 	}: FieldHiddenInputsProps<T> = $props();
 
-	const t = $derived(useI18n());
+	const t = useScopedI18nResolver(I18N);
 
-	// FieldState names an unnamed field `${type}-input-${id}` so Form wiring stays unique. Only a
-	// name the app gave, directly or through Form, is submitted, as for a native control.
-	const submittedName = $derived(
-		name ?? (field.name === `${field.type}-input-${field.id}` ? undefined : field.name)
-	);
-	const isRequired = $derived(Boolean(required ?? field.required));
-	const isDisabled = $derived(Boolean(disabled ?? field.disabled));
-	const isReadOnly = $derived(Boolean(readOnly ?? field.readOnly));
-	const formId = $derived(form ?? getFieldFormAttribute(field));
-	const reportId = $derived(id ?? `${field.id}-input`);
-	const values = $derived(
-		(Array.isArray(value) ? value : value == null ? [] : [value]).map((entry) => String(entry))
-	);
-	const mode = $derived(
-		files !== undefined
-			? 'files'
-			: checked !== undefined
-				? 'checked'
-				: autocomplete
-					? 'autofill'
-					: ('values' as const)
-	);
-	const isEmpty = $derived(
-		files !== undefined
-			? files.length === 0
-			: mode === 'checked'
-				? !checked
-				: values.every((entry) => entry === '')
-	);
-	// What the browser treats as a missing value, and so a blocked submit.
-	const isMissing = $derived(isRequired && !isDisabled && isEmpty);
+	// One derived: a page of checkboxes or a table with a select in each row renders hundreds of
+	// these, and what they read changes together.
+	const input = $derived.by(() => {
+		const values = (Array.isArray(value) ? value : value == null ? [] : [value]).map(String);
+		const mode =
+			files !== undefined
+				? ('files' as const)
+				: checked !== undefined
+					? ('checked' as const)
+					: autocomplete
+						? ('autofill' as const)
+						: ('values' as const);
+		const isEmpty =
+			files !== undefined
+				? files.length === 0
+				: mode === 'checked'
+					? !checked
+					: values.every((entry) => entry === '');
+		const isRequired = Boolean(required ?? field.required);
+		const isDisabled = Boolean(disabled ?? field.disabled);
+		return {
+			values,
+			mode,
+			isEmpty,
+			isRequired,
+			isDisabled,
+			// FieldState names an unnamed field `${type}-input-${id}` so Form wiring stays unique. Only
+			// a name the app gave, directly or through Form, is submitted, as for a native control.
+			name: name ?? (field.name === `${field.type}-input-${field.id}` ? undefined : field.name),
+			form: form ?? getFieldFormAttribute(field),
+			reportId: id ?? `${field.id}-input`,
+			// What the browser treats as a missing value, and so a blocked submit.
+			isMissing: isRequired && !isDisabled && isEmpty
+		};
+	});
+	const isReadOnly = () => Boolean(readOnly ?? field.readOnly);
 
 	const focusControl = () => {
 		const control = field.node?.isConnected ? field.node : null;
@@ -80,14 +91,11 @@
 	// While a value is missing, the reportable input also carries a blank custom error. Chromium
 	// and WebKit trim the message before showing their bubble, so a blank one shows nothing over
 	// the field's own error, and the constraint never lapses: every submit stays blocked.
-	const blankNativeReport: Attachment<HTMLInputElement> = (input) => {
-		input.setCustomValidity(isMissing ? ' ' : '');
-	};
-
-	// The inputs sit beside the control: a button may not contain interactive content, and a
-	// click on an input inside it reaches the button as a second activation.
-	const besideControl: Attachment<HTMLInputElement> = (input) => {
-		if (DEV && input.parentElement?.closest('button')) {
+	const blankNativeReport: Attachment<HTMLInputElement> = (node) => {
+		node.setCustomValidity(input.isMissing ? ' ' : '');
+		// The inputs sit beside the control: a button may not contain interactive content, and a
+		// click on an input inside it reaches the button as a second activation.
+		if (DEV && node.parentElement?.closest('button')) {
 			console.warn(
 				'FieldHiddenInputs is rendered inside a <button>. Render it beside the control instead.'
 			);
@@ -96,16 +104,16 @@
 
 	// Keep the chooser empty so it can select the same file again. Only the files the
 	// control accepted belong to the native form, including files added by a drop.
-	const mirrorFiles: Attachment<HTMLInputElement> = (input) =>
+	const mirrorFiles: Attachment<HTMLInputElement> = (node) =>
 		mirrorFieldFiles(field, () => {
 			if (!files?.length) {
-				input.value = '';
+				node.value = '';
 				return;
 			}
 			if (typeof DataTransfer === 'undefined') return;
 			const transfer = new DataTransfer();
 			for (const file of files) transfer.items.add(file);
-			input.files = transfer.files;
+			node.files = transfer.files;
 		});
 
 	// The checkbox only mirrors the field: a change that reaches it directly is undone.
@@ -119,7 +127,7 @@
 		if (byValue) return byValue.value;
 		const byLabel = options.find((option) => option.label === text);
 		if (byLabel) return byLabel.value;
-		const filter = createListFilter({ locale: t.locale });
+		const filter = createListFilter({ locale: t().locale });
 		return options.find((option) => option.label !== undefined && filter.equals(option.label, text))
 			?.value;
 	};
@@ -128,9 +136,9 @@
 	// value only when it names an option. Afterwards the input shows the field's value again,
 	// whatever was typed into it.
 	const applyAutofill = async (event: Event & { currentTarget: HTMLInputElement }) => {
-		const input = event.currentTarget;
-		const text = input.value.trim();
-		if (text && text !== values[0] && !isDisabled && !isReadOnly) {
+		const node = event.currentTarget;
+		const text = node.value.trim();
+		if (text && text !== input.values[0] && !input.isDisabled && !isReadOnly()) {
 			const match = matchOption(text);
 			if (match !== undefined) {
 				if (onAutofill) onAutofill(match);
@@ -139,19 +147,19 @@
 			}
 		}
 		await tick();
-		input.value = values[0] ?? '';
+		node.value = input.values[0] ?? '';
 	};
 </script>
 
-{#if mode === 'files'}
+{#if input.mode === 'files'}
 	<input
 		type="file"
-		id={reportId}
-		name={isEmpty ? undefined : submittedName}
+		id={input.reportId}
+		name={input.isEmpty ? undefined : input.name}
 		multiple
-		required={isRequired}
-		disabled={isDisabled}
-		form={formId}
+		required={input.isRequired}
+		disabled={input.isDisabled}
+		form={input.form}
 		tabindex={-1}
 		aria-hidden="true"
 		class="pointer-events-none sr-only"
@@ -159,18 +167,17 @@
 		onfocus={handOffReport}
 		{@attach mirrorFiles}
 		{@attach blankNativeReport}
-		{@attach besideControl}
 	/>
-{:else if mode === 'checked'}
+{:else if input.mode === 'checked'}
 	<input
 		type="checkbox"
-		id={reportId}
-		name={submittedName}
-		value={values[0] ?? 'on'}
+		id={input.reportId}
+		name={input.name}
+		value={input.values[0] ?? 'on'}
 		{checked}
-		required={isRequired}
-		disabled={isDisabled}
-		form={formId}
+		required={input.isRequired}
+		disabled={input.isDisabled}
+		form={input.form}
 		tabindex={-1}
 		aria-hidden="true"
 		class="sr-only"
@@ -178,18 +185,17 @@
 		onchange={keepChecked}
 		onfocus={handOffReport}
 		{@attach blankNativeReport}
-		{@attach besideControl}
 	/>
-{:else if mode === 'autofill'}
+{:else if input.mode === 'autofill'}
 	<input
 		type="text"
-		id={reportId}
-		name={submittedName}
-		value={values[0] ?? ''}
+		id={input.reportId}
+		name={input.name}
+		value={input.values[0] ?? ''}
 		{autocomplete}
-		required={isRequired}
-		disabled={isDisabled}
-		form={formId}
+		required={input.isRequired}
+		disabled={input.isDisabled}
+		form={input.form}
 		tabindex={-1}
 		aria-hidden="true"
 		class="sr-only"
@@ -198,35 +204,33 @@
 		onchange={applyAutofill}
 		onfocus={handOffReport}
 		{@attach blankNativeReport}
-		{@attach besideControl}
 	/>
 {:else}
-	{#each values as entry, index (index)}
+	{#each input.values as entry, index (index)}
 		<input
 			type="hidden"
-			name={submittedName}
+			name={input.name}
 			value={entry}
-			disabled={isDisabled}
-			form={formId}
+			disabled={input.isDisabled}
+			form={input.form}
 			data-field-hidden-input=""
 		/>
 	{/each}
-	{#if isMissing}
+	{#if input.isMissing}
 		<!-- Submits nothing (no name): it only stands for the missing value, so the browser blocks
 		     the submit and reports it. -->
 		<input
-			id={reportId}
+			id={input.reportId}
 			value=""
 			autocomplete="off"
 			required
-			form={formId}
+			form={input.form}
 			tabindex={-1}
 			aria-hidden="true"
 			class="sr-only"
 			data-field-hidden-input=""
 			onfocus={handOffReport}
 			{@attach blankNativeReport}
-			{@attach besideControl}
 		/>
 	{/if}
 {/if}

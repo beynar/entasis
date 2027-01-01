@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { PAGINATION_I18N } from './pagination.state.svelte.js';
+
+	const I18N = { ...PAGINATION_I18N, pagination: en.pagination };
+</script>
+
 <script lang="ts">
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { transitionSize } from '$lib/attachments/transitionSize.js';
@@ -19,7 +27,6 @@
 	} from './pagination.props.js';
 	import { usePaginationTheme } from './pagination.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 
 	type NavigationControlType = Exclude<PaginationControlType, 'page'>;
@@ -154,7 +161,7 @@
 		};
 	};
 	const resolvedColor = $derived(useDefaultColor(color));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const pagination = new PaginationState({
 		get page() {
 			return valueState.value;

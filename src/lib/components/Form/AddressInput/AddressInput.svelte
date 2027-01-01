@@ -1,3 +1,24 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		addressCity: en.addressCity,
+		addressCountry: en.addressCountry,
+		addressEnterManually: en.addressEnterManually,
+		addressInput: en.addressInput,
+		addressLine1: en.addressLine1,
+		addressLine2: en.addressLine2,
+		addressLookupFailed: en.addressLookupFailed,
+		addressPartRequired: en.addressPartRequired,
+		addressPostalCode: en.addressPostalCode,
+		addressRegion: en.addressRegion,
+		addressSearch: en.addressSearch,
+		addressSearchPlaceholder: en.addressSearchPlaceholder,
+		locale: en.locale
+	};
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onDestroy, setContext, untrack } from 'svelte';
@@ -19,7 +40,6 @@
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { createFieldState } from '../Field/field.state.svelte.js';
 	import TextInput from '../TextInput/TextInput.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type {
 		AddressFieldConfig,
 		AddressFieldRow,
@@ -76,7 +96,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useAddressInputTheme(theme));
 
 	const text = (part: string | null | undefined) => (part ?? '').trim();
@@ -157,9 +177,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(nextDisabled: boolean | undefined) {
-			disabled = nextDisabled;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -171,9 +188,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(nextName: string | undefined) {
-			name = nextName;
 		},
 		// The parts a started address still misses come first, then the app's own rule.
 		onValidate: (address) => {

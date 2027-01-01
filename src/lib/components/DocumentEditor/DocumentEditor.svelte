@@ -6,6 +6,11 @@
 	loaded the first time it opens; `<Theme webmcp>` exposes the document to agents through
 	`documentEditor.webmcp.ts`, loaded only then.
 -->
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { DOCUMENT_EDITOR_I18N } from './documentEditor.words.js';
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, untrack } from 'svelte';
@@ -28,7 +33,6 @@
 		type SlashItem
 	} from 'edytor/core';
 	import type { ReviewController, ReviewState } from 'edytor/review';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { actAsAgent, isAgentAction } from '$lib/utils/webmcp/webmcp.agent.js';
 	import Button from '../Button/Button.svelte';
@@ -107,7 +111,7 @@
 
 	const density = $derived(useDefaultDensity(densityProp));
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(DOCUMENT_EDITOR_I18N, i18n));
 	const classes = $derived(useDocumentEditorTheme(theme));
 	const uid = $props.id();
 	const rootId = `document-editor-${uid}`;

@@ -32,12 +32,10 @@
 	let fallbackReady = $state(false);
 
 	// `delay` is the old name of `revealDelay`; the new prop wins when both are given.
-	const effectiveRevealDelay = $derived(Math.max(0, revealDelay ?? delay ?? 0));
-	const effectiveFallbackDelay = $derived(Math.max(0, fallbackDelay));
 
 	const imageLoading = $derived.by<Attachment<HTMLImageElement>>(() => {
-		const revealMs = effectiveRevealDelay;
-		const fallbackMs = effectiveFallbackDelay;
+		const revealMs = Math.max(0, revealDelay ?? delay ?? 0);
+		const fallbackMs = Math.max(0, fallbackDelay);
 		// Reading `src` here re-creates the attachment for every new image, which is what resets
 		// the per-image state below: a failed URL must not decide the outcome of the next one.
 		void src;
@@ -122,24 +120,23 @@
 	// image that arrives inside it. A failed image or a missing `src` shows them at once, and a
 	// loaded image keeps already-visible initials mounted underneath for the crossfade.
 	const showsInitials = $derived(
-		status === 'idle' || status === 'error' || fallbackReady || effectiveFallbackDelay === 0
+		status === 'idle' || status === 'error' || fallbackReady || fallbackDelay <= 0
 	);
-	const decorative = $derived(alt === '');
 </script>
 
 <!-- The avatar is one image with one name: the `<img>` is empty-alt and the initials are
      hidden from assistive technology, so a loading, loaded or failed image reads the same. -->
 <div
 	data-avatar
-	role={decorative ? undefined : 'img'}
-	aria-label={decorative ? undefined : (alt ?? name)}
-	aria-hidden={decorative ? 'true' : undefined}
+	role={alt === '' ? undefined : 'img'}
+	aria-label={alt === '' ? undefined : (alt ?? name)}
+	aria-hidden={alt === '' ? 'true' : undefined}
 	class={classes.root({ size, className })}
 	data-size={size}
 	data-status={status}
 	{...attachments}
 >
-	<Slot render={prefix} class={classes.avatarPrefix({ size })} />
+	{#if prefix}<Slot render={prefix} class={classes.avatarPrefix({ size })} />{/if}
 	{#if src}
 		<!-- The image stays mounted for as long as `src` is set: unmounting it on failure would
 		     tear down the listeners that a later `src` needs. The initials cover it instead. -->
@@ -152,5 +149,5 @@
 				</TextFit>{:else}{initials}{/if}
 		</div>
 	{/if}
-	<Slot render={suffix} class={classes.avatarSuffix({ size })} />
+	{#if suffix}<Slot render={suffix} class={classes.avatarSuffix({ size })} />{/if}
 </div>

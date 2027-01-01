@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { CAROUSEL_I18N } from './carousel.state.svelte.js';
+
+	const I18N = { ...CAROUSEL_I18N, carouselProgress: en.carouselProgress };
+</script>
+
 <script lang="ts" generics="Item">
 	import type { WithAttachments } from '$lib/types/props.js';
 	import { caretLeftIcon } from '../Icons/caretLeft.js';
@@ -7,7 +15,6 @@
 	import type { CarouselProps } from './carousel.props.js';
 	import { useCarouselTheme } from './carousel.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		class: className,
@@ -25,7 +32,7 @@
 	}: WithAttachments<CarouselProps<Item>> = $props();
 
 	let id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const carousel = new CarouselState(
 		{

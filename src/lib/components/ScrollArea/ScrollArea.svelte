@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { scrollableContent: en.scrollableContent };
+</script>
+
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import { useParentLayer } from '$lib/utils/layers.svelte.js';
@@ -10,7 +17,7 @@
 	import { useScrollAreaTheme } from './scrollArea.theme.js';
 	import { caretUpIcon } from '../Icons/caretUp.js';
 	import { caretDownIcon } from '../Icons/caretDown.js';
-	import { getI18nDirection, useI18n } from '$lib/i18n/context.svelte.js';
+	import { getI18nDirection } from '$lib/i18n/context.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { untrack } from 'svelte';
@@ -32,7 +39,7 @@
 		theme,
 		...attachments
 	}: ScrollAreaProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const MERGED_VIEWPORT_ATTRS = [
 		'role',
@@ -77,12 +84,14 @@
 	});
 
 	// A direction change (a locale switch, a `dir` flip) moves no box the observers watch.
-	$effect(() => {
-		// The computed direction answers first, so the i18n context is read here to subscribe.
-		void i18nDirection?.();
-		void resolveDirection();
-		untrack(() => scrollArea.measure());
-	});
+	if (i18nDirection) {
+		let known = untrack(i18nDirection);
+		$effect(() => {
+			const now = i18nDirection();
+			if (now !== known) untrack(() => scrollArea.measure());
+			known = now;
+		});
+	}
 
 	// Inside an overlay (any registered layer) the fade is on unless the caller turned it off.
 	const parentLayer = useParentLayer();
@@ -243,6 +252,7 @@
 		{@attach scrollArea.viewportAttachment}
 		style:position="relative"
 		style:overflow="scroll"
+		style:scrollbar-width="none"
 		style:--scroll-area-fade-start={fadeStart}
 		style:--scroll-area-fade-end={fadeEnd}
 		style:width="100%"

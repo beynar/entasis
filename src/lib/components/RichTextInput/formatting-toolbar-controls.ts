@@ -13,12 +13,30 @@ import { textItalicIcon } from '../Icons/textItalic.js';
 import { textStrikethroughIcon } from '../Icons/textStrikethrough.js';
 import type { RichTextInputFormat } from './richTextInput.props.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import type {
 	AIComposerSelectionBlockType,
 	AIComposerSelectionFormat,
 	AIComposerSelectionFormats,
 	AIComposerSelectionListType
 } from './composer/selection-formatting.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const FORMATTING_TOOLBAR_I18N = {
+	richTextBlockQuote: en.richTextBlockQuote,
+	richTextBold: en.richTextBold,
+	richTextBulletList: en.richTextBulletList,
+	richTextHeading: en.richTextHeading,
+	richTextHighlight: en.richTextHighlight,
+	richTextInlineCode: en.richTextInlineCode,
+	richTextItalic: en.richTextItalic,
+	richTextLink: en.richTextLink,
+	richTextOrderedList: en.richTextOrderedList,
+	richTextParagraph: en.richTextParagraph,
+	richTextStrikethrough: en.richTextStrikethrough
+};
+
+export type FormattingToolbarMessages = Pick<Messages, keyof typeof FORMATTING_TOOLBAR_I18N>;
 
 export type RichTextInputToolbarButtonConfig = {
 	id: string;
@@ -35,7 +53,7 @@ export function getRichTextInputBlockControls(options: {
 	hasFormat: HasFormat;
 	blockType: AIComposerSelectionBlockType;
 	onBlock: (blockType: AIComposerSelectionBlockType) => void;
-	messages: Messages;
+	messages: FormattingToolbarMessages;
 }): RichTextInputToolbarButtonConfig[] {
 	const { hasFormat, blockType, onBlock, messages } = options;
 	return [
@@ -83,7 +101,7 @@ export function getRichTextInputInlineControls(options: {
 	hasActiveLink: boolean;
 	onFormat: (format: AIComposerSelectionFormat) => void;
 	onLink: () => void;
-	messages: Messages;
+	messages: FormattingToolbarMessages;
 }): RichTextInputToolbarButtonConfig[] {
 	const { hasFormat, formats, hasActiveLink, onFormat, onLink, messages } = options;
 	return [
@@ -138,7 +156,7 @@ export function getRichTextInputListControls(options: {
 	hasFormat: HasFormat;
 	listType: AIComposerSelectionListType | null;
 	onList: (listType: AIComposerSelectionListType) => void;
-	messages: Messages;
+	messages: FormattingToolbarMessages;
 }): RichTextInputToolbarButtonConfig[] {
 	const { hasFormat, listType, onList, messages } = options;
 	return [

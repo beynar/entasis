@@ -1,8 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { loadingMap: en.loadingMap };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Skeleton from '../Skeleton/Skeleton.svelte';
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 </script>
 
 <div

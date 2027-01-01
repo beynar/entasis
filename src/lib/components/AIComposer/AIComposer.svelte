@@ -1,3 +1,29 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { AI_COMPOSER_FILE_I18N } from './aiComposerFileController.svelte.js';
+	import { AI_COMPOSER_SOURCE_I18N } from './aiComposerSourceAdapter.js';
+
+	const I18N = {
+		...AI_COMPOSER_FILE_I18N,
+		...AI_COMPOSER_SOURCE_I18N,
+		aiComposerAttach: en.aiComposerAttach,
+		aiComposerDrop: en.aiComposerDrop,
+		aiComposerDropInvalid: en.aiComposerDropInvalid,
+		aiComposerPlaceholder: en.aiComposerPlaceholder,
+		aiComposerQueue: en.aiComposerQueue,
+		aiComposerSend: en.aiComposerSend,
+		aiComposerStop: en.aiComposerStop,
+		aiComposerStopFailed: en.aiComposerStopFailed,
+		aiComposerSubmitFailed: en.aiComposerSubmitFailed,
+		aiComposerVoiceFailed: en.aiComposerVoiceFailed,
+		close: en.close,
+		voiceInputProcessing: en.voiceInputProcessing,
+		voiceInputStart: en.voiceInputStart,
+		voiceInputStop: en.voiceInputStop
+	};
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -38,7 +64,6 @@
 	import { AIComposerSubmitMetadata } from './aiComposerSubmit.js';
 	import { AIComposerSubmitController } from './aiComposerSubmitController.svelte.js';
 	import { useAIComposerTheme } from './aiComposer.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable<HTMLFormElement | null>(null),
@@ -129,7 +154,7 @@
 
 	const NOTICE_DURATION = 6000;
 	const conversation = getAIConversation<AIThreadItem>();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	let editorHandle = $state<RichTextInputHandle>();
 	let editorValue = $state('');
 	let tokens = $state<RichTextInputToken[]>([]);

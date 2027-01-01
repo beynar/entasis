@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		invalidPhoneNumber: en.invalidPhoneNumber,
+		locale: en.locale,
+		phoneNumber: en.phoneNumber,
+		search: en.search
+	};
+</script>
+
 <script lang="ts">
 	import Popover from '../../Popover/Popover.svelte';
 	import Field from '../Field/Field.svelte';
@@ -20,7 +32,6 @@
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { on } from 'svelte/events';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		defaultValue = null,
@@ -48,7 +59,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedPlaceholder = $derived(placeholder ?? t.phoneNumber);
 	const resolvedSearchPlaceholder = $derived(searchPlaceholder ?? t.search);
 	const countryPickerId = `${id}-country-picker`;
@@ -99,9 +110,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -113,9 +121,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		onValidate: (value) => {
 			const customErrors = onValidate?.(value);

@@ -29,6 +29,8 @@ export interface OpenLifecycleOptions {
 	 * and reports through `introEnd` / `outroEnd`; the lifecycle then never completes on its own.
 	 */
 	external?: () => boolean;
+	/** What the surface waits for before it renders (its code, still loading), if anything. */
+	pending?: () => Promise<unknown> | undefined;
 	/**
 	 * The element a CSS-animated surface (no Svelte transition) animates: when no transition
 	 * function ran, completion waits for its running animations and transitions, except endless ones.
@@ -99,6 +101,11 @@ export function useOpenLifecycle(options: OpenLifecycleOptions): OpenLifecycle {
 	// transition function of any element that animates this phase.
 	const completeWithoutTransition = async (id: number) => {
 		await tick();
+		const pending = options.pending?.();
+		if (pending) {
+			await pending.catch(() => {});
+			await tick();
+		}
 		if (id !== phase || transitionStarted || completed || options.external?.()) return;
 		const element = options.animated?.();
 		// An animation that never ends (a spinner in the surface) would hold the phase open forever.

@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { back: en.back, search: en.search };
+</script>
+
 <script lang="ts">
 	import { magnifyingGlassIcon } from '$lib/components/Icons/magnifyingGlass.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { DisclosureIndicator } from '$lib/types/theme.js';
 	import type {
 		SidebarActiveVariant,
@@ -82,7 +88,7 @@
 		!!(source.footerButton || source.footerMenu || source.footer);
 
 	const classes = $derived(useSidebarTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// A hover peek renders the collapsed panel at full width, so icon-mode behaviour has to
 	// stop with it: labels, badges, and inline submenus must match the width on screen.
 	const collapsed = $derived(api.displayState === 'collapsed' && !api.isMobile && !api.isPeeking);

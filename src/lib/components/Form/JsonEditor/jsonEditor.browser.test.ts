@@ -384,7 +384,89 @@ describe('arrays', () => {
 		const grip = rows()[0]!.querySelector<HTMLElement>('[data-dnd-handle]')!;
 		await userEvent.dragAndDrop(grip, rows()[2]!, { targetPosition: { x: 40, y: 28 } });
 		await expect.poll(() => last()).toEqual(['b', 'c', 'a']);
-		expect(document.querySelector('[data-dnd-indicator]')).toBeNull();
+		expect(document.querySelector('[role="menu"]')).toBeNull();
+	});
+
+	// The rows of the outer list, and a pointer that holds the grip of one of them.
+	const hold = (index: number, rows: () => HTMLElement[]) => {
+		const grip = rows()[index]!.querySelector<HTMLElement>('[data-dnd-handle]')!;
+		const box = grip.getBoundingClientRect();
+		const clientY = box.top + box.height / 2;
+		const send = (type: string, target: Element, delta: number) =>
+			target.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 7,
+					pointerType: 'touch',
+					button: type === 'pointermove' ? -1 : 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX: box.left + 4,
+					clientY: clientY + delta
+				})
+			);
+		const parent = rows()[index]!.parentElement!;
+		send('pointerdown', grip, 0);
+		return {
+			move: (delta: number) => send('pointermove', parent, delta),
+			drop: (delta: number) => send('pointerup', parent, delta)
+		};
+	};
+	const outerRows = () =>
+		[...document.querySelector('[data-slot="json-editor-rows"] ul')!.children] as HTMLElement[];
+
+	test('a dragged row follows the pointer, and Escape puts it back', async () => {
+		const { last } = await mount({ schema: list, value: ['a', 'b', 'c'] });
+		const [first, second, third] = outerRows();
+		const height = first!.offsetHeight;
+		const top = first!.getBoundingClientRect().top;
+		const { move } = hold(0, outerRows);
+		move(8);
+		move(height * 0.75);
+		await expect.poll(outerRows).toEqual([second, first, third]);
+		const content = first!.firstElementChild!;
+		await expect
+			.poll(() => Math.abs(content.getBoundingClientRect().top - top - height * 0.75))
+			.toBeLessThan(1);
+		// The value waits for the drop.
+		expect(last()).toBeUndefined();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await expect.poll(outerRows).toEqual([first, second, third]);
+		await expect.poll(() => content.getBoundingClientRect().top - top).toBe(0);
+		expect(last()).toBeUndefined();
+	});
+
+	test('a row goes after a taller one once past its middle, and stays inside the list', async () => {
+		const { last } = await mount({
+			schema: { type: 'array', items: {} },
+			value: ['a', ['x', 'y', 'z'], 'c']
+		});
+		const [first, tall] = outerRows();
+		const half = tall!.offsetHeight / 2;
+		const { move, drop } = hold(0, outerRows);
+		move(8);
+		move(half - 4);
+		await expect.poll(() => outerRows()[0]).toBe(first);
+		move(half + 4);
+		await expect.poll(() => outerRows()[0]).toBe(tall);
+		move(5000);
+		await expect.poll(() => outerRows()[2]).toBe(first);
+		drop(5000);
+		await expect.poll(() => last()).toEqual([['x', 'y', 'z'], 'c', 'a']);
+	});
+
+	test('a list inside a row moves its own rows', async () => {
+		const { last } = await mount({
+			schema: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
+			value: [['x', 'y'], ['z']]
+		});
+		const inner = () => [...outerRows()[0]!.querySelector('ul')!.children] as HTMLElement[];
+		const { move, drop } = hold(1, inner);
+		move(-8);
+		move(-inner()[0]!.offsetHeight);
+		drop(-inner()[0]!.offsetHeight);
+		await expect.poll(() => last()).toEqual([['y', 'x'], ['z']]);
 	});
 
 	test('a list is a sortable list, with no card around its rows', async () => {
@@ -394,7 +476,7 @@ describe('arrays', () => {
 		expect(style.borderTopWidth).toBe('0px');
 		expect(style.paddingTop).toBe('0px');
 		expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-		expect(getComputedStyle(row.parentElement!).rowGap).toBe('0px');
+		expect(getComputedStyle(row.parentElement!).rowGap).toBe('normal');
 	});
 
 	test('a list that cannot move is not dimmed', async () => {

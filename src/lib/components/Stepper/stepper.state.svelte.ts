@@ -1,4 +1,5 @@
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
+import { nextFrame } from '$lib/utils/layoutPhase.js';
 import { easingBezierStrings } from '$lib/transitions/easingFunctions.js';
 import type { StepperFit, StepperProps } from './stepper.props.js';
 import { useStepperMotion, type StepperThemeProps } from './stepper.theme.js';
@@ -42,7 +43,6 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 	expanded = $state(false);
 	private targetStep: number | undefined;
 	private animationRunId = 0;
-	private rafId: number | null = null;
 
 	// Preset from `stepperTheme.motion`, through the override ladder (registry →
 	// `setStepperTheme` → instance `theme.motion` → `transition` prop, which is how
@@ -154,23 +154,28 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 			node.scrollTo(0, 0);
 		};
 
-		const setOffsets = () => {
-			if (this.rafId) cancelAnimationFrame(this.rafId);
-			this.rafId = requestAnimationFrame(() => {
-				const steps = this.getSteps();
-				// Every panel owns one column of a track that is `steps.length × 100%` wide, so a
-				// step starts exactly one viewport further along. Reading `offsetLeft` instead
-				// would collapse to 0 for the panels that are `hidden` while inactive.
-				this.offsets = steps.map((_, index) => index * node.clientWidth);
-				this.stepHeights = steps.map((step) => step.clientHeight || 0);
+		// Every panel owns one column of a track that is `steps.length × 100%` wide, so a step
+		// starts exactly one viewport further along. Reading `offsetLeft` instead would collapse to
+		// 0 for the panels that are `hidden` while inactive.
+		const readOffsets = () => {
+			const steps = this.getSteps();
+			const width = node.clientWidth;
+			const heights = steps.map((step) => step.clientHeight || 0);
+			return () => {
+				this.offsets = steps.map((_, index) => index * width);
+				if (heights.some((height, index) => height !== this.stepHeights[index])) {
+					this.stepHeights = heights;
+				}
 				this.rememberActiveHeight();
 				if (!this.isAnimating) this.lockTransformToStep(this.value);
-				this.rafId = null;
-			});
+			};
+		};
+		let cancelRead: (() => void) | undefined;
+		const setOffsets = () => {
+			cancelRead = nextFrame(readOffsets);
 		};
 
 		node.addEventListener('scroll', preventScroll, { passive: false });
-		node.scrollTo(0, 0);
 
 		const resizeObserver = new ResizeObserver(setOffsets);
 		resizeObserver.observe(node);
@@ -182,10 +187,7 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 			node.removeEventListener('scroll', preventScroll);
 			resizeObserver.disconnect();
 			mutationObserver.disconnect();
-			if (this.rafId) {
-				cancelAnimationFrame(this.rafId);
-				this.rafId = null;
-			}
+			cancelRead?.();
 			this.cancelAnimations();
 		};
 	};
@@ -273,6 +275,8 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 	// At rest the track collapses to one viewport with the shown panel in column one, written to
 	// the DOM in the same frame the slide settles so the panel never moves twice.
 	private collapseTrack() {
+		// Never widened: it already rests, and its template says so.
+		if (!this.expanded && !this.stepContainer?.style.transform) return;
 		if (this.stepContainer) {
 			this.stepContainer.style.transform = 'translateX(0px)';
 			this.stepContainer.style.width = this.fitsContent ? 'max-content' : '100%';

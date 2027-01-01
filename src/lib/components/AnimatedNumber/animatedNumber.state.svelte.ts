@@ -49,6 +49,8 @@ export type AnimatedNumberOptions = {
 	/** In milliseconds. */
 	duration: number;
 	animated: boolean;
+	/** The characters have a style of their own. */
+	styled: boolean;
 };
 
 type Side = 'left' | 'right';
@@ -169,8 +171,18 @@ const glyphOf = (char: AnimatedNumberPart, glyphs: readonly string[]) =>
 
 export class AnimatedNumberState {
 	view = $state.raw<AnimatedNumberView>(null!);
+	#changed = $state(false);
+	/**
+	 * Whether the number is cut into its characters. One that never changed is plain text, unless
+	 * its characters have their own style: most numbers of a page never move, and twenty elements
+	 * each would be laid out for nothing.
+	 */
+	live = $derived.by(() => this.#changed || this.#options().styled);
 
+	#options: () => AnimatedNumberOptions;
 	#parts: AnimatedNumberParts;
+	/** The number to go to once the characters of the one it leaves are laid out. */
+	#latest: AnimatedNumberParts | null = null;
 	#root: HTMLElement | null = null;
 	#plan: Plan | null = null;
 	#measures = new Map<string, Measure>();
@@ -182,6 +194,7 @@ export class AnimatedNumberState {
 	#turn = 0;
 
 	constructor(parts: () => AnimatedNumberParts, options: () => AnimatedNumberOptions) {
+		this.#options = options;
 		this.#parts = untrack(parts);
 		this.view = toView(this.#parts);
 
@@ -195,6 +208,7 @@ export class AnimatedNumberState {
 		// effect has run, so the engine waits for the page to be whole. No frame is painted between.
 		$effect(() => {
 			void this.view;
+			if (!this.live) return;
 			void tick().then(() => this.#play());
 		});
 	}
@@ -214,6 +228,19 @@ export class AnimatedNumberState {
 		const root = this.#root;
 		const animated =
 			root !== null && options.animated && canAnimate() && !prefersReducedMotion() && shown(root);
+
+		if (animated && !this.live) {
+			if (next.signature === previous.signature) return;
+			// Lay out the number as it still shows, then play the change from there: both happen
+			// before the next paint.
+			this.#changed = true;
+			this.#latest = next;
+			void tick().then(() => {
+				if (this.#latest) this.#update(this.#latest, options);
+			});
+			return;
+		}
+		this.#latest = null;
 
 		if (!animated) {
 			this.#parts = next;

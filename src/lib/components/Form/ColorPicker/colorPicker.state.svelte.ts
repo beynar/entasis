@@ -1,14 +1,13 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
-import { addAlphaToHex, isValidColor, parseCSS, rgb2hex, rgb2hsl } from 'colorizr';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import { closeFunctional } from './colorMask.js';
+import { parseColor, toHex, toHsl, type Rgb } from './parseColor.js';
 
 /** The text representation used by the color input; the canonical bound value stays hex regardless. */
 export type ColorFormat = 'hex' | 'rgb' | 'hsl';
 
-type Rgb = { r: number; g: number; b: number };
 // `a` is null when the source string carried no explicit alpha (e.g. '#ff0000', 'rgb(...)').
 type Hsva = { h: number; s: number; v: number; a: number | null };
 
@@ -23,8 +22,7 @@ type ColorPickerStateOptions = {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const clampHue = (value: number) => Math.min(360, Math.max(0, value));
 
-// HSV → RGB (0–255). colorizr covers hex/rgb/hsl/oklab/oklch but not HSV, so the square's
-// hue/saturation/value math is done here to keep hue & saturation when a color is desaturated.
+// HSV → RGB (0–255). The square's hue/saturation/value math is done here to keep hue & saturation when a color is desaturated.
 const hsvToRgb = (h: number, s: number, v: number): Rgb => {
 	const hp = (((h % 360) + 360) % 360) / 60;
 	const c = v * s;
@@ -110,13 +108,9 @@ export class ColorPickerState extends createBindableStateClass<ColorPickerStateO
 
 	rgb = $derived<Rgb>(hsvToRgb(this.h, this.s, this.v));
 	// The current color at full opacity; used for the alpha gradient end-stop and format conversions.
-	solidColor = $derived(rgb2hex([this.rgb.r, this.rgb.g, this.rgb.b]));
+	solidColor = $derived(toHex(this.rgb));
 	// Canonical output: '#rrggbb', or '#rrggbbaa' when alpha < 1.
-	hex = $derived(this.a < 1 ? addAlphaToHex(this.solidColor, this.a) : this.solidColor);
-	private hslParts = $derived.by(() => {
-		const { h, s, l } = rgb2hsl([this.rgb.r, this.rgb.g, this.rgb.b]);
-		return { h: Math.round(h), s: Math.round(s), l: Math.round(l) };
-	});
+	hex = $derived(toHex(this.rgb, this.a));
 	// The color rendered as text in the currently selected format — always the solid form:
 	// alpha is expressed exclusively by the % input and the alpha slider, keeping the bottom
 	// row visually consistent across formats.
@@ -127,7 +121,7 @@ export class ColorPickerState extends createBindableStateClass<ColorPickerStateO
 			return `rgb(${r}, ${g}, ${b})`;
 		}
 		if (format === 'hsl') {
-			const { h, s, l } = this.hslParts;
+			const { h, s, l } = toHsl(this.rgb);
 			return `hsl(${h}, ${s}%, ${l}%)`;
 		}
 		return this.solidColor;
@@ -173,16 +167,10 @@ export class ColorPickerState extends createBindableStateClass<ColorPickerStateO
 	// Parse any CSS color string into HSVA; returns null when it is not a valid/parseable color.
 	private parse(input: string): Hsva | null {
 		const trimmed = typeof input === 'string' ? closeFunctional(input.trim()) : '';
-		if (!trimmed || !isValidColor(trimmed)) return null;
-		let rgb: Rgb & { alpha?: number };
-		try {
-			rgb = parseCSS(trimmed, 'rgb');
-		} catch {
-			return null;
-		}
-		const a = typeof rgb.alpha === 'number' ? clamp01(rgb.alpha) : null;
+		const rgb = trimmed ? parseColor(trimmed) : null;
+		if (!rgb) return null;
 		const { h, s, v } = rgbToHsv(rgb.r, rgb.g, rgb.b);
-		return { h, s, v, a };
+		return { h, s, v, a: rgb.alpha ?? null };
 	}
 
 	// Apply a parsed color, preserving hue when achromatic and hue+saturation when black.

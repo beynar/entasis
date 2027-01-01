@@ -1,5 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		applyLink: en.applyLink,
+		cancelLinkEdit: en.cancelLinkEdit,
+		linkUrl: en.linkUrl,
+		pasteLink: en.pasteLink,
+		removeLink: en.removeLink
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
 	import { checkIcon } from '../Icons/check.js';
 	import { linkBreakIcon } from '../Icons/linkBreak.js';
@@ -23,7 +35,7 @@
 	let draftLink = $derived(linkUrl);
 
 	const classes = $derived(useRichTextInputTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const canRemoveLink = $derived(linkUrl.trim().length > 0);
 	const autofocusLinkInput: Attachment<HTMLInputElement> = (node) => {
 		const focusTimeout = setTimeout(() => {

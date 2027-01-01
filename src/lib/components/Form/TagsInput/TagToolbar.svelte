@@ -1,3 +1,13 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const TAG_TOOLBAR_I18N = { remove: en.remove, tags: en.tags };
+
+	type TagToolbarMessages = Pick<Messages, keyof typeof TAG_TOOLBAR_I18N>;
+</script>
+
 <script lang="ts">
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import { tick } from 'svelte';
@@ -6,7 +16,6 @@
 	import { flip } from 'svelte/animate';
 	import { scale } from 'svelte/transition';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
-	import type { Messages } from '$lib/i18n/en.js';
 	import { xIcon } from '../../Icons/x.js';
 	import type { Sizes } from '$lib/types/theme.js';
 	import Chip from '../../Chip/Chip.svelte';
@@ -28,7 +37,7 @@
 		removeTag: (value: string) => void;
 		size: Sizes;
 		classes: ReturnType<typeof useTagsInputTheme>;
-		t: Messages;
+		t: TagToolbarMessages;
 		input: HTMLElement | null | undefined;
 		direction: () => string;
 	} = $props();

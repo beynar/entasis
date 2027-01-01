@@ -1,9 +1,25 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		thinkingOrbBreathing: en.thinkingOrbBreathing,
+		thinkingOrbComposing: en.thinkingOrbComposing,
+		thinkingOrbConnecting: en.thinkingOrbConnecting,
+		thinkingOrbListening: en.thinkingOrbListening,
+		thinkingOrbSearching: en.thinkingOrbSearching,
+		thinkingOrbShaping: en.thinkingOrbShaping,
+		thinkingOrbSolving: en.thinkingOrbSolving,
+		thinkingOrbWeaving: en.thinkingOrbWeaving,
+		thinkingOrbWorking: en.thinkingOrbWorking
+	};
+</script>
+
 <script lang="ts">
 	// Shows what an agent is doing as a small figure of dots, drawn on a canvas by a player that
 	// follows these props. The component owns what the player cannot know: the ink, read from
 	// the page, the surface the orb sits on, reduced motion and the accessible name.
 	import { untrack } from 'svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { luminance, readCssColor, type Rgb } from '$lib/utils/cssColor.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { observeThemeTokens } from '$lib/utils/observeThemeTokens.js';
@@ -36,7 +52,7 @@
 		...attachments
 	}: ThinkingOrbProps = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useThinkingOrbTheme(theme));
 	const resolvedColor = $derived(useDefaultColor(color));
 	const reducedMotion = $derived(prefersReducedMotion());

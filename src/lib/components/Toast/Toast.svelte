@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { dismiss: en.dismiss, notification: en.notification };
+</script>
+
 <script lang="ts">
 	import Spinner from '../Spinner/Spinner.svelte';
 	import Slot from '../Slot/Slot.svelte';
@@ -13,7 +20,6 @@
 	import { fso } from '$lib/transitions/transition.js';
 	import { mergeToastTheme, useToastTheme, type ToastThemeProps } from './toast.theme.js';
 	import type { WithAttachments } from '$lib/types/props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 	import { createVelocityTracker } from '$lib/utils/swipeVelocity.js';
@@ -64,7 +70,7 @@
 
 	// The per-toast `theme` option wins over the Toaster's, slot by slot.
 	const classes = $derived(useToastTheme(mergeToastTheme(theme, toast.opts.theme)));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	// Remaining duration as a percentage, driven by the (reactive, hover-pausable)
 	// timer. Only meaningful while a countdown timer exists.

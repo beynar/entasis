@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { seekTitle: en.seekTitle };
+</script>
+
 <script lang="ts">
 	import type { Colors, Sizes } from '$lib/types/theme.js';
 	import type { Snippet } from 'svelte';
@@ -6,7 +13,6 @@
 	import type { useAudioPlayerTheme } from './audioPlayer.theme.js';
 	import AudioPlayerTrack from './AudioPlayerTrack.svelte';
 	import AudioPlayerWaveform from './AudioPlayerWaveform.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type AudioPlayerClasses = ReturnType<typeof useAudioPlayerTheme>;
 
@@ -33,7 +39,7 @@
 		title: string;
 		seek?: Snippet<[AudioPlayerState]>;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 </script>
 
 {#if seek}

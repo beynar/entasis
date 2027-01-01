@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { audioPlayer: en.audioPlayer, untitledAudio: en.untitledAudio };
+</script>
+
 <script lang="ts">
 	import { BROWSER as browser } from 'esm-env';
 	import {
@@ -14,7 +21,6 @@
 		generateAudioPlayerWaveformSamples,
 		getAudioPlayerWaveformSamples
 	} from './audioPlayer.waveform.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		src,
@@ -158,7 +164,7 @@
 	const classes = $derived(useAudioPlayerTheme(theme));
 	const resolvedColor = $derived(useDefaultColor(color));
 	const hasSource = $derived(Boolean(src || sources.length || children));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedTitle = $derived(title ?? t.untitledAudio);
 	const resolvedLabel = $derived(label ?? resolvedTitle ?? t.audioPlayer);
 	const shellAttachments = $derived(attachments as Record<string, unknown>);

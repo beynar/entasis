@@ -1,10 +1,30 @@
 // Every validation message a field shows comes from the i18n catalog (decision D8): the
 // validation library describes what failed, this module says it to the user in the active
 // locale. Entries override individual messages through `messages`.
-import type { BaseIssue } from 'valibot';
+import type { CheckIssue } from './checks.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { isEmptyValue } from '$lib/utils/values.js';
 import type { FieldType } from './field.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const FIELD_I18N = {
+	fieldIncomplete: en.fieldIncomplete,
+	fieldInvalid: en.fieldInvalid,
+	locale: en.locale,
+	fieldInvalidEmail: en.fieldInvalidEmail,
+	fieldInvalidUrl: en.fieldInvalidUrl,
+	fieldMustBeChecked: en.fieldMustBeChecked,
+	fieldMustBeOn: en.fieldMustBeOn,
+	fieldRangeOverflow: en.fieldRangeOverflow,
+	fieldRangeUnderflow: en.fieldRangeUnderflow,
+	fieldRequired: en.fieldRequired,
+	fieldTooLong: en.fieldTooLong,
+	fieldTooShort: en.fieldTooShort,
+	passwordTooShort: en.passwordTooShort
+};
+
+export type FieldCatalogMessages = Pick<Messages, keyof typeof FIELD_I18N>;
 
 /** The validation messages a field shows, resolved for the active locale. */
 export type FieldMessages = {
@@ -52,7 +72,7 @@ const override = <Args extends unknown[]>(
  * password uses the password wording.
  */
 export const resolveFieldMessages = (
-	t: Messages,
+	t: FieldCatalogMessages,
 	type: FieldType,
 	overrides: FieldMessageOverrides = {}
 ): FieldMessages => {
@@ -79,7 +99,7 @@ export const resolveFieldMessages = (
 };
 
 /** The part of a validation issue the message mapping reads. */
-export type FieldIssue = Pick<BaseIssue<unknown>, 'kind' | 'type' | 'input' | 'requirement'>;
+export type FieldIssue = CheckIssue;
 
 const formatRequirement = (requirement: unknown, locale: string): number | string => {
 	if (typeof requirement === 'number') return requirement;

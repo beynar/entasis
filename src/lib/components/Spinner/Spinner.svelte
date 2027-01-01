@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { loading: en.loading };
+</script>
+
 <script lang="ts">
 	import Slot from '../Slot/Slot.svelte';
 	import { useTheme } from '../Theme/theme.state.svelte.js';
@@ -5,7 +12,6 @@
 	import SpinnerIndicator from './SpinnerIndicator.svelte';
 	import type { SpinnerProps } from './spinner.props.js';
 	import { useSpinnerTheme } from './spinner.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -20,7 +26,7 @@
 		theme,
 		...attachments
 	}: SpinnerProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const themeState = useTheme();
 	const resolvedVariant = $derived(resolveSpinnerVariant(variant, themeState?.spinnerVariant));

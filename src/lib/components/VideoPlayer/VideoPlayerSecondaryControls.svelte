@@ -1,3 +1,21 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		disableCaptions: en.disableCaptions,
+		disableLoop: en.disableLoop,
+		download: en.download,
+		enableCaptions: en.enableCaptions,
+		enableLoop: en.enableLoop,
+		exitFullscreen: en.exitFullscreen,
+		exitPictureInPicture: en.exitPictureInPicture,
+		fullscreen: en.fullscreen,
+		mediaSpeed: en.mediaSpeed,
+		pictureInPicture: en.pictureInPicture
+	};
+</script>
+
 <script lang="ts">
 	import type { Sizes } from '$lib/types/theme.js';
 	import { closedCaptioningIcon } from '../Icons/closedCaptioning.js';
@@ -18,7 +36,6 @@
 	import MediaIconButton from '../MediaVolume/MediaIconButton.svelte';
 	import VideoPlayerSettings from './VideoPlayerSettings.svelte';
 	import VideoPlayerVolumeControl from './VideoPlayerVolumeControl.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type VideoPlayerClasses = ReturnType<typeof useVideoPlayerTheme>;
 
@@ -49,7 +66,7 @@
 		disabled: boolean;
 		onOverlayOpenChange: (open: boolean) => void;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const controlSet = $derived(new Set(controls));
 	const hasCaptionTracks = $derived(

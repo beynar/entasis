@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { linkTo: en.linkTo, pageRenderError: en.pageRenderError };
+</script>
+
 <script lang="ts">
 	import { safeHref } from '$lib/utils/safeHref.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import type {
 		PDFAnnotation,
@@ -26,7 +32,7 @@
 	} = $props();
 
 	let canvasEl = $state<HTMLCanvasElement | null>(null);
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	let textEl = $state<HTMLDivElement | null>(null);
 	let rendered = $state(false);
 	let renderedW = $state(0);

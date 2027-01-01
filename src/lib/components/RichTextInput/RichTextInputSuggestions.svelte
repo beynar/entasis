@@ -1,13 +1,11 @@
 <script lang="ts">
 	import type { AnchoredReference } from './anchored-reference.js';
 	import Popover from '../Popover/Popover.svelte';
-	import Command from '../Command/Command.svelte';
+	import RichTextInputSuggestionList from './RichTextInputSuggestionList.svelte';
 	import type { CommandGroup } from '../Command/command.props.js';
-	import type { CommandState } from '../Command/command.state.svelte.js';
 	import type { Sizes } from '$lib/types/theme.js';
 	import type { RichTextInputThemeProps } from './richTextInput.theme.js';
 	import {
-		richTextInputSuggestionCommandTheme,
 		richTextInputSuggestionOptionTheme,
 		useRichTextInputTheme
 	} from './richTextInput.theme.js';
@@ -47,7 +45,7 @@
 		class: className
 	}: Props = $props();
 
-	let command: { commandState: CommandState<string> } | undefined = $state();
+	let list: RichTextInputSuggestionList | undefined = $state();
 	let popoverOpen = $derived(open && anchor !== null);
 
 	const classes = $derived(useRichTextInputTheme(theme));
@@ -55,11 +53,11 @@
 	setMenuOptionTheme(richTextInputSuggestionOptionTheme);
 
 	export function moveHighlight(delta: number) {
-		command?.commandState.move(delta);
+		list?.move(delta);
 	}
 
 	export function selectHighlighted() {
-		if (command?.commandState.selectHighlighted()) return true;
+		if (list?.selectHighlighted()) return true;
 		const firstItem = visibleItems.flatMap((group) => group.items).find((item) => !item.disabled);
 		if (!firstItem) return false;
 		onSelect(firstItem.value);
@@ -121,17 +119,13 @@
 	class={classes.floatingPanel({ size, width: 'suggestions', class: className })}
 	onAfterClose={handlePopoverClose}
 >
-	<Command
-		bind:this={command}
-		theme={richTextInputSuggestionCommandTheme}
+	<RichTextInputSuggestionList
+		bind:this={list}
 		{size}
+		label={title}
 		items={visibleItems}
-		search={query}
-		{title}
+		{query}
 		empty={emptyState}
-		shouldFilter={false}
-		showInput={false}
-		closeOnSelect={false}
 		footer={showStatusFooter ? statusFooter : undefined}
 		{onSelect}
 		{onHighlightChange}

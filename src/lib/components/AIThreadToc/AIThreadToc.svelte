@@ -1,5 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { THREAD_TOC_I18N } from './aiThreadToc.js';
+
+	const I18N = {
+		...THREAD_TOC_I18N,
+		threadMinimap: en.threadMinimap,
+		threadMinimapEntries: en.threadMinimapEntries
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { aiThreadTocPopoverTheme } from './aiThreadToc.popover.theme.js';
 	import { aiThreadTocScrollAreaTheme } from './aiThreadToc.scrollArea.theme.js';
 	import { onDestroy, untrack } from 'svelte';
@@ -87,7 +98,7 @@
 	// entries: new pin objects make the keyed list run its flip animation, which measures every pin
 	// with getBoundingClientRect on each scroll event and made scrolling stutter.
 	let previousPins: AIThreadTocPin<TMessage>[] = [];
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const pins = $derived.by(() => {
 		const next = compactAIThreadTocEntries<TMessage>(tocState.entries, {
 			maxPins,

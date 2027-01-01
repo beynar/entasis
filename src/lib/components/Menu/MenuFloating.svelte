@@ -1,9 +1,20 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		back: en.back,
+		noResults: en.noResults,
+		search: en.search,
+		searchEllipsis: en.searchEllipsis
+	};
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { composedContains, getDeepActiveElement } from '$lib/utils/focus.js';
 	import { getInteractionType, type OpenChangeInit } from '$lib/utils/openChange.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
@@ -12,7 +23,8 @@
 	import { arrowLeftIcon } from '../Icons/arrowLeft.js';
 	import { caretRightIcon } from '../Icons/caretRight.js';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
-	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
+	// A submenu is part of this menu, which reads its state: it is made with its row, at once.
+	import PopupMenuTree from '../PopupMenu/PopupMenuTree.svelte';
 	import {
 		usePopupMenuPanelSize,
 		usePopupMenuRoot,
@@ -75,7 +87,7 @@
 	const id = $props.id();
 	const parentPopover = usePopoverContext();
 	const classes = $derived(useMenuTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const isInMobileSheet = $derived(parentPopover?.isMobileSheet ?? false);
 	const showBackControl = $derived(isInMobileSheet && hasParentMenu);
 	// Narrow viewports have no room beside the parent panel, so the submenu drops below it
@@ -484,7 +496,7 @@
 			<!-- Inside a PopupMenu (or another tree host) the submenu joins that menu's tree: the
 			     root's closeOnItemClick applies, and choosing an item closes every level. In an
 			     inline Menu with no host the submenu roots its own tree and closes on item press. -->
-			<PopupMenu
+			<PopupMenuTree
 				submenuOf={menuTree}
 				isSubmenu
 				arrow={false}
@@ -559,7 +571,7 @@
 						{@attach (node) => registerSubmenu(node, submenuKey, popover)}
 					/>
 				{/snippet}
-			</PopupMenu>
+			</PopupMenuTree>
 		{/if}
 	{/each}
 {/snippet}

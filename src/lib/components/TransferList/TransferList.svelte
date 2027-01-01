@@ -1,8 +1,23 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { TRANSFER_PANE_I18N } from './TransferPane.svelte';
+
+	const I18N = {
+		...TRANSFER_PANE_I18N,
+		resourceListSelectedCount: en.resourceListSelectedCount,
+		transferAssigned: en.transferAssigned,
+		transferAvailable: en.transferAvailable,
+		transferHint: en.transferHint,
+		transferInto: en.transferInto,
+		transferMoved: en.transferMoved
+	};
+</script>
+
 <script lang="ts" generics="Item extends TransferListItem">
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { useDefaultDensity, useDefaultColor } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -54,7 +69,7 @@
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 	const uid = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, uid));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const density = $derived(useDefaultDensity(densityProp));
 	const color = $derived(useDefaultColor(colorProp));
 	const classes = $derived(useTransferListTheme(theme));
@@ -83,14 +98,8 @@
 		get name() {
 			return name;
 		},
-		set name(next) {
-			name = next;
-		},
 		get disabled() {
 			return disabled;
-		},
-		set disabled(next) {
-			disabled = next;
 		},
 		get readOnly() {
 			return readOnly;

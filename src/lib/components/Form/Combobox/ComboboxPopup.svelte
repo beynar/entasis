@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		close: en.close,
+		options: en.options,
+		search: en.search,
+		searchEllipsis: en.searchEllipsis
+	};
+</script>
+
 <script lang="ts">
 	// The list Combobox and TagsInput open under their input: a listbox of options and groups,
 	// with the loading, error and "no options" message beside it (a listbox may only own options
@@ -8,7 +21,6 @@
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
 	import { xIcon } from '../../Icons/x.js';
 	import type { Density, Sizes } from '$lib/types/theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import MenuOption from '../../MenuOption/MenuOption.svelte';
 	import ScrollArea from '../../ScrollArea/ScrollArea.svelte';
 	import { toRenderGroups } from './combobox.items.js';
@@ -59,10 +71,10 @@
 		separators?: boolean;
 		item?: Snippet<[ComboboxOption]>;
 		isSelected?: (option: ComboboxOption) => boolean;
-		i18n?: Parameters<typeof useI18n>[0];
+		i18n?: Partial<Messages>;
 	} = $props();
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const view = $derived(controller.view);
 	const status = $derived(controller.status);
 	const groups = $derived(toRenderGroups(view.items));

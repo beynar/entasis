@@ -1,7 +1,21 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		actions: en.actions,
+		expand: en.expand,
+		navigation: en.navigation,
+		open: en.open,
+		resize: en.resize,
+		sidebar: en.sidebar,
+		toggle: en.toggle
+	};
+</script>
+
 <script lang="ts">
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { cx } from '$lib/utils/cva/index.js';
 	import BeforeHydratation from '$lib/components/Utils/BeforeHydratation.svelte';
 	import type {
@@ -114,7 +128,7 @@
 	function setWidth(nextWidth: string) {
 		width = nextWidth;
 	}
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// A second nav landmark needs its own name; `activityBar.label` overrides this default.
 	const activityBarLabel = $derived(`${t.sidebar} ${t.actions}`);
 	const navLabel = $derived(`${t.sidebar} ${t.navigation}`);

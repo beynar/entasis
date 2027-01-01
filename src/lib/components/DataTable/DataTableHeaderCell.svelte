@@ -1,5 +1,34 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		allValues: en.allValues,
+		dataTableClearFilter: en.dataTableClearFilter,
+		dataTableColumnOptions: en.dataTableColumnOptions,
+		dataTableColumnOptionsFiltered: en.dataTableColumnOptionsFiltered,
+		dataTableGroupByColumn: en.dataTableGroupByColumn,
+		dataTableHideColumn: en.dataTableHideColumn,
+		dataTableNotPinned: en.dataTableNotPinned,
+		dataTablePin: en.dataTablePin,
+		dataTablePinnedLeft: en.dataTablePinnedLeft,
+		dataTablePinnedRight: en.dataTablePinnedRight,
+		dataTableReorderColumn: en.dataTableReorderColumn,
+		dataTableResetWidth: en.dataTableResetWidth,
+		dataTableSort: en.dataTableSort,
+		dataTableSortAscending: en.dataTableSortAscending,
+		dataTableSortDescending: en.dataTableSortDescending,
+		dataTableSortedAscending: en.dataTableSortedAscending,
+		dataTableSortedDescending: en.dataTableSortedDescending,
+		dataTableSortPriority: en.dataTableSortPriority,
+		falseLabel: en.falseLabel,
+		filter: en.filter,
+		resize: en.resize,
+		trueLabel: en.trueLabel
+	};
+</script>
+
 <script lang="ts" generics="TData">
-	import type { Attachment } from 'svelte/attachments';
 	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 	import Button from '../Button/Button.svelte';
 	import Hitbox from '../Hitbox/Hitbox.svelte';
@@ -15,13 +44,12 @@
 	import { stackIcon } from '../Icons/stack.js';
 	import type { MenuItem } from '../Menu/menu.props.js';
 	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
+	import { dataTableEditor, dataTableFilter } from './dataTable.lazy.js';
 	import Slot from '../Slot/Slot.svelte';
-	import DataTableFilter from './DataTableFilter.svelte';
 	import type { DataTableHeaderPayload } from './dataTable.props.js';
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableModel } from './dataTable.model.svelte.js';
 	import type { DataTableColumnInstance } from './dataTable.table.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useTheme } from '../Theme/theme.state.svelte.js';
 
 	let {
@@ -31,8 +59,7 @@
 		model,
 		classes,
 		density,
-		revision,
-		dragAttachment
+		revision
 	}: {
 		column: DataTableColumnInstance<TData>;
 		columnIndex: number;
@@ -41,9 +68,8 @@
 		classes: DataTableClasses;
 		density: 'compact' | 'normal' | 'comfortable';
 		revision: number;
-		dragAttachment?: Attachment<HTMLElement>;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// Sheet-versus-floating is the Popover's own device decision; the panel width follows it.
 	const theme = useTheme();
 
@@ -97,6 +123,9 @@
 			config?.filter?.type === 'date' ||
 			config?.filter?.type === 'custom'
 	);
+	$effect(() => {
+		if (config?.editor) dataTableEditor.warm();
+	});
 	const canOpenMenu = $derived(
 		!!config &&
 			(!!config.sortable ||
@@ -339,7 +368,10 @@
 </script>
 
 {#snippet filterFields()}
-	<DataTableFilter {column} {model} {classes} />
+	{#if dataTableFilter.current}
+		{@const DataTableFilter = dataTableFilter.current.default}
+		<DataTableFilter {column} {model} {classes} />
+	{/if}
 {/snippet}
 
 {#snippet renderDefaultHeader()}
@@ -374,7 +406,6 @@
 	style:position={pinning ? 'sticky' : undefined}
 	style:inset-inline-start={pinning === 'left' ? `${pinnedOffset}px` : undefined}
 	style:inset-inline-end={pinning === 'right' ? `${pinnedOffset}px` : undefined}
-	{@attach dragAttachment}
 >
 	{#if config && config.reorderable !== false}
 		<button
@@ -426,6 +457,7 @@
 					items: menuItems,
 					header: hasFilterFields ? filterFields : undefined
 				}}
+				contents={hasFilterFields ? dataTableFilter : undefined}
 			>
 				{#snippet trigger(popover)}
 					<Button

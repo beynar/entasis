@@ -91,17 +91,21 @@ export const bind = (ref: object, props: object) => {
 export const defineOptionAccessors = <T extends object>(
 	proto: object,
 	keys: readonly (keyof T & string)[],
-	writable?: readonly (keyof T & string)[]
+	writable?: readonly (keyof T & string)[],
+	/** What an option left `undefined` reads as. */
+	defaults?: Partial<Record<keyof T & string, unknown>>
 ) => {
 	const writableSet = writable ? new Set<string>(writable) : null;
 	const descriptors: PropertyDescriptorMap = {};
 	for (let i = 0; i < keys.length; i++) {
 		const key = keys[i];
+		const fallback = defaults?.[key];
 		const desc: PropertyDescriptor = {
 			enumerable: true,
 			configurable: true,
 			get(this: Record<symbol, Record<string, unknown>>) {
-				return this[OPTIONS][key];
+				const value = this[OPTIONS][key];
+				return value === undefined ? fallback : value;
 			}
 		};
 		if (writableSet?.has(key)) {

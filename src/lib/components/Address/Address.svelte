@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+</script>
+
 <script lang="ts">
 	import Slot from '../Slot/Slot.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { formatAddress } from './address.js';
 	import type { AddressProps } from './address.props.js';
 	import { useAddressTheme } from './address.theme.js';
@@ -17,7 +23,7 @@
 		...rest
 	}: AddressProps = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useAddressTheme(theme));
 	// The country is named in the active locale when the value only carries its code.
 	const lines = $derived(formatAddress(address, { fields, locale: t.locale }));

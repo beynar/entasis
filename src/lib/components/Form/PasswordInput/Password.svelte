@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		hide: en.hide,
+		password: en.password,
+		passwordFair: en.passwordFair,
+		passwordGood: en.passwordGood,
+		passwordStrength: en.passwordStrength,
+		passwordStrong: en.passwordStrong,
+		passwordWeak: en.passwordWeak,
+		show: en.show
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import IconSwap from '$lib/transitions/IconSwap.svelte';
@@ -16,7 +32,6 @@
 	import { usePasswordInputTheme } from './passwordInput.theme.js';
 	import { eyeClosedIcon } from '$lib/components/Icons/eyeClosed.js';
 	import { eyeIcon } from '$lib/components/Icons/eye.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const DEFAULT_MIN_LENGTH = 6;
 
@@ -42,7 +57,7 @@
 		id: idProp,
 		...rest
 	}: PasswordInputProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	// A sign-in field must accept whatever password the account already has, so the default
@@ -79,9 +94,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -93,9 +105,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		get onValidate() {
 			return onValidate;

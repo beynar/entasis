@@ -2,6 +2,8 @@
 // The value is always a `Date` (an instant); `timeZone` only decides which zone's calendar day
 // and hour the text shows and is read in. Without it, the browser's zone is used.
 
+import type { Segment } from '$lib/utils/segmentMask.js';
+
 /** A date mask of day, month and year segments. */
 export type DateOnlyFormat =
 	'dd/mm/yyyy' | 'mm/dd/yyyy' | 'mm/yy' | 'mm/yyyy' | 'yyyy' | 'yyyy/mm' | 'yyyy/mm/dd';
@@ -27,6 +29,21 @@ export const splitFormat = (format: DateFormat): { date: DateOnlyFormat; time: b
 	format.endsWith(TIME_SUFFIX)
 		? { date: format.slice(0, -TIME_SUFFIX.length) as DateOnlyFormat, time: true }
 		: { date: format as DateOnlyFormat, time: false };
+
+const UNITS = {
+	d: { unit: 'day', max: 31 },
+	m: { unit: 'month', max: 12 },
+	y: { unit: 'year', max: 9999 }
+} as const;
+
+/** What the mask of the date part lets one type. */
+export const dateSegments = (format: DateOnlyFormat, separator: string): Segment[] =>
+	format.split('/').map((token) => ({
+		...UNITS[token[0] as keyof typeof UNITS],
+		length: token.length,
+		min: 1,
+		separator
+	}));
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const zoneFormatter = (timeZone: string) => {

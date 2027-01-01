@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { aiAskSkipped: en.aiAskSkipped, aiAskSummaryTitle: en.aiAskSummaryTitle };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { summarizeAIAskAnswers } from './aiAskUserQuestionAnswers.js';
 	import type { AIAskUserQuestionSummaryProps } from './aiAskUserQuestion.props.js';
 	import { useAIAskUserQuestionTheme } from './aiAskUserQuestion.theme.js';
@@ -17,7 +23,7 @@
 	}: AIAskUserQuestionSummaryProps = $props();
 
 	const id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useAIAskUserQuestionTheme(theme));
 	const items = $derived(
 		summarizeAIAskAnswers(questions, value).filter((item) => showSkipped || item.answered)

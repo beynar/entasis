@@ -1,5 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		filter: en.filter,
+		filterValues: en.filterValues,
+		from: en.from,
+		maximumLabel: en.maximumLabel,
+		minimumLabel: en.minimumLabel,
+		to: en.to
+	};
+</script>
+
 <script lang="ts" generics="TData">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import DateInput from '../Form/DateInput/DateInput.svelte';
 	import NumberInput from '../Form/NumberInput/NumberInput.svelte';
 	import { funnelSimpleIcon } from '../Icons/funnelSimple.js';
@@ -21,7 +34,7 @@
 	} = $props();
 
 	const config = $derived(model.getColumnConfig(column.id));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// The fields have no visible label, so the column name carries their accessible name.
 	const columnName = $derived(typeof config?.header === 'string' ? config.header : column.id);
 	const value = $derived(model.state.columnFilters.find((entry) => entry.id === column.id)?.value);

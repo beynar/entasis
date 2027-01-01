@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
@@ -12,7 +13,7 @@ test('a remounted section starts at its previous indicator and slides to the act
 	const before = marker();
 	const start = before.style.transform;
 	document.querySelectorAll<HTMLElement>('[role=tab]')[1].click();
-	await Promise.resolve();
+	await tick();
 	expect(marker()).not.toBe(before);
 	expect(marker().style.transform).toBe(start);
 	await expect.poll(() => marker().style.transform).not.toBe(start);

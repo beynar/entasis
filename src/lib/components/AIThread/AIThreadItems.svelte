@@ -1,6 +1,20 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiChatErrorDescription: en.aiChatErrorDescription,
+		aiChatErrorTitle: en.aiChatErrorTitle,
+		aiReasoningThinking: en.aiReasoningThinking,
+		aiThreadGreeting: en.aiThreadGreeting,
+		aiThreadRetry: en.aiThreadRetry,
+		aiThreadSources: en.aiThreadSources,
+		promptSuggestions: en.promptSuggestions
+	};
+</script>
+
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import { safeHref } from '$lib/utils/safeHref.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { VirtualItem } from '@tanstack/svelte-virtual';
 	import type { Attachment } from 'svelte/attachments';
 	import Alert from '../Alert/Alert.svelte';
@@ -113,7 +127,7 @@
 
 	const conversation = getAIConversation<TMessage>();
 	const classes = $derived(useAIThreadTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	function messageRole(message: TMessage): AIThreadRole {
 		return message.role ?? 'assistant';

@@ -1,6 +1,7 @@
 import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
-import { en, type Messages } from '$lib/i18n/en.js';
+import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import type {
 	PaginationControlType,
 	PaginationItem,
@@ -8,6 +9,18 @@ import type {
 	PaginationPageItemPayload,
 	PaginationSummaryPayload
 } from './pagination.props.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const PAGINATION_I18N = {
+	currentPage: en.currentPage,
+	goToFirstPage: en.goToFirstPage,
+	goToLastPage: en.goToLastPage,
+	goToNextPage: en.goToNextPage,
+	goToPage: en.goToPage,
+	goToPreviousPage: en.goToPreviousPage
+};
+
+export type PaginationMessages = Pick<Messages, keyof typeof PAGINATION_I18N>;
 
 type PaginationStateOptions = {
 	page: number;
@@ -21,7 +34,7 @@ type PaginationStateOptions = {
 	getItemLabel?: (item: PaginationItemLabel) => string;
 	onValueChange?: (value: number) => void;
 	/** Active i18n catalog, used for the default control accessible names. */
-	messages?: Messages;
+	messages?: PaginationMessages;
 };
 
 let hasWarnedAboutMissingPageCount = false;
@@ -134,7 +147,7 @@ export class PaginationState extends createBindableStateClass<PaginationStateOpt
 
 		return this.getItemLabel
 			? this.getItemLabel(labelItem)
-			: getDefaultItemLabel(labelItem, this.messages ?? en);
+			: getDefaultItemLabel(labelItem, this.messages ?? PAGINATION_I18N);
 	};
 }
 
@@ -245,7 +258,7 @@ function getPaginationSummary(
 	};
 }
 
-function getDefaultItemLabel(item: PaginationItemLabel, messages: Messages) {
+function getDefaultItemLabel(item: PaginationItemLabel, messages: PaginationMessages) {
 	if (item.type === 'page') {
 		return item.active ? messages.currentPage(item.page) : messages.goToPage(item.page);
 	}

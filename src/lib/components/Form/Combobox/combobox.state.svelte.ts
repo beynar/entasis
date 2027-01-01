@@ -8,6 +8,7 @@ import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
 import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { untrack } from 'svelte';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 import { useListNavigation, type ListLoop } from '$lib/utils/useListNavigation.svelte.js';
 import {
@@ -30,6 +31,17 @@ import type {
 	ComboboxOption
 } from './combobox.props.js';
 
+/** The English words this module shows; a component spreads them into its own. */
+export const COMBOBOX_STATE_I18N = {
+	failedToLoadOptions: en.failedToLoadOptions,
+	loadingEllipsis: en.loadingEllipsis,
+	locale: en.locale,
+	noOptions: en.noOptions,
+	resultsCount: en.resultsCount
+};
+
+export type ComboboxStateMessages = Pick<Messages, keyof typeof COMBOBOX_STATE_I18N>;
+
 /** The slice of a field the controller reads. */
 type ControllerField = {
 	readonly focused: boolean;
@@ -49,7 +61,7 @@ export type ComboboxControllerOptions = {
 	limit: () => number | undefined;
 	/** Options to leave out of the list (TagsInput's selected tags). */
 	exclude?: (option: ComboboxOption) => boolean;
-	messages: () => Messages;
+	messages: () => ComboboxStateMessages;
 	loadingText: () => string | undefined;
 	noOptionsText: () => string | undefined;
 	query: Accessor<string>;

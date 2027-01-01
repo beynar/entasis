@@ -1,6 +1,15 @@
 <script lang="ts" module>
 	import type { DndGridItem, DndGridRect } from './dndGrid.engine.js';
 	import type { DndGridProps, DndGridResponsiveValue } from './dndGrid.props.js';
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { DND_GRID_I18N } from './dndGrid.interact.js';
+
+	const I18N = {
+		...DND_GRID_I18N,
+		dndGridInstructions: en.dndGridInstructions,
+		dndGridLabel: en.dndGridLabel
+	};
 
 	type BpEntries = readonly (readonly [number, number])[];
 
@@ -81,7 +90,6 @@
 	import { getContext, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { nonceAttribute } from '$lib/utils/cspNonce.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
@@ -124,7 +132,7 @@
 	const nonce = $derived(nonceAttribute(themeCtx?.nonce));
 	const announcer = useLiveAnnouncer(uid, 'dnd-grid-live');
 	const instrId = `${uid}-dnd-grid-instructions`;
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const color = $derived(useDefaultColor(props.color));
 	const cls = $derived(useDndGridTheme(props.theme));
 	const animated = $derived((props.animated ?? true) && !prefersReducedMotion());

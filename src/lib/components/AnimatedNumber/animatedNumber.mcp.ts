@@ -44,7 +44,7 @@ It is one box on its line, in the font, the size and the colour of the text roun
 
 - A change that comes while another is playing starts from where the number is, at the speed it has.
 - Nothing is animated under reduced motion (the Theme's \`reduceMotion\`, or the system's setting), while the number is hidden or in a tab in the background, or in a browser without CSS \`mod()\`: the number then changes at once.
-- The server renders the plain number, one element per character. Wheels carry their other nine digits only while they turn.
+- A number that never changes is plain text in one element (\`data-resting\` on it), on the server and in the browser. Its first change cuts it into one element per character, in the same place. A \`theme\` or class for one of the parts (digits, symbols) cuts it from the start. Wheels carry their other nine digits only while they turn.
 - Digits are tabular by default, so a number keeps its width while its digits change. Add \`proportional-nums\` to the root to give them their own widths: the characters then slide to make room.
 - The number's width changes at once in the page, and what follows it on the line moves at once; only the number itself is animated. Give it a fixed or minimum width, or put it at the end of its line, when that matters.
 - With \`flow\`, the window the wheels turn behind reaches past the number: 0.5em at either end and 0.25em over and under it. It takes no room in the line, and the digits waiting outside it never count as overflowing content. The window itself does: a number set flush against the edge of a scroll container adds that much to what the container scrolls. Give the container a padding, or set \`--animated-number-mask-width\` to \`0px\`.

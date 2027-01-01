@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiModelSelectorEmpty: en.aiModelSelectorEmpty,
+		aiModelSelectorPlaceholder: en.aiModelSelectorPlaceholder,
+		aiModelSelectorProviders: en.aiModelSelectorProviders,
+		aiModelSelectorSearch: en.aiModelSelectorSearch
+	};
+</script>
+
 <script lang="ts">
 	import { caretUpDownIcon } from '../Icons/caretUpDown.js';
 	import { checkIcon } from '../Icons/check.js';
@@ -18,7 +30,6 @@
 	} from './aiModelSelector.props.js';
 	import { useAIModelSelectorTheme } from './aiModelSelector.theme.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -45,7 +56,7 @@
 		theme,
 		...attachments
 	}: AIModelSelectorProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const valueState = createBindableValue<string | null | undefined>(
 		() => value,
 		(nextValue) => (value = nextValue),

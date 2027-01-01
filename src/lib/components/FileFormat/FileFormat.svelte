@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { fileFormat: en.fileFormat, fileFormatUnknown: en.fileFormatUnknown };
+</script>
+
 <script lang="ts">
 	// A sheet of paper with a folded corner that says what a file is: its colour and glyph tell
 	// the kind, and its extension is printed on it once there is room to read it.
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { describeFormat, getFileFormat } from './fileFormat.formats.js';
 	import { FILE_FORMAT_GLYPHS } from './fileFormat.glyphs.js';
 	import type { FileFormatProps } from './fileFormat.props.js';
@@ -23,7 +29,7 @@
 		...attachments
 	}: FileFormatProps = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useFileFormatTheme(theme));
 	const info = $derived(
 		formatProp

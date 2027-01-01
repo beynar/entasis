@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { workbookSheets: en.workbookSheets };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -13,7 +19,7 @@
 
 	let { viewer, classes }: { viewer: DocumentViewerState; classes: Classes } = $props();
 	const tabElements = new SvelteMap<number, HTMLButtonElement>();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const trackTab =
 		(index: number): Attachment<HTMLButtonElement> =>

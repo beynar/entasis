@@ -10,7 +10,7 @@ import {
 	type MaskitoPostprocessor,
 	type MaskitoPreprocessor
 } from '@maskito/core';
-import { maskitoCaretGuard, maskitoEventHandler } from '@maskito/kit';
+import { on } from 'svelte/events';
 import type { MaskEngine } from './maskedInput.mask.js';
 
 /** When the empty slots show: always, while the input has focus, or never. */
@@ -26,6 +26,38 @@ export type MaskedInputMaskito = {
 	/** Records the clean text the input was set to from outside Maskito. */
 	sync: (clean: string) => void;
 };
+
+/** Keeps the caret before what `limit` gives: the empty slots are not text to edit. */
+const guardCaret =
+	(limit: (shown: string) => number): MaskitoPlugin =>
+	(element) => {
+		const input = element as HTMLInputElement;
+		const page = input.ownerDocument;
+		let pressed = false;
+		const check = () => {
+			// While the pointer selects, moving the caret would fight it.
+			if (pressed || !input.matches(':focus')) return;
+			const end = limit(input.value);
+			const [from, to] = [input.selectionStart ?? 0, input.selectionEnd ?? 0];
+			if (to > end) input.setSelectionRange(Math.min(from, end), end);
+		};
+		const stops = [
+			on(page, 'selectionchange', check),
+			on(input, 'focus', check),
+			on(input, 'mousedown', () => (pressed = true)),
+			on(page, 'mouseup', () => {
+				if (!pressed) return;
+				pressed = false;
+				check();
+			})
+		];
+		return () => stops.forEach((stop) => stop());
+	};
+
+const onEvent =
+	(name: 'focus' | 'blur', handler: (input: HTMLInputElement) => void): MaskitoPlugin =>
+	(element) =>
+		on(element, name, () => handler(element as HTMLInputElement), { capture: true });
 
 /** The masked text Maskito makes of a value, transforms applied, without any placeholder. */
 export const maskValue = (engine: MaskEngine, value: string): string =>
@@ -89,30 +121,21 @@ export const createMaskedInputMaskito = (
 		return { value: next, selection };
 	};
 
-	const plugins: MaskitoPlugin[] = [maskitoCaretGuard((shown) => [0, strip(shown).length])];
+	const plugins: MaskitoPlugin[] = [guardCaret((shown) => strip(shown).length)];
 	if (showMask === 'focus') {
 		plugins.push(
-			maskitoEventHandler(
-				'focus',
-				(element) => {
-					// A read-only or disabled input shows its value as it is.
-					const input = element as HTMLInputElement;
-					if (input.readOnly || input.disabled) return;
-					focused = true;
-					lastClean = element.value;
-					maskitoUpdateElement(element, `${element.value}${engine.tail(element.value)}`);
-				},
-				{ capture: true }
-			),
-			maskitoEventHandler(
-				'blur',
-				(element) => {
-					if (!focused) return;
-					focused = false;
-					maskitoUpdateElement(element, strip(element.value));
-				},
-				{ capture: true }
-			)
+			onEvent('focus', (input) => {
+				// A read-only or disabled input shows its value as it is.
+				if (input.readOnly || input.disabled) return;
+				focused = true;
+				lastClean = input.value;
+				maskitoUpdateElement(input, `${input.value}${engine.tail(input.value)}`);
+			}),
+			onEvent('blur', (input) => {
+				if (!focused) return;
+				focused = false;
+				maskitoUpdateElement(input, strip(input.value));
+			})
 		);
 	}
 

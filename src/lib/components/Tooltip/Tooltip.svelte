@@ -23,45 +23,39 @@
 	// The rest object from `$props()` stays reactive, so the primitive reads live option values.
 	// svelte-ignore state_referenced_locally
 	const attachTooltip = tooltip(options);
-	let element = $state<HTMLElement | null>(null);
+	const attach: Attachment<HTMLElement> = (node) => attachTooltip(node, bindSurface);
 
-	const attach: Attachment<HTMLElement> = (node) => {
-		element = node;
-		const cleanup = attachTooltip(node);
-		return () => {
-			if (element === node) element = null;
-			cleanup?.();
-		};
-	};
-
-	// One surface is shared by every tooltip, and hover or focus can move it at any time. Both
-	// derived values are booleans that stay stable while this tooltip owns the surface, so seeding
-	// the surface below never re-triggers the effects that seeded it.
-	const displayed = $derived(theme.tooltip !== null && theme.tooltip.ref === element);
-	const surfaceTaken = $derived(theme.tooltip !== null && theme.tooltip.ref !== element);
-
-	// Hover and focus move the surface without asking, so mirror what it shows back into the
-	// controlled state. `onOpenChange` already ran, before the surface changed hands, in the
-	// primitive that made the change; the caller's own `open` is never echoed back to it.
-	let shown = false;
-	$effect(() => {
-		const next = displayed;
-		if (next === shown) return;
-		shown = next;
-		untrack(() => {
-			if (openState.value === next) return;
-			openState.value = next;
+	// What ties `open` to the surface every tooltip shares, from the first time someone reaches for
+	// this one, or its owner opens it.
+	const bindSurface = (element: HTMLElement) => {
+		// Both derived values are booleans that stay stable while this tooltip owns the surface, so
+		// seeding the surface below never re-triggers the effects that seeded it.
+		const displayed = $derived(theme.tooltip !== null && theme.tooltip.ref === element);
+		const surfaceTaken = $derived(theme.tooltip !== null && theme.tooltip.ref !== element);
+		// Hover and focus move the surface without asking, so mirror what it shows back into the
+		// controlled state. `onOpenChange` already ran, before the surface changed hands, in the
+		// primitive that made the change; the caller's own `open` is never echoed back to it.
+		let shown = false;
+		$effect(() => {
+			const next = displayed;
+			if (next === shown) return;
+			shown = next;
+			untrack(() => {
+				if (openState.value === next) return;
+				openState.value = next;
+			});
 		});
-	});
-
-	// `open` seeds the shared surface; a tooltip hovered elsewhere keeps it until it closes.
+		// `open` seeds the shared surface; a tooltip hovered elsewhere keeps it until it closes.
+		$effect(() => {
+			if (!openState.value || surfaceTaken) return;
+			theme.tooltip = { ...options, ref: element };
+			return () => {
+				if (theme.tooltip?.ref === element) theme.tooltip = null;
+			};
+		});
+	};
 	$effect(() => {
-		if (!element || !openState.value || surfaceTaken) return;
-		const ref = element;
-		theme.tooltip = { ...options, ref };
-		return () => {
-			if (theme.tooltip?.ref === ref) theme.tooltip = null;
-		};
+		if (openState.value) untrack(() => attachTooltip.wake());
 	});
 </script>
 

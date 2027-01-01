@@ -2,6 +2,7 @@ import type { PopoverProps } from '../Popover/popover.props.js';
 import type { MenuProps } from '../Menu/menu.props.js';
 import type { PopupMenuRoot } from './popupMenu.context.js';
 import type { PopupMenuThemeProps } from './popupMenu.theme.js';
+import type { LazyModule } from '$lib/utils/lazyModule.svelte.js';
 import type { WebMCPToolProp } from '$lib/utils/webmcp/webmcp.types.js';
 
 export type PopupMenuProps = Omit<PopoverProps, 'children' | 'theme'> & {
@@ -47,4 +48,6 @@ export type PopupMenuInternalProps = PopupMenuProps & {
 	 * @default true
 	 */
 	nativeMenu?: boolean;
+	/** What the menu shows beside its items, fetched apart: the menu opens once it is here. */
+	contents?: LazyModule<unknown>;
 };

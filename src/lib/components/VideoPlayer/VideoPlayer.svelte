@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { videoPlayer: en.videoPlayer };
+</script>
+
 <script lang="ts">
 	import type {
 		VideoPlayerError,
@@ -15,7 +22,6 @@
 	import { createVideoPlayerLifecycle } from './videoPlayer.lifecycle.svelte.js';
 	import { VideoPlayerState } from './videoPlayer.state.svelte.js';
 	import { useVideoPlayerTheme } from './videoPlayer.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		src,
@@ -196,7 +202,7 @@
 
 	const classes = $derived(useVideoPlayerTheme(theme));
 	const hasSource = $derived(Boolean(src || sources.length || children));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedLabel = $derived(label ?? title ?? t.videoPlayer);
 	const fullscreenState = $derived(player.actualFullscreen ? 'fullscreen' : 'windowed');
 	const hasCustomControls = $derived(controls.length > 0);

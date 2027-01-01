@@ -1,6 +1,5 @@
 import { untrack } from 'svelte';
 import { Maskito, type MaskitoOptions } from '@maskito/core';
-import { maskitoNumberOptionsGenerator } from '@maskito/kit';
 import type { ColorFormat } from './colorPicker.state.svelte.js';
 
 // Hex entry: a fixed leading '#' (auto-inserted) followed by up to 8 hex digits, covering
@@ -55,8 +54,21 @@ const hslMask = functionalMask(
 export const colorMaskOptions = (format: ColorFormat): MaskitoOptions =>
 	format === 'rgb' ? rgbMask : format === 'hsl' ? hslMask : hexMask;
 
-// 0-100 integer mask for the alpha percentage input (values are clamped by Maskito on blur).
-const alphaMaskOptions = maskitoNumberOptionsGenerator({ min: 0, max: 100 });
+// A whole number from 0 to 100 for the alpha percentage input: "150" becomes "100", "05" "5".
+const alphaMaskOptions: MaskitoOptions = {
+	mask: /^\d*$/,
+	preprocessors: [
+		({ elementState, data }) => ({ elementState, data: data.split(/[.,]/)[0].replace(/\D/g, '') })
+	],
+	postprocessors: [
+		({ value, selection: [from, to] }) => {
+			if (Number(value) > 100) return { value: '100', selection: [3, 3] };
+			const kept = value && String(Number(value));
+			const shift = Math.max(0, value.length - kept.length);
+			return { value: kept, selection: [Math.max(0, from - shift), Math.max(0, to - shift)] };
+		}
+	]
+};
 
 // Attachment masking a color text input for the current format; reads the format through a
 // getter BEFORE untrack so the attachment re-runs (destroy + re-mask) when the format changes.

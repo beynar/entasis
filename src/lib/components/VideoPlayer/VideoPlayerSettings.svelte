@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { VIDEO_SETTINGS_I18N } from './videoPlayerSettingsMenu.js';
+
+	const I18N = { ...VIDEO_SETTINGS_I18N, settings: en.settings };
+</script>
+
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type { Slot } from '$lib/components/Slot/slot.js';
@@ -6,7 +14,6 @@
 	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
 	import type { VideoPlayerTrack } from './videoPlayer.props.js';
 	import { getVideoPlayerSettingsMenuItems } from './videoPlayerSettingsMenu.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import {
 		videoPlayerSettingsMenuOptionTheme,
 		videoPlayerSettingsMenuSeparatorTheme
@@ -57,7 +64,7 @@
 		icon?: Slot;
 		onOverlayOpenChange: (open: boolean) => void;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let open = $state(false);
 	let lastReportedOpen = false;

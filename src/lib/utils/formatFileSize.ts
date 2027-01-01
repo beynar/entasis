@@ -1,7 +1,11 @@
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+
+/** The English words of a file size; a component spreads them into its own. */
+export const FILE_SIZE_I18N = { fileSizeUnits: en.fileSizeUnits, locale: en.locale };
 
 /** What a file size is written with: the catalog's locale and its unit words. */
-export type FileSizeMessages = Pick<Messages, 'locale' | 'fileSizeUnits'>;
+export type FileSizeMessages = Pick<Messages, keyof typeof FILE_SIZE_I18N>;
 
 /**
  * A file size as a person reads it, in base 1024, with the locale's number format and unit words:

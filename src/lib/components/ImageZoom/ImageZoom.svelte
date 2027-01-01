@@ -1,5 +1,12 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { IMAGE_ZOOM_I18N } from './imageZoom.state.svelte.js';
+
+	const I18N = { ...IMAGE_ZOOM_I18N, closeImageZoom: en.closeImageZoom, zoomImage: en.zoomImage };
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	// The stylesheets load through a JavaScript module, which keeps them out of the emitted declaration.
 	import './imageZoom.styles.js';
@@ -55,7 +62,7 @@
 	const generatedId = $props.id();
 	const id = $derived(customId || generatedId);
 	const classes = $derived(useImageZoomTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// Zoom duration from `imageZoomTheme.motion`, through the override ladder
 	// (registry → `setImageZoomTheme` → instance `theme.motion`).
 	const resolveMotion = useImageZoomMotion();

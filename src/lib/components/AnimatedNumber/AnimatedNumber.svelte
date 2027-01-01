@@ -1,18 +1,26 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale };
+	/** The slots that style part of a number, which plain text cannot show. */
+	const PARTS = ['pre', 'integer', 'fraction', 'post', 'digit', 'symbol'] as const;
+</script>
+
 <script lang="ts">
 	// A number that animates from the one it showed to the one it shows. It is cut into keyed
 	// digits and symbols, so the units stay the units when the number gains a digit, and each
 	// piece moves on its own: a digit turns like a wheel (`flow`) or is swapped through a blur
 	// (`blur`), what joins the number fades in, what leaves it fades out, and the rest slides to
-	// its new place. The server renders the plain number; a person using assistive technology
-	// reads the plain number too.
+	// its new place. Until it changes it is plain text, on the server too; a person using assistive
+	// technology always reads the plain number.
 	import { useTextFit } from '$lib/utils/useTextFit.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { getNumberFormatter } from '$lib/utils/number.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { toAnimatedNumberParts, type AnimatedNumberSectionName } from './animatedNumber.parts.js';
 	import type { AnimatedNumberProps } from './animatedNumber.props.js';
 	import { AnimatedNumberState, animatedNumberAnchor } from './animatedNumber.state.svelte.js';
-	import { useAnimatedNumberTheme } from './animatedNumber.theme.js';
+	import { animatedNumberTheme, useAnimatedNumberTheme } from './animatedNumber.theme.js';
 
 	let {
 		value,
@@ -33,7 +41,7 @@
 	}: AnimatedNumberProps = $props();
 
 	const classes = $derived(useAnimatedNumberTheme(theme));
-	const messages = $derived(useI18n());
+	const messages = $derived(useScopedI18n(I18N));
 	const formatter = $derived(getNumberFormatter(locale ?? messages.locale, format));
 	const parts = $derived(toAnimatedNumberParts(value, formatter, prefix, suffix));
 
@@ -44,7 +52,8 @@
 			trend,
 			continuous,
 			duration: duration ?? (variant === 'blur' ? 450 : 900),
-			animated
+			animated,
+			styled: PARTS.some((part) => classes[part] !== animatedNumberTheme[part])
 		})
 	);
 	const view = $derived(engine.view);
@@ -109,23 +118,32 @@
 	{...rest}
 	{@attach engine.attach}
 >
-	<!--
+	{#if engine.live}
+		<!--
 		What is read: the number as plain text. What is seen is hidden from assistive technology.
 		No space is left between two tags from here on: it would be a space in the number when it is
 		copied.
 	-->
-	<span data-slot="animated-number-text" class="sr-only select-none">{parts.text}</span><span
-		data-slot="animated-number-visual"
-		class="w-max shrink-0 origin-[50%_85%]"
-		{@attach useTextFit}
-		aria-hidden="true"
-	>
-		{@render run('pre')}<span data-slot="animated-number-number">
-			<span data-slot="animated-number-inner">
-				{@render run('integer')}{@render run('fraction')}
-			</span>
-		</span>{@render run('post')}
-	</span>
+		<span data-slot="animated-number-text" class="sr-only select-none">{parts.text}</span><span
+			data-slot="animated-number-visual"
+			class="w-max shrink-0 origin-[50%_85%]"
+			{@attach useTextFit}
+			aria-hidden="true"
+		>
+			{@render run('pre')}<span data-slot="animated-number-number">
+				<span data-slot="animated-number-inner">
+					{@render run('integer')}{@render run('fraction')}
+				</span>
+			</span>{@render run('post')}
+		</span>
+	{:else}<span
+			data-slot="animated-number-text"
+			data-resting
+			class="w-max shrink-0 origin-[50%_85%]"
+			{@attach useTextFit}
+		>
+			{parts.text}
+		</span>{/if}
 </span>
 
 <style>
@@ -144,6 +162,13 @@
 		[data-slot='animated-number-inner'] {
 			display: inline-flex;
 			align-items: baseline;
+		}
+		/* Plain text, as wide as the characters it is cut into when it changes. */
+		[data-slot='animated-number-text'][data-resting] {
+			display: inline-block;
+			font-kerning: none;
+			font-variant-ligatures: none;
+			white-space: pre;
 		}
 
 		/* What stands round a number follows its locale's reading direction; its digits never do. */

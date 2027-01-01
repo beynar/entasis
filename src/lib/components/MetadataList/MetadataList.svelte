@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		falseLabel: en.falseLabel,
+		locale: en.locale,
+		showLess: en.showLess,
+		showMoreItems: en.showMoreItems,
+		trueLabel: en.trueLabel
+	};
+</script>
+
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
@@ -6,7 +19,6 @@
 	import Slot from '../Slot/Slot.svelte';
 	import Chip from '../Chip/Chip.svelte';
 	import { caretDownIcon } from '../Icons/caretDown.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type {
 		MetadataListItem,
 		MetadataListItemPayload,
@@ -45,7 +57,7 @@
 		() => defaultExpanded
 	);
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useMetadataListTheme(theme));
 	// Revealed content shares one timing across the library (see `defaultRevealMotion`).
 	const reveal = useRevealSlide();

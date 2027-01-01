@@ -1,6 +1,30 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		cropBottom: en.cropBottom,
+		cropBottomLeft: en.cropBottomLeft,
+		cropBottomRight: en.cropBottomRight,
+		cropKeys: en.cropKeys,
+		cropLabel: en.cropLabel,
+		cropLeft: en.cropLeft,
+		cropLoadFailed: en.cropLoadFailed,
+		cropMove: en.cropMove,
+		cropRight: en.cropRight,
+		cropTop: en.cropTop,
+		cropTopLeft: en.cropTopLeft,
+		cropTopRight: en.cropTopRight,
+		loadingEllipsis: en.loadingEllipsis,
+		reset: en.reset,
+		rotate: en.rotate,
+		zoomIn: en.zoomIn,
+		zoomOut: en.zoomOut
+	};
+</script>
+
 <script lang="ts">
 	import { on } from 'svelte/events';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -56,7 +80,7 @@
 		...attrs
 	}: ImageCropperProps = $props();
 	const classes = $derived(useImageCropperTheme(theme));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const uid = $props.id();
 	const announcer = useLiveAnnouncer(uid);
 	const selection = createBindableValue<ImageCrop | null>(

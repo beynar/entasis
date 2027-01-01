@@ -1,3 +1,22 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { TOOL_I18N } from './toolRendering.js';
+
+	const I18N = {
+		...TOOL_I18N,
+		aiToolApprove: en.aiToolApprove,
+		aiToolCall: en.aiToolCall,
+		aiToolDeny: en.aiToolDeny,
+		aiToolEmpty: en.aiToolEmpty,
+		aiToolError: en.aiToolError,
+		aiToolInput: en.aiToolInput,
+		aiToolOutput: en.aiToolOutput,
+		aiToolShowAll: en.aiToolShowAll,
+		aiToolShowLess: en.aiToolShowLess
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { createFocusHandoff } from '$lib/utils/focusHandoff.js';
@@ -19,7 +38,6 @@
 	import AIToolStatusMark from './AIToolStatusMark.svelte';
 	import { createAIToolApprovals } from './aiToolApprovals.svelte.js';
 	import { createAIToolClock } from './aiToolClock.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	type ToolGroupAccordionItem = { id: string; tools: readonly AIToolCall[] };
 
@@ -52,7 +70,7 @@
 		theme,
 		...rootAttributes
 	}: AIToolProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedTools = $derived(tools.length > 0 ? [...tools] : tool ? [tool] : []);
 	const approvals = createAIToolApprovals(() => onApprovalResponse);
 	// The calls that wait for the user, when the app takes the answer.

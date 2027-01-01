@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { ELAPSED_I18N } from '../AITool/toolRendering.js';
+
+	const I18N = {
+		...ELAPSED_I18N,
+		aiReasoningDuration: en.aiReasoningDuration,
+		aiReasoningDurationLong: en.aiReasoningDurationLong,
+		aiReasoningFewSeconds: en.aiReasoningFewSeconds,
+		aiReasoningThinking: en.aiReasoningThinking,
+		aiReasoningUnderSecond: en.aiReasoningUnderSecond
+	};
+</script>
+
 <script lang="ts">
 	import Collapsible from '../Collapsible/Collapsible.svelte';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -14,7 +29,6 @@
 		AIReasoningProps
 	} from './aiReasoning.props.js';
 	import { useAIReasoningTheme } from './aiReasoning.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	const AUTO_CLOSE_DELAY = 1000;
 	const MS_IN_S = 1000;
@@ -40,7 +54,7 @@
 		theme,
 		...attachments
 	}: AIReasoningProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const openState = createBindableValue(
 		() => open,
 		(next) => {

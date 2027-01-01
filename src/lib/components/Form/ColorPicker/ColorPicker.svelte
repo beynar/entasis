@@ -1,8 +1,25 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		alpha: en.alpha,
+		and: en.and,
+		brightness: en.brightness,
+		color: en.color,
+		format: en.format,
+		hue: en.hue,
+		percentage: en.percentage,
+		pickColorFromScreen: en.pickColorFromScreen,
+		saturation: en.saturation,
+		value: en.value
+	};
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { eyedropperIcon } from '../../Icons/eyedropper.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { alphaMask, colorMask } from './colorMask.js';
 	import type { ColorPickerProps } from './colorPicker.props.js';
 	import { ColorPickerState } from './colorPicker.state.svelte.js';
@@ -51,7 +68,7 @@
 		onValueChange: (v) => onValueChange?.(v)
 	});
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useColorPickerTheme(theme));
 
 	const iconClass = $derived(

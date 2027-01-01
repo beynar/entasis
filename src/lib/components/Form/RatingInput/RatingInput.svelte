@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { of: en.of, rating: en.rating };
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -5,7 +12,6 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { RatingInputProps } from './ratingInput.props.js';
 
 	let {
@@ -63,9 +69,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		// `readonly` is the deprecated spelling, still honoured for one minor.
 		get readOnly() {
 			return readOnly ?? readonly;
@@ -79,9 +82,6 @@
 		get name() {
 			return name;
 		},
-		set name(v: string | undefined) {
-			name = v;
-		},
 		get onValidate() {
 			return onValidate;
 		},
@@ -91,7 +91,7 @@
 		type: 'rating'
 	});
 
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 
 	// onfocus/onblur only react to future events (unlike bind:focused, which syncs immediately on
 	// mount). If the slider was focused before hydration (e.g. a keyboard user tabbed onto the SSR

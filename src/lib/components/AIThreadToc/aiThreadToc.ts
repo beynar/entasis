@@ -7,8 +7,15 @@ import type {
 } from '../AIThread/aiThread.props.js';
 import type { AIThreadRenderItem } from '../AIThread/threadRenderItems.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 
-type AIThreadTocMessages = Pick<Messages, 'aiThreadTocFiles' | 'aiThreadTocScrollTo'>;
+/** The English words of an entry's label; the component spreads them into its own. */
+export const THREAD_TOC_I18N = {
+	aiThreadTocFiles: en.aiThreadTocFiles,
+	aiThreadTocScrollTo: en.aiThreadTocScrollTo
+};
+
+type AIThreadTocMessages = Pick<Messages, keyof typeof THREAD_TOC_I18N>;
 
 type BuildAIThreadTocStateOptions = {
 	totalSize: number;

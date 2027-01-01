@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		dataTableChooseColumns: en.dataTableChooseColumns,
+		dataTableClearFilters: en.dataTableClearFilters,
+		dataTableColumns: en.dataTableColumns,
+		dataTableSearchRows: en.dataTableSearchRows
+	};
+</script>
+
 <script lang="ts" generics="TData">
 	import { onDestroy, untrack } from 'svelte';
 	import Button from '../Button/Button.svelte';
@@ -10,7 +22,6 @@
 	import type { DataTableClasses } from './dataTable.theme.js';
 	import type { DataTableModel } from './dataTable.model.svelte.js';
 	import type { DataTableApi } from './dataTable.props.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		model,
@@ -23,7 +34,7 @@
 		revision: number;
 		tableApi: DataTableApi<TData>;
 	} = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	let searchValue = $state(untrack(() => model.state.globalFilter));
 	let searchTimer: ReturnType<typeof setTimeout> | null = null;

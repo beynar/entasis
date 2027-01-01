@@ -1,3 +1,14 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		locale: en.locale,
+		sparklineEmpty: en.sparklineEmpty,
+		sparklineSummary: en.sparklineSummary
+	};
+</script>
+
 <script lang="ts">
 	// A small chart with no axes, read at a glance beside a figure. The series is drawn in a
 	// 100 × 100 box that the SVG stretches to whatever size the root is given; strokes and dots
@@ -5,7 +16,6 @@
 	// the line. Adapted from react-tiny-sparkline by Franz Benthin (MIT).
 	import { getContext, untrack } from 'svelte';
 	import { Tween } from 'svelte/motion';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { defaultMotionTokens } from '$lib/tailwind/scales.js';
 	import { easingBezierStrings, easingFunctions } from '$lib/transitions/easingFunctions.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
@@ -65,7 +75,7 @@
 	const id = $props.id();
 	const themeState = getContext('entasisTheme') as ThemeState | undefined;
 	const classes = $derived(useSparklineTheme(theme));
-	const messages = $derived(useI18n());
+	const messages = $derived(useScopedI18n(I18N));
 	const formatter = $derived(getNumberFormatter(locale ?? messages.locale, format));
 
 	const stroke = $derived(strokeWidth ?? (size === 'small' ? 1.5 : size === 'large' ? 2.5 : 2));

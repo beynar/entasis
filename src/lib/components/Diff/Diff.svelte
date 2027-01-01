@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { diffFileContent: en.diffFileContent };
+</script>
+
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
@@ -12,7 +19,6 @@
 	import { DiffRenderer } from './DiffRenderer.js';
 	import { DiffAnnotationRenderer } from './DiffAnnotationRenderer.js';
 	import CodeTheme from '../Code/CodeTheme.svelte';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 
 	let {
@@ -41,7 +47,7 @@
 	}: DiffProps = $props();
 
 	const classes = $derived(useDiffTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const selectionState = createBindableValue<SelectedLineRange | null | undefined>(
 		() => selection,
 		(next) => {

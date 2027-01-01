@@ -1,4 +1,9 @@
 <script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { loading: en.loading };
+
 	// The event is typed locally rather than by augmenting the global Document: a declaration
 	// merged into Document ships with the package, and its void dispatchEvent overload breaks
 	// lib.dom for every consumer that typechecks library declarations.
@@ -44,7 +49,6 @@
 	} from './networkIndicator.animation.js';
 	import type { NetworkIndicatorProps } from './networkIndicator.props.js';
 	import { useNetworkIndicatorMotion, useNetworkIndicatorTheme } from './networkIndicator.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		class: className = '',
@@ -58,7 +62,7 @@
 		theme,
 		...attachments
 	}: NetworkIndicatorProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const animationState: NetworkIndicatorAnimationState = {
 		node: null

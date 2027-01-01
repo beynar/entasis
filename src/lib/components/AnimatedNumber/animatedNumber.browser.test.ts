@@ -16,6 +16,9 @@ const numerals = () => root().querySelectorAll('[data-slot="animated-number-nume
 const exiting = () => root().querySelectorAll('[data-exiting]');
 const running = () => root().getAnimations({ subtree: true });
 
+/** A style on the digits cuts the number into its characters before it ever changes. */
+const CUT = { theme: { digit: { base: 'cut' } } };
+
 /** What shows, without the characters that take no room. */
 const shown = () => visual().textContent!.replace(/\u200b/g, '');
 
@@ -41,20 +44,53 @@ describe('AnimatedNumber', () => {
 			props: { value: 1284, format: { style: 'currency', currency: 'USD' } }
 		});
 
+		// At rest what is read is what is seen: one run of text.
 		expect(text().textContent).toBe('$1,284.00');
 		expect(text().closest('[aria-hidden="true"]')).toBeNull();
-		expect(visual().getAttribute('aria-hidden')).toBe('true');
-		expect(shown()).toBe('$1,284.00');
+		expect(visual()).toBeNull();
 
 		// The text is the number being shown from the start of a change, never a digit half way.
 		await view.rerender({ value: 99 });
 		expect(text().textContent).toBe('$99.00');
+		expect(text().closest('[aria-hidden="true"]')).toBeNull();
+		expect(visual().getAttribute('aria-hidden')).toBe('true');
 		expect(root().dataset.animating).toBe('');
 		expect(running().length).toBeGreaterThan(0);
 
 		await settled();
 		expect(shown()).toBe('$99.00');
 	});
+
+	test.each(['flow', 'blur'] as const)(
+		'%s: the number is plain text until it changes, and its first change starts from there',
+		async (variant) => {
+			const format = { style: 'currency', currency: 'USD' } as const;
+			const view = await render(Harness, {
+				props: { value: 71234.5, format, variant, duration: 300 }
+			});
+			expect(root().childElementCount).toBe(1);
+			const left = text().getBoundingClientRect().left;
+			const width = text().getBoundingClientRect().width;
+
+			await view.rerender({ value: 71234.6 });
+			// Cut into characters it takes the same place: nothing moves but the digit that changed.
+			const pieces = [...root().querySelectorAll('[data-key]')].map((node) =>
+				node.getBoundingClientRect()
+			);
+			expect(pieces[0].left).toBeCloseTo(left, 0);
+			expect(pieces.at(-1)!.right - pieces[0].left).toBeCloseTo(width, 0);
+			expect(new Set(running().map(({ effect }) => (effect as KeyframeEffect).target)).size).toBe(
+				variant === 'flow' ? 1 : 2
+			);
+			await settled();
+			expect(shown()).toBe('$71,234.60');
+
+			// A number in a style of its own is cut from the start.
+			await view.rerender({ ...CUT, value: 3 });
+			await settled();
+			expect(shown()).toBe('$3.00');
+		}
+	);
 
 	test('it is one box on its line, no taller than the text round it', async () => {
 		const view = await render(Harness, { props: { value: 1284 } });
@@ -89,7 +125,7 @@ describe('AnimatedNumber', () => {
 	});
 
 	test('a wheel carries its ten digits while it turns, and one at rest', async () => {
-		const view = await render(Harness, { props: { value: 19, duration: 120 } });
+		const view = await render(Harness, { props: { ...CUT, value: 19, duration: 120 } });
 		expect(numerals()).toHaveLength(2);
 
 		await view.rerender({ value: 20 });
@@ -116,7 +152,7 @@ describe('AnimatedNumber', () => {
 	});
 
 	test('a digit that changes moves nothing else', async () => {
-		const view = await render(Harness, { props: { value: 1284, duration: 300 } });
+		const view = await render(Harness, { props: { ...CUT, value: 1284, duration: 300 } });
 		const places = () =>
 			['integer:3', 'group:0', 'integer:2', 'integer:1', 'integer:0'].map((key) =>
 				Math.round(char('integer', key)!.getBoundingClientRect().left)
@@ -132,7 +168,7 @@ describe('AnimatedNumber', () => {
 	});
 
 	test('the window goes to the width the new number really has', async () => {
-		const view = await render(Harness, { props: { value: 1284, duration: 300 } });
+		const view = await render(Harness, { props: { ...CUT, value: 1284, duration: 300 } });
 		const number = root().querySelector<HTMLElement>('[data-slot="animated-number-number"]')!;
 		const digit = char('integer', 'integer:0')!.getBoundingClientRect().width;
 
@@ -185,7 +221,7 @@ describe('AnimatedNumber', () => {
 	});
 
 	test('a digit that joins the number turns up from nought, and one that leaves is held then dropped', async () => {
-		const view = await render(Harness, { props: { value: 987, duration: 120 } });
+		const view = await render(Harness, { props: { ...CUT, value: 987, duration: 120 } });
 		const units = char('integer', 'integer:0')!;
 
 		await view.rerender({ value: 1987 });
@@ -212,7 +248,7 @@ describe('AnimatedNumber', () => {
 	});
 
 	test('a digit that comes back while it is leaving is put back in the line', async () => {
-		const view = await render(Harness, { props: { value: 1987, duration: 400 } });
+		const view = await render(Harness, { props: { ...CUT, value: 1987, duration: 400 } });
 		const thousands = char('integer', 'integer:3')!;
 
 		await view.rerender({ value: 987 });
@@ -243,7 +279,7 @@ describe('AnimatedNumber', () => {
 
 	test('a symbol that changes is crossed with the next one', async () => {
 		const view = await render(Harness, {
-			props: { value: 5, format: { signDisplay: 'always' }, duration: 120 }
+			props: { ...CUT, value: 5, format: { signDisplay: 'always' }, duration: 120 }
 		});
 		const sign = char('pre', 'sign:0')!;
 		expect(sign.textContent).toBe('+');
@@ -289,8 +325,8 @@ describe('AnimatedNumber', () => {
 		await view.rerender({ value: 12345 });
 		expect(running()).toHaveLength(0);
 		expect(exiting()).toHaveLength(0);
-		expect(numerals()).toHaveLength(5);
-		expect(shown()).toBe('12,345');
+		expect(numerals()).toHaveLength(0);
+		expect(text().textContent).toBe('12,345');
 	});
 
 	test('turning animated off in the middle of a change ends it', async () => {
@@ -312,12 +348,12 @@ describe('AnimatedNumber', () => {
 		await view.rerender({ value: 12345 });
 		expect(running()).toHaveLength(0);
 		expect(exiting()).toHaveLength(0);
-		expect(shown()).toBe('12,345');
+		expect(text().textContent).toBe('12,345');
 	});
 
 	test('a number that changes width slides its symbols to their new place', async () => {
 		const view = await render(Harness, {
-			props: { value: 5, format: { style: 'currency', currency: 'USD' }, duration: 400 }
+			props: { ...CUT, value: 5, format: { style: 'currency', currency: 'USD' }, duration: 400 }
 		});
 		const currency = char('pre', 'currency:0')!;
 		const before = currency.getBoundingClientRect().left;
@@ -335,7 +371,7 @@ describe('AnimatedNumber', () => {
 
 	test('a locale written from right to left puts its symbols on that side of the digits', async () => {
 		await render(Harness, {
-			props: { value: 0.25, locale: 'ar-EG', format: { style: 'percent' } }
+			props: { ...CUT, value: 0.25, locale: 'ar-EG', format: { style: 'percent' } }
 		});
 
 		expect(root().dir).toBe('rtl');
@@ -351,7 +387,7 @@ describe('AnimatedNumber', () => {
 
 	test('the same number in a new format object is not a change', async () => {
 		const view = await render(Harness, {
-			props: { value: 1284, format: { maximumFractionDigits: 0 } }
+			props: { ...CUT, value: 1284, format: { maximumFractionDigits: 0 } }
 		});
 
 		await view.rerender({ format: { maximumFractionDigits: 0 } });

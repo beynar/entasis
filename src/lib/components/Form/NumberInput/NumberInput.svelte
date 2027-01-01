@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { decrease: en.decrease, increase: en.increase, locale: en.locale, value: en.value };
+</script>
+
 <script lang="ts">
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
@@ -15,7 +22,6 @@
 	import { createFieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
 	import type { NumberInputCommitReason, NumberInputProps } from './numberInput.props.js';
 	import { useNumberInputTheme } from './numberInput.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import {
 		cleanFloatingPoint,
@@ -58,7 +64,7 @@
 		id: idProp,
 		...rest
 	}: NumberInputProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	if (value === undefined) value = untrack(() => boundDefault(defaultValue));
 
 	const generatedId = $props.id();
@@ -103,9 +109,6 @@
 		get disabled() {
 			return disabled;
 		},
-		set disabled(v: boolean | undefined) {
-			disabled = v;
-		},
 		get readOnly() {
 			return readOnly;
 		},
@@ -117,9 +120,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(v: string | undefined) {
-			name = v;
 		},
 		onValidate: (val): FieldValidatorResult => {
 			if (typeof val === 'number') {

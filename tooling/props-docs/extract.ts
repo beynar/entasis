@@ -229,6 +229,15 @@ function describeType(
 		return { value: authored, type: truncate(resolved) };
 	}
 
+	// `Partial<Messages>` hides the shape of its argument like a bare name does.
+	if (/^Partial<[A-Za-z_$][\w$]*>$/.test(resolved)) {
+		const whole = propType.getNonNullableType().getAliasTypeArguments()[0];
+		const expanded = whole && expandAlias(whole, location, checker);
+		if (expanded) {
+			return { value: resolved, type: truncate(expanded.replace(/^( {2}[\w$]+):/gm, '$1?:')) };
+		}
+	}
+
 	if (isBareIdentifier(resolved)) {
 		const expanded = expandAlias(propType, location, checker);
 		if (expanded && normalize(expanded) !== normalize(resolved)) {

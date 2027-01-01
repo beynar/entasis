@@ -1,3 +1,28 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { VOICE_RECORDER_I18N } from './voiceInput.state.svelte.js';
+
+	const I18N = {
+		...VOICE_RECORDER_I18N,
+		voiceInputClear: en.voiceInputClear,
+		voiceInputMaxDuration: en.voiceInputMaxDuration,
+		voiceInputMinDuration: en.voiceInputMinDuration,
+		voiceInputPause: en.voiceInputPause,
+		voiceInputPlay: en.voiceInputPlay,
+		voiceInputSeek: en.voiceInputSeek,
+		voiceInputStart: en.voiceInputStart,
+		voiceInputStatusFinishing: en.voiceInputStatusFinishing,
+		voiceInputStatusIdle: en.voiceInputStatusIdle,
+		voiceInputStatusPlaying: en.voiceInputStatusPlaying,
+		voiceInputStatusReady: en.voiceInputStatusReady,
+		voiceInputStatusRecording: en.voiceInputStatusRecording,
+		voiceInputStatusRequesting: en.voiceInputStatusRequesting,
+		voiceInputStop: en.voiceInputStop,
+		voiceInputWaitingForMicrophone: en.voiceInputWaitingForMicrophone
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { microphoneIcon } from '$lib/components/Icons/microphone.js';
@@ -16,7 +41,6 @@
 	import { formatVoiceInputDuration, normalizeVoiceInputDuration } from './voiceInput.time.js';
 	import { useVoiceInputTheme } from './voiceInput.theme.js';
 	import { useDefaultColor } from '../../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 
 	let {
@@ -63,7 +87,7 @@
 
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedColor = $derived(useDefaultColor(color));
 	const resolvedStopLabel = $derived(stopLabel ?? t.voiceInputStop);
 	const resolvedSeekLabel = $derived(seekLabel ?? t.voiceInputSeek);
@@ -107,9 +131,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(nextName) {
-			name = nextName;
 		},
 		onValidate: (currentValue) => {
 			if (duration < normalizedMinDuration) {

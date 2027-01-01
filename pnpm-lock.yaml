@@ -26,9 +26,6 @@ importers:
       '@maskito/core':
         specifier: ^5.7.0
         version: 5.7.0
-      '@maskito/kit':
-        specifier: ^5.7.0
-        version: 5.7.0(@maskito/core@5.7.0)
       '@pierre/diffs':
         specifier: ^1.7.3
         version: 1.7.3(@shikijs/themes@4.5.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -44,9 +41,6 @@ importers:
       '@tanstack/table-core':
         specifier: 9.3.1
         version: 9.3.1
-      cn:
-        specifier: 0.5.2
-        version: 0.5.2
       colorizr:
         specifier: ^5.1.1
         version: 5.1.1
@@ -141,6 +135,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: 5.1.2
         version: 5.1.2(playwright@1.65.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))(vitest@5.1.2)
+      cn:
+        specifier: 0.5.2
+        version: 0.5.2
       cobe:
         specifier: ^2.2.0
         version: 2.2.0
@@ -836,11 +833,6 @@ packages:
 
   '@maskito/core@5.7.0':
     resolution: {integrity: sha512-HXJ0n1HsqAgCtCX+/1mvQiFSdr9CH0KNAyQznUy0lEZ7X8HW0ebbqE/+dR+HYlxrq/Q75EZzCk05xOu1hvhVXA==}
-
-  '@maskito/kit@5.7.0':
-    resolution: {integrity: sha512-knRLHjbFmum2L/LkxATE7HOZCGZh9kNRUDL5qKHEKYKZmJ41HucWN+pt+yzHRde4shpg5qxjVYkmH1RA0yRjTQ==}
-    peerDependencies:
-      '@maskito/core': ^5.7.0
 
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
@@ -3951,10 +3943,6 @@ snapshots:
   '@keyv/serialize@1.1.1': {}
 
   '@maskito/core@5.7.0': {}
-
-  '@maskito/kit@5.7.0(@maskito/core@5.7.0)':
-    dependencies:
-      '@maskito/core': 5.7.0
 
   '@oxc-project/types@0.161.0': {}
 

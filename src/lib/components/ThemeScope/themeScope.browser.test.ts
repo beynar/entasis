@@ -42,6 +42,7 @@ test('a nested scope keeps what it does not set, also in what it opens', async (
 	await render(Harness, { props: { outerRadius: 'none', density: 'compact' } });
 	expect(corner(find('#zone button'))).toBe('0px');
 	await page.getByRole('button', { name: 'Actions' }).click();
+	await expect.poll(() => find('[role=menu]')).not.toBeNull();
 	const menu = find('[role=menu]')!;
 	expect(find('#zone')!.contains(menu)).toBe(false);
 	expect(corner(menu.closest('[data-slot=popover], .raised-3'))).toBe('0px');

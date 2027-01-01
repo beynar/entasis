@@ -1,3 +1,20 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiContextCachedInput: en.aiContextCachedInput,
+		aiContextInput: en.aiContextInput,
+		aiContextOutput: en.aiContextOutput,
+		aiContextReasoning: en.aiContextReasoning,
+		aiContextRemaining: en.aiContextRemaining,
+		aiContextTitle: en.aiContextTitle,
+		aiContextUsage: en.aiContextUsage,
+		aiContextUsed: en.aiContextUsed,
+		maximumLabel: en.maximumLabel
+	};
+</script>
+
 <script lang="ts">
 	import HoverCard from '../HoverCard/HoverCard.svelte';
 	import ProgressCircle from '../ProgressCircle/ProgressCircle.svelte';
@@ -10,7 +27,6 @@
 		AIContextUsage
 	} from './aiContext.props.js';
 	import { useAIContextTheme } from './aiContext.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -31,7 +47,7 @@
 	}: AIContextProps = $props();
 
 	const conversation = getAIConversation();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const resolvedUsage = $derived(
 		usage === undefined ? conversation?.contextUsage : (usage ?? undefined)
 	);

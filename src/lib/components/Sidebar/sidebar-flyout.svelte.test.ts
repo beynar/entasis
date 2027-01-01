@@ -39,7 +39,7 @@ describe('collapsed tree flyout', () => {
 		await waitFor(() => expect(trigger()).toHaveAttribute('aria-expanded', 'true'));
 		const panelId = trigger().getAttribute('aria-controls');
 		expect(panelId).toBeTruthy();
-		expect(document.getElementById(panelId!)).toBeInTheDocument();
+		await waitFor(() => expect(document.getElementById(panelId!)).toBeInTheDocument());
 		expect(document.querySelector('[role="menu"], [role="menuitem"]')).toBeNull();
 		expect(trigger()).not.toHaveAttribute('aria-haspopup', 'menu');
 	});

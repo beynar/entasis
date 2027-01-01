@@ -1,7 +1,7 @@
 import { BROWSER } from 'esm-env';
 import { attachOptions, defineOptionAccessors } from '$lib/utils/state.svelte.js';
 import type { FieldType, FieldValue, InputType } from './field.js';
-import * as v from 'valibot';
+import { safeParse } from './checks.js';
 import { schemas } from './schemas.js';
 import { getFormInputDefinition, getRegisteredInputSchema } from '../Form/form.registry.js';
 import { getContext, onDestroy, setContext, untrack } from 'svelte';
@@ -15,8 +15,7 @@ import type { LayerHandle } from '$lib/utils/layers.svelte.js';
 import { getFirstTabbable } from '$lib/utils/focus.js';
 import { isEmptyValue, valuesEqual } from '$lib/utils/values.js';
 import { isAddressEmpty, type Address } from '../../Address/address.js';
-import { useI18nResolver } from '$lib/i18n/context.svelte.js';
-import type { Messages } from '$lib/i18n/en.js';
+import { useScopedI18nResolver } from '$lib/i18n/scoped.svelte.js';
 import {
 	fieldAriaAttributes,
 	type FieldAriaAttributes,
@@ -26,6 +25,8 @@ import {
 import {
 	describeFieldIssue,
 	resolveFieldMessages,
+	FIELD_I18N,
+	type FieldCatalogMessages,
 	type FieldMessageOverrides,
 	type FieldMessages
 } from './field.messages.js';
@@ -161,7 +162,7 @@ const FIELD_INTERNAL = Symbol('entasis:field-internal');
 class FieldInternal<T extends FieldType> {
 	options: FieldOptions<T>;
 	group: FieldGroupState | undefined;
-	resolveMessages: () => Messages;
+	resolveMessages: () => FieldCatalogMessages;
 	theme: ThemeState | undefined;
 	scope = getThemeScope();
 	hasValueGetter: boolean;
@@ -185,11 +186,11 @@ class FieldInternal<T extends FieldType> {
 	rendersAria = false;
 
 	localValue = $state<FieldValue<T> | null | undefined>(undefined);
-	localErrors = $state<string[] | boolean>([]);
+	localErrors = $state.raw<string[] | boolean>(false);
 	localFocused = $state(false);
 	initialValue = $state<FieldValue<T> | null | undefined>(undefined);
 	hasBaseline = $state(false);
-	externalErrors = $state<string[]>([]);
+	externalErrors = $state.raw<string[]>([]);
 	validating = $state(false);
 	fieldMode = $state<ValidationMode | undefined>(undefined);
 	fieldDebounce = $state<number | undefined>(undefined);
@@ -198,7 +199,7 @@ class FieldInternal<T extends FieldType> {
 	constructor(
 		options: FieldOptions<T>,
 		group: FieldGroupState | undefined,
-		resolveMessages: () => Messages,
+		resolveMessages: () => FieldCatalogMessages,
 		theme: ThemeState | undefined
 	) {
 		this.options = options;
@@ -294,7 +295,7 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 	constructor(
 		options: FieldOptions<T>,
 		group: FieldGroupState | undefined,
-		resolveMessages: () => Messages,
+		resolveMessages: () => FieldCatalogMessages,
 		theme: ThemeState | undefined
 	) {
 		super();
@@ -338,8 +339,10 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 				});
 			});
 			// A shown validation message follows the active locale: errors the catalog wrote are
-			// written again when the locale changes.
+			// written again when the locale changes. The same effect watches `disabled`: a focused
+			// control that becomes disabled gets no blur in Chromium, so `focused` would stay true.
 			$effect(() => {
+				if (this.disabled) untrack(() => leaveFocus(this, int, false));
 				const locale = int.resolveMessages().locale;
 				untrack(() => {
 					if (!int.validation || int.validation.locale === locale) return;
@@ -354,6 +357,8 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 			// several focusable parts.
 			$effect(() => {
 				const root = this.rootNode;
+				// Read so that a control that leaves the field, focused, is noticed too.
+				void this.node;
 				if (!root) return;
 				const onFocusIn = () => {
 					if (!int.focusWithin) enterFocus(this, int, root);
@@ -364,18 +369,6 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 				return () => {
 					root.removeEventListener('focusin', onFocusIn);
 					queueMicrotask(() => releaseStaleFocus(this, int));
-				};
-			});
-			// A focused control that becomes disabled or leaves the document gets no blur in
-			// Chromium, so `focused` would stay true.
-			$effect(() => {
-				if (!this.disabled) return;
-				untrack(() => leaveFocus(this, int, false));
-			});
-			$effect(() => {
-				const node = this.node;
-				return () => {
-					if (node) queueMicrotask(() => releaseStaleFocus(this, int));
 				};
 			});
 			onDestroy(() => {
@@ -649,7 +642,7 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 		const schema = definition
 			? getRegisteredInputSchema(definition, Boolean(this.required))
 			: schemas[this.required ? 'required' : 'optional'][type as InputType];
-		return v.safeParse(schema, value);
+		return safeParse(schema, value);
 	}
 
 	get isValid() {
@@ -945,7 +938,7 @@ function releaseStaleFocus<T extends FieldType>(
 
 export const createFieldState = <T extends FieldType>(options: FieldOptions<T>): FieldState<T> => {
 	const group = getContext<FieldGroupState | undefined>(FIELD_GROUP_CONTEXT);
-	const resolveMessages = useI18nResolver();
+	const resolveMessages = useScopedI18nResolver(FIELD_I18N);
 	// Focus that moves into a popup the field opened (a Select listbox, a date picker) stays inside
 	// the field even though the popup is portaled elsewhere in the document.
 	const theme = getContext<ThemeState | undefined>('entasisTheme');

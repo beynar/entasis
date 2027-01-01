@@ -1,10 +1,16 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { locale: en.locale, meter: en.meter, meterSegment: en.meterSegment };
+</script>
+
 <script lang="ts" generics="T = unknown">
 	import TextFit from '../Slot/TextFit.svelte';
 	import type { MeterProps, MeterStep } from './meter.props.js';
 	import { useMeterTheme } from './meter.theme.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { useSpringState } from '$lib/utils/spring.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import {
 		clampRange,
 		formatRangeValue,
@@ -36,7 +42,7 @@
 		description,
 		theme
 	}: MeterProps<T> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 
 	const id = $props.id();

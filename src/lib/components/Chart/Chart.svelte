@@ -1,8 +1,12 @@
+<script lang="ts" module>
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { CHART_I18N } from './chart.tooltip.js';
+</script>
+
 <script lang="ts" generics="TRow extends object">
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import type { ChartProps } from './chart.props.js';
 	import { ChartState } from './chart.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import ToggleButtonGroup from '../ToggleButtonGroup/ToggleButtonGroup.svelte';
 
 	let {
@@ -28,7 +32,7 @@
 		theme,
 		...attachments
 	}: ChartProps<TRow> = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(CHART_I18N));
 
 	const generatedId = $props.id();
 	const idPrefix = `entasis-chart-${generatedId.replaceAll(/[^a-zA-Z0-9_-]/g, '')}`;

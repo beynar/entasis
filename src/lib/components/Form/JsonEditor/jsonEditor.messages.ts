@@ -1,12 +1,82 @@
 // Says a validator issue to the user, from the i18n catalog (law 11). The schema's own
 // `errorMessage` wins, as the app's wording for that value.
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import type { FieldMessages } from '../Field/field.messages.js';
 import type { JsonType } from './jsonEditor.schema.js';
 import type { JsonIssue } from './jsonEditor.validate.js';
 
+/** The English words the editor and its parts show. */
+export const JSON_EDITOR_I18N = {
+	close: en.close,
+	copyFailed: en.copyFailed,
+	dragToReorder: en.dragToReorder,
+	jsonAddItem: en.jsonAddItem,
+	jsonAddList: en.jsonAddList,
+	jsonAddObject: en.jsonAddObject,
+	jsonAddProperty: en.jsonAddProperty,
+	jsonChangeType: en.jsonChangeType,
+	jsonClearValue: en.jsonClearValue,
+	jsonCollapse: en.jsonCollapse,
+	jsonCollapseAll: en.jsonCollapseAll,
+	jsonCopied: en.jsonCopied,
+	jsonCopy: en.jsonCopy,
+	jsonDatePart: en.jsonDatePart,
+	jsonDuplicate: en.jsonDuplicate,
+	jsonEmptyArray: en.jsonEmptyArray,
+	jsonEmptyObject: en.jsonEmptyObject,
+	jsonExpand: en.jsonExpand,
+	jsonExpandAll: en.jsonExpandAll,
+	jsonInvalidSyntax: en.jsonInvalidSyntax,
+	jsonIssueAbove: en.jsonIssueAbove,
+	jsonIssueBelow: en.jsonIssueBelow,
+	jsonIssueConst: en.jsonIssueConst,
+	jsonIssueContains: en.jsonIssueContains,
+	jsonIssueCount: en.jsonIssueCount,
+	jsonIssueDependent: en.jsonIssueDependent,
+	jsonIssueEnum: en.jsonIssueEnum,
+	jsonIssueFormat: en.jsonIssueFormat,
+	jsonIssueKeyInvalid: en.jsonIssueKeyInvalid,
+	jsonIssueKeyTaken: en.jsonIssueKeyTaken,
+	jsonIssueMaxItems: en.jsonIssueMaxItems,
+	jsonIssueMaxProperties: en.jsonIssueMaxProperties,
+	jsonIssueMinItems: en.jsonIssueMinItems,
+	jsonIssueMinProperties: en.jsonIssueMinProperties,
+	jsonIssueMultipleOf: en.jsonIssueMultipleOf,
+	jsonIssueNotAllowed: en.jsonIssueNotAllowed,
+	jsonIssueNoVariant: en.jsonIssueNoVariant,
+	jsonIssueType: en.jsonIssueType,
+	jsonIssueUnique: en.jsonIssueUnique,
+	jsonItemCount: en.jsonItemCount,
+	jsonMoved: en.jsonMoved,
+	jsonMoveDown: en.jsonMoveDown,
+	jsonMoveUp: en.jsonMoveUp,
+	jsonOption: en.jsonOption,
+	jsonPropertyCount: en.jsonPropertyCount,
+	jsonPropertyName: en.jsonPropertyName,
+	jsonRedone: en.jsonRedone,
+	jsonRemoveValue: en.jsonRemoveValue,
+	jsonRowActions: en.jsonRowActions,
+	jsonTimePart: en.jsonTimePart,
+	jsonTypeArray: en.jsonTypeArray,
+	jsonTypeBoolean: en.jsonTypeBoolean,
+	jsonTypeInteger: en.jsonTypeInteger,
+	jsonTypeNull: en.jsonTypeNull,
+	jsonTypeNumber: en.jsonTypeNumber,
+	jsonTypeObject: en.jsonTypeObject,
+	jsonTypeString: en.jsonTypeString,
+	jsonUndone: en.jsonUndone,
+	jsonUnset: en.jsonUnset,
+	jsonVariant: en.jsonVariant,
+	jsonViewLabel: en.jsonViewLabel,
+	jsonViewRaw: en.jsonViewRaw,
+	jsonViewTree: en.jsonViewTree
+};
+
+export type JsonEditorMessages = Pick<Messages, keyof typeof JSON_EDITOR_I18N>;
+
 /** The catalog's name for a JSON type. */
-export const jsonTypeLabel = (type: JsonType, t: Messages): string => {
+export const jsonTypeLabel = (type: JsonType, t: JsonEditorMessages): string => {
 	switch (type) {
 		case 'string':
 			return t.jsonTypeString;
@@ -28,7 +98,7 @@ export const jsonTypeLabel = (type: JsonType, t: Messages): string => {
 /** The message for one issue. */
 export const describeJsonIssue = (
 	issue: JsonIssue,
-	t: Messages,
+	t: JsonEditorMessages,
 	messages: FieldMessages
 ): string => {
 	if (issue.message) return issue.message;

@@ -1,7 +1,24 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { FILE_SIZE_I18N } from '$lib/utils/formatFileSize.js';
+
+	const I18N = {
+		...FILE_SIZE_I18N,
+		aiFileStatusFailed: en.aiFileStatusFailed,
+		aiFileStatusPending: en.aiFileStatusPending,
+		aiFileStatusUploaded: en.aiFileStatusUploaded,
+		aiFileStatusUploading: en.aiFileStatusUploading,
+		remove: en.remove,
+		retry: en.retry,
+		uploadCancel: en.uploadCancel,
+		uploadList: en.uploadList
+	};
+</script>
+
 <script lang="ts" generics="Item extends UploadListItem">
 	import { untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createFocusHandoff } from '$lib/utils/focusHandoff.js';
 	import { formatFileSize } from '$lib/utils/formatFileSize.js';
 	import { useRevealSlide } from '$lib/utils/motion/index.js';
@@ -36,7 +53,7 @@
 		...attachments
 	}: UploadListProps<Item> = $props();
 
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useUploadListTheme(theme));
 	const density = $derived(useDefaultDensity(densityProp));
 	const reveal = useRevealSlide();

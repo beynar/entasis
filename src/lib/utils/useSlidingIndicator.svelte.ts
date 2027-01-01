@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { beforePaint } from './layoutPhase.js';
 import { prefersReducedMotion } from './motion.svelte.js';
 
 // Only bridge a client-side navigation. Nothing is written during SSR and an
@@ -174,7 +175,20 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		});
 	};
 
-	const place = (index = options.activeIndex(), animate = false) => {
+	let pendingPlace: (() => void) | undefined;
+	/** Places it before the next paint, with every other indicator that asked. */
+	const requestPlace = (animate = false) => {
+		pendingPlace?.();
+		pendingPlace = beforePaint(() => {
+			pendingPlace = undefined;
+			const index = untrack(options.activeIndex);
+			const el = index >= 0 ? items[index] : undefined;
+			const box = el && isLaidOut(el) ? options.getStyle(el) : undefined;
+			return () => untrack(() => place(index, animate, box));
+		});
+	};
+
+	const place = (index = options.activeIndex(), animate = false, measured?: string) => {
 		if (index < 0) {
 			if (style !== '') style = '';
 			destination = undefined;
@@ -185,11 +199,11 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 		}
 		const el = items[index];
 		if (!el) return;
-		if (!isLaidOut(el)) {
+		if (measured === undefined && !isLaidOut(el)) {
 			resetUnlaidOut();
 			return;
 		}
-		const nextStyle = options.getStyle(el);
+		const nextStyle = measured ?? options.getStyle(el);
 		activeKey = options.continuityKey?.();
 		if (!isHydrated && activeKey) {
 			const pending = handoffs.get(el.ownerDocument);
@@ -223,7 +237,8 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 	$effect(() => {
 		const index = options.activeIndex();
 		options.observe?.();
-		untrack(() => place(index, placedIndex >= 0 && placedIndex !== index));
+		if (placedIndex < 0) requestPlace();
+		else untrack(() => place(index, placedIndex !== index));
 	});
 
 	return {
@@ -262,8 +277,9 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 				ro = new ResizeObserver(schedulePlace);
 				ro.observe(node);
 				for (const el of items) if (el) ro.observe(el);
-				place();
+				requestPlace();
 				return () => {
+					pendingPlace?.();
 					if (activeKey && style && isVisible)
 						savePosition(node.ownerDocument, activeKey, painted ?? style);
 					ro?.disconnect();
@@ -276,7 +292,7 @@ export const useSlidingIndicator = (options: SlidingIndicatorOptions) => {
 			untrack(() => {
 				items[index] = node;
 				ro?.observe(node);
-				place();
+				if (index === options.activeIndex()) requestPlace();
 				return () => {
 					ro?.unobserve(node);
 					items[index] = undefined;

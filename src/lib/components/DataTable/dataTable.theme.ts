@@ -108,7 +108,7 @@ const headerMenuButton = cva({
 	defaultVariants: { active: false }
 });
 const dragHandle = cva({
-	base: 'pointer-events-none absolute -top-1.5 start-1/2 z-30 grid h-4 w-8 -translate-x-1/2 cursor-grab place-items-center text-neutral/70 opacity-0 outline-none transition-[color,opacity] group-hover/data-table-header:pointer-events-auto group-hover/data-table-header:opacity-100 hover:text-neutral focus-visible:pointer-events-auto focus-visible:text-primary-readable focus-visible:opacity-100 active:cursor-grabbing disabled:pointer-events-none'
+	base: 'pointer-events-none absolute -top-1.5 start-1/2 z-30 grid h-4 w-8 -translate-x-1/2 cursor-grab touch-none place-items-center text-neutral/70 opacity-0 outline-none transition-[color,opacity] group-hover/data-table-header:pointer-events-auto group-hover/data-table-header:opacity-100 hover:text-neutral focus-visible:pointer-events-auto focus-visible:text-primary-readable focus-visible:opacity-100 active:cursor-grabbing disabled:pointer-events-none'
 });
 const dragThumb = cva({
 	base: 'h-1 w-5 rounded-full bg-current shadow-[0_0_0_1px_var(--color-surface)]'
@@ -185,7 +185,7 @@ const selectionCheckboxControl = cva({
 	base: '!h-full !w-full !min-h-0 !rounded-none focus:ring-inset focus:ring-offset-0'
 });
 const selectionCheckboxIndicator = cva({ base: '!size-4 !rounded-sm' });
-// The row grip fills its cell, so the whole cell drags; a dragged row dims (useDndList's
+// The row grip fills its cell, so the whole cell drags; a dragged row dims (reorderList's
 // `data-dnd-dragging`) while the drop line shows where it lands.
 const rowDragCell = cva({ base: 'p-0' });
 const rowDragHandle = cva({

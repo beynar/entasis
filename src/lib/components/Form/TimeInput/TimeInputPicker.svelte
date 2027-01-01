@@ -1,13 +1,20 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { hour: en.hour, minute: en.minute, second: en.second, timePicker: en.timePicker };
+</script>
+
 <script lang="ts">
-	import { maskitoWithTimeDefaults, type MaskitoTimeParams } from '@maskito/kit';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import type { Sizes } from '$lib/types/theme.js';
 	import WheelPicker from '../WheelPicker/WheelPicker.svelte';
 	import { useTimeInputTheme, type TimeInputThemeProps } from './timeInput.theme.js';
+	import { hasPeriod, type TimeFormat, type timeSegments } from './timeInputValue.js';
 
 	type TimeInputPickerProps = {
 		id: string;
-		params: MaskitoTimeParams;
+		format: TimeFormat;
+		segments: ReturnType<typeof timeSegments>;
 		display: string | null;
 		disabled?: boolean;
 		readOnly?: boolean;
@@ -18,7 +25,8 @@
 
 	let {
 		id,
-		params,
+		format,
+		segments,
 		display,
 		disabled,
 		readOnly,
@@ -28,34 +36,33 @@
 	}: TimeInputPickerProps = $props();
 
 	const classes = $derived(useTimeInputTheme(theme));
-	const t = $derived(useI18n());
-	const columns = $derived.by(() => {
-		const {
-			timeSegmentMinValues: min,
-			timeSegmentMaxValues: max,
-			mode,
-			dayPeriod
-		} = maskitoWithTimeDefaults(params);
-		const numeric = {
-			HH: ['hours', t.hour, mode.includes('AA') ? 12 : 24],
-			MM: ['minutes', t.minute, 60],
-			SS: ['seconds', t.second, 60],
-			MSS: ['milliseconds', 'ms', 1000]
-		} as const;
-		return mode.split(/[:. ]/).map((token) => {
-			if (token === 'AA') return { token, label: 'AM/PM', items: dayPeriod, loop: false };
-			const [key, label, fullRange] = numeric[token as keyof typeof numeric];
-			const first = Math.trunc(min[key]);
-			const length = Math.trunc(max[key]) - first + 1;
-			const items = Array.from({ length }, (_, i) => String(first + i).padStart(token.length, '0'));
-			return { token, label, items, loop: length === fullRange };
-		});
+	const t = $derived(useScopedI18n(I18N));
+	const labels = $derived({
+		hours: t.hour,
+		minutes: t.minute,
+		seconds: t.second,
+		milliseconds: 'ms'
 	});
+	const columns = $derived([
+		...segments.map(({ unit, length, min, max }) => ({
+			unit,
+			label: labels[unit],
+			items: Array.from({ length: max - min + 1 }, (_, index) =>
+				String(min + index).padStart(length, '0')
+			),
+			loop:
+				max - min + 1 ===
+				(unit === 'milliseconds' ? 1000 : unit !== 'hours' ? 60 : hasPeriod(format) ? 12 : 24)
+		})),
+		...(hasPeriod(format)
+			? [{ unit: 'period' as const, label: 'AM/PM', items: ['AM', 'PM'], loop: false }]
+			: [])
+	]);
 	const parts = $derived(display?.split(/[:.\s]/));
 
 	function choose(column: number, next: string) {
 		let index = 0;
-		const text = params.mode.replace(' ', '\u00a0').replace(/HH|MM|MSS|SS|AA/g, () => {
+		const text = format.replace(' ', '\u00a0').replace(/HH|MM|MSS|SS|AA/g, () => {
 			const i = index++;
 			const { items } = columns[i];
 			const current = parts?.[i];
@@ -66,7 +73,7 @@
 </script>
 
 <div {id} role="group" aria-label={t.timePicker} class={classes.picker()}>
-	{#each columns as { token, items, label, loop }, i (token)}
+	{#each columns as { unit, items, label, loop }, i (unit)}
 		<div class={classes.pickerColumn()}>
 			<div class={classes.pickerLabel({ size })} aria-hidden="true">{label}</div>
 			<div class="relative">
@@ -92,9 +99,9 @@
 						}
 					}}
 				/>
-				{#if i && token !== 'AA'}
+				{#if i && unit !== 'period'}
 					<span aria-hidden="true" class={classes.pickerSeparator()}>
-						{token === 'MSS' ? '.' : ':'}
+						{unit === 'milliseconds' ? '.' : ':'}
 					</span>
 				{/if}
 			</div>

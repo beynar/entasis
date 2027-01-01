@@ -1,6 +1,25 @@
 <script lang="ts" module>
 	import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 	import { calendarTheme } from '$lib/components/Form/Calendar/calendar.theme.js';
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		calendar: en.calendar,
+		calendarChooseMonthAndYear: en.calendarChooseMonthAndYear,
+		calendarNextDecade: en.calendarNextDecade,
+		calendarNextYear: en.calendarNextYear,
+		calendarPreviousDecade: en.calendarPreviousDecade,
+		calendarPreviousYear: en.calendarPreviousYear,
+		calendarShowDaysFor: en.calendarShowDaysFor,
+		calendarWeekColumn: en.calendarWeekColumn,
+		calendarWeekLabel: en.calendarWeekLabel,
+		calendarWeekNumber: en.calendarWeekNumber,
+		month: en.month,
+		next: en.next,
+		previous: en.previous
+	};
+
 	export const setCalendarTheme = setComponentTheme<typeof calendarTheme>('calendar');
 	export const useCalendarTheme = useComponentTheme('calendar', calendarTheme);
 </script>
@@ -22,7 +41,7 @@
 	import { caretRightIcon } from '$lib/components/Icons/caretRight.js';
 	import Chip from '$lib/components/Chip/Chip.svelte';
 	import CalendarMonthYearPicker from './CalendarMonthYearPicker.svelte';
-	import { useI18n, useI18nLocale } from '$lib/i18n/context.svelte.js';
+	import { useI18nLocale } from '$lib/i18n/context.svelte.js';
 	import { formatDateCached, getDateTimeFormat } from '$lib/utils/intl.js';
 
 	let {
@@ -75,7 +94,7 @@
 	let activeView = $state<'days' | 'picker'>('days');
 	const id = $props.id();
 	const pickerId = `${id}-month-year-picker`;
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? useI18nLocale());
 	const resolvedLabel = $derived(label ?? t.calendar);
 

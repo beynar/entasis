@@ -6,13 +6,15 @@ import { on } from 'svelte/events';
 import { useTheme } from '../Theme/theme.state.svelte.js';
 import type { PopoverOpenReason, PopoverProps } from './popover.props.js';
 import type { Placement, VirtualElement } from '@floating-ui/dom';
-import { useScrollLock } from '$lib/utils/useScrollLock.svelte.js';
-import { useFocusScope } from '$lib/utils/useFocusScope.svelte.js';
-import { useTabBridge } from '$lib/utils/useTabBridge.svelte.js';
+import type { useFocusScope } from '$lib/utils/useFocusScope.svelte.js';
+import type { LazyModule } from '$lib/utils/lazyModule.svelte.js';
+import { popoverEngine } from './popover.engine.svelte.js';
 import { composedContains, getDeepActiveElement, isTextField } from '$lib/utils/focus.js';
+import { arrowGap } from './popover.geometry.js';
+import { SAFE_AREA_CLOSE_DELAY } from '$lib/utils/safeArea.constants.js';
 import { provideLayer, useParentLayer, type LayerHandle } from '$lib/utils/layers.svelte.js';
 import type { Attachment } from 'svelte/attachments';
-import { useSafeArea } from '$lib/utils/safeArea.svelte.js';
+import type { useSafeArea } from '$lib/utils/safeArea.svelte.js';
 import { trackPointer, useHoverAction } from '$lib/utils/useHoverAction.svelte.js';
 import { useOpenLifecycle, type OpenLifecycle } from '$lib/utils/openLifecycle.svelte.js';
 import {
@@ -44,17 +46,8 @@ import {
 import { usePopoverMotion, type PopoverThemeProps } from './popover.theme.js';
 import type { PopoverApi } from './popover.api.js';
 import type { PanelMorph } from './popover.morph.js';
-import {
-	applyDirectedOffset,
-	claimPopupOpen,
-	claimPopupSide,
-	createPanelPositioner,
-	directedMotion,
-	MORPH_DISTANCE,
-	releasePanelPosition,
-	type PanelDirection,
-	type PanelPlacement
-} from './popover.position.js';
+import type { PanelDirection, PanelPlacement, PanelPositioner } from './popover.position.js';
+import { claimPopupOpen, claimPopupSide } from './popover.claims.js';
 
 /** Where a floating panel was last placed; see `PopoverState.placement`. */
 export type PopoverPlacementState = Pick<PanelPlacement, 'side' | 'align' | 'anchorHidden'>;
@@ -186,9 +179,57 @@ const POPOVER_OPTION_KEYS = [
 	'motion'
 ] as const;
 
+/** The defaults of the props the state reads; see `popover.props.ts`. */
+const POPOVER_DEFAULTS: Partial<Record<(typeof POPOVER_OPTION_KEYS)[number], unknown>> = {
+	directedTransition: true,
+	closeOnEscape: true,
+	lockScroll: true,
+	closeOnMouseLeave: false,
+	debugSafeArea: false,
+	closeOnClickOutside: true,
+	openOnHover: false,
+	delay: 100,
+	closeDelay: SAFE_AREA_CLOSE_DELAY,
+	openOnClick: true,
+	mobileSheet: false,
+	inline: false,
+	haspopup: 'dialog',
+	collisionBoundary: 'visualViewport',
+	fallbackAxisSide: 'none',
+	anchorTo: 'box',
+	modal: false,
+	tabBridge: true,
+	dismissible: true,
+	morph: false
+};
+// Resolved from other options, or named differently in the props: the class defines them itself.
+const RESOLVED_KEYS = new Set<string>([
+	'id',
+	'isOpen',
+	'offset',
+	'fitTrigger',
+	'externalRef',
+	'arrow',
+	'motion'
+]);
+
 const PopoverOptionsBase = class {} as unknown as new <Payload>() => PopoverOptions<Payload>;
-defineOptionAccessors<PopoverOptions>(PopoverOptionsBase.prototype, POPOVER_OPTION_KEYS, [
-	'isOpen'
+defineOptionAccessors<PopoverOptions>(
+	PopoverOptionsBase.prototype,
+	POPOVER_OPTION_KEYS.filter((key) => !RESOLVED_KEYS.has(key)),
+	undefined,
+	POPOVER_DEFAULTS
+);
+/** Props Popover and its panel consume: what is left belongs to the panel's wrapper. */
+const PANEL_KEYS = new Set<PropertyKey>([
+	...POPOVER_OPTION_KEYS,
+	'ref',
+	'children',
+	'topLayer',
+	'mobileSheetSizeTransition',
+	'class',
+	'theme',
+	'trigger'
 ]);
 
 /** The role a non-dialog popup's content element carries, by `haspopup`. */
@@ -297,17 +338,11 @@ export class PopoverState<Payload = unknown>
 	 * The trigger the panel anchors to: the one that opened it, else the most recently attached
 	 * `reference` / `trigger` element.
 	 */
-	triggerReference: HTMLElement | null = $derived(this.activeTrigger ?? this.#latestTrigger);
-	referenceElement: HTMLElement | VirtualElement | null = $derived(
-		this.triggerReference || this.externalRef || null
-	);
-	// Svelte plays no intro for a block that is already true when it is created, so a floating
-	// panel created open (on an external `ref`, as `popconfirm()` does) renders once the popover
-	// has mounted: it animates in like any other open.
-	#mounted = $state(false);
-	/** Whether the component has mounted; a floating panel renders only from then on. */
-	get mounted() {
-		return this.#mounted;
+	get triggerReference(): HTMLElement | null {
+		return this.activeTrigger ?? this.#latestTrigger;
+	}
+	get referenceElement(): HTMLElement | VirtualElement | null {
+		return this.triggerReference || this.externalRef || null;
 	}
 	dialogElement: HTMLElement | null = $state(null);
 	/** The arrow inside the panel (`arrow`); `null` while there is none. */
@@ -358,7 +393,9 @@ export class PopoverState<Payload = unknown>
 	get children(): readonly PopoverState[] {
 		return this.#children ? this.#children.items : EMPTY_CHILDREN;
 	}
-	hasChildOpen = $derived(this.#children ? this.#children.items.some((d) => d.isOpen) : false);
+	get hasChildOpen() {
+		return this.#children ? this.#children.items.some((d) => d.isOpen) : false;
+	}
 	/** Whether the lazy mobile-sheet Dialog chunk is mounted and owns enter/exit lifecycle. */
 	mobileSheetReady = $state(false);
 	theme = useTheme();
@@ -403,22 +440,28 @@ export class PopoverState<Payload = unknown>
 	get safeArea(): PopoverSafeArea {
 		return this.#session?.safeArea ?? CLOSED_SAFE_AREA;
 	}
-	computedSize = $derived(this.theme.resolveResponsiveProps(this.size, 'normal'));
+	get computedSize() {
+		return this.theme.resolveResponsiveProps(this.size, 'normal');
+	}
 	// `inline` wins over `mobileSheet`: an in-flow panel never becomes a sheet.
-	isMobileSheet = $derived(!this.inline && !!this.mobileSheet && this.theme.isMobile);
-	computedMode: 'floating' | 'inline' | 'mobileSheet' = $derived(
-		this.inline ? 'inline' : this.isMobileSheet ? 'mobileSheet' : 'floating'
-	);
+	get isMobileSheet() {
+		return !this.inline && !!this.mobileSheet && this.theme.isMobile;
+	}
+	get computedMode(): 'floating' | 'inline' | 'mobileSheet' {
+		return this.inline ? 'inline' : this.isMobileSheet ? 'mobileSheet' : 'floating';
+	}
 	/**
 	 * Whether the panel turns out of its reference (`morph`): a floating panel anchored to an
 	 * element. One anchored to a point, in the flow or in a sheet opens as usual.
 	 */
-	morphs = $derived(
-		!!this.morph &&
+	get morphs() {
+		return (
+			!!this.morph &&
 			BROWSER &&
 			this.computedMode === 'floating' &&
 			this.referenceElement instanceof HTMLElement
-	);
+		);
+	}
 	/** The morph under way or at rest, while the panel is in the page. */
 	#morph: PanelMorph | null = null;
 	/** The open state the morph last played to. */
@@ -445,14 +488,20 @@ export class PopoverState<Payload = unknown>
 	 * page behind it `inert`. An inline panel sits in the page and never is; the mobile sheet is a
 	 * modal Dialog of its own.
 	 */
-	isModal = $derived(!!this.modal && this.computedMode === 'floating');
+	get isModal() {
+		return !!this.modal && this.computedMode === 'floating';
+	}
 	/**
 	 * Whether the panel holds dialog content. Menus, listboxes, trees and grids render a plain
 	 * wrapper instead of an unnamed `<dialog>`, and their trigger controls the role owner inside.
 	 */
-	isDialogPopup = $derived((this.haspopup ?? 'dialog') === 'dialog');
+	get isDialogPopup() {
+		return (this.haspopup ?? 'dialog') === 'dialog';
+	}
 	/** The id of the element `aria-controls` points at while open. */
-	controlsId = $derived(this.isDialogPopup ? this.id : (this.#popupOwnerId ?? this.id));
+	get controlsId() {
+		return this.isDialogPopup ? this.id : (this.#popupOwnerId ?? this.id);
+	}
 	/**
 	 * Trigger state in the library's semantic vocabulary: spread on the built-in Button, and
 	 * written as the matching ARIA attributes by `reference` for a snippet trigger.
@@ -467,7 +516,9 @@ export class PopoverState<Payload = unknown>
 	 * markup; `reference` keeps them right on the client (with several triggers, only the anchored
 	 * one reads as expanded: its effect runs after the template's).
 	 */
-	triggerAttributes = $derived(popupTriggerAttributes(this.triggerProps));
+	get triggerAttributes() {
+		return popupTriggerAttributes(this.triggerProps);
+	}
 	/**
 	 * Whether Tab is bridged between the trigger and the portaled panel: a floating dialog popup
 	 * opened from a trigger, unless `tabBridge` is off. Menus, listboxes and the like manage focus
@@ -511,7 +562,9 @@ export class PopoverState<Payload = unknown>
 			{ motion: this.motion, transition: this.transition }
 		)
 	);
-	computedPosition = $derived(this.theme.resolveResponsiveProps(this.position, 'top'));
+	get computedPosition() {
+		return this.theme.resolveResponsiveProps(this.position, 'top');
+	}
 
 	#hoverAction: ReturnType<typeof useHoverAction> | null = null;
 	#stopHoverRoot: (() => void) | null = null;
@@ -555,12 +608,85 @@ export class PopoverState<Payload = unknown>
 	/** The reading direction logical sides and start/end alignment resolve with. */
 	#direction = useDirection(this.#anchorElement);
 
-	constructor(options: PopoverOptions<Payload>) {
+	#openState: { value: boolean };
+	#fallbackId: string;
+	#options: Record<PropertyKey, unknown>;
+
+	get id(): string {
+		return (this.#options.id as string | undefined) || this.#fallbackId;
+	}
+	get isOpen(): boolean {
+		return this.#openState.value;
+	}
+	set isOpen(value: boolean) {
+		this.#openState.value = value;
+	}
+	get externalRef() {
+		return this.#options.ref as PopoverOptions['externalRef'];
+	}
+	/** Listboxes align with their field. Custom placement has no side to point from. */
+	get #ownArrow() {
+		const local = this.#options.arrow as PopoverOptions['arrow'];
+		if (this.haspopup === 'listbox' || this.positionPanel) return local ?? false;
+		return local ?? this.theme.popover?.arrow ?? false;
+	}
+	/** A panel that covers its reference has nothing to point at. */
+	get arrow() {
+		return this.morphs ? false : this.#ownArrow;
+	}
+	get offset(): number | undefined {
+		return (
+			(this.#options.offset as number | undefined) ?? (this.morphs ? 0 : arrowGap(this.#ownArrow))
+		);
+	}
+	/** A panel narrower than the reference it grows from would shrink instead. */
+	get fitTrigger(): boolean | 'grow' {
+		return (
+			(this.#options.fitTrigger as boolean | 'grow' | undefined) ?? (this.morphs ? 'grow' : false)
+		);
+	}
+	get motion() {
+		return (this.#options.theme as PopoverThemeProps | undefined)?.motion;
+	}
+	/** What the panel shows, when its owner fetches it apart. */
+	#contents: (() => LazyModule<unknown> | undefined) | undefined;
+	#load = () => Promise.all([popoverEngine.load(), this.#contents?.()?.load()]);
+	/** Whether what the panel shows is here: it never opens empty, to grow a moment later. */
+	get contentsLoaded(): boolean {
+		return this.#contents?.()?.current !== null;
+	}
+	get loaded(): boolean {
+		return !!popoverEngine.current && this.contentsLoaded;
+	}
+	/** Whether there is a panel to render: open, closing, or a sheet, whose Dialog stays mounted. */
+	get live(): boolean {
+		return this.isOpen || this.lifecycle.status !== 'closed' || this.isMobileSheet;
+	}
+	/** The attributes and attachments given to Popover, for the panel's wrapper. */
+	get attachments(): Record<PropertyKey, unknown> {
+		const rest: Record<PropertyKey, unknown> = {};
+		for (const key of Reflect.ownKeys(this.#options)) {
+			if (!PANEL_KEYS.has(key)) rest[key] = this.#options[key];
+		}
+		return rest;
+	}
+
+	constructor(
+		options: object,
+		openState: { value: boolean },
+		fallbackId: string,
+		contents?: () => LazyModule<unknown> | undefined
+	) {
 		super();
+		this.#contents = contents;
 		attachOptions(this, options);
+		this.#options = options as Record<PropertyKey, unknown>;
+		this.#openState = openState;
+		this.#fallbackId = fallbackId;
 		this.lifecycle = useOpenLifecycle({
 			isOpen: () => this.isOpen,
-			external: () => this.isMobileSheet && this.mobileSheetReady,
+			external: () => this.isMobileSheet && this.mobileSheetReady && this.contentsLoaded,
+			pending: () => (this.isOpen && !this.loaded ? this.#load() : undefined),
 			onAfterOpen: () => this.onAfterOpen?.(this),
 			onAfterClose: () => {
 				this.#currentSession?.focusScope.restore();
@@ -577,19 +703,12 @@ export class PopoverState<Payload = unknown>
 		if (BROWSER) {
 			// The parent registers its children whatever their payload type.
 			if (this.parent) onMount(this.parent.addChild(this as unknown as PopoverState));
-			onMount(() => {
-				this.#mounted = true;
-			});
-			onDestroy(() => {
-				this.#stopHoverRoot?.();
-				this.#stopHoverRoot = null;
-				this.#hoverAction = null;
-			});
 			// Combined `.pre` effect: clears stale open details on external open-state changes, and
 			// treats an external open (bound `open` prop / `defaultOpen`) as programmatic so focus
 			// returns to whatever had it when it opened.
 			$effect.pre(() => {
 				const open = this.isOpen;
+				if (open) void this.#load();
 				untrack(() => {
 					if (open) this.#currentSession?.focusScope.reopen();
 					if (this.#appliedOpen !== open) this.lastOpenChange = null;
@@ -602,11 +721,19 @@ export class PopoverState<Payload = unknown>
 					}
 				});
 			});
-			onDestroy(() => {
-				this.#destroyed = true;
-			});
 			$effect(() => {
 				if (this.morph) void loadMorph();
+				untrack(() => {
+					if (this.isOpen) return void this.#load();
+					popoverEngine.warm();
+					this.#contents?.()?.warm();
+				});
+			});
+			onDestroy(() => {
+				this.#destroyed = true;
+				this.#stopHoverRoot?.();
+				this.#stopHoverRoot = null;
+				this.#hoverAction = null;
 			});
 		}
 	}
@@ -616,7 +743,7 @@ export class PopoverState<Payload = unknown>
 	 * transition has finished. `PopoverSession` is rendered while this holds.
 	 */
 	get sessionActive(): boolean {
-		return this.isOpen || this.lifecycle.status !== 'closed';
+		return this.loaded && (this.isOpen || this.lifecycle.status !== 'closed');
 	}
 
 	/**
@@ -626,6 +753,7 @@ export class PopoverState<Payload = unknown>
 	 * with that component.
 	 */
 	openSession = () => {
+		const { useFocusScope, useSafeArea, useTabBridge, useScrollLock } = popoverEngine.current!;
 		// The mobile sheet delegates to a Dialog, which registers its own layer.
 		// An inline panel sits in the flow and is not dismissed by an outside press; Escape still
 		// reaches it while it is the top layer.
@@ -1101,10 +1229,15 @@ export class PopoverState<Payload = unknown>
 		placement: Placement,
 		{ direction = 'ltr', intro = true }: { direction?: PanelDirection; intro?: boolean } = {}
 	) => {
-		const motion = directedMotion(placement, direction, this.morphs ? MORPH_DISTANCE : undefined);
+		const engine = popoverEngine.current!;
+		const motion = engine.directedMotion(
+			placement,
+			direction,
+			this.morphs ? engine.MORPH_DISTANCE : undefined
+		);
 		this.transformOrigin = motion.transformOrigin;
-		if (intro) applyDirectedOffset(this.computedTransition.in, motion);
-		applyDirectedOffset(this.computedTransition.out, motion);
+		if (intro) engine.applyDirectedOffset(this.computedTransition.in, motion);
+		engine.applyDirectedOffset(this.computedTransition.out, motion);
 	};
 
 	/** Records a placement, reassigning only what changed so styling hooks don't churn on scroll. */
@@ -1135,51 +1268,56 @@ export class PopoverState<Payload = unknown>
 	// floating-ui placement lives in `popover.position.ts`. Its inputs are read when a placement
 	// runs: the mount placement runs inside the `dialog` attachment, so a change to any of them
 	// re-places an open panel.
-	#positioner = createPanelPositioner({
-		reference: () => this.referenceElement,
-		// Inline panels and mobile sheets are laid out by the document, never by floating-ui.
-		floating: () => !this.inline && !this.isMobileSheet,
-		// Untracked: floating-ui runs its first observed update synchronously inside the panel
-		// attachment, which would otherwise re-run (and re-mount the placement) when the opening
-		// transition ends. The catch-up placement in `dialog` covers that moment instead.
-		settled: () => untrack(() => this.lifecycle.status === 'open'),
-		placement: () => this.computedPosition,
-		offset: () => this.offset,
-		fitTrigger: () => this.fitTrigger,
-		positionPanel: () => this.positionPanel,
-		direction: this.#direction,
-		collisionBoundary: () => this.collisionBoundary,
-		shiftBoundary: () => this.shiftBoundary,
-		fallbackAxisSide: () => this.fallbackAxisSide,
-		anchorTo: () => this.anchorTo,
-		anchorPoint: this.#anchorPoint,
-		arrow: () => (this.arrow && this.computedMode === 'floating' ? this.arrowElement : null),
-		setMinWidth: (width) => {
-			this.triggerWidth = width;
-		},
-		// `positionPanel` places synchronously, inside the panel attachment: nothing read here may
-		// become one of its dependencies.
-		onPlace: ({ panel, placement, side, align, anchorHidden, direction, mount }) =>
-			untrack(() => {
-				this.#setPlacement({ side, align, anchorHidden });
-				this.safeArea.updateAreas();
-				if (placement && this.directedTransition) {
-					this.applyDirectedTransition(placement, {
-						direction,
-						intro: mount && this.lifecycle.status !== 'open'
-					});
-				}
-				if (mount) this.#startMorph(panel);
-			}),
-		cover: () => this.morphs,
-		// The on-screen keyboard hides a reference as scrolling does: it covers it, or shrinks the
-		// scroll container around it. Hiding the panel then would take the field being typed in
-		// away, and the keyboard with it.
-		staysShown: () => {
-			const active = getDeepActiveElement(this.dialogElement?.ownerDocument ?? document);
-			return isTextField(active) && this.#focusInPanel(active);
-		}
-	});
+	#ownPositioner: PanelPositioner | null = null;
+	get #positioner() {
+		return (this.#ownPositioner ??= this.#createPositioner());
+	}
+	#createPositioner = () =>
+		popoverEngine.current!.createPanelPositioner({
+			reference: () => this.referenceElement,
+			// Inline panels and mobile sheets are laid out by the document, never by floating-ui.
+			floating: () => !this.inline && !this.isMobileSheet,
+			// Untracked: floating-ui runs its first observed update synchronously inside the panel
+			// attachment, which would otherwise re-run (and re-mount the placement) when the opening
+			// transition ends. The catch-up placement in `dialog` covers that moment instead.
+			settled: () => untrack(() => this.lifecycle.status === 'open'),
+			placement: () => this.computedPosition,
+			offset: () => this.offset,
+			fitTrigger: () => this.fitTrigger,
+			positionPanel: () => this.positionPanel,
+			direction: this.#direction,
+			collisionBoundary: () => this.collisionBoundary,
+			shiftBoundary: () => this.shiftBoundary,
+			fallbackAxisSide: () => this.fallbackAxisSide,
+			anchorTo: () => this.anchorTo,
+			anchorPoint: this.#anchorPoint,
+			arrow: () => (this.arrow && this.computedMode === 'floating' ? this.arrowElement : null),
+			setMinWidth: (width) => {
+				this.triggerWidth = width;
+			},
+			// `positionPanel` places synchronously, inside the panel attachment: nothing read here may
+			// become one of its dependencies.
+			onPlace: ({ panel, placement, side, align, anchorHidden, direction, mount }) =>
+				untrack(() => {
+					this.#setPlacement({ side, align, anchorHidden });
+					this.safeArea.updateAreas();
+					if (placement && this.directedTransition) {
+						this.applyDirectedTransition(placement, {
+							direction,
+							intro: mount && this.lifecycle.status !== 'open'
+						});
+					}
+					if (mount) this.#startMorph(panel);
+				}),
+			cover: () => this.morphs,
+			// The on-screen keyboard hides a reference as scrolling does: it covers it, or shrinks the
+			// scroll container around it. Hiding the panel then would take the field being typed in
+			// away, and the keyboard with it.
+			staysShown: () => {
+				const active = getDeepActiveElement(this.dialogElement?.ownerDocument ?? document);
+				return isTextField(active) && this.#focusInPanel(active);
+			}
+		});
 
 	/** Places the floating panel against its reference once; see `PanelPositioner.place`. */
 	place = (node: HTMLElement, mount = false) => this.#positioner.place(node, mount);
@@ -1190,14 +1328,14 @@ export class PopoverState<Payload = unknown>
 		if (this.inline) {
 			// No portal, no fixed placement: the wrapper stays where the component is rendered.
 			this.triggerWidth = null;
-			releasePanelPosition(node, true);
+			popoverEngine.current?.releasePanelPosition(node, true);
 			return () => {
 				this.dialogElement = null;
 			};
 		}
 		if (this.isMobileSheet) {
 			this.triggerWidth = null;
-			releasePanelPosition(node, false);
+			popoverEngine.current?.releasePanelPosition(node, false);
 			return () => {
 				this.dialogElement = null;
 			};

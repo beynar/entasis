@@ -34,7 +34,6 @@
 	// A static chip is a `<span>`, like its prefix and suffix wrappers: a chip sits in running text
 	// (a paragraph, a button, a link), where only phrasing content is valid.
 	const as = $derived(link ? 'a' : onclick || onpointerenter || onpointerleave ? 'button' : 'span');
-	const isEmpty = $derived(!children && !prefix && !suffix);
 </script>
 
 <svelte:element
@@ -67,11 +66,11 @@
 		position,
 		className,
 		isLink: as === 'a',
-		isEmpty
+		isEmpty: !children && !prefix && !suffix
 	})}
 	{...attachments}
 >
-	<Slot as="span" render={prefix} class={classes.prefix({ size })} />
-	<Slot render={children} />
-	<Slot as="span" render={suffix} class={classes.suffix({ size })} />
+	{#if prefix}<Slot as="span" render={prefix} class={classes.prefix({ size })} />{/if}
+	{#if typeof children === 'string'}{children}{:else}{@render children?.()}{/if}
+	{#if suffix}<Slot as="span" render={suffix} class={classes.suffix({ size })} />{/if}
 </svelte:element>

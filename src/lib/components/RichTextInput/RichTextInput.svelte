@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { aiComposerPlaceholder: en.aiComposerPlaceholder };
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -12,7 +19,6 @@
 	import RichTextInputChrome from './RichTextInputChrome.svelte';
 	import { RichTextInputState } from './richTextInput.state.svelte.js';
 	import { useRichTextInputTheme } from './richTextInput.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		id: idProp,
@@ -60,7 +66,7 @@
 		fieldAttrs,
 		...attachments
 	}: Props = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const valueState = createBindableValue(
 		() => value,
 		(nextValue) => (value = nextValue),
@@ -113,9 +119,6 @@
 		},
 		get name() {
 			return name;
-		},
-		set name(nextName: string | undefined) {
-			name = nextName;
 		},
 		get onValidate() {
 			return onValidate;

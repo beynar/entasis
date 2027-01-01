@@ -1,8 +1,22 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		tourClose: en.tourClose,
+		tourDone: en.tourDone,
+		tourNext: en.tourNext,
+		tourPrevious: en.tourPrevious,
+		tourProgress: en.tourProgress,
+		tourSkip: en.tourSkip,
+		tourStepAnnouncement: en.tourStepAnnouncement
+	};
+</script>
+
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { portal } from '$lib/attachments/portal.js';
 	import { getThemeScope, themeScopeVariables } from '../Theme/theme.scope.js';
 	import { fso } from '$lib/transitions/transition.js';
@@ -68,7 +82,7 @@
 	);
 
 	const uid = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const classes = $derived(useTourTheme(theme));
 	const targetArrow = $derived(usePopoverArrow(arrow, true));
 	const resolveMotion = useTourMotion();

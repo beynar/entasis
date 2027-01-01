@@ -1,14 +1,13 @@
-// This will be a collection of schemas for the form fields
+// The check each field type gets, required or not. `fieldSchemas.ts` is the public Valibot form.
 
-import * as v from 'valibot';
+import * as v from './checks.js';
 import type { InputType } from './field.js';
 
-type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
+type Schema = v.Check;
 
 const nonEmptyString = v.pipe(v.string(), v.nonEmpty());
-const nonEmptyArray = <TSchema extends Schema>(schema: TSchema) =>
-	v.pipe(v.array(schema), v.minLength(1));
-const emptyStringNull = <TSchema extends Schema>(schema: TSchema) =>
+const nonEmptyArray = (schema: Schema) => v.pipe(v.array(schema), v.minLength(1));
+const emptyStringNull = (schema: Schema) =>
 	v.union([
 		v.pipe(
 			v.literal(''),
@@ -17,7 +16,7 @@ const emptyStringNull = <TSchema extends Schema>(schema: TSchema) =>
 		schema
 	]);
 
-const emptyArrayNull = <TSchema extends Schema>(schema: TSchema) =>
+const emptyArrayNull = (schema: Schema) =>
 	v.union([
 		v.pipe(
 			v.strictTuple([]),
@@ -26,8 +25,7 @@ const emptyArrayNull = <TSchema extends Schema>(schema: TSchema) =>
 		schema
 	]);
 
-const optional = <TSchema extends Schema>(schema: TSchema) =>
-	v.optional(v.nullable(schema, null), null);
+const optional = (schema: Schema) => v.optional(schema);
 // A one-thumb Slider keeps an array value when it was given one, so a range holds one or more values.
 const sliderRangeValue = v.pipe(v.array(v.number()), v.minLength(1));
 const tagGroupValue = v.union([nonEmptyString, nonEmptyArray(v.string())]);
@@ -67,7 +65,7 @@ export const schemas: {
 		signature: v.pipe(v.string(), v.minLength(1)),
 
 		// Address input type: an object of parts (emptiness is checked by the field)
-		address: v.looseObject({}),
+		address: v.looseObject(),
 
 		// Tag input type
 		tag: nonEmptyArray(v.string()),
@@ -136,7 +134,7 @@ export const schemas: {
 		signature: optional(emptyStringNull(v.string())),
 
 		// Address input type
-		address: optional(v.looseObject({})),
+		address: optional(v.looseObject()),
 
 		// Tag input type
 		tag: optional(emptyArrayNull(v.array(v.string()))),

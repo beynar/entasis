@@ -123,8 +123,8 @@ describe('collapsed submenu flyout', () => {
 
 		await fireEvent.click(row);
 		await waitFor(() => expect(row).toHaveAttribute('aria-expanded', 'true'));
-		expect(controlled(row)).toBeInTheDocument();
 		const nav = await screen.findByRole('navigation', { name: 'Planning' });
+		expect(controlled(row)).toBeInTheDocument();
 		expect(nav.querySelector('[role="menu"], [role="menuitem"]')).toBeNull();
 		const roadmap = screen.getByRole('link', { name: 'Roadmap' });
 		expect(roadmap).toHaveAttribute('href', '#roadmap');

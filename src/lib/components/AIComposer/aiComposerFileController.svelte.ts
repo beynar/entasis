@@ -1,10 +1,30 @@
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
+import { FILE_SIZE_I18N } from '$lib/utils/formatFileSize.js';
 import type { FileRejection } from '../Form/File/fileAcceptance.js';
 import { FileDropzone } from '../Form/File/fileDropzone.svelte.js';
 import { getFilesFromClipboard } from '../Form/File/fileSelection.js';
 import type { AIComposerAttachment, AIComposerQueuedMessage } from './aiComposer.props.js';
 import { createId } from '$lib/utils/id.js';
 import { SvelteMap } from 'svelte/reactivity';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const AI_COMPOSER_FILE_I18N = {
+	...FILE_SIZE_I18N,
+	aiComposerFileDuplicate: en.aiComposerFileDuplicate,
+	aiComposerFileLimit: en.aiComposerFileLimit,
+	aiComposerFilesRejected: en.aiComposerFilesRejected,
+	aiComposerFilesUnsupported: en.aiComposerFilesUnsupported,
+	aiComposerFileTooLarge: en.aiComposerFileTooLarge,
+	aiComposerFileTypeAudio: en.aiComposerFileTypeAudio,
+	aiComposerFileTypeImages: en.aiComposerFileTypeImages,
+	aiComposerFileTypeText: en.aiComposerFileTypeText,
+	aiComposerFileTypeVideos: en.aiComposerFileTypeVideos,
+	aiComposerFileUnsupported: en.aiComposerFileUnsupported,
+	aiComposerUploadFailed: en.aiComposerUploadFailed
+};
+
+export type AIComposerFileMessages = Pick<Messages, keyof typeof AI_COMPOSER_FILE_I18N>;
 
 type AIComposerFileControllerOptions = {
 	disabled: boolean;
@@ -25,7 +45,7 @@ type AIComposerFileControllerOptions = {
 	onAttachmentAdd?: (payload: AIComposerAttachment) => void;
 	onAttachmentRetry?: (payload: AIComposerAttachment) => void | Promise<void>;
 	onAttachmentRemove?: (payload: AIComposerAttachment) => void;
-	messages: Messages;
+	messages: AIComposerFileMessages;
 };
 
 export class AIComposerFileController {
@@ -242,7 +262,12 @@ export class AIComposerFileController {
  */
 export function describeRejections(
 	rejections: readonly FileRejection[],
-	context: { accept: readonly string[]; maxFiles: number; maxFileSize: string; messages: Messages }
+	context: {
+		accept: readonly string[];
+		maxFiles: number;
+		maxFileSize: string;
+		messages: AIComposerFileMessages;
+	}
 ): string {
 	const { messages } = context;
 	const first = rejections[0].reason;
@@ -263,7 +288,10 @@ export function describeRejections(
 }
 
 /** "images or PDF" from `['image/*', '.pdf']`, joined the locale's way. */
-export function describeAcceptedTypes(accept: readonly string[], messages: Messages): string {
+export function describeAcceptedTypes(
+	accept: readonly string[],
+	messages: AIComposerFileMessages
+): string {
 	const names = accept.map((pattern) => describeAcceptPattern(pattern.trim(), messages));
 	const unique = names.filter((name, index) => name && names.indexOf(name) === index);
 	try {
@@ -273,7 +301,7 @@ export function describeAcceptedTypes(accept: readonly string[], messages: Messa
 	}
 }
 
-function describeAcceptPattern(pattern: string, messages: Messages): string {
+function describeAcceptPattern(pattern: string, messages: AIComposerFileMessages): string {
 	const normalized = pattern.toLowerCase();
 	if (normalized.startsWith('.')) return normalized.slice(1).toUpperCase();
 	const [family, subtype] = normalized.split('/');

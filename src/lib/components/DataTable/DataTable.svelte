@@ -1,8 +1,29 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { TABLE_ROW_I18N } from './DataTableRow.svelte';
+
+	const I18N = {
+		...TABLE_ROW_I18N,
+		dataTableClearFilters: en.dataTableClearFilters,
+		dataTableEmptyDescription: en.dataTableEmptyDescription,
+		dataTableEmptyTitle: en.dataTableEmptyTitle,
+		dataTableErrorDescription: en.dataTableErrorDescription,
+		dataTableErrorTitle: en.dataTableErrorTitle,
+		dataTableLabel: en.dataTableLabel,
+		dataTableLoadingRows: en.dataTableLoadingRows,
+		dataTableNoMatchesDescription: en.dataTableNoMatchesDescription,
+		dataTableNoMatchesTitle: en.dataTableNoMatchesTitle,
+		dataTableRowMoved: en.dataTableRowMoved,
+		dataTableRowsPerPage: en.dataTableRowsPerPage,
+		paginationSummary: en.paginationSummary
+	};
+</script>
+
 <script lang="ts" generics="TData extends object">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { DataTableToolSource } from './dataTable.webmcp.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
 	import { BROWSER } from 'esm-env';
@@ -16,6 +37,7 @@
 	import Slot from '../Slot/Slot.svelte';
 	import DataTableHeader from './DataTableHeader.svelte';
 	import DataTableRow from './DataTableRow.svelte';
+	import { dataTableEditor } from './dataTable.lazy.js';
 	import DataTableToolbar from './DataTableToolbar.svelte';
 	import { dataTableGridNavigation, isDocumentJump } from './dataTableGridNavigation.js';
 	import { useDirection } from '$lib/utils/useDirection.svelte.js';
@@ -28,7 +50,7 @@
 	} from './dataTable.model.svelte.js';
 	import { dataTableRowFlip } from './dataTableRowFlip.js';
 	import type { DataTableRowInstance } from './dataTable.table.js';
-	import { useDndList } from '$lib/utils/useDndList.svelte.js';
+	import { reorderList } from '$lib/utils/reorderList.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import type {
 		DataTableApi,
@@ -170,7 +192,7 @@
 	model.reconcileFocusedCell();
 
 	const classes = $derived(useDataTableTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const fillsParent = $derived(virtualize && height === undefined);
 	const rowHeight = $derived.by(() => {
 		if (estimatedRowHeight !== undefined) return estimatedRowHeight;
@@ -257,21 +279,19 @@
 		return true;
 	};
 
-	const rowsDnd = useDndList<DataTableRowInstance<TData>>({
-		id: 'data-table-rows',
+	const reorderRows = reorderList<DataTableRowInstance<TData>>({
 		items: () => rows,
 		itemId: (row) => row.id,
-		handle: true,
+		attribute: 'data-row-id',
+		axis: 'y',
 		disabled: () => !rowReorderActive,
 		canDrag: (row) => canDragRow?.(row.original as TData) ?? true,
-		onReorder: (next, detail) => {
-			if (detail.from === detail.to) return;
-			commitRowMove(
-				detail.item.original as TData,
+		onReorder: (next, { item, to }) =>
+			void commitRowMove(
+				item.original as TData,
 				next.map((row) => row.original as TData),
-				detail.to
-			);
-		}
+				to
+			)
 	});
 
 	const moveRowWithKeyboard = (
@@ -347,6 +367,9 @@
 		overscan: 2
 	});
 
+	$effect(() => {
+		if (model.editing) void dataTableEditor.load();
+	});
 	$effect(() => {
 		const currentRows = rows;
 		const scrollElement = viewportRef;
@@ -741,7 +764,7 @@
 				<tbody
 					class={classes.body()}
 					{@attach rowFlip}
-					{@attach sortableRows ? rowsDnd.list : undefined}
+					{@attach sortableRows ? reorderRows : undefined}
 				>
 					{#if error || (!loading && rows.length === 0)}
 						<tr class={classes.stateRow()} style:grid-template-columns={gridTemplate}>
@@ -845,7 +868,6 @@
 									detailMeasureAttachment={virtualize
 										? measureDetailRow(virtualRow.index)
 										: undefined}
-									dragAttachment={sortableRows ? rowsDnd.item(row) : undefined}
 									reorder={sortableRows
 										? {
 												active: rowReorderActive,

@@ -1,6 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		documentPasswordIncorrect: en.documentPasswordIncorrect,
+		documentThumbnailPages: en.documentThumbnailPages,
+		documentThumbnails: en.documentThumbnails,
+		pdfLoadError: en.pdfLoadError
+	};
+</script>
+
 <script lang="ts">
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { warningIcon } from '../Icons/warning.js';
@@ -160,7 +171,7 @@
 	});
 
 	const classes = $derived(useDocumentViewerTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	let isSidebarOpen = $derived(sidebar);
 	// Below 42rem the thumbnails overlay the page (see the theme's `sidebar` part), so a narrow
 	// viewer (a phone, a side panel) opens without them, and picking a page closes them again.

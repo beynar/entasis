@@ -1,6 +1,22 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		commandPalette: en.commandPalette,
+		commandPlaceholder: en.commandPlaceholder,
+		commands: en.commands,
+		failedToLoadOptions: en.failedToLoadOptions,
+		loadingEllipsis: en.loadingEllipsis,
+		locale: en.locale,
+		noResults: en.noResults,
+		resultsCount: en.resultsCount,
+		retry: en.retry
+	};
+</script>
+
 <script lang="ts" generics="Value extends string = string">
 	import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
-	import { linkClickStaysOnPage, safeHref } from '$lib/utils/safeHref.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { commandDialogTheme } from './command.dialog.theme.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -11,17 +27,13 @@
 	import Stepper from '../Stepper/Stepper.svelte';
 	import type { StepperApi } from '../Stepper/stepper.props.js';
 	import Breadcrumbs from '../Breadcrumbs/Breadcrumbs.svelte';
-	import { caretRightIcon } from '../Icons/caretRight.js';
 	import Dialog from '../Dialog/Dialog.svelte';
 	import type { DialogApi } from '../Dialog/dialog.api.js';
 	import Slot from '../Slot/Slot.svelte';
-	import MenuOption from '../MenuOption/MenuOption.svelte';
+	import CommandList from './CommandList.svelte';
 	import { magnifyingGlassIcon } from '../Icons/magnifyingGlass.js';
-	import { useDefaultColor, useDefaultDensity } from '../Theme/theme.state.svelte.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
-	import { splitByRanges } from '$lib/utils/matchRank.js';
-	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
-	import { untrack } from 'svelte';
+	import { useDefaultDensity } from '../Theme/theme.state.svelte.js';
+	import { useResultAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 
 	let {
 		items,
@@ -87,7 +99,7 @@
 	);
 
 	const id = $props.id();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	const command = new CommandState<Value>({
 		id,
@@ -164,7 +176,6 @@
 
 	const searchInput = createSearchInput(() => searchState.value, command.setSearch);
 	const classes = $derived(useCommandTheme(theme));
-	const resolvedColor = $derived(useDefaultColor());
 	const resolvedTitle = $derived(title ?? t.commandPalette);
 	const resolvedPlaceholder = $derived(placeholder ?? t.commandPlaceholder);
 	const resolvedEmpty = $derived(empty ?? t.noResults);
@@ -186,26 +197,13 @@
 
 	// Result counts and the empty state reach screen readers through one persistent region,
 	// announced after typing settles (a region that mounts already filled is skipped).
-	const announcer = useLiveAnnouncer(id, 'live');
-	const resultCount = $derived(
-		command.visibleGroups.reduce((count, group) => count + group.items.length, 0)
-	);
-	$effect(() => {
+	const announcer = useResultAnnouncer(id, () => {
+		if (command.isEmpty) return resolvedEmptyText;
 		const searching = searchState.value.trim() !== '';
 		const remote = typeof command.parents.at(-1)?.children === 'function';
-		const message = command.isEmpty
-			? resolvedEmptyText
-			: searching || remote
-				? t.resultsCount(resultCount)
-				: '';
-		return untrack(() => {
-			if (!message) {
-				announcer.reset();
-				return;
-			}
-			const timer = setTimeout(() => announcer.announce(message), 250);
-			return () => clearTimeout(timer);
-		});
+		return searching || remote
+			? t.resultsCount(command.visibleGroups.reduce((sum, group) => sum + group.items.length, 0))
+			: '';
 	});
 
 	/**
@@ -240,61 +238,6 @@
 	});
 </script>
 
-{#snippet optionRow(
-	it: CommandItem<Value>,
-	active: boolean,
-	highlight?: Value,
-	found?: Parameters<typeof splitByRanges>[1]
-)}
-	{@const highlighted = highlight === it.value}
-	{#snippet label()}
-		{#each splitByRanges(it.label, found ?? []) as part, index (index)}{#if part.match}<span
-					class={classes.match()}
-				>
-					{part.text}
-				</span>{:else}{part.text}{/if}{/each}
-	{/snippet}
-	{#snippet nextPage()}
-		{@render caretRightIcon({ class: 'rtl:rotate-180 size-4' })}
-	{/snippet}
-	{#snippet shortcut()}
-		<span class={classes.shortcut({ size, highlighted })}>{it.shortcut}</span>
-	{/snippet}
-	{#snippet customRow()}
-		{@render item?.(it)}
-	{/snippet}
-	<MenuOption
-		as={!it.children && safeHref(it.href) ? 'a' : 'div'}
-		role="option"
-		href={it.children ? undefined : it.href}
-		color={resolvedColor}
-		{size}
-		{density}
-		title={item ? undefined : found ? label : it.label}
-		description={item || !it.description ? undefined : it.description}
-		prefix={item ? undefined : it.icon}
-		suffix={it.children ? nextPage : item || !it.shortcut ? undefined : shortcut}
-		children={item ? customRow : undefined}
-		{highlighted}
-		selected={highlighted}
-		disabled={!!it.disabled}
-		class={classes.item({ size, highlighted, class: it.class })}
-		onclick={(event: MouseEvent) => {
-			if (!active) return;
-			if (!it.children && safeHref(it.href) && linkClickStaysOnPage(event)) return;
-			command.select(it);
-		}}
-		attrs={{
-			id: active ? command.optionId(it.value) : undefined,
-			'data-value': it.value,
-			tabindex: -1,
-			onpointermove: (event: PointerEvent) => {
-				if (active && !it.disabled) command.pointerHighlight(it.value, event);
-			}
-		}}
-	/>
-{/snippet}
-
 {#snippet results(panel: CommandState<Value>['current'], active: boolean)}
 	{@const { groups, labels, parents, highlighted: highlight, failed, loading } = panel}
 	{#if parents.length}
@@ -326,39 +269,18 @@
 		<Slot render={resolvedEmpty} class="flex-1 {classes.empty({ size })}" payload={slotPayload} />
 	{/if}
 
-	<!-- Kept mounted while empty (hidden) so `aria-controls`/`aria-activedescendant` ids on the
-		     combobox input always resolve; `hidden` keeps it out of the flex layout. -->
-	<div
-		id={active ? command.listId : undefined}
-		role="listbox"
-		aria-label={t.commands}
-		class={classes.list({ size })}
-		hidden={groups.length === 0}
-	>
-		{#if groups.length > 0}
-			{#each groups as group, groupIndex (command.groupKey(group))}
-				{#if groupIndex > 0}
-					<!-- Decorative divider between groups: `role="presentation"` keeps it out of the
-						     listbox's required-children set (the groups already convey the structure). -->
-					<div role="presentation" class={classes.separator({ size })}></div>
-				{/if}
-				<div
-					role="group"
-					aria-label={group.heading}
-					class={classes.group({ size, class: group.class })}
-				>
-					{#if group.heading}
-						<div aria-hidden="true" class={classes.groupHeading({ size })}>
-							{group.heading}
-						</div>
-					{/if}
-					{#each group.items as it (it.value)}
-						{@render optionRow(it, active, highlight, labels?.get(it.value))}
-					{/each}
-				</div>
-			{/each}
-		{/if}
-	</div>
+	<CommandList
+		{groups}
+		{labels}
+		{active}
+		{item}
+		{size}
+		{density}
+		{classes}
+		{command}
+		label={t.commands}
+		highlighted={highlight}
+	/>
 {/snippet}
 
 {#snippet commandBox()}

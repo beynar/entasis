@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import type { Messages } from '$lib/i18n/en.js';
+import * as en from '$lib/i18n/en.messages.js';
 import { ImageGalleryImages, type DiscoveredImage } from './imageGallery.images.js';
 import { ImageGalleryLightbox } from './imageGallery.lightbox.js';
 import type {
@@ -9,6 +10,16 @@ import type {
 	ImageGalleryPayload,
 	ImageGalleryProps
 } from './imageGallery.props.js';
+
+/** The English words the lightbox shows. */
+export const IMAGE_GALLERY_I18N = {
+	download: en.download,
+	imageLoadError: en.imageLoadError,
+	playVideo: en.playVideo,
+	toggleMaximize: en.toggleMaximize
+};
+
+type ImageGalleryMessages = Pick<Messages, keyof typeof IMAGE_GALLERY_I18N>;
 
 type MakeRequired<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>;
 
@@ -51,7 +62,7 @@ type ImageGalleryStateOptions = MakeRequired<
 	activeIndex: number;
 	hasCustomCaption: boolean;
 	/** Active i18n catalog, used for the lightbox chrome strings. */
-	messages: Messages;
+	messages: ImageGalleryMessages;
 };
 
 type ImageGalleryAttachmentConfig = Pick<

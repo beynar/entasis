@@ -1,7 +1,13 @@
 import type { Colors } from '$lib/types/theme.js';
 
 import type { Messages } from '../i18n/en.js';
+import * as en from '../i18n/en.messages.js';
 import { clampRange, toPercent } from './range.js';
+
+/** The English words this module shows; a component spreads them into its own. */
+export const CHART_RANGE_I18N = { chartAbove: en.chartAbove, chartBelow: en.chartBelow };
+
+export type ChartRangeMessages = Pick<Messages, keyof typeof CHART_RANGE_I18N>;
 
 type ColorStop = { value: number; color: Colors; label?: string };
 
@@ -17,7 +23,7 @@ export function chartReading(input: number | null, min: number, max: number) {
 		overflow,
 		position: bounded === undefined ? 0 : toPercent(bounded, min, max),
 		share: value === null ? null : (value - min) / (max - min),
-		limitText(t: Messages, format: (n: number) => string) {
+		limitText(t: ChartRangeMessages, format: (n: number) => string) {
 			return overflow === 'above'
 				? t.chartAbove(format(max))
 				: overflow === 'below'

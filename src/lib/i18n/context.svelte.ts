@@ -85,17 +85,3 @@ export const useI18nLocale = (): string | undefined => {
 };
 
 export const useI18nDirection = (): I18nDirection | undefined => getI18nDirectionContext()?.();
-
-/**
- * `useI18n` for code that resolves messages later, outside component initialisation (validation,
- * event handlers). Call it during initialisation; the returned function reads the active messages
- * whenever it runs, and stays reactive to a locale getter when read inside `$derived`.
- */
-export const useI18nResolver = (): (() => Messages) => {
-	const ctx = getI18nContext();
-	if (!ctx) return () => en;
-	return () => {
-		const global = typeof ctx === 'function' ? ctx() : ctx;
-		return global ? mergeGlobal(global) : en;
-	};
-};

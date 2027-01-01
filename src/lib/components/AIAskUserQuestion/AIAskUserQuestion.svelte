@@ -1,3 +1,22 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		aiAskDiscardFailed: en.aiAskDiscardFailed,
+		aiAskEmptyDescription: en.aiAskEmptyDescription,
+		aiAskNext: en.aiAskNext,
+		aiAskNoQuestions: en.aiAskNoQuestions,
+		aiAskRequired: en.aiAskRequired,
+		aiAskSkip: en.aiAskSkip,
+		aiAskSubmitFailed: en.aiAskSubmitFailed,
+		aiAskSubmitting: en.aiAskSubmitting,
+		aiAskTitle: en.aiAskTitle,
+		dismiss: en.dismiss,
+		submit: en.submit
+	};
+</script>
+
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -26,7 +45,6 @@
 		AIAskUserQuestionState
 	} from './aiAskUserQuestion.props.js';
 	import { useAIAskUserQuestionTheme } from './aiAskUserQuestion.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable<HTMLDivElement | null>(null),
@@ -71,7 +89,7 @@
 		onkeydown: onKeydownProp,
 		...attachments
 	}: AIAskUserQuestionProps = $props();
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const valueState = createBindableValue(
 		() => value,
 		(nextValue) => {

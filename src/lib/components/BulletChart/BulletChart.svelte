@@ -1,5 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+	import { CHART_RANGE_I18N } from '$lib/utils/chartRange.js';
+
+	const I18N = {
+		...CHART_RANGE_I18N,
+		bulletChartTarget: en.bulletChartTarget,
+		chartUnavailable: en.chartUnavailable,
+		locale: en.locale
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { chartRange, chartReading, colorStops } from '$lib/utils/chartRange.js';
 	import { toPercent } from '$lib/utils/range.js';
 	import { formatNumber } from '$lib/utils/number.js';
@@ -36,7 +48,7 @@
 		...attachments
 	}: BulletChartProps = $props();
 	const classes = $derived(useBulletChartTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	const locale = $derived(localeProp ?? t.locale);
 	const roleColor = $derived(useDefaultColor(color));
 	const { min, max } = $derived(chartRange(lower, upper));

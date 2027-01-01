@@ -19,6 +19,7 @@
 	import { mergeMotionTokens } from '$lib/tailwind/scales.js';
 	import { REDUCED_MOTION_ATTRIBUTE, REDUCED_MOTION_QUERY } from '$lib/utils/motion.svelte.js';
 	import { onMount, untrack } from 'svelte';
+	import { beforePaint } from '$lib/utils/layoutPhase.js';
 	import { DEV } from 'esm-env';
 	import { createThemeMerge } from '$lib/utils/cva/merge.js';
 	import { componentThemeSlots } from '$lib/generated/componentThemeSlots.js';
@@ -106,8 +107,14 @@
 	// before svelte-themes applies the resolved theme (its effect was created first, in the
 	// constructor above) and the effect after it, so the style brackets the DOM update.
 	let restoreTransitions: (() => void) | null = null;
+	let shown: string | undefined;
 	$effect.pre(() => {
-		void theme.resolvedTheme;
+		const next = theme.resolvedTheme;
+		// The first theme is no swap: the blocking script has applied it. Suppressing transitions
+		// there restyles the whole page twice while it mounts.
+		const swaps = shown !== undefined && next !== shown;
+		shown = next;
+		if (!swaps) return;
 		// `transitionOnChange` is read untracked: this effect must only re-run with a theme swap,
 		// because only the post effect below (which follows `resolvedTheme` alone) releases the
 		// style. Re-running on the prop would leave `*{transition:none!important}` in the head.
@@ -133,10 +140,14 @@
 	let baseDensity = $state<Density>('normal');
 	$effect(() => {
 		if (tokenDensity !== undefined) return;
-		const density = getComputedStyle(document.documentElement)
-			.getPropertyValue('--default-density')
-			.trim();
-		baseDensity = isThemeDensity(density) ? density : 'normal';
+		return beforePaint(() => {
+			const density = getComputedStyle(document.documentElement)
+				.getPropertyValue('--default-density')
+				.trim();
+			return () => {
+				baseDensity = isThemeDensity(density) ? density : 'normal';
+			};
+		});
 	});
 
 	// One merge engine per configuration. No process-wide registration or SSR state.

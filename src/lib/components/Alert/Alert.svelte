@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { dismiss: en.dismiss };
+</script>
+
 <script lang="ts">
 	import Slot from '../Slot/Slot.svelte';
 	import type { AlertProps } from './alert.props.js';
@@ -7,7 +14,6 @@
 	import { warningIconFill } from '$lib/components/Icons/warning.js';
 	import { xCircleIconFill } from '$lib/components/Icons/xCircle.js';
 	import { xIcon } from '$lib/components/Icons/x.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 
 	let {
 		ref = $bindable(),
@@ -28,7 +34,7 @@
 	}: AlertProps = $props();
 
 	const classes = $derived(useAlertTheme(theme));
-	const t = $derived(useI18n(i18n));
+	const t = $derived(useScopedI18n(I18N, i18n));
 
 	// A filled status icon shown automatically when no `prefix` is given.
 	// Non-status colors have no default icon.

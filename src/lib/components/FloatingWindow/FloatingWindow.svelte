@@ -1,3 +1,17 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		closeWindow: en.closeWindow,
+		minimizedWindow: en.minimizedWindow,
+		minimizeWindow: en.minimizeWindow,
+		resizeWindowEdge: en.resizeWindowEdge,
+		restoreWindow: en.restoreWindow,
+		windowContent: en.windowContent
+	};
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -17,7 +31,6 @@
 	} from './floatingWindow.props.js';
 	import { FloatingWindowState } from './floatingWindow.state.svelte.js';
 	import { useFloatingWindowMotion, useFloatingWindowTheme } from './floatingWindow.theme.js';
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import { useOpenLifecycle } from '$lib/utils/openLifecycle.svelte.js';
 
 	let {
@@ -60,7 +73,7 @@
 	const generatedId = $props.id();
 	const id = $derived(customId || generatedId);
 	const classes = $derived(useFloatingWindowTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 	// Motion preset from `floatingWindowTheme.motion`, through the override ladder
 	// (registry → `setFloatingWindowTheme` → instance `theme.motion`). The crossfade is
 	// built once, so the preset is read at init like the hardcoded timings it replaces.

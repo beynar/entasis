@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { defaultConfig } from 'cn/config';
+import { createCn, defaultConfig } from 'cn/config';
 import { cx } from './engine.js';
-import { mergeConfig } from './merge.js';
+import { mergeConfig } from '../../../../tooling/class-merge/merge.config.js';
 
 /**
  * Conflict-resolution contract for the merge engine behind `cx`.
  *
- * These cases are the reason the library needs a tailwind-merge-class engine (now shadcn's `cn`) at
- * all: every one of them is a "last class wins" decision that a plain clsx
+ * These cases are the reason the library needs a merge in the manner of `tailwind-merge` at all:
+ * every one of them is a "last class wins" decision that a plain clsx
  * cannot make. The custom groups (raised-*, lift-*, h-control-*, h-row-*, size-icon-*,
  * duration-*, ease-*) and the semantic spacing scale (p-md, gap-layout-lg, ...)
  * are entasis utilities, so the engine must be configured to know about them.
@@ -223,7 +223,8 @@ describe('plugin utility coverage', () => {
 			import: 'default',
 			eager: true
 		}) as Record<string, string>;
-		const mergeSource = (await import('./merge.ts?raw')).default as string;
+		const mergeSource = (await import('../../../../tooling/class-merge/merge.config.ts?raw'))
+			.default as string;
 		const families = new Set<string>();
 		for (const [file, source] of Object.entries(pluginSources)) {
 			if (file.endsWith('.test.ts')) continue;
@@ -366,5 +367,46 @@ describe('house class groups stay overridable', () => {
 		['state-layer-none', 'state-layer']
 	])('%s then %s keeps only the later one', (first, second) => {
 		expect(cx(first, second)).toBe(second);
+	});
+});
+
+// `cn` merges by the same configuration, compiled in the browser: far heavier, and the reference.
+describe('agrees with the reference merge', () => {
+	const reference = createCn(mergeConfig);
+	const classes = (
+		Object.values(
+			import.meta.glob('../../components/**/*.theme.ts', {
+				query: '?raw',
+				import: 'default',
+				eager: true
+			})
+		) as string[]
+	)
+		.flatMap((source) => source.match(/'[^'\n]+'/g) ?? [])
+		.flatMap((literal) => literal.slice(1, -1).split(' '))
+		.filter((name) => /^[a-z@[*-]/.test(name));
+	const names = [...new Set(classes)].sort();
+	const variants = ['', '', '', 'hover:', 'dark:hover:', 'hover:dark:', 'before:hover:', '*:'];
+	const endings = ['', '', '', '', '!', '/50'];
+
+	it('on the classes of every theme, in any order', () => {
+		let seed = 7;
+		const pick = <Item>(list: readonly Item[]) => {
+			seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+			return list[(seed >>> 8) % list.length];
+		};
+		expect(names.length).toBeGreaterThan(1500);
+		const differences: string[] = [];
+		for (let round = 0; round < 20_000; round++) {
+			// Neighbours in the alphabet conflict far more often than classes taken anywhere.
+			const start = Math.floor((names.length - 40) * (((seed = (seed + 7919) >>> 0) % 997) / 997));
+			const near = names.slice(start, start + 40);
+			const list = Array.from({ length: 6 }, () => {
+				const name = pick(near);
+				return name.includes(':') ? name : pick(variants) + name + pick(endings);
+			}).join(' ');
+			if (cx(list) !== reference(list)) differences.push(list);
+		}
+		expect(differences).toEqual([]);
 	});
 });

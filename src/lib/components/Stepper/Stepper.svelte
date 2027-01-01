@@ -4,7 +4,7 @@
 
 <script lang="ts" generics="Item">
 	import { BROWSER } from 'esm-env';
-	import { onMount, tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import BeforeHydratation from '../Utils/BeforeHydratation.svelte';
 	import { type StepperProps } from './stepper.props.js';
 	import { useStepperTheme } from './stepper.theme.js';
@@ -80,19 +80,19 @@
 	// With `fit: 'content'` each panel's own width is read from its border box: unlike
 	// `clientWidth` it keeps the fraction, so the root never rounds a panel's text into wrapping,
 	// and unlike `getBoundingClientRect` it ignores a transform on an ancestor (a popup scaling in).
-	const measureWidth = (index: number) => (node: HTMLElement) => {
-		if (!fitsContent || typeof ResizeObserver === 'undefined') return;
+	// Heights come from the same observer, once the page is laid out: `bind:clientHeight` reads one
+	// as each panel mounts, which lays the page out for every panel of every Stepper on it.
+	const measure = (index: number) => (node: HTMLElement) => {
+		if (typeof ResizeObserver === 'undefined') return;
 		const observer = new ResizeObserver(([entry]) => {
+			stepper.setStepHeight(index, node.clientHeight);
+			if (!fitsContent) return;
 			const size = entry?.borderBoxSize?.[0]?.inlineSize ?? node.offsetWidth;
 			stepper.setStepWidth(index, node.hidden ? 0 : size);
 		});
 		observer.observe(node);
 		return () => observer.disconnect();
 	};
-
-	onMount(() => {
-		void tick().then(() => stepper.measureStepHeights());
-	});
 
 	$effect(() => {
 		const targetStep = valueState.value;
@@ -198,12 +198,6 @@ if (container.dataset.fit === 'content') container.style.width = firstSlide.getB
 			{@const mounted = isMounted(index, isActiveStep)}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div
-				bind:clientHeight={
-					() => stepper?.stepHeights?.[index] ?? undefined,
-					(value) => {
-						stepper.setStepHeight(index, value || 0);
-					}
-				}
 				id={panelId?.(index)}
 				data-step-active={isActiveStep ? 'true' : undefined}
 				data-step={index}
@@ -222,7 +216,7 @@ if (container.dataset.fit === 'content') container.style.width = firstSlide.getB
 					mode,
 					fit
 				})}
-				{@attach measureWidth(index)}
+				{@attach measure(index)}
 			>
 				{#if mounted}
 					{@render children?.({ api: stepper, item, index })}

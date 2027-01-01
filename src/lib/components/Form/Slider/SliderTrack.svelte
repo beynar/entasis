@@ -1,6 +1,18 @@
+<script lang="ts" module>
+	import type { Messages } from '$lib/i18n/en.js';
+	import * as en from '$lib/i18n/en.messages.js';
+
+	/** The English words shown here; the owner, which resolves `t`, spreads them into its own. */
+	export const SLIDER_TRACK_I18N = {
+		sliderInstructionsRange: en.sliderInstructionsRange,
+		sliderInstructionsSingle: en.sliderInstructionsSingle
+	};
+
+	type SliderTrackMessages = Pick<Messages, keyof typeof SLIDER_TRACK_I18N>;
+</script>
+
 <script lang="ts">
 	import type { Colors, Sizes } from '$lib/types/theme.js';
-	import type { Messages } from '$lib/i18n/en.js';
 	import type { SliderMark, SliderVariant } from './slider.props.js';
 	import type { SliderState } from './slider.state.svelte.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
@@ -38,7 +50,7 @@
 		groupLabelId?: string;
 		getThumbLabel: (index: number) => string | undefined;
 		onFirstThumbRef?: (node: HTMLInputElement | null) => void;
-		t: Messages;
+		t: SliderTrackMessages;
 	} = $props();
 
 	const getThickThumbHalfSize = () => {

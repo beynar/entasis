@@ -1,5 +1,18 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		downloadSvg: en.downloadSvg,
+		fullscreen: en.fullscreen,
+		mermaidDiagram: en.mermaidDiagram,
+		zoomIn: en.zoomIn,
+		zoomOut: en.zoomOut,
+		zoomToFit: en.zoomToFit
+	};
+</script>
+
 <script lang="ts">
-	import { useI18n } from '$lib/i18n/context.svelte.js';
 	import Button from '../Button/Button.svelte';
 	import Dialog from '../Dialog/Dialog.svelte';
 	import { arrowsOutIcon } from '../Icons/arrowsOut.js';
@@ -59,7 +72,7 @@
 	});
 
 	const classes = $derived(useMermaidTheme(theme));
-	const t = $derived(useI18n());
+	const t = $derived(useScopedI18n(I18N));
 
 	// Resolve the granular control flags from the boolean-or-object prop.
 	const has = (name: 'fit' | 'zoomIn' | 'zoomOut' | 'expand' | 'download') => {
