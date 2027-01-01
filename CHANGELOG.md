@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.45.0 — 2027-01-01
+
 ### Changed
 
 - **Form, MultiStepForm, Ask**: the editors of `rich-text` and `json` inputs are no longer part of every form. The page fetches them with the first form that has one, hidden fields and later steps included, and keeps them for the next ones. Every other form loads about 100 KB less, compressed. The label, the value, `required` and the room the editor takes are there from the start, and the server still draws the whole editor, so nothing moves when it arrives. A submit that comes first waits for the `json` editor to check its schema. `RichTextInput` and `JsonEditor` used on their own have not changed.
