@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.43.1 — 2027-01-01
+
 ### Changed
 
 - **Markdown, AIMessage, AIChat**: twenty messages draw in almost half the time on the server and a fifth less in the browser (`svelte-streamdown` 5.1.2).
