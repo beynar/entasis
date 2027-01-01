@@ -6,7 +6,7 @@
 	import SelectionMenu from '$lib/components/SelectionMenu/SelectionMenu.svelte';
 	import type { SelectionMenuSelection } from '$lib/components/SelectionMenu/index.js';
 	import type { ToggleMenuItem } from '$lib/components/ToggleMenu/index.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

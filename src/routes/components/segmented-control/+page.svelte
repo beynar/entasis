@@ -5,7 +5,7 @@
 	import { tableIcon } from '$lib/components/Icons/table.js';
 	import { columnsIcon } from '$lib/components/Icons/columns.js';
 	import { rowsIcon } from '$lib/components/Icons/rows.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

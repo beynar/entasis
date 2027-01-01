@@ -17,7 +17,7 @@
 	import { textUnderlineIcon } from '$lib/components/Icons/textUnderline.js';
 	import type { MenuItem } from '$lib/components/Menu/index.js';
 	import type { Colors } from '$lib/types/theme.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

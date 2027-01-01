@@ -3,7 +3,7 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import { Stat } from '$lib/components/Stat/index.js';
-	import { colors, sizes, variants } from '$lib/utils/tokens.js';
+	import { colors, sizes, variants } from '../../tokens.js';
 	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
 	import type { Density } from '$lib/types/theme.js';

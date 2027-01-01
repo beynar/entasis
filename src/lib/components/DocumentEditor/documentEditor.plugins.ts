@@ -43,6 +43,7 @@ import type {
 	DocumentEditorPlugins,
 	DocumentEditorUploader
 } from './documentEditor.props.js';
+import { blockElement } from './documentEditor.chrome.js';
 import { colorName, type DocumentEditorMessages } from './documentEditor.words.js';
 
 export type DocumentEditorPluginInput = {
@@ -180,15 +181,10 @@ const setBlockTypeAndData = (
 
 const dispatchOpenEquation = (blockId: string, atomId?: string) => {
 	if (typeof document === 'undefined') return;
-	const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(blockId) : blockId;
-	const activeHost = (document.activeElement as HTMLElement | null)?.closest?.(
-		'[data-edytor]'
-	) as HTMLElement | null;
-	const host =
-		(activeHost?.querySelector(`[data-edytor-block="${esc}"]`) ? activeHost : null) ??
-		(document
-			.querySelector(`[data-edytor-block="${esc}"]`)
-			?.closest('[data-edytor]') as HTMLElement | null);
+	const active = document.activeElement?.closest('[data-edytor]');
+	const host = blockElement(active, blockId)
+		? active
+		: blockElement(document, blockId)?.closest('[data-edytor]');
 	host?.dispatchEvent(
 		new CustomEvent('edytor:open-equation', {
 			bubbles: true,

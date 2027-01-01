@@ -7,7 +7,7 @@
 	import { circleHalfIcon } from 'entasis/icons/circleHalf';
 	import { checkCircleIconFill } from 'entasis/icons/checkCircle';
 	import { Button } from 'entasis/button';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const statuses = [

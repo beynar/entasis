@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
+	import { onResize } from '$lib/utils/onResize.js';
 	import { aiThreadTocPopoverTheme } from './aiThreadToc.popover.theme.js';
 	import { aiThreadTocScrollAreaTheme } from './aiThreadToc.scrollArea.theme.js';
 	import { onDestroy, untrack } from 'svelte';
@@ -285,21 +286,9 @@
 			if (narrow !== next) narrow = next;
 		};
 		untrack(() => updateWidth(measured.clientWidth));
-		const observer = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const w = last
-				? Math.round(box ? box.inlineSize : last.contentRect.width)
-				: measured.clientWidth;
-			updateWidth(w);
-		});
-		observer.observe(measured);
+		const off = onResize(measured, updateWidth);
 		return () => {
-			observer.disconnect();
+			off();
 			measuredContainerW = undefined;
 			narrow = false;
 		};

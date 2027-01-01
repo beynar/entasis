@@ -6,25 +6,22 @@
 	import type { ReviewController, ReviewItem } from 'edytor/review';
 	import Button from '../Button/Button.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
-	import { dom } from './documentEditor.chrome.js';
+	import { dom, keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
 		controller,
 		suggestion,
-		readonly = false,
-		onRetry
+		readonly = false
 	}: {
 		controller: ReviewController;
 		suggestion: ReviewItem;
 		readonly?: boolean;
-		onRetry?: () => void;
 	} = $props();
 
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const keep = (event: MouseEvent) => event.preventDefault();
 	const isMac =
 		typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
 	const isTracked = $derived(suggestion.mode === 'tracked');
@@ -62,7 +59,7 @@
 				size="small"
 				tool={false}
 				onclick={() => controller.accept(suggestion.id)}
-				{@attach dom({ 'data-edytor-suggestion-accept': '' }, { mousedown: keep })}
+				{@attach dom({ 'data-edytor-suggestion-accept': '' }, { mousedown: keepFocus })}
 			>
 				{t.documentEditorAccept}
 				{#if !isTracked}
@@ -82,7 +79,7 @@
 						'data-edytor-suggestion-reject': isTracked ? '' : undefined,
 						'data-edytor-suggestion-discard': isTracked ? undefined : ''
 					},
-					{ mousedown: keep }
+					{ mousedown: keepFocus }
 				)}
 			>
 				{isTracked ? t.documentEditorReject : t.documentEditorDiscard}
@@ -93,17 +90,5 @@
 		<span class="px-sm text-neutral/70" data-edytor-suggestion-pending>
 			{t.documentEditorSuggested}
 		</span>
-	{/if}
-	{#if onRetry && !readonly}
-		<Button
-			type="button"
-			variant="ghost"
-			size="small"
-			tool={false}
-			onclick={onRetry}
-			{@attach dom({ 'data-edytor-suggestion-retry': '' }, { mousedown: keep })}
-		>
-			{t.documentEditorRetry}
-		</Button>
 	{/if}
 </div>

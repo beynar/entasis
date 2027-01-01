@@ -5,6 +5,12 @@
 // moves its own values to midnight. A range covers whole days, from the first day of its first
 // period to the last day of its last period, so it stays a valid inclusive day range.
 
+import {
+	addCalendarDays,
+	createCalendarDate,
+	normalizeCalendarDate
+} from '$lib/scheduling/calendarDate.js';
+
 /** The period a calendar selects: one cell is a day, a week row, a month, or a year. */
 export type CalendarGranularity = 'day' | 'week' | 'month' | 'year';
 
@@ -12,17 +18,6 @@ export type CalendarGranularity = 'day' | 'week' | 'month' | 'year';
 export type CalendarWeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const calendarDay = (year: number, month: number, day: number) => {
-	// setFullYear preserves years 0-99, which the Date constructor would map to 1900-1999.
-	const date = new Date(0);
-	date.setFullYear(year, month, day);
-	date.setHours(12, 0, 0, 0);
-	return date;
-};
-
-const shiftDays = (date: Date, amount: number) =>
-	calendarDay(date.getFullYear(), date.getMonth(), date.getDate() + amount);
 
 /** The first day of the period containing `date`. */
 export const getPeriodStart = (
@@ -34,15 +29,15 @@ export const getPeriodStart = (
 	const month = date.getMonth();
 	switch (granularity) {
 		case 'year':
-			return calendarDay(year, 0, 1);
+			return createCalendarDate(year, 0, 1);
 		case 'month':
-			return calendarDay(year, month, 1);
+			return createCalendarDate(year, month, 1);
 		case 'week': {
 			const offset = (date.getDay() - weekStartsOn + 7) % 7;
-			return calendarDay(year, month, date.getDate() - offset);
+			return addCalendarDays(date, -offset);
 		}
 		default:
-			return calendarDay(year, month, date.getDate());
+			return normalizeCalendarDate(date);
 	}
 };
 
@@ -55,11 +50,11 @@ export const getPeriodEnd = (
 	const start = getPeriodStart(date, granularity, weekStartsOn);
 	switch (granularity) {
 		case 'year':
-			return calendarDay(start.getFullYear(), 11, 31);
+			return createCalendarDate(start.getFullYear(), 11, 31);
 		case 'month':
-			return calendarDay(start.getFullYear(), start.getMonth() + 1, 0);
+			return createCalendarDate(start.getFullYear(), start.getMonth() + 1, 0);
 		case 'week':
-			return shiftDays(start, 6);
+			return addCalendarDays(start, 6);
 		default:
 			return start;
 	}
@@ -75,13 +70,13 @@ export const addPeriods = (
 	const start = getPeriodStart(date, granularity, weekStartsOn);
 	switch (granularity) {
 		case 'year':
-			return calendarDay(start.getFullYear() + amount, 0, 1);
+			return createCalendarDate(start.getFullYear() + amount, 0, 1);
 		case 'month':
-			return calendarDay(start.getFullYear(), start.getMonth() + amount, 1);
+			return createCalendarDate(start.getFullYear(), start.getMonth() + amount, 1);
 		case 'week':
-			return shiftDays(start, amount * 7);
+			return addCalendarDays(start, amount * 7);
 		default:
-			return shiftDays(start, amount);
+			return addCalendarDays(start, amount);
 	}
 };
 
@@ -121,7 +116,7 @@ export const getWeekNumber = (
 	weekStartsOn: CalendarWeekStart = 1
 ): { week: number; year: number } => {
 	const start = getPeriodStart(date, 'week', weekStartsOn);
-	return getIsoWeek(shiftDays(start, (4 - weekStartsOn + 7) % 7));
+	return getIsoWeek(addCalendarDays(start, (4 - weekStartsOn + 7) % 7));
 };
 
 /** First year of the 12-year page showing `year`: the decade with one year on each side. */
@@ -154,17 +149,17 @@ export const isPeriodDisabled = (
 	if (granularity === 'day') return isDayDisabled(day);
 	// Skip the part of the period outside the bounds before walking its days.
 	if (minDate) {
-		const min = calendarDay(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+		const min = normalizeCalendarDate(minDate);
 		if (end < min) return true;
 		if (day < min) day = min;
 	}
 	if (maxDate) {
-		const max = calendarDay(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+		const max = normalizeCalendarDate(maxDate);
 		if (day > max) return true;
 	}
 	while (day <= end) {
 		if (!isDayDisabled(day)) return false;
-		day = shiftDays(day, 1);
+		day = addCalendarDays(day, 1);
 	}
 	return true;
 };

@@ -4,6 +4,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { useDirection } from '$lib/utils/useDirection.svelte.js';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import type { FieldValue } from '../Field/field.js';
 import type { SliderThumbCollisionBehavior } from './slider.props.js';
 
@@ -93,8 +94,6 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 	private thumbAttachments = new Map<number, Attachment<HTMLElement>>();
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Render-time attachment caches must not update reactive state.
 	private thumbInputAttachments = new Map<number, Attachment<HTMLInputElement>>();
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Render-time attachment caches must not update reactive state.
-	private thumbHitboxAttachments = new Map<number, Attachment<HTMLElement>>();
 	private documentHitboxDragCleanup: (() => void) | null = null;
 	// What the value was when the interaction in progress began. The commit compares against it,
 	// so an interaction that ends where it started commits nothing.
@@ -233,7 +232,7 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 		return this.rangeDrag(node);
 	};
 
-	/** The pointer surface of a thumb: its visual wrapper, which holds the focusable range input. */
+	/** A pointer surface of a thumb: its visual wrapper, or the wider area around it. */
 	thumb(index: number) {
 		const cachedAttachment = this.thumbAttachments.get(index);
 		if (cachedAttachment) return cachedAttachment;
@@ -285,31 +284,6 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 		};
 
 		this.thumbInputAttachments.set(index, attachment);
-		return attachment;
-	}
-
-	thumbHitbox(index: number) {
-		const cachedAttachment = this.thumbHitboxAttachments.get(index);
-		if (cachedAttachment) return cachedAttachment;
-
-		const attachment: Attachment<HTMLElement> = (node) => {
-			const drag = createPointerDrag<HTMLElement>({
-				disabled: () => this.isThumbDisabled(index),
-				stopPropagation: true,
-				onStart: () => this.startThumbHitboxPointerDrag(index),
-				onMove: (payload) => this.updatePointerDrag(payload),
-				onEnd: () => this.endDrag()
-			});
-			const offLocked = this.swallowLockedPress(node, index);
-			const offDrag = drag(node);
-
-			return () => {
-				offLocked();
-				offDrag?.();
-			};
-		};
-
-		this.thumbHitboxAttachments.set(index, attachment);
 		return attachment;
 	}
 
@@ -736,7 +710,7 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 		return this.startRangeDrag(pointerValue);
 	}
 
-	private updatePointerDrag(payload: PointerDragPayload) {
+	private updatePointerDrag(payload: Pick<PointerDragPayload, 'event'>) {
 		if (this.isDisabled() || !this.dragState) return;
 
 		const pointerValue = this.getPointerValue(payload.event);
@@ -745,17 +719,8 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 		this.updateDrag(pointerValue);
 	}
 
-	private updatePointerEvent(event: PointerEvent) {
-		if (this.isDisabled() || !this.dragState) return;
-
-		const pointerValue = this.getPointerValue(event);
-		if (pointerValue === null) return;
-
-		this.updateDrag(pointerValue);
-	}
-
 	private onThumbKeyDown(event: KeyboardEvent, index: number) {
-		if (this.isThumbDisabled(index)) return;
+		if (this.isThumbDisabled(index) || hasShortcutModifier(event)) return;
 
 		const from = [...this.values];
 		if (!this.applyThumbKey(index, event.key, event.shiftKey)) return;
@@ -844,7 +809,7 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 		const onMove = (event: PointerEvent) => {
 			if (event.pointerId !== pointerId) return;
 			event.preventDefault();
-			this.updatePointerEvent(event);
+			this.updatePointerDrag({ event });
 		};
 		const onEnd = (event: PointerEvent) => {
 			if (event.pointerId !== pointerId) return;

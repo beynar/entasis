@@ -34,11 +34,7 @@
 	};
 </script>
 
-<DocumentEditorFloating
-	anchor={() => anchor}
-	offset={0}
-	surface={classes.surface({ size: ui.size })}
->
+<DocumentEditorFloating anchor={() => anchor} offset={0}>
 	{#snippet children(floating)}
 		<div
 			{...floating}

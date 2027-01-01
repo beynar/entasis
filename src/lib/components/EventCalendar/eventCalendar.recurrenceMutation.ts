@@ -1,3 +1,4 @@
+import { wallMs } from '$lib/scheduling/civilDate.js';
 import * as D from './eventCalendar.date.js';
 import { sameEndpoint, touchedDays } from './eventCalendar.drafts.js';
 import { fail } from './eventCalendar.error.js';
@@ -283,7 +284,7 @@ function getDelta(prev: RecVal, next: RecVal, tz: string) {
 		const b = D.getZonedParts(next, tz);
 		return {
 			d: D.civilDayDiff(D.toDateOnly(a), D.toDateOnly(b)),
-			ms: D.wallToMs(b) - D.wallToMs(a)
+			ms: wallMs(b) - wallMs(a)
 		};
 	}
 	const d = D.civilDayDiff(
@@ -295,6 +296,6 @@ function getDelta(prev: RecVal, next: RecVal, tz: string) {
 
 const shiftWall = (inst: Date, delta: number, tz: string) =>
 	D.resolveZonedDateTime(
-		D.getZonedParts(new Date(D.wallToMs(D.getZonedParts(inst, tz)) + delta), 'UTC'),
+		D.getZonedParts(new Date(wallMs(D.getZonedParts(inst, tz)) + delta), 'UTC'),
 		tz
 	);

@@ -9,7 +9,7 @@ import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { untrack } from 'svelte';
 import type { Messages } from '$lib/i18n/en.js';
 import * as en from '$lib/i18n/en.messages.js';
-import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
+import { useResultAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 import { useListNavigation, type ListLoop } from '$lib/utils/useListNavigation.svelte.js';
 import {
 	createOpenChangeDetails,
@@ -97,8 +97,6 @@ type ComboboxView = {
 
 /** Debounce before an async `items` function runs for a new search. */
 const SEARCH_DELAY = 100;
-/** Quiet time before result counts and status messages are announced. */
-const ANNOUNCE_DELAY = 250;
 
 export class ComboboxController {
 	readonly id: string;
@@ -115,7 +113,6 @@ export class ComboboxController {
 	/** A search is waiting out its debounce: nothing has been asked yet. */
 	#queued = $state(false);
 	#searchTimer: ReturnType<typeof setTimeout> | undefined;
-	#announceTimer: ReturnType<typeof setTimeout> | undefined;
 	#lastEvent: Event | undefined;
 	#wasFocused = false;
 	#layout = useTheme();
@@ -143,7 +140,7 @@ export class ComboboxController {
 		this.input = createSearchInput(options.query.get, options.query.set);
 		this.id = options.id;
 		this.listboxId = `${options.id}-listbox`;
-		this.announcer = useLiveAnnouncer(options.id, 'live');
+		this.announcer = useResultAnnouncer(options.id, () => this.statusMessage);
 
 		this.nav = useListNavigation<string>({
 			values: () => this.#choices.map((option) => option.value),
@@ -199,24 +196,9 @@ export class ComboboxController {
 			});
 		});
 
-		// Result counts and status messages reach screen readers through one persistent region,
-		// after typing settles.
-		$effect(() => {
-			const message = this.statusMessage;
-			untrack(() => {
-				clearTimeout(this.#announceTimer);
-				if (!message) {
-					this.announcer.reset();
-					return;
-				}
-				this.#announceTimer = setTimeout(() => this.announcer.announce(message), ANNOUNCE_DELAY);
-			});
-		});
-
 		$effect(() => () => {
 			this.#abort?.abort();
 			clearTimeout(this.#searchTimer);
-			clearTimeout(this.#announceTimer);
 		});
 	}
 

@@ -3,7 +3,7 @@
 	import type { SparklineAnimation, SparklineVariant } from '$lib/components/Sparkline/index.js';
 	import Button from '$lib/components/Button/Button.svelte';
 	import Stat from '$lib/components/Stat/Stat.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';

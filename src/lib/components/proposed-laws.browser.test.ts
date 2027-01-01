@@ -25,7 +25,7 @@ describe('law 5 · focus (F3 · CX-3, C14 · DF-6)', () => {
 		await tabTo('Open popover');
 		await userEvent.keyboard('{Enter}');
 		const inside = page.getByRole('button', { name: 'Inside popover' });
-		await expect.poll(() => document.activeElement).toBe(inside.element());
+		await expect.element(inside).toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(inside).not.toBeInTheDocument();
 		const trigger = element('Open popover');

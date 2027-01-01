@@ -4,7 +4,7 @@
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 
 	let recording = $state<Blob | null>(null);
 	let duration = $state(0);

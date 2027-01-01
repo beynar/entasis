@@ -247,7 +247,6 @@
 			"ssr": "todo"
 		},
 		"document-viewer": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"video-player": {

@@ -1,3 +1,4 @@
+import { dirname, resolve } from 'node:path';
 import { parse, type AST } from 'svelte/compiler';
 import { Node, type ObjectLiteralExpression, type Project, type SourceFile } from 'ts-morph';
 import type {
@@ -250,11 +251,13 @@ function surfaceNode(node: RawNode): StructureNode[] {
 /**
  * Theme parts = keys of the exported `*Theme` object literal in `*.theme.ts`, each
  * carrying its `cva` definition (`base` / `variants` / `defaultVariants`). Parts map
- * to a local `const x = cva({..})` identifier; the config is resolved from that.
+ * to a local `const x = cva({..})` identifier; the config is resolved from that. A part taken from
+ * another theme (`menuTheme.search`, or all of them by a spread) is read there.
  */
 export function readThemeParts(project: Project, themeFilePath: string): ThemePart[] {
 	const sourceFile =
 		project.getSourceFile(themeFilePath) ?? project.addSourceFileAtPath(themeFilePath);
+	const imports = relativeImports(themeFilePath, sourceFile);
 	const cvaConfigs = collectFactoryConfigs(sourceFile, 'cva');
 	const motionConfigs = collectFactoryConfigs(sourceFile, 'motion');
 
@@ -265,6 +268,11 @@ export function readThemeParts(project: Project, themeFilePath: string): ThemePa
 
 		const parts: ThemePart[] = [];
 		for (const prop of init.getProperties()) {
+			if (Node.isSpreadAssignment(prop)) {
+				const file = imports.get(prop.getExpression().getText());
+				if (file) parts.push(...readThemeParts(project, file));
+				continue;
+			}
 			if (!Node.isPropertyAssignment(prop) && !Node.isShorthandPropertyAssignment(prop)) continue;
 			const name = prop.getName();
 			const initializer = Node.isPropertyAssignment(prop) ? prop.getInitializer() : undefined;
@@ -278,12 +286,33 @@ export function readThemeParts(project: Project, themeFilePath: string): ThemePa
 				parts.push({ name, kind: 'motion', used: false, ...parseMotionConfig(motionConfig) });
 				continue;
 			}
-			const config = target ? cvaConfigs.get(target) : undefined;
+			if (Node.isPropertyAccessExpression(initializer)) {
+				const file = imports.get(initializer.getExpression().getText());
+				const shared = file ? readThemeParts(project, file) : undefined;
+				const part = shared?.find((part) => part.name === initializer.getName());
+				parts.push({ ...part, name, used: false });
+				continue;
+			}
+			const config = target ? cvaConfigs.get(target) : factoryConfig(initializer, 'cva');
 			parts.push({ name, used: false, ...(config ? parseCvaConfig(config) : {}) });
 		}
-		if (parts.length) return parts;
+		// A part written after a spread takes the place of the one it had there.
+		if (parts.length) return [...new Map(parts.map((part) => [part.name, part])).values()];
 	}
 	return [];
+}
+
+/** The file each theme of the library that this one imports comes from. */
+function relativeImports(from: string, sourceFile: SourceFile) {
+	const files = new Map<string, string>();
+	for (const declaration of sourceFile.getImportDeclarations()) {
+		const specifier = declaration.getModuleSpecifierValue();
+		if (!specifier.startsWith('.') || !specifier.endsWith('.theme.js')) continue;
+		const file = resolve(dirname(from), specifier.replace(/\.js$/, '.ts'));
+		for (const named of declaration.getNamedImports())
+			files.set(named.getAliasNode()?.getText() ?? named.getName(), file);
+	}
+	return files;
 }
 
 /**
@@ -340,13 +369,16 @@ function collectFactoryConfigs(
 ): Map<string, ObjectLiteralExpression> {
 	const configs = new Map<string, ObjectLiteralExpression>();
 	for (const decl of sourceFile.getVariableDeclarations()) {
-		const init = decl.getInitializer();
-		if (!init || !Node.isCallExpression(init) || init.getExpression().getText() !== factory)
-			continue;
-		const arg = init.getArguments()[0];
-		if (arg && Node.isObjectLiteralExpression(arg)) configs.set(decl.getName(), arg);
+		const config = factoryConfig(decl.getInitializer(), factory);
+		if (config) configs.set(decl.getName(), config);
 	}
 	return configs;
+}
+
+function factoryConfig(init: Node | undefined, factory: 'cva' | 'motion') {
+	if (!init || !Node.isCallExpression(init) || init.getExpression().getText() !== factory) return;
+	const [config] = init.getArguments();
+	return Node.isObjectLiteralExpression(config) ? config : undefined;
 }
 
 /** Break a `cva({ base, variants, defaultVariants })` config into its display parts. */

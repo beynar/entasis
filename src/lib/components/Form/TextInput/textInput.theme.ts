@@ -1,6 +1,8 @@
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 
+// The other fields made of one line of text take these two parts from here. Each names them in its
+// own theme, where an app overrides them for that field alone.
 const defaultInput = cva({
 	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none placeholder:text-[color:var(--field-placeholder,color-mix(in_oklab,var(--color-neutral)_70%,transparent))] autofill:text-neutral appearance-none text-sm leading-normal',
 	variants: {

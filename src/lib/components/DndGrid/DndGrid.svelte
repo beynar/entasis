@@ -87,6 +87,7 @@
 </script>
 
 <script lang="ts" generics="I extends DndGridItem">
+	import { onResize } from '$lib/utils/onResize.js';
 	import { getContext, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
@@ -808,31 +809,16 @@
 			width = nextW;
 		};
 		untrack(() => applyWidth(node.clientWidth, true));
-		if (typeof ResizeObserver !== 'undefined') {
-			let f = 0;
-			let pendingW = measuredW;
-			const ro = new ResizeObserver((entries) => {
-				const last = entries[entries.length - 1];
-				const box = last
-					? Array.isArray(last.contentBoxSize)
-						? last.contentBoxSize[0]
-						: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-					: undefined;
-				const nextW = last
-					? round(box ? box.inlineSize : last.contentRect.width)
-					: node.clientWidth;
+		let f = 0;
+		offs.push(
+			onResize(node, (nextW) => {
 				measuredW = nextW;
 				if (!responsiveData) return;
-				pendingW = nextW;
 				cancelAnimationFrame(f);
-				f = requestAnimationFrame(() => applyWidth(pendingW));
-			});
-			ro.observe(node);
-			offs.push(() => {
-				cancelAnimationFrame(f);
-				ro.disconnect();
-			});
-		}
+				f = requestAnimationFrame(() => applyWidth(nextW));
+			}),
+			() => cancelAnimationFrame(f)
+		);
 		return () => {
 			dead = true;
 			clearTimeout(animTimer);

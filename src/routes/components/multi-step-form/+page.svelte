@@ -5,7 +5,7 @@
 		type MergedMultiStepFormInputs
 	} from 'entasis/multi-step-form';
 	import type { FormInputs, InferFormValue, LiveFormValue } from 'entasis/form';
-	import { colors } from '$lib/utils/tokens.js';
+	import { colors } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

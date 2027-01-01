@@ -7,7 +7,7 @@
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import { trashIcon } from '../Icons/trash.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
+	import { focusOnMount, keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
@@ -32,6 +32,8 @@
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
 
+	const uid = $props.id();
+
 	let selectedIndex = $state(0);
 	const total = $derived(icons.length + 1);
 
@@ -42,33 +44,22 @@
 	};
 
 	const onkeydown = (event: KeyboardEvent) => {
-		if (event.key === 'ArrowRight') {
-			event.preventDefault();
-			selectedIndex = (selectedIndex + 1) % total;
-		} else if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			selectedIndex = (selectedIndex - 1 + total) % total;
-		} else if (event.key === 'ArrowDown') {
-			event.preventDefault();
-			selectedIndex = Math.min(total - 1, selectedIndex + columns);
-		} else if (event.key === 'ArrowUp') {
-			event.preventDefault();
-			selectedIndex = Math.max(0, selectedIndex - columns);
-		} else if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			pick(selectedIndex);
-		} else if (event.key === 'Escape') {
-			event.preventDefault();
-			onClose?.();
-		}
+		const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
+		const to = {
+			[rtl ? 'ArrowLeft' : 'ArrowRight']: (selectedIndex + 1) % total,
+			[rtl ? 'ArrowRight' : 'ArrowLeft']: (selectedIndex - 1 + total) % total,
+			ArrowDown: Math.min(total - 1, selectedIndex + columns),
+			ArrowUp: Math.max(0, selectedIndex - columns)
+		}[event.key];
+		if (to !== undefined) selectedIndex = to;
+		else if (event.key === 'Enter' || event.key === ' ') pick(selectedIndex);
+		else if (event.key === 'Escape') onClose?.();
+		else return;
+		event.preventDefault();
 	};
 </script>
 
-<DocumentEditorFloating
-	anchor={() => anchor}
-	offset={4}
-	surface={classes.surface({ size: ui.size })}
->
+<DocumentEditorFloating anchor={() => anchor} offset={4}>
 	{#snippet children(floating)}
 		<div
 			{...floating}
@@ -81,7 +72,8 @@
 			aria-label={t.documentEditorCalloutIcons}
 			onmousedown={keepFocus}
 			{onkeydown}
-			{@attach (node: HTMLElement) => node.focus({ preventScroll: true })}
+			aria-activedescendant="{uid}-{selectedIndex}"
+			{...focusOnMount}
 		>
 			<div
 				class={classes.iconGrid()}
@@ -91,6 +83,7 @@
 				{#each icons as icon, index (index)}
 					<button
 						type="button"
+						id="{uid}-{index}"
 						role="menuitem"
 						class={classes.iconChoice()}
 						data-edytor-callout-icon-choice
@@ -108,7 +101,9 @@
 				density="compact"
 				class="mt-xs"
 				highlighted={selectedIndex === icons.length}
+				role="menuitem"
 				attrs={{
+					id: `${uid}-${icons.length}`,
 					'data-edytor-callout-icon-remove': '',
 					onmouseenter: () => (selectedIndex = icons.length)
 				}}

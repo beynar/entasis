@@ -9,7 +9,7 @@
 		PaginationSummaryPayload,
 		PaginationVariant
 	} from '$lib/components/Pagination/pagination.props.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

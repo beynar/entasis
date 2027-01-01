@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -125,17 +126,7 @@
 	{field}
 	{labelPosition}
 	label={labelPosition ? label : undefined}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				size,
-				class: theme?.inputContainer?.base,
-				disabled: field.disabled
-			})
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { size, disabled: field.disabled })}
 	{...rest}
 >
 	<!-- A native button: Enter and Space toggle once (Space on release), a disabled switch takes no

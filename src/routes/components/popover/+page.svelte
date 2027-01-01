@@ -13,7 +13,7 @@
 	import { chatCircleIcon } from 'entasis/icons/chatCircle';
 	import { TextArea } from 'entasis/text-area';
 	import { tooltip } from 'entasis/tooltip';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import type { OpenChangeDetails } from 'entasis/types';
 
 	type Person = { id: number; name: string; role: string };

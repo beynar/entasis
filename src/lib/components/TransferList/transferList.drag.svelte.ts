@@ -14,26 +14,9 @@ export function transferDrag(options: {
 		y = $state(0);
 	let ghost = $state<HTMLElement>();
 	let area = $state.raw<DOMRect>();
-	let ignoreClick = false;
-	let clearClickTimer: ReturnType<typeof setTimeout> | undefined;
-	const clearIgnoreClick = () => {
-		if (clearClickTimer !== undefined) {
-			clearTimeout(clearClickTimer);
-			clearClickTimer = undefined;
-		}
-		ignoreClick = false;
-	};
-	const releaseIgnoreClickSoon = () => {
-		if (clearClickTimer !== undefined) clearTimeout(clearClickTimer);
-		clearClickTimer = setTimeout(() => {
-			clearClickTimer = undefined;
-			ignoreClick = false;
-		}, 0);
-	};
 	function reset() {
 		drag = undefined;
 		target = undefined;
-		if (ignoreClick) releaseIgnoreClickSoon();
 	}
 	function destination({ node, x, y }: PointerDragPayload) {
 		if (!drag) return;
@@ -46,14 +29,13 @@ export function transferDrag(options: {
 	}
 	$effect(() => {
 		if (options.disabled()) {
-			clearIgnoreClick();
 			if (drag) attachment.cancel();
 			return;
 		}
 		if (!drag) return;
 		// A transformed ancestor (for example a Dialog) establishes the containing block.
 		const root = drag.node;
-		const offScroll = on(
+		return on(
 			window,
 			'scroll',
 			() => {
@@ -61,28 +43,14 @@ export function transferDrag(options: {
 			},
 			{ capture: true, passive: true }
 		);
-		const offKey = on(
-			window,
-			'keydown',
-			(event) => {
-				if (event.key !== 'Escape' || event.defaultPrevented) return;
-				event.preventDefault();
-				attachment.cancel();
-			},
-			{ capture: true }
-		);
-		return () => {
-			offScroll();
-			offKey();
-		};
 	});
-	$effect(() => () => clearIgnoreClick());
 	const attachment = createPointerDrag({
 		disabled: options.disabled,
 		capture: 'on-activate',
 		frameCoalesced: true,
+		escape: true,
+		suppressClick: true,
 		canStart: (event) => {
-			clearIgnoreClick();
 			const target = event.target;
 			return (
 				!event.defaultPrevented &&
@@ -101,7 +69,6 @@ export function transferDrag(options: {
 			drag = { ...selected, node };
 			x = startX;
 			y = startY;
-			ignoreClick = true;
 		},
 		onMove: (payload) => {
 			if (!drag) return;
@@ -138,11 +105,6 @@ export function transferDrag(options: {
 				(y - (area?.top ?? 0)) +
 				'px,0) translate(-50%,-50%)'
 			);
-		},
-		suppressClick: (event: MouseEvent) => {
-			if (!ignoreClick || event.detail <= 0) return false;
-			clearIgnoreClick();
-			return true;
 		}
 	};
 }

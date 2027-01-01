@@ -95,7 +95,7 @@ export const reorderList = <T>(options: ReorderListOptions<T>): Attachment<HTMLE
 			for (const child of list.children) child.removeAttribute('data-dnd-dragging');
 		};
 
-		const drag = createPointerDrag<HTMLElement>({
+		return createPointerDrag<HTMLElement>({
 			disabled: () => options.disabled?.() ?? false,
 			canStart: ({ target }) => {
 				const element = elementAt(target as Element);
@@ -105,6 +105,7 @@ export const reorderList = <T>(options: ReorderListOptions<T>): Attachment<HTMLE
 				const item = options.items()[indexOf(element.getAttribute(attribute))];
 				return item !== undefined && (options.canDrag?.(item) ?? true);
 			},
+			escape: true,
 			shouldActivate: ({ deltaX, deltaY }) => Math.hypot(deltaX, deltaY) > 4,
 			onStart: (payload) => {
 				const element = elementAt(payload.startTarget as Element);
@@ -126,8 +127,7 @@ export const reorderList = <T>(options: ReorderListOptions<T>): Attachment<HTMLE
 				stop = dragSession({
 					element: list,
 					pointer: () => (axis === 'y' ? [null, y] : [x, null]),
-					onScroll: aim,
-					onEscape: drag.cancel
+					onScroll: aim
 				});
 			},
 			onMove: (payload) => {
@@ -145,7 +145,6 @@ export const reorderList = <T>(options: ReorderListOptions<T>): Attachment<HTMLE
 				options.onReorder(items, { item, from, to });
 			},
 			onCancel: release
-		});
-		return drag(list);
+		})(list);
 	};
 };

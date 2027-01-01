@@ -13,13 +13,16 @@
 		type BlockId,
 		type Editor
 	} from 'edytor/core';
+	import { dragSession } from '$lib/utils/edgeScroll.js';
+	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
+	import { useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import { plusIcon } from '../Icons/plus.js';
 	import { dotsSixVerticalIcon } from '../Icons/dotsSixVertical.js';
 	import { dotsSixIcon } from '../Icons/dotsSix.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
+	import { focusOnMount, keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { tableRowName } from './documentEditor.words.js';
 
@@ -54,289 +57,156 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
+	const uid = $props.id();
 
-	let selectedIndex = $state(0);
+	const column = $derived(kind === 'column');
+	const index = $derived(column ? colIndex : rowIndex);
+	const menuName = $derived(column ? t.documentEditorColumnMenu : t.documentEditorRowMenu);
+	const add = $derived(column ? addTableColumn : addTableRow);
+	const move = $derived(column ? moveTableColumn : moveTableRow);
+
+	// ── Reordering by the grip ──────────────────────────────────────────────
+	/** How far from the table a row or a column can still be dropped, in px. */
+	const REACH = 48;
 	let dragging = $state(false);
-	let suppressClick = false;
+	/** The place of the line where it would land. */
+	let line = $state<string | null>(null);
+	let slot = -1;
+	let pointer = { x: 0, y: 0 };
+	let faded: HTMLElement[] = [];
+	let stop: (() => void) | undefined;
 
-	const menuName = $derived(
-		kind === 'column' ? t.documentEditorColumnMenu : t.documentEditorRowMenu
-	);
-
-	const startGripDrag = (event: PointerEvent) => {
-		if (event.button !== 0 || editor.readonly || !tableEl) return;
-		const doc = tableEl.ownerDocument;
-		const startX = event.clientX;
-		const startY = event.clientY;
-		const sourceIdx = kind === 'column' ? colIndex : rowIndex;
-		let active = false;
-		let dropSlot = -1;
-		let lineEl: HTMLElement | null = null;
-		const dimmedEls: HTMLElement[] = [];
-
-		const cleanup = (commit: boolean) => {
-			doc.removeEventListener('pointermove', onMove);
-			doc.removeEventListener('pointerup', onUp);
-			doc.removeEventListener('pointercancel', onCancel);
-			doc.removeEventListener('keydown', onKey);
-			lineEl?.remove();
-			lineEl = null;
-			for (const el of dimmedEls.splice(0)) el.style.removeProperty('opacity');
-			doc.body?.style.removeProperty('user-select');
-			doc.body?.style.removeProperty('cursor');
-			if (active) {
-				active = false;
-				dragging = false;
-				onDragChange?.(false);
-				suppressClick = true;
-				setTimeout(() => {
-					suppressClick = false;
-				}, 100);
-				if (commit && dropSlot >= 0 && dropSlot !== sourceIdx && dropSlot !== sourceIdx + 1) {
-					if (kind === 'column') moveTableColumn(editor, tableId, sourceIdx, dropSlot);
-					else moveTableRow(editor, tableId, sourceIdx, dropSlot);
-				}
-			}
-		};
-
-		const onMove = (e: PointerEvent) => {
-			if (!active) {
-				if (Math.hypot(e.clientX - startX, e.clientY - startY) < 4) return;
-				active = true;
-				dragging = true;
-				onDragChange?.(true);
-				doc.body?.style.setProperty('user-select', 'none');
-				doc.body?.style.setProperty('cursor', 'grabbing');
-				try {
-					doc.getSelection()?.removeAllRanges();
-				} catch {
-					// Ignore selection errors
-				}
-				const rows = Array.from(
-					tableEl.querySelectorAll<HTMLElement>('[data-edytor-type="tableRow"]')
-				);
-				if (kind === 'column') {
-					for (const r of rows) {
-						const cell = r.querySelectorAll<HTMLElement>('[data-edytor-type="tableCell"]')[
-							sourceIdx
-						];
-						if (cell) {
-							cell.style.opacity = '0.45';
-							dimmedEls.push(cell);
-						}
-					}
-				} else if (rows[sourceIdx]) {
-					rows[sourceIdx]!.style.opacity = '0.45';
-					dimmedEls.push(rows[sourceIdx]!);
-				}
-				lineEl = doc.createElement('div');
-				lineEl.setAttribute('data-edytor-table-drop-line', kind);
-				doc.body?.appendChild(lineEl);
-			}
-
-			const tr = tableEl.getBoundingClientRect();
-			const rows = Array.from(
-				tableEl.querySelectorAll<HTMLElement>('[data-edytor-type="tableRow"]')
-			);
-			if (!rows.length || !lineEl) return;
-
-			const pad = 48;
-			const outside =
-				e.clientX < tr.left - pad ||
-				e.clientX > tr.right + pad ||
-				e.clientY < tr.top - pad ||
-				e.clientY > tr.bottom + pad;
-			if (outside) {
-				dropSlot = -1;
-				lineEl.style.display = 'none';
-				return;
-			}
-
-			if (kind === 'column') {
-				const firstCells = Array.from(
-					rows[0]!.querySelectorAll<HTMLElement>('[data-edytor-type="tableCell"]')
-				);
-				if (!firstCells.length) return;
-				const rects = firstCells.map((c) => c.getBoundingClientRect());
-				const boundaries: number[] = [rects[0]!.left];
-				for (let i = 0; i < rects.length - 1; i++) {
-					boundaries.push((rects[i]!.right + rects[i + 1]!.left) / 2);
-				}
-				boundaries.push(rects[rects.length - 1]!.right);
-				let bestSlot = 0;
-				let bestDist = Infinity;
-				for (let i = 0; i < boundaries.length; i++) {
-					const d = Math.abs(e.clientX - boundaries[i]!);
-					if (d < bestDist) {
-						bestDist = d;
-						bestSlot = i;
-					}
-				}
-				dropSlot = bestSlot;
-				if (bestSlot === sourceIdx || bestSlot === sourceIdx + 1) {
-					lineEl.style.display = 'none';
-					return;
-				}
-				const x = boundaries[bestSlot]!;
-				lineEl.style.cssText =
-					`position:fixed;display:block;left:${x - 2}px;top:${tr.top}px;width:4px;height:${Math.max(16, tr.height)}px;` +
-					'background:var(--edytor-table-drop-color,rgba(35,131,226,0.65));border-radius:2px;pointer-events:none;z-index:50;';
-			} else {
-				const rects = rows.map((r) => r.getBoundingClientRect());
-				const boundaries: number[] = [rects[0]!.top];
-				for (let i = 0; i < rects.length - 1; i++) {
-					boundaries.push((rects[i]!.bottom + rects[i + 1]!.top) / 2);
-				}
-				boundaries.push(rects[rects.length - 1]!.bottom);
-				let bestSlot = 0;
-				let bestDist = Infinity;
-				for (let i = 0; i < boundaries.length; i++) {
-					const d = Math.abs(e.clientY - boundaries[i]!);
-					if (d < bestDist) {
-						bestDist = d;
-						bestSlot = i;
-					}
-				}
-				dropSlot = bestSlot;
-				if (bestSlot === sourceIdx || bestSlot === sourceIdx + 1) {
-					lineEl.style.display = 'none';
-					return;
-				}
-				const y = boundaries[bestSlot]!;
-				lineEl.style.cssText =
-					`position:fixed;display:block;left:${tr.left}px;top:${y - 2}px;width:${Math.max(16, tr.width)}px;height:4px;` +
-					'background:var(--edytor-table-drop-color,rgba(35,131,226,0.65));border-radius:2px;pointer-events:none;z-index:50;';
-			}
-		};
-
-		const onUp = () => cleanup(true);
-		const onCancel = () => cleanup(false);
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape' && active) {
-				e.preventDefault();
-				cleanup(false);
-			}
-		};
-
-		doc.addEventListener('pointermove', onMove);
-		doc.addEventListener('pointerup', onUp);
-		doc.addEventListener('pointercancel', onCancel);
-		doc.addEventListener('keydown', onKey);
+	/** The cells of each row, or of each column: a row has no box of its own. */
+	const lanes = () => {
+		const rows = [...tableEl!.querySelectorAll('[data-edytor-type="tableRow"]')].map((row) => [
+			...row.querySelectorAll<HTMLElement>('[data-edytor-type="tableCell"]')
+		]);
+		return column ? (rows[0] ?? []).map((_, at) => rows.flatMap((row) => row[at] ?? [])) : rows;
 	};
 
-	type MenuAction = {
-		id: string;
-		danger?: boolean;
-		disabled?: boolean;
-		run: () => void;
+	const aim = () => {
+		slot = -1;
+		line = null;
+		const { x, y } = pointer;
+		const box = tableEl!.getBoundingClientRect();
+		const beside = x < box.left - REACH || x > box.right + REACH;
+		if (beside || y < box.top - REACH || y > box.bottom + REACH) return;
+		const rtl = getComputedStyle(tableEl!).direction === 'rtl';
+		const [start, end] = !column
+			? (['top', 'bottom'] as const)
+			: rtl
+				? (['right', 'left'] as const)
+				: (['left', 'right'] as const);
+		// A cell covered by a merged one is not drawn.
+		const boxes = lanes().map((lane) =>
+			lane.find((cell) => cell.offsetWidth)?.getBoundingClientRect()
+		);
+		const edges = [...boxes.map((lane) => lane?.[start]), boxes.at(-1)?.[end]];
+		const distances = edges.map((edge) => Math.abs((column ? x : y) - (edge ?? Infinity)));
+		const nearest = distances.indexOf(Math.min(...distances));
+		const edge = edges[nearest];
+		if (edge === undefined || nearest === index || nearest === index + 1) return;
+		slot = nearest;
+		line = column
+			? `left:${edge - 2}px;top:${box.top}px;width:4px;height:${box.height}px`
+			: `top:${edge - 2}px;left:${box.left}px;height:4px;width:${box.width}px`;
 	};
 
-	const rowCount = $derived(editor.doc.children(tableId).length);
-	const colCount = $derived.by(() => {
-		const rows = editor.doc.children(tableId);
-		return rows.length ? editor.doc.children(rows[0]!).length : 0;
+	const release = () => {
+		stop?.();
+		for (const cell of faded) cell.style.removeProperty('opacity');
+		faded = [];
+		line = null;
+		dragging = false;
+		onDragChange?.(false);
+	};
+
+	const drag = createPointerDrag<HTMLElement>({
+		disabled: () => editor.readonly || !tableEl,
+		escape: true,
+		suppressClick: true,
+		shouldActivate: ({ deltaX, deltaY }) => Math.hypot(deltaX, deltaY) >= 4,
+		onStart: () => {
+			dragging = true;
+			onDragChange?.(true);
+			document.getSelection()?.removeAllRanges();
+			faded = lanes()[index] ?? [];
+			for (const cell of faded) cell.style.opacity = '0.45';
+			stop = dragSession({
+				element: (column && faded[0]) || tableEl!,
+				pointer: () => (column ? [pointer.x, null] : [null, pointer.y]),
+				onScroll: aim
+			});
+		},
+		onMove: (payload) => {
+			pointer = payload;
+			aim();
+		},
+		onEnd: () => {
+			const to = slot;
+			release();
+			if (to >= 0) move(editor, tableId, index, to);
+		},
+		onCancel: () => dragging && release()
 	});
 
-	const items = $derived<MenuAction[]>(
-		kind === 'row'
-			? [
-					{
-						id: 'insert-above',
-						run: () => {
-							addTableRow(editor, tableId, rowIndex);
-							onClose?.();
-						}
-					},
-					{
-						id: 'insert-below',
-						run: () => {
-							addTableRow(editor, tableId, rowIndex + 1);
-							onClose?.();
-						}
-					},
-					{
-						id: 'move-up',
-						disabled: rowIndex <= 0,
-						run: () => {
-							moveTableRow(editor, tableId, rowIndex, rowIndex - 1);
-							onClose?.();
-						}
-					},
-					{
-						id: 'move-down',
-						disabled: rowIndex >= rowCount - 1,
-						run: () => {
-							moveTableRow(editor, tableId, rowIndex, rowIndex + 2);
-							onClose?.();
-						}
-					},
-					{
-						id: 'delete-row',
-						danger: true,
-						run: () => {
-							if (rowId) deleteTableRow(editor, rowId);
-							onClose?.();
-						}
-					}
-				]
-			: [
-					{
-						id: 'insert-left',
-						run: () => {
-							addTableColumn(editor, tableId, colIndex);
-							onClose?.();
-						}
-					},
-					{
-						id: 'insert-right',
-						run: () => {
-							addTableColumn(editor, tableId, colIndex + 1);
-							onClose?.();
-						}
-					},
-					{
-						id: 'move-left',
-						disabled: colIndex <= 0,
-						run: () => {
-							moveTableColumn(editor, tableId, colIndex, colIndex - 1);
-							onClose?.();
-						}
-					},
-					{
-						id: 'move-right',
-						disabled: colIndex >= colCount - 1,
-						run: () => {
-							moveTableColumn(editor, tableId, colIndex, colIndex + 2);
-							onClose?.();
-						}
-					},
-					{
-						id: 'delete-column',
-						danger: true,
-						run: () => {
-							deleteTableColumn(editor, tableId, colIndex);
-							onClose?.();
-						}
-					}
-				]
+	// ── The menu ────────────────────────────────────────────────────────────
+	const count = $derived.by(() => {
+		const rows = editor.doc.children(tableId);
+		return column ? (rows[0] ? editor.doc.children(rows[0]).length : 0) : rows.length;
+	});
+
+	/** The first column is on the right. */
+	const mirrored = $derived(
+		column && !!tableEl && getComputedStyle(tableEl).direction === 'rtl' ? 1 : 0
 	);
+	const backward = $derived({
+		disabled: index <= 0,
+		run: () => move(editor, tableId, index, index - 1)
+	});
+	const forward = $derived({
+		disabled: index >= count - 1,
+		run: () => move(editor, tableId, index, index + 2)
+	});
+
+	type MenuAction = { id: string; danger?: boolean; disabled?: boolean; run: () => void };
+	const items = $derived<MenuAction[]>([
+		{
+			id: column ? 'insert-left' : 'insert-above',
+			run: () => add(editor, tableId, index + mirrored)
+		},
+		{
+			id: column ? 'insert-right' : 'insert-below',
+			run: () => add(editor, tableId, index + 1 - mirrored)
+		},
+		{ id: column ? 'move-left' : 'move-up', ...(mirrored ? forward : backward) },
+		{ id: column ? 'move-right' : 'move-down', ...(mirrored ? backward : forward) },
+		{
+			id: column ? 'delete-column' : 'delete-row',
+			danger: true,
+			run: () => {
+				if (column) deleteTableColumn(editor, tableId, index);
+				else if (rowId) deleteTableRow(editor, rowId);
+			}
+		}
+	]);
+
+	const pick = (id: string) => {
+		items.find((item) => item.id === id)?.run();
+		onClose?.();
+	};
+
+	const nav = useListNavigation({
+		values: () => items.filter((item) => !item.disabled).map((item) => item.id),
+		idPrefix: uid,
+		onSelect: pick
+	});
 
 	const onMenuKeyDown = (event: KeyboardEvent) => {
-		if (!items.length) return;
-		if (event.key === 'ArrowDown') {
-			event.preventDefault();
-			selectedIndex = (selectedIndex + 1) % items.length;
-		} else if (event.key === 'ArrowUp') {
-			event.preventDefault();
-			selectedIndex = (selectedIndex - 1 + items.length) % items.length;
-		} else if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			const item = items[selectedIndex];
-			if (item && !item.disabled) item.run();
-		} else if (event.key === 'Escape') {
-			event.preventDefault();
-			onClose?.();
-		}
+		if (event.key !== 'Escape' && event.key !== ' ') return nav.onKeydown(event);
+		event.preventDefault();
+		if (event.key === 'Escape') onClose?.();
+		else if (nav.highlighted) pick(nav.highlighted);
 	};
 </script>
 
@@ -348,24 +218,20 @@
 		data-dragging={dragging ? 'true' : undefined}
 		aria-label={menuName}
 		onmousedown={keepFocus}
-		onpointerdown={startGripDrag}
-		onclick={(e) => {
-			if (suppressClick) return;
-			onOpenMenu?.(e.currentTarget as HTMLElement);
-		}}
+		onclick={(event) => onOpenMenu?.(event.currentTarget)}
+		{@attach drag}
 	>
-		{#if kind === 'column'}
-			{@render dotsSixIcon({ size: '0.875rem' })}
-		{:else}
-			{@render dotsSixVerticalIcon({ size: '0.875rem' })}
-		{/if}
+		{@render (column ? dotsSixIcon : dotsSixVerticalIcon)({ size: '0.875rem' })}
 	</button>
+	{#if line}
+		<div
+			class="pointer-events-none fixed z-50 rounded-sm"
+			style="background:var(--edytor-table-drop-color);{line}"
+			data-edytor-table-drop-line={kind}
+		></div>
+	{/if}
 {:else if mode === 'menu'}
-	<DocumentEditorFloating
-		anchor={() => anchor}
-		offset={4}
-		surface={classes.surface({ size: ui.size })}
-	>
+	<DocumentEditorFloating anchor={() => anchor} offset={4}>
 		{#snippet children(floating)}
 			<div
 				{...floating}
@@ -378,20 +244,25 @@
 				aria-label={menuName}
 				onmousedown={keepFocus}
 				onkeydown={onMenuKeyDown}
-				{@attach (node: HTMLElement) => node.focus({ preventScroll: true })}
+				aria-activedescendant={nav.activeDescendant}
+				{...focusOnMount}
 			>
-				{#each items as item, index (item.id)}
+				{#each items as item (item.id)}
+					{@const highlighted = nav.highlighted === item.id}
 					<MenuOption
+						role="menuitem"
 						size={ui.size}
 						density="compact"
-						color={item.danger && selectedIndex === index ? 'danger' : 'neutral'}
-						highlighted={selectedIndex === index}
+						color={item.danger && highlighted ? 'danger' : 'neutral'}
+						{highlighted}
 						disabled={item.disabled}
 						attrs={{
+							id: nav.optionId(item.id),
 							'data-testid': `table-menu-${item.id}`,
-							onmousemove: () => (selectedIndex = index)
+							onmousemove: (event: MouseEvent) =>
+								!item.disabled && nav.pointerHighlight(item.id, event)
 						}}
-						onclick={item.run}
+						onclick={() => pick(item.id)}
 					>
 						<DocumentEditorRowIcon id={item.id} />
 						<span class="truncate">{tableRowName(t, item.id)}</span>
@@ -401,7 +272,7 @@
 		{/snippet}
 	</DocumentEditorFloating>
 {:else if mode === 'add'}
-	{@const label = kind === 'row' ? t.documentEditorAddRow : t.documentEditorAddColumn}
+	{@const label = column ? t.documentEditorAddColumn : t.documentEditorAddRow}
 	<button
 		type="button"
 		class={classes.tableAdd()}
@@ -409,8 +280,7 @@
 		aria-label={label}
 		title={label}
 		onmousedown={keepFocus}
-		onclick={() =>
-			kind === 'row' ? addTableRow(editor, tableId) : addTableColumn(editor, tableId)}
+		onclick={() => add(editor, tableId)}
 	>
 		{@render plusIcon({ size: '0.875rem' })}
 	</button>

@@ -1,16 +1,15 @@
 <!--
 	The equation editor (Notion's), wired to v9's `setEquationTex` (or a custom `onChange` for
-	inline equations): the TeX source in a field, optional error under it, and Done.
+	inline equations): the TeX source in a field, and Done.
 -->
 <script lang="ts">
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import { setEquationTex, type BlockId, type Editor } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import TextArea from '../Form/TextArea/TextArea.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { dom, type ChromeAnchor } from './documentEditor.chrome.js';
+	import { dom, focusOnMount, keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
@@ -18,7 +17,6 @@
 		blockId,
 		expression = $bindable(''),
 		display = true,
-		error = null,
 		anchor = null,
 		onChange,
 		onClose
@@ -27,7 +25,6 @@
 		blockId?: BlockId;
 		expression?: string;
 		display?: boolean;
-		error?: string | null;
 		anchor?: ChromeAnchor | null;
 		onChange?: (tex: string) => void;
 		onClose?: () => void;
@@ -36,7 +33,6 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const focusKey = createAttachmentKey();
 
 	const update = (next: string) => {
 		expression = next;
@@ -57,7 +53,6 @@
 	anchor={() => anchor}
 	position={display ? 'bottom' : 'bottom-start'}
 	offset={6}
-	surface={classes.surface({ size: ui.size })}
 >
 	{#snippet children(floating)}
 		<div
@@ -83,7 +78,7 @@
 						autocomplete: 'off',
 						autocapitalize: 'off',
 						onkeydown,
-						[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+						...focusOnMount
 					}}
 				/>
 				<Button
@@ -93,20 +88,12 @@
 					size="small"
 					tool={false}
 					onclick={() => onClose?.()}
-					{@attach dom(
-						{ 'data-edytor-equation-done': '' },
-						{ mousedown: (event) => event.preventDefault() }
-					)}
+					{@attach dom({ 'data-edytor-equation-done': '' }, { mousedown: keepFocus })}
 				>
 					{t.documentEditorDone}
 					<Kbd size="small">↵</Kbd>
 				</Button>
 			</div>
-			{#if error}
-				<div class={classes.error()} data-edytor-equation-editor-error role="status">
-					{error}
-				</div>
-			{/if}
 		</div>
 	{/snippet}
 </DocumentEditorFloating>

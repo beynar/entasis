@@ -5,7 +5,7 @@
 	import AddressInput from '$lib/components/Form/AddressInput/AddressInput.svelte';
 	import Form from '$lib/components/Form/Form/Form.svelte';
 	import { Address, setAddressProvider, type AddressValue } from '$lib/components/Address/index.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import { demoAddressProvider } from './demoAddressProvider.js';
 	import {

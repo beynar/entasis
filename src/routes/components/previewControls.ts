@@ -1,4 +1,4 @@
-import { colors, densities, sizes } from '$lib/utils/tokens.js';
+import { colors, densities, sizes } from '../tokens.js';
 
 /** Shared by interactive examples that expose the complete Entasis chrome. */
 export const appearanceControls = [

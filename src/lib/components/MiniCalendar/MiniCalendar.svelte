@@ -9,6 +9,12 @@
 	import { cubicOut } from 'svelte/easing';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
+	import { useDirection } from '$lib/utils/useDirection.svelte.js';
+	import {
+		addCalendarDays,
+		isSameCalendarDay,
+		normalizeCalendarDate
+	} from '$lib/scheduling/calendarDate.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { caretLeftIcon } from '../Icons/caretLeft.js';
 	import { caretRightIcon } from '../Icons/caretRight.js';
@@ -16,17 +22,6 @@
 	import type { MiniCalendarDayPayload, MiniCalendarProps } from './miniCalendar.props.js';
 	import { useMiniCalendarTheme } from './miniCalendar.theme.js';
 	import { useDefaultColor } from '../Theme/theme.state.svelte.js';
-
-	// Noon avoids DST / timezone day-boundary shifts, mirroring Form/Calendar's date handling.
-	const atNoon = (year: number, month: number, day: number) =>
-		new Date(year, month, day, 12, 0, 0, 0);
-	const normalizeDay = (date: Date) => atNoon(date.getFullYear(), date.getMonth(), date.getDate());
-	const addDays = (date: Date, amount: number) =>
-		atNoon(date.getFullYear(), date.getMonth(), date.getDate() + amount);
-	const isSameDay = (a: Date, b: Date) =>
-		a.getFullYear() === b.getFullYear() &&
-		a.getMonth() === b.getMonth() &&
-		a.getDate() === b.getDate();
 
 	let {
 		defaultValue = null,
@@ -59,7 +54,7 @@
 		(next) => {
 			startDate = next;
 		},
-		() => normalizeDay(new Date())
+		() => normalizeCalendarDate(new Date())
 	);
 
 	const t = $derived(useScopedI18n(I18N, i18n));
@@ -70,19 +65,19 @@
 	const resolvedLocale = $derived(locale ?? t.locale);
 
 	// Today is fixed for the lifetime of the instance; used only for the subtle highlight.
-	const today = normalizeDay(new Date());
+	const today = normalizeCalendarDate(new Date());
 
 	const count = $derived(Math.max(1, Math.floor(days)));
-	const start = $derived(normalizeDay(startDateState.value));
+	const start = $derived(normalizeCalendarDate(startDateState.value));
 
 	const cells = $derived(
 		Array.from({ length: count }, (_, index) => {
-			const date = addDays(start, index);
+			const date = addCalendarDays(start, index);
 			return {
 				date,
-				selected: valueState.value ? isSameDay(date, valueState.value) : false,
-				today: isSameDay(date, today),
-				monthLabel: formatDateCached(date, resolvedLocale, { month: 'short' }, 'ms'),
+				selected: valueState.value ? isSameCalendarDay(date, valueState.value) : false,
+				today: isSameCalendarDay(date, today),
+				monthLabel: formatDateCached(date, resolvedLocale, { month: 'short' }),
 				dayNumber: date.getDate()
 			} satisfies MiniCalendarDayPayload;
 		})
@@ -94,20 +89,19 @@
 	);
 
 	// In RTL the strip mirrors (previous sits on the right), so swap the chevron glyphs to keep them
-	// pointing outward. Explicit prop wins, else the ambient direction once the root element binds,
-	// mirroring how RatingInput resolves direction.
-	const isRtl = $derived.by(() => {
-		if (dir) return dir === 'rtl';
-		if (typeof window === 'undefined' || !ref) return false;
-		return getComputedStyle(ref).direction === 'rtl';
-	});
+	// pointing outward.
+	const getDirection = useDirection(
+		() => ref,
+		() => dir
+	);
+	const isRtl = $derived(getDirection() === 'rtl');
 	const prevIcon = $derived(isRtl ? caretRightIcon : caretLeftIcon);
 	const nextIcon = $derived(isRtl ? caretLeftIcon : caretRightIcon);
 
 	// The name starts with what the cell shows ("Oct 19"), so a speech user can say it (WCAG 2.5.3,
 	// axe label-content-name-mismatch), then adds the weekday and year.
 	const dayLabel = (cell: { date: Date; monthLabel: string; dayNumber: number | string }) =>
-		`${cell.monthLabel} ${cell.dayNumber}, ${formatDateCached(cell.date, resolvedLocale, { weekday: 'long' }, 'wd-l')}, ${cell.date.getFullYear()}`;
+		`${cell.monthLabel} ${cell.dayNumber}, ${formatDateCached(cell.date, resolvedLocale, { weekday: 'long' })}, ${cell.date.getFullYear()}`;
 
 	// Direction of the last chevron navigation; drives the slide. Stays 0 until the first
 	// shift so the initial mount does not animate.
@@ -127,15 +121,15 @@
 	const shiftRange = (direction: number) => {
 		if (disabled) return;
 		shiftDir = direction;
-		const next = addDays(start, direction * count);
+		const next = addCalendarDays(start, direction * count);
 		startDateState.value = next;
 		onStartDateChange?.(next);
 	};
 
 	const selectDate = (date: Date) => {
 		if (disabled) return;
-		const picked = normalizeDay(date);
-		if (valueState.value && isSameDay(valueState.value, picked)) return;
+		const picked = normalizeCalendarDate(date);
+		if (valueState.value && isSameCalendarDay(valueState.value, picked)) return;
 		valueState.value = picked;
 		onValueChange?.(picked);
 	};

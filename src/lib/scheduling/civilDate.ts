@@ -7,6 +7,9 @@ export type CivilDate = Readonly<{
 	day: number;
 }>;
 
+export type WallTime = CivilDate &
+	Readonly<{ hour?: number; minute?: number; second?: number; millisecond?: number }>;
+
 export type CivilDateOnly = `${number}-${number}-${number}`;
 export type CivilWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type CivilDateErrorCode =
@@ -24,7 +27,12 @@ export class CivilDateError extends RangeError {
 	}
 }
 
+// Calendars and charts read the same days over and over.
+const parsedDates = new Map<string, CivilDate>();
+
 export function parseCivilDate(value: string): CivilDate {
+	const known = parsedDates.get(value);
+	if (known) return known;
 	if (typeof value !== 'string') {
 		throw new CivilDateError('invalid-format', 'Civil dates must be strings.', { value });
 	}
@@ -36,6 +44,8 @@ export function parseCivilDate(value: string): CivilDate {
 	}
 	const civil = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
 	assertCivilDate(civil);
+	if (parsedDates.size >= 4096) parsedDates.clear();
+	parsedDates.set(value, civil);
 	return civil;
 }
 
@@ -52,11 +62,8 @@ export function isCivilDateOnly(value: unknown): value is CivilDateOnly {
 
 export function formatCivilDate(civil: CivilDate): CivilDateOnly {
 	assertCivilDate(civil);
-	const formatted = `${String(civil.year).padStart(4, '0')}-${String(civil.month).padStart(2, '0')}-${String(
-		civil.day
-	).padStart(2, '0')}`;
-	if (isCivilDateOnly(formatted)) return formatted;
-	throw new CivilDateError('invalid-date', 'Formatted civil date was not canonical.', { civil });
+	const pad = (value: number, length: number) => String(value).padStart(length, '0');
+	return `${pad(civil.year, 4)}-${pad(civil.month, 2)}-${pad(civil.day, 2)}` as CivilDateOnly;
 }
 
 export function assertCivilDate(civil: CivilDate): void {
@@ -102,8 +109,7 @@ export function getCivilDaysInMonth(year: number, month: number): number {
 export function addCivilDateDays(civil: CivilDate, amount: number): CivilDate {
 	assertCivilDate(civil);
 	assertInteger(amount, 'amount');
-	const date = civilToUtcDate(civil);
-	date.setUTCDate(date.getUTCDate() + amount);
+	const date = new Date(civilMs(civil) + amount * CIVIL_DAY_MS);
 	const next = {
 		year: date.getUTCFullYear(),
 		month: date.getUTCMonth() + 1,
@@ -130,7 +136,7 @@ export function addCivilDateMonths(civil: CivilDate, amount: number): CivilDate 
 
 export function getCivilDateWeekday(civil: CivilDate): CivilWeekday {
 	assertCivilDate(civil);
-	return civilToUtcDate(civil).getUTCDay() as CivilWeekday;
+	return new Date(civilMs(civil)).getUTCDay() as CivilWeekday;
 }
 
 export function startOfCivilDateWeek(civil: CivilDate, weekStartsOn: CivilWeekday): CivilDate {
@@ -142,15 +148,7 @@ export function startOfCivilDateWeek(civil: CivilDate, weekStartsOn: CivilWeekda
 export function getCivilDateDifference(start: CivilDate, end: CivilDate): number {
 	assertCivilDate(start);
 	assertCivilDate(end);
-	return Math.round(
-		(civilToUtcDate(end).getTime() - civilToUtcDate(start).getTime()) / CIVIL_DAY_MS
-	);
-}
-
-export function compareCivilDates(left: CivilDate, right: CivilDate): number {
-	assertCivilDate(left);
-	assertCivilDate(right);
-	return left.year - right.year || left.month - right.month || left.day - right.day;
+	return (civilMs(end) - civilMs(start)) / CIVIL_DAY_MS;
 }
 
 export function modulo(value: number, divisor: number): number {
@@ -167,11 +165,16 @@ export function modulo(value: number, divisor: number): number {
 	return ((value % divisor) + divisor) % divisor;
 }
 
-function civilToUtcDate(civil: CivilDate): Date {
-	const date = new Date(0);
-	date.setUTCFullYear(civil.year, civil.month - 1, civil.day);
-	date.setUTCHours(0, 0, 0, 0);
-	return date;
+function civilMs({ year, month, day }: CivilDate): number {
+	// `Date.UTC` reads years 0 to 99 as 1900 to 1999, so it is asked 400 years later, when the
+	// calendar is the same.
+	return Date.UTC(year + 400, month - 1, day) - 146_097 * CIVIL_DAY_MS;
+}
+
+/** A wall time written as if it were UTC, in milliseconds. */
+export function wallMs(wall: WallTime): number {
+	const { hour = 0, minute = 0, second = 0, millisecond = 0 } = wall;
+	return civilMs(wall) + ((hour * 60 + minute) * 60 + second) * 1000 + millisecond;
 }
 
 function isLeapYear(year: number): boolean {

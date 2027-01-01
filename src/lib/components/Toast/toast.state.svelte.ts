@@ -8,6 +8,7 @@ import type { Slot } from '../Slot/slot.js';
 import type { FSOParams, FSOProps } from '$lib/transitions/transition.js';
 import type { Colors, Sizes } from '$lib/types/theme.js';
 import type { ButtonProps } from '../Button/index.js';
+import { isFocusVisible } from '$lib/utils/focus.js';
 import { createId } from '$lib/utils/id.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import { useToastMotion, type ToastThemeProps } from './toast.theme.js';
@@ -192,15 +193,6 @@ const FOCUS_REASON = 'focus';
 const SWIPE_REASON = 'swipe';
 const OUT_OF_VIEW_REASON = 'out-of-view';
 
-/** Whether `element` shows keyboard focus; engines without `:focus-visible` count every focus. */
-const isFocusVisible = (element: Element | null) => {
-	if (!element) return false;
-	try {
-		return element.matches(':focus-visible');
-	} catch {
-		return true;
-	}
-};
 const HOLD_REASONS = [
 	WINDOW_INACTIVE_REASON,
 	HOVER_REASON,

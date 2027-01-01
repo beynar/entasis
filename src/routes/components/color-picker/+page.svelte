@@ -2,7 +2,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { ColorPicker, ColorPickerInput } from '$lib/components/Form/ColorPicker/index.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let color = $state('#6366f1');

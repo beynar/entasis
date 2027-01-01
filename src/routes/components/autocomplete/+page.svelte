@@ -10,7 +10,7 @@
 		AutocompleteMode,
 		AutocompleteSelectPayload
 	} from 'entasis/autocomplete';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const fruits = [

@@ -6,7 +6,7 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import { PopupMenu, type MenuItem } from 'entasis/popup-menu';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { userIcon } from 'entasis/icons/user';
 	import { gearIcon } from 'entasis/icons/gear';
 	import { signOutIcon } from 'entasis/icons/signOut';

@@ -149,7 +149,6 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 		grab: Pt = [0, 0],
 		press: Pt = [0, 0],
 		pending: [string, HTMLElement, DndGridHandle?, boolean?] | null = null,
-		cancelled = false,
 		frame: number | null = null,
 		scroller: HTMLElement | null = null,
 		stopGest: (() => void) | null = null,
@@ -460,12 +459,10 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 		emit(p.onResize, s.i, accepted, prev, false, { handle: s.h });
 	};
 
-	const finishPointer = (dropped: boolean) => {
+	const finishPointer = (keep: boolean) => {
 		clearGest();
 		let s = sync();
 		if (!isGest(s) || s.kb) return;
-		const keep = dropped && !cancelled;
-		cancelled = false;
 		lastKey = '';
 		if (s.k === 1 && s.o) {
 			const dst = s.o;
@@ -485,6 +482,7 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 		stopDrag =
 			createPointerDrag<HTMLElement>({
 				capture: 'on-activate',
+				escape: true,
 				canStart: (e) => {
 					pending = null;
 					if (e.defaultPrevented || h.getS()) return false;
@@ -528,7 +526,6 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 						m = metrics();
 					if (!pd0 || !item || !m) return false;
 					if (pd0[3] && !pd0[2]) navigator.vibrate?.(10);
-					cancelled = false;
 					ptr = [x, y];
 					scroller = h.R() ? findScroller(h.R()!) : null;
 					const target = rectOf(item),
@@ -547,16 +544,8 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 					if (hd) emit(p.onResizeStart, item, target, cur, false, { handle: hd });
 					else emit(p.onDragStart, item, target, cur, false);
 					lastKey = rk(target);
-					const offKey = on(window, 'keydown', (ev) => {
-						if (ev.key === 'Escape') {
-							ev.preventDefault();
-							cancelled = true;
-							finishPointer(false);
-						}
-					});
 					const offScroll = on(window, 'scroll', updatePointer, { capture: true, passive: true });
 					stopGest = () => {
-						offKey();
 						offScroll();
 						if (frame !== null) cancelAnimationFrame(frame);
 						frame = null;

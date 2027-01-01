@@ -3,8 +3,6 @@
 	the alt text button over the image's corner, and the alt text field under them.
 -->
 <script lang="ts">
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import { setBlockData, type BlockId, type Editor } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
@@ -13,7 +11,15 @@
 	import { textAlignRightIcon } from '../Icons/textAlignRight.js';
 	import { textAaIcon } from '../Icons/textAa.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { dom, insetAnchor, type ChromeAnchor } from './documentEditor.chrome.js';
+	import {
+		dom,
+		fieldKeys,
+		focusOnMount,
+		insetAnchor,
+		keepFocus,
+		onPressOutside,
+		type ChromeAnchor
+	} from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
@@ -29,7 +35,6 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const focusKey = createAttachmentKey();
 
 	let align = $state<'left' | 'center' | 'right'>('center');
 	let alt = $state('');
@@ -48,20 +53,11 @@
 		return editor.onChange(readBlock);
 	});
 
+	const closeAlt = () => (editingAlt = false);
 	$effect(() => {
-		if (!editingAlt || typeof document === 'undefined') return;
-		const onDocDown = (e: PointerEvent) => {
-			const target = e.target as HTMLElement | null;
-			if (
-				target?.closest('[data-image-toolbar]') ||
-				target?.closest('[data-edytor-image-alt-panel]')
-			) {
-				return;
-			}
-			editingAlt = false;
-		};
-		document.addEventListener('pointerdown', onDocDown, true);
-		return () => document.removeEventListener('pointerdown', onDocDown, true);
+		if (!editingAlt) return;
+		const inside = '[data-image-toolbar], [data-edytor-image-alt-panel]';
+		return onPressOutside('pointerdown', inside, closeAlt);
 	});
 
 	const buttons = $derived([
@@ -71,7 +67,6 @@
 		{ align: undefined, label: t.documentEditorAltText, icon: textAaIcon }
 	]);
 
-	const keep = (event: MouseEvent) => event.preventDefault();
 	const cornerAnchor = insetAnchor(() => anchor, { top: 6, inline: 6 });
 
 	const setAlign = (next: 'left' | 'center' | 'right') => {
@@ -85,12 +80,7 @@
 	};
 </script>
 
-<DocumentEditorFloating
-	anchor={() => cornerAnchor}
-	position="bottom-end"
-	offset={0}
-	surface={classes.surface({ size: ui.size })}
->
+<DocumentEditorFloating anchor={() => cornerAnchor} position="bottom-end" offset={0}>
 	{#snippet children(floating)}
 		<div
 			{...floating}
@@ -119,7 +109,7 @@
 							'data-edytor-image-alt-toggle': btn.align ? undefined : '',
 							title: btn.label
 						},
-						{ mousedown: keep }
+						{ mousedown: keepFocus }
 					)}
 				>
 					{@render btn.icon({ size: '1rem' })}
@@ -129,12 +119,7 @@
 	{/snippet}
 </DocumentEditorFloating>
 {#if editingAlt}
-	<DocumentEditorFloating
-		anchor={() => bar}
-		position="bottom-end"
-		offset={4}
-		surface={classes.surface({ size: ui.size })}
-	>
+	<DocumentEditorFloating anchor={() => bar} position="bottom-end" offset={4}>
 		{#snippet children(floating)}
 			<div {...floating} class="p-xs w-72" data-edytor-image-alt-panel>
 				<TextInput
@@ -145,14 +130,8 @@
 					inputAttrs={{
 						'aria-label': t.documentEditorAltText,
 						'data-edytor-image-alt': '',
-						onkeydown: (event: KeyboardEvent) => {
-							if (isCompositionKey(event)) return;
-							if (event.key === 'Escape' || event.key === 'Enter') {
-								event.preventDefault();
-								editingAlt = false;
-							}
-						},
-						[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+						onkeydown: fieldKeys(closeAlt, closeAlt),
+						...focusOnMount
 					}}
 				/>
 			</div>

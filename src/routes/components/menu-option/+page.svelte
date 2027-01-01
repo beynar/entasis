@@ -5,7 +5,7 @@
 	import { MenuOption } from '$lib/components/MenuOption/index.js';
 	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
 	import type { Density } from '$lib/types/theme.js';
-	import { colors, densities, sizes } from '$lib/utils/tokens.js';
+	import { colors, densities, sizes } from '../../tokens.js';
 	import { checkIcon } from '$lib/components/Icons/check.js';
 	import { gearIcon } from '$lib/components/Icons/gear.js';
 	import { userIcon } from '$lib/components/Icons/user.js';

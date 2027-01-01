@@ -3,7 +3,6 @@ import { useKeyDown } from './useKeyDown.svelte.js';
 import { on } from 'svelte/events';
 import { onDestroy, untrack } from 'svelte';
 import { beforePaint } from './layoutPhase.js';
-import { usePointerDown } from './usePointerDown.svelte.js';
 import { useDirection } from './useDirection.svelte.js';
 import { createTypeahead, isTextEntry } from './typeahead.js';
 import { createId } from './id.js';
@@ -450,7 +449,19 @@ export const useNavigation = (opts: NavigationOptions) => {
 		beforePaint(settle);
 	});
 
-	const pointerDown = usePointerDown({ isActive: () => true });
+	/** Set while a pointer is down on the container, wherever it goes. */
+	let release: (() => void) | null = null;
+	const press = () => {
+		release?.();
+		const offs = [
+			on(window, 'pointerup', () => release?.(), { capture: true }),
+			on(window, 'pointercancel', () => release?.(), { capture: true })
+		];
+		release = () => {
+			release = null;
+			for (const off of offs) off();
+		};
+	};
 
 	const resolveKey = (key: string) =>
 		(opts.rtl ?? true) && getDirection() === 'rtl'
@@ -620,12 +631,7 @@ export const useNavigation = (opts: NavigationOptions) => {
 					on(node, 'focusin', (e) => {
 						isFocused = true;
 						focusHolder = itemOf(e.target);
-						if (
-							e.target !== node ||
-							focusedItem !== null ||
-							containerHighlighted ||
-							pointerDown.isDown
-						)
+						if (e.target !== node || focusedItem !== null || containerHighlighted || release)
 							return;
 						const pref = opts.defaultFocusedIndex?.();
 						const items = ordered();
@@ -657,7 +663,8 @@ export const useNavigation = (opts: NavigationOptions) => {
 						isHovering = false;
 						if (focusSource === 'pointer') clearFocus();
 					}),
-					pointerDown.reference?.(node)
+					on(node, 'pointerdown', press, { capture: true }),
+					() => release?.()
 				];
 				return () => {
 					containers.delete(node);
@@ -670,7 +677,7 @@ export const useNavigation = (opts: NavigationOptions) => {
 				register(node);
 				const offFocus = on(node, 'focus', () => {
 					if (!positions.has(node) || isUnfocusable(node)) return;
-					setFocused(node, pointerDown.isDown ? 'pointer' : 'keyboard');
+					setFocused(node, release ? 'pointer' : 'keyboard');
 					sync();
 				});
 				const offHover = on(node, 'pointerenter', () => {

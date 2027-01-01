@@ -11,7 +11,10 @@
 	import MapMarkerDefault from './MapMarkerDefault.svelte';
 	import MapMarkerPopup from './MapMarkerPopup.svelte';
 	import MapMarkerTooltip from './MapMarkerTooltip.svelte';
-	import { applyMapMarkerTriggerAccessibility } from './map-marker-accessibility.js';
+	import {
+		applyMapMarkerTriggerAccessibility,
+		resetMarkerRootAccessibility
+	} from './map-marker-accessibility.js';
 	import { getPlainHtmlText } from './map-html.js';
 	import type { MapMarker } from './map-data.js';
 	import type {
@@ -89,12 +92,6 @@
 		}
 
 		notifyMarkerClick();
-	}
-
-	function resetMarkerRootAccessibility(markerElement: HTMLElement): void {
-		markerElement.removeAttribute('aria-label');
-		markerElement.removeAttribute('role');
-		markerElement.removeAttribute('tabindex');
 	}
 
 	function createCustomTriggerAttachment(

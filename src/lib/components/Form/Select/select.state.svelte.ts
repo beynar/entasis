@@ -3,7 +3,7 @@ import { BROWSER } from 'esm-env';
 import { onDestroy, untrack } from 'svelte';
 import { bind } from '$lib/utils/state.svelte.js';
 import { createOptionIds, useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
-import { createOptionMatcher } from '../Combobox/combobox.items.js';
+import { createOptionMatcher, flattenItems, toRenderGroups } from '../Combobox/combobox.items.js';
 import { createTypeahead } from '$lib/utils/typeahead.js';
 import {
 	createOpenChangeDetails,
@@ -13,12 +13,7 @@ import {
 	type OpenChangeInit
 } from '$lib/utils/openChange.js';
 import { alignItemWithTrigger, SELECT_ALIGN_MARGIN } from './select.align.js';
-import type {
-	SelectFilterOptions,
-	SelectItems,
-	SelectOption,
-	SelectOptionGroup
-} from './select.props.js';
+import type { SelectFilterOptions, SelectItems, SelectOption } from './select.props.js';
 import { elementById } from '$lib/utils/id.js';
 
 /** Inline-start edge of an element's first text: what lines up between the value and an option. */
@@ -37,9 +32,6 @@ const textStart = (element: Element, rtl: boolean) => {
 	}
 	return rtl ? rect.right : rect.left;
 };
-
-const isGroup = (entry: SelectOption | SelectOptionGroup): entry is SelectOptionGroup =>
-	Array.isArray((entry as SelectOptionGroup).items);
 
 /** A `max-height` in px, or `Infinity` for `none` and anything a pixel count cannot describe. */
 const pixelCap = (maxHeight: string) => {
@@ -148,28 +140,10 @@ export class SelectState {
 	}
 
 	/** All options, flattened across groups — render order. */
-	flatOptions: SelectOption[] = $derived.by(() =>
-		(this.items ?? []).flatMap((entry) => (isGroup(entry) ? entry.items : [entry]))
-	);
+	flatOptions: SelectOption[] = $derived.by(() => flattenItems(this.items ?? []));
 
 	/** Options as rendered: consecutive bare options bundled into one unlabeled group. */
-	#groups = $derived.by(() => {
-		const groups: { label?: string; items: readonly SelectOption[] }[] = [];
-		let bare: { label?: string; items: SelectOption[] } | null = null;
-		for (const entry of this.items ?? []) {
-			if (isGroup(entry)) {
-				bare = null;
-				groups.push({ label: entry.label, items: entry.items });
-			} else {
-				if (!bare) {
-					bare = { items: [] };
-					groups.push(bare);
-				}
-				bare.items.push(entry);
-			}
-		}
-		return groups;
-	});
+	#groups = $derived.by(() => toRenderGroups(this.items ?? []));
 
 	// Keep the full option set for labels, autofill, form submission and selection order.
 	// Only the rendered rows and the keyboard cursor follow the search.

@@ -23,6 +23,7 @@
 	import { tick, untrack } from 'svelte';
 	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 	import { createVelocityTracker } from '$lib/utils/swipeVelocity.js';
+	import { isFocusVisible } from '$lib/utils/focus.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
 	import { useTheme } from '../Theme/theme.state.svelte.js';
 	import { rubberBand } from '$lib/utils/rubberBand.js';
@@ -97,15 +98,6 @@
 
 	// Keyboard focus holds the stack's timers, as hover does; a click or tap that focuses the toast
 	// does not (`:focus-visible` is what tells them apart).
-	const isFocusVisible = (target: EventTarget | null) => {
-		if (!(target instanceof Element)) return false;
-		try {
-			return target.matches(':focus-visible');
-		} catch {
-			// No `:focus-visible`: every focus counts, so a keyboard user is never left behind.
-			return true;
-		}
-	};
 	const onFocusIn = (event: FocusEvent) => {
 		const toaster = toast.toaster;
 		if (!toaster) return;
@@ -141,9 +133,6 @@
 	const swipeEnabled = $derived(!!toast.opts.dismissible && toast.opts.swipeToDismiss !== false);
 
 	let dragOffset = $state(0);
-	// The click that ends a drag is not a press on the toast (`closeOnClick`). Set when a drag
-	// ends; the click consumes it, and the next press clears one that no click followed.
-	let suppressClick = false;
 	const tracker = createVelocityTracker();
 	const axisPos = (event: PointerEvent) => (swipe.axis === 'x' ? event.clientX : event.clientY);
 
@@ -184,13 +173,14 @@
 		// The toast holds buttons, not just a handle: the pointer is captured only once the press
 		// becomes a drag, so a press that never travels keeps its click.
 		capture: 'on-activate',
+		// The click that ends a drag is not a press on the toast (`closeOnClick`).
+		suppressClick: true,
 		// A press that travels mostly across the swipe axis is spent: it never drags the toast.
 		axis: () => swipe.axis,
 		onDown: ({ event }) => {
 			// A press holds the stack's timers, so a toast does not vanish under a finger.
 			toast.pressed = true;
 			toast.toaster?.syncHolds();
-			suppressClick = false;
 			tracker.reset();
 			tracker.add(axisPos(event), event.timeStamp);
 		},
@@ -213,7 +203,6 @@
 		},
 		onEnd: ({ event }) => {
 			release();
-			suppressClick = true;
 			tracker.add(axisPos(event), event.timeStamp);
 			const towardEdge = dragOffset * swipe.dir;
 			const flick = tracker.velocity(event.timeStamp) * swipe.dir > FLICK_VELOCITY;
@@ -332,12 +321,7 @@
 		(swipe.axis === 'y' ? dragOffset : 0)}px"
 	style:transition={toast.dragging ? 'none' : undefined}
 	style={toast.actualizedPosition[2]}
-	onclick={toast.opts.dismissible && toast.opts.closeOnClick
-		? () => {
-				if (suppressClick) suppressClick = false;
-				else toast.remove();
-			}
-		: null}
+	onclick={toast.opts.dismissible && toast.opts.closeOnClick ? () => toast.remove() : null}
 >
 	{#if icon || toast.loading}
 		<div

@@ -5,7 +5,7 @@
 	import Form from '$lib/components/Form/Form/Form.svelte';
 	import I18n from '$lib/i18n/I18n.svelte';
 	import { fr } from '$lib/i18n/fr.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let phone = $state('');

@@ -5,6 +5,7 @@ import type { FileRejection } from '../Form/File/fileAcceptance.js';
 import { FileDropzone } from '../Form/File/fileDropzone.svelte.js';
 import { getFilesFromClipboard } from '../Form/File/fileSelection.js';
 import type { AIComposerAttachment, AIComposerQueuedMessage } from './aiComposer.props.js';
+import { getErrorMessage } from '$lib/utils/errorMessage.js';
 import { createId } from '$lib/utils/id.js';
 import { SvelteMap } from 'svelte/reactivity';
 
@@ -350,8 +351,4 @@ function isPictureOfCells(clipboard: DataTransfer | null, files: File[]): boolea
 		hasClipboardText(clipboard) &&
 		/<table[\s>]/i.test(clipboard?.getData('text/html') ?? '')
 	);
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-	return error instanceof Error && error.message ? error.message : fallback;
 }

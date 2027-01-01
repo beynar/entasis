@@ -19,38 +19,39 @@ export const findScroller = (element: Element): HTMLElement | null => {
 };
 
 const EDGE = 48;
-const speed = (distance: number) => (distance < EDGE ? Math.ceil(18 * (1 - distance / EDGE)) : 0);
+const speed = (distance: number) =>
+	distance < EDGE ? Math.ceil(18 * (1 - Math.max(distance, 0) / EDGE)) : 0;
 
-/** Scrolls one step when a dragged pointer is near an edge. `x` or `y` left `null` does not scroll. */
-export const edgeScroll = (scroller: HTMLElement | null, x: number | null, y: number | null) => {
-	const view = scroller?.getBoundingClientRect() ?? {
-		top: 0,
-		left: 0,
-		bottom: window.innerHeight,
-		right: window.innerWidth
-	};
-	const toward = (at: number | null, start: number, end: number) =>
-		at === null ? 0 : -speed(at - start) || speed(end - at);
-	const left = toward(x, view.left, view.right);
-	const top = toward(y, view.top, view.bottom);
-	if (left || top) (scroller ?? window).scrollBy(left, top);
+/**
+ * Scrolls one step when a dragged pointer is near an edge that can be seen, and tells whether it
+ * did. `x` or `y` left `null` does not scroll.
+ */
+export const edgeScroll = (scroller: Element | null, x: number | null, y: number | null) => {
+	const target = scroller ?? document.scrollingElement ?? document.documentElement;
+	const view = scroller?.getBoundingClientRect();
+	const toward = (at: number | null, start = 0, end = Infinity, size: number) =>
+		at === null ? 0 : -speed(at - Math.max(start, 0)) || speed(Math.min(end, size) - at);
+	const left = toward(x, view?.left, view?.right, window.innerWidth);
+	const top = toward(y, view?.top, view?.bottom, window.innerHeight);
+	if (!left && !top) return false;
+	const { scrollLeft, scrollTop } = target;
+	target.scrollBy({ left, top, behavior: 'instant' });
+	return target.scrollLeft !== scrollLeft || target.scrollTop !== scrollTop;
 };
 
 /**
- * What a reordering gesture needs while it lasts: it scrolls near an edge, hears of the page moving
- * under a pointer at rest, and Escape ends it. Returns what stops all of it.
+ * What a reordering gesture needs while it lasts: it scrolls near an edge, and hears of the page
+ * moving under a pointer at rest. Returns what stops both.
  */
 export const dragSession = ({
 	element,
 	pointer,
-	onScroll,
-	onEscape
+	onScroll
 }: {
 	element: Element;
 	/** Where the pointer is, along the axes that may scroll. */
 	pointer: () => [x: number | null, y: number | null];
 	onScroll: () => void;
-	onEscape: () => void;
 }): (() => void) => {
 	const scroller = findScroller(element);
 	const step = () => {
@@ -59,20 +60,8 @@ export const dragSession = ({
 	};
 	let frame = requestAnimationFrame(step);
 	const offScroll = on(window, 'scroll', onScroll, { capture: true, passive: true });
-	const offKey = on(
-		window,
-		'keydown',
-		(event) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			event.stopPropagation();
-			onEscape();
-		},
-		{ capture: true }
-	);
 	return () => {
 		cancelAnimationFrame(frame);
 		offScroll();
-		offKey();
 	};
 };

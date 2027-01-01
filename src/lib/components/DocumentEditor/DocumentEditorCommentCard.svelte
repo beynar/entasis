@@ -20,7 +20,6 @@
 	let {
 		controller,
 		thread,
-		quote = '',
 		active = false,
 		readonly = false,
 		author,
@@ -30,7 +29,6 @@
 	}: {
 		controller: CommentsController;
 		thread?: CommentThread;
-		quote?: string;
 		active?: boolean;
 		readonly?: boolean;
 		author?: CommentAuthor;
@@ -148,11 +146,6 @@
 	onclick={() => thread && controller.selectThread(thread.id)}
 >
 	{#if !thread}
-		{#if quote}
-			<blockquote class={classes.commentQuote()} data-edytor-comment-quote>
-				{quote}
-			</blockquote>
-		{/if}
 		{@render composer()}
 		{#if failed}
 			<p class={classes.error()} data-edytor-comment-error role="alert">

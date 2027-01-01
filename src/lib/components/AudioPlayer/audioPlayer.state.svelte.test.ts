@@ -76,11 +76,16 @@ const createPlayer = (
 	return { player, element: element as FakeMediaElement, callbacks };
 };
 
-const dispatchKeydown = (player: AudioPlayerState, key: string, target?: HTMLElement) => {
+const dispatchKeydown = (
+	player: AudioPlayerState,
+	key: string,
+	target?: HTMLElement,
+	init?: KeyboardEventInit
+) => {
 	const host = target ?? document.createElement('div');
 	if (!host.isConnected) document.body.append(host);
 	host.addEventListener('keydown', player.handleKeydown);
-	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 	host.dispatchEvent(event);
 	host.removeEventListener('keydown', player.handleKeydown);
 	return event;
@@ -320,6 +325,17 @@ describe('AudioPlayerState keyboard shortcuts', () => {
 		player.currentTime = 50;
 		dispatchKeydown(player, 'ArrowLeft');
 		expect(element.currentTime).toBe(40);
+	});
+
+	test('a key held with Alt, Ctrl or Meta is left to the browser', () => {
+		const { player, element } = createPlayer({ seekStep: 10 });
+		player.duration = 120;
+		player.currentTime = 50;
+		for (const modifier of ['altKey', 'ctrlKey', 'metaKey'])
+			expect(
+				dispatchKeydown(player, 'ArrowRight', undefined, { [modifier]: true }).defaultPrevented
+			).toBe(false);
+		expect(element.currentTime).toBe(0);
 	});
 
 	test('arrow up and down change the volume by the volume step', () => {

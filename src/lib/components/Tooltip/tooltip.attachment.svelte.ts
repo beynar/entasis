@@ -16,7 +16,7 @@ const listen = <K extends keyof HTMLElementEventMap>(
 	return () => node.removeEventListener(type, handler);
 };
 import { useTheme } from '../Theme/theme.state.svelte.js';
-import { getDeepActiveElement } from '$lib/utils/focus.js';
+import { getDeepActiveElement, isFocusVisible } from '$lib/utils/focus.js';
 import type { OpenChangeInit } from '$lib/utils/openChange.js';
 import { useHoverAction } from '$lib/utils/useHoverAction.svelte.js';
 import { isRestoringFocus } from '$lib/utils/useFocusScope.svelte.js';
@@ -44,12 +44,7 @@ const showsFocusRing = (target: EventTarget | null) => {
 	// After a tap, focus a script moves (a drawer opening on its first item) is no keyboard focus,
 	// though Safari, which never focused the tapped button, shows it a ring.
 	if (inputModality(target.ownerDocument) === 'touch') return false;
-	try {
-		return target.matches(':focus-visible');
-	} catch {
-		// An engine without `:focus-visible` gets the tooltip on any focus, as it always did.
-		return true;
-	}
+	return isFocusVisible(target);
 };
 
 const INTENTS = ['pointerenter', 'mouseenter', 'focusin', 'pointerdown'] as const;

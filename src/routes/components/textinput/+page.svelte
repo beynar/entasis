@@ -3,7 +3,7 @@
 	import ComponentCard from '../../ComponentCard.svelte';
 	import Form from '$lib/components/Form/Form/Form.svelte';
 	import TextInput from '$lib/components/Form/TextInput/TextInput.svelte';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let email = $state('');

@@ -6,16 +6,22 @@
 -->
 <script lang="ts">
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { untrack } from 'svelte';
 	import type { VirtualElement } from '@floating-ui/dom';
-	import type { SlashItem, SlashMenuController, SlashMenuState } from 'edytor/core';
+	import type { SlashItem, SlashMenuController } from 'edytor/core';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import Kbd from '../Kbd/Kbd.svelte';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { caretAnchor, keepFocus } from './documentEditor.chrome.js';
+	import {
+		announceList,
+		caretAnchor,
+		focusOnMount,
+		keepFocus,
+		onPressOutside
+	} from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
+	import { useControllerState } from './documentEditor.controllers.svelte.js';
 	import { groupName } from './documentEditor.words.js';
 
 	let {
@@ -36,15 +42,8 @@
 	const uid = $props.id();
 	const listId = `${uid}-list`;
 
-	let ctrlState = $state<SlashMenuState>(untrack(() => controller.state));
-	let menuEl = $state<HTMLElement>();
-
-	$effect(() => {
-		ctrlState = controller.state;
-		return controller.subscribe((next) => {
-			ctrlState = next;
-		});
-	});
+	const published = useControllerState(() => controller);
+	const ctrlState = $derived(published.current);
 
 	const resolvedAnchor = $derived(anchor ?? caretAnchor(() => host));
 	const commands = $derived(ctrlState.items);
@@ -67,43 +66,15 @@
 			: undefined
 	);
 
-	// Publish `aria-controls` and `aria-activedescendant` on the editor root when driven by `/` typing.
+	// Opened by typing `/`, the menu is the editor's; opened by `+`, its search field's.
 	$effect(() => {
-		if (!host || searchable) return;
-		if (!ctrlState.open) {
-			if (host.getAttribute('aria-controls') === listId) host.removeAttribute('aria-controls');
-			host.removeAttribute('aria-activedescendant');
-			return;
-		}
-		host.setAttribute('aria-controls', listId);
-		if (activeOptionId) host.setAttribute('aria-activedescendant', activeOptionId);
-		else host.removeAttribute('aria-activedescendant');
-		return () => {
-			if (host.getAttribute('aria-controls') === listId) host.removeAttribute('aria-controls');
-			host.removeAttribute('aria-activedescendant');
-		};
+		if (ctrlState.open) return announceList(searchable ? null : host, listId, activeOptionId);
 	});
 
-	// Close searchable insert menu on outside click.
 	$effect(() => {
-		if (!ctrlState.open || !searchable || typeof document === 'undefined') return;
-		const onDocDown = (event: PointerEvent) => {
-			if (!(event.target instanceof Node)) return;
-			if (menuEl?.contains(event.target)) return;
-			const el =
-				event.target.nodeType === 1 ? (event.target as HTMLElement) : event.target.parentElement;
-			if (el?.closest('[data-testid="block-add"]')) return;
-			controller.close();
-		};
-		document.addEventListener('pointerdown', onDocDown, true);
-		return () => document.removeEventListener('pointerdown', onDocDown, true);
-	});
-
-	// Scroll highlighted option into view.
-	$effect(() => {
-		void ctrlState.selectedIndex;
-		if (!ctrlState.open || !menuEl || !activeOptionId) return;
-		menuEl.querySelector(`#${CSS.escape(activeOptionId)}`)?.scrollIntoView?.({ block: 'nearest' });
+		if (!ctrlState.open || !searchable) return;
+		const inside = '[data-document-editor-menu="slash"], [data-testid="block-add"]';
+		return onPressOutside('pointerdown', inside, () => controller.close());
 	});
 
 	const selectIndex = (index: number) => {
@@ -133,15 +104,10 @@
 
 <div data-edytor-slash-menu-host="" class="contents">
 	{#if ctrlState.open}
-		<DocumentEditorFloating
-			anchor={() => resolvedAnchor}
-			haspopup="listbox"
-			surface={classes.surface({ size: ui.size })}
-		>
+		<DocumentEditorFloating anchor={() => resolvedAnchor} haspopup="listbox">
 			{#snippet children(floating)}
 				<div
 					{...floating}
-					bind:this={menuEl}
 					class={[classes.menu({ width: 'slash' }), 'min-h-30']}
 					data-document-editor-menu="slash"
 					data-open=""
@@ -165,10 +131,9 @@
 									'aria-controls': listId,
 									'aria-activedescendant': activeOptionId,
 									autocomplete: 'off',
-									onkeydown: onSearchKeyDown
+									onkeydown: onSearchKeyDown,
+									...focusOnMount
 								}}
-								{@attach (node: HTMLElement) =>
-									node.querySelector('input')?.focus({ preventScroll: true })}
 							/>
 						</div>
 					{:else}

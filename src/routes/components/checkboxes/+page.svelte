@@ -3,7 +3,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import { CheckboxesInput } from '$lib/components/Form/CheckboxesInput/index.js';
 	import Form from '$lib/components/Form/Form/Form.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const items = [

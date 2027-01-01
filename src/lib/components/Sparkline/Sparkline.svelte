@@ -14,6 +14,7 @@
 	// 100 × 100 box that the SVG stretches to whatever size the root is given; strokes and dots
 	// keep their weight in pixels, so a class can widen it to a card's width without thickening
 	// the line. Adapted from react-tiny-sparkline by Franz Benthin (MIT).
+	import { onResize } from '$lib/utils/onResize.js';
 	import { getContext, untrack } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { defaultMotionTokens } from '$lib/tailwind/scales.js';
@@ -182,23 +183,10 @@
 			if (needsWidth) plotWidth = node.clientWidth;
 			plotHeight = node.clientHeight;
 		});
-		if (typeof ResizeObserver === 'undefined') return;
 		let frame = 0;
 		let pw = untrack(() => plotWidth);
 		let ph = untrack(() => plotHeight);
-		const ro = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const nw = last
-				? Math.round(box ? box.inlineSize : last.contentRect.width)
-				: node.clientWidth;
-			const nh = last
-				? Math.round(box ? box.blockSize : last.contentRect.height)
-				: node.clientHeight;
+		const off = onResize(node, (nw, nh) => {
 			if ((!needsWidth || nw === pw) && nh === ph) return;
 			pw = nw;
 			ph = nh;
@@ -208,10 +196,9 @@
 				if (plotHeight !== ph) plotHeight = ph;
 			});
 		});
-		ro.observe(node);
 		return () => {
 			cancelAnimationFrame(frame);
-			ro.disconnect();
+			off();
 		};
 	};
 	const reachUnits = (side: number) =>

@@ -1,3 +1,5 @@
+import { validateCoordinate } from './map-coordinate.js';
+
 export type MapMarker<TData = unknown> = {
 	id: string | number;
 	lng: number;
@@ -52,8 +54,8 @@ export function normalizeMapMarkers<TData>(
 			throw new Error(`Duplicate map marker id "${lookupId}" at index ${index}.`);
 		}
 
-		const lng = validateCoordinate(marker.lng, 'lng', -180, 180, lookupId, index);
-		const lat = validateCoordinate(marker.lat, 'lat', -90, 90, lookupId, index);
+		const lng = validateCoordinate(marker.lng, 'lng', -180, 180, 'marker', lookupId, index);
+		const lat = validateCoordinate(marker.lat, 'lat', -90, 90, 'marker', lookupId, index);
 
 		markerLookup.set(lookupId, marker);
 		sourceSignatureParts.push(`${lookupId.length}:${lookupId}:${lng}:${lat}`);
@@ -89,27 +91,4 @@ function validateMarkerId(
 	}
 
 	return markerId;
-}
-
-function validateCoordinate(
-	value: number,
-	name: 'lng' | 'lat',
-	min: number,
-	max: number,
-	markerId: string,
-	index: number
-): number {
-	if (!Number.isFinite(value)) {
-		throw new Error(
-			`Map marker "${markerId}" at index ${index} has invalid ${name}: expected a finite number.`
-		);
-	}
-
-	if (value < min || value > max) {
-		throw new Error(
-			`Map marker "${markerId}" at index ${index} has invalid ${name}: expected ${min} to ${max}, received ${value}.`
-		);
-	}
-
-	return value;
 }

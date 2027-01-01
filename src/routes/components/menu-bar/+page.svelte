@@ -3,7 +3,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import { MenuBar, type MenuBarMenu } from '$lib/components/MenuBar/index.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { bellIcon } from '$lib/components/Icons/bell.js';
 	import { gearIcon } from '$lib/components/Icons/gear.js';
 	import { houseIcon } from '$lib/components/Icons/house.js';

@@ -52,6 +52,21 @@ describe('time zones', () => {
 		expect(zonedParts(date, PARIS)).toMatchObject({ day: 29, hour: 3, minute: 30 });
 	});
 
+	test('the hours around a change are right in the zones far from Greenwich', () => {
+		// Auckland moves its clocks at 14:00 UTC the day before, Adak at noon UTC.
+		for (const [day, zone, instant] of [
+			['27/09/2026 01:30', 'Pacific/Auckland', '2026-09-26T13:30:00.000Z'],
+			['27/09/2026 03:30', 'Pacific/Auckland', '2026-09-26T14:30:00.000Z'],
+			['05/04/2026 01:30', 'Pacific/Auckland', '2026-04-04T12:30:00.000Z'],
+			['05/04/2026 12:00', 'Pacific/Auckland', '2026-04-05T00:00:00.000Z'],
+			['08/03/2026 01:30', 'America/Adak', '2026-03-08T11:30:00.000Z'],
+			['08/03/2026 03:30', 'America/Adak', '2026-03-08T12:30:00.000Z']
+		]) {
+			expect(parseDateValue(day, 'dd/mm/yyyy HH:MM', '/', zone)?.toISOString()).toBe(instant);
+			expect(formatDateValue(new Date(instant), 'dd/mm/yyyy HH:MM', '/', zone)).toBe(day);
+		}
+	});
+
 	test('the calendar sees the Paris day, and a picked day keeps the hour', () => {
 		const instant = new Date('2026-12-31T23:30:00.000Z');
 		const shown = toLocalWallClock(instant, PARIS)!;

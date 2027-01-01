@@ -4,7 +4,7 @@
 	import Button from '$lib/components/Button/Button.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import type { SpinnerVariant } from '$lib/components/Spinner/spinner.props.js';
 
 	const spinnerVariants = [

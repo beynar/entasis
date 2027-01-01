@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The rows of a list: added, removed, duplicated and moved, by pointer or by keyboard. Rows keep
 	// their identity through all of it (law 7), so the row being moved keeps focus and its state.
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { arrowDownIcon } from '../../Icons/arrowDown.js';
@@ -180,7 +181,7 @@
 	// Keys pressed in a row's control. Enter adds the next row, as in a list being typed out;
 	// Backspace in an empty one takes it away; Alt+arrows move it.
 	const onRowKey = (event: KeyboardEvent, index: number) => {
-		if (event.isComposing || editor.locked) return;
+		if (isCompositionKey(event) || editor.locked) return;
 		const target = event.target;
 		if (!(target instanceof HTMLInputElement)) return;
 		if (target.getAttribute('role') === 'combobox') return;
@@ -209,9 +210,7 @@
 		aria-haspopup="menu"
 		aria-label={t.jsonRowActions(index)}
 		title={t.dragToReorder}
-		onclick={(event) => {
-			if (!drag.dragged || event.detail === 0) openRowMenu(event, index);
-		}}
+		onclick={(event) => openRowMenu(event, index)}
 		onkeydown={(event) => {
 			if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 				event.preventDefault();

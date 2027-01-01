@@ -6,11 +6,11 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
-	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
+	import { openPickerOnArrowDown } from '../Field/focusIntoPopup.js';
 	import { Maskito } from '@maskito/core';
 	import { segmentMask } from '$lib/utils/segmentMask.js';
 	import { timeSegments } from '../TimeInput/timeInputValue.js';
@@ -263,17 +263,10 @@
 		<Field
 			{field}
 			size={rest.size}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						disabled: field.disabled,
-						size: rest.size
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, {
+				disabled: field.disabled,
+				size: rest.size
+			})}
 			{...rest}
 			anchor={popover.reference}
 		>
@@ -297,25 +290,14 @@
 					event.currentTarget.focus({ preventScroll: true });
 					isCalendarOpen = true;
 				}}
-				onkeydown={(event) => {
-					// Keyboard users open the calendar deliberately; tabbing through never pops it.
-					// ArrowDown opens it and moves focus onto the selected day (the calendar button
-					// is out of the Tab order, so this is the keyboard's way in).
-					if (
-						event.key !== 'ArrowDown' ||
-						event.defaultPrevented ||
-						isCompositionKey(event) ||
-						field.disabled
-					)
-						return;
-					event.preventDefault();
-					isCalendarOpen = true;
-					focusIntoPopup(
-						event.currentTarget,
-						() => (isCalendarOpen ? document.getElementById(`${id}-calendar-popover`) : null),
-						'[data-date][tabindex="0"]'
-					);
-				}}
+				onkeydown={(event) =>
+					openPickerOnArrowDown(event, {
+						disabled: field.disabled,
+						open: () => (isCalendarOpen = true),
+						panel: () =>
+							isCalendarOpen ? document.getElementById(`${id}-calendar-popover`) : null,
+						focus: '[data-date][tabindex="0"]'
+					})}
 			/>
 			{#if weekBadge}
 				<span class={classes.period({ size: rest.size })} data-week-number>{weekBadge}</span>

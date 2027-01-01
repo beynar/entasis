@@ -15,9 +15,9 @@
 	import { checkIcon } from '../Icons/check.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { PALETTE, keepFocus } from './documentEditor.chrome.js';
+	import { PALETTE, escapeId, keepFocus, onPressOutside } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
-	import { kindLabel } from './documentEditor.words.js';
+	import { blockSlugOf, kindLabel } from './documentEditor.words.js';
 
 	let {
 		controller,
@@ -74,26 +74,12 @@
 		prevSubmenu = null;
 	});
 
-	// Close on outside click or Escape from elsewhere.
+	// The grip of the block closes the menu itself.
 	$effect(() => {
-		if (!ctrlState.isOpen || typeof document === 'undefined') return;
-		const onPointerDown = (event: PointerEvent) => {
-			if (!(event.target instanceof Node)) return;
-			if (menuNode?.contains(event.target) || flyoutNode?.contains(event.target)) return;
-			const el =
-				event.target.nodeType === 1 ? (event.target as HTMLElement) : event.target.parentElement;
-			const handle = el?.closest('[data-testid="block-handle"]') as HTMLElement | null;
-			if (
-				handle &&
-				ctrlState.blockId &&
-				handle.getAttribute('data-block-id') === ctrlState.blockId
-			) {
-				return;
-			}
-			controller.close('blur');
-		};
-		document.addEventListener('pointerdown', onPointerDown, true);
-		return () => document.removeEventListener('pointerdown', onPointerDown, true);
+		if (!ctrlState.isOpen) return;
+		const grip = `[data-testid="block-handle"][data-block-id="${escapeId(ctrlState.blockId ?? '')}"]`;
+		const inside = `[data-document-editor-menu^="block"], ${grip}`;
+		return onPressOutside('pointerdown', inside, () => controller.close('blur'));
 	});
 
 	const hasQuery = $derived(query.trim().length > 0);
@@ -143,14 +129,6 @@
 			.map((bid) => editor.doc.block(bid))
 			.filter((b): b is NonNullable<typeof b> => Boolean(b));
 	});
-
-	const blockSlugOf = (b: { type: string; data: Record<string, unknown> }): string => {
-		if (b.type === 'heading') return `heading${Number(b.data?.level) || 1}`;
-		if (b.type === 'bulleted-list-item') return 'bullet';
-		if (b.type === 'numbered-list-item') return 'ordered';
-		if (b.type === 'todo-item') return 'todo';
-		return b.type;
-	};
 
 	const headingLabel = $derived.by(() => {
 		if (targetBlocks.length > 1) return t.documentEditorBlockCount(targetBlocks.length);
@@ -364,11 +342,7 @@
 {/snippet}
 
 {#if ctrlState.isOpen}
-	<DocumentEditorFloating
-		anchor={() => anchor}
-		position="right-start"
-		surface={classes.surface({ size: ui.size })}
-	>
+	<DocumentEditorFloating anchor={() => anchor} position="right-start">
 		{#snippet children(floating)}
 			<div
 				{...floating}
@@ -416,12 +390,7 @@
 	</DocumentEditorFloating>
 
 	{#if ctrlState.submenu && !hasQuery}
-		<DocumentEditorFloating
-			anchor={() => menuNode}
-			position="right-start"
-			offset={4}
-			surface={classes.surface({ size: ui.size })}
-		>
+		<DocumentEditorFloating anchor={() => menuNode} position="right-start" offset={4}>
 			{#snippet children(floating)}
 				<div
 					{...floating}

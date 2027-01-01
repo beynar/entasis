@@ -11,6 +11,7 @@
 	} from './ganttChart.intl.js';
 	import type { GanttActiveInteraction } from './ganttChart.interactions.svelte.js';
 	import type { GanttChartProps } from './ganttChart.props.js';
+	import { isFocusVisible } from '$lib/utils/focus.js';
 	import { calRuntime } from './ganttChart.schedule.js';
 	import {
 		EMPTY_GANTT_SELECTION,
@@ -63,17 +64,6 @@
 	const EMPTY_ARR: never[] = [];
 	const EMPTY_SET: ReadonlySet<string> = new Set();
 	const MIN_GRID_W = 64;
-	const entryBoxSize = (
-		entry: ResizeObserverEntry | undefined,
-		node: HTMLElement
-	): readonly [number, number] => {
-		if (!entry) return [node.clientWidth, node.clientHeight];
-		const box = Array.isArray(entry.contentBoxSize)
-			? entry.contentBoxSize[0]
-			: (entry.contentBoxSize as unknown as ResizeObserverSize | undefined);
-		if (box) return [Math.round(box.inlineSize), Math.round(box.blockSize)];
-		return [Math.round(entry.contentRect.width), Math.round(entry.contentRect.height)];
-	};
 	const OVERSCAN = 6;
 	const HEADER_H = { compact: 40, normal: 48, comfortable: 56 } as const;
 	const CELL_PAD = { compact: [4, 10], normal: [6, 12], comfortable: [8, 14] } as const;
@@ -118,14 +108,6 @@
 		pref - h >= b.start && pref + h <= b.end ? pref : clampC(edge - (pref - edge), b, h);
 	const mOff = (edge: number, center: number) =>
 		Math.sign(edge - center) * Math.min(12, Math.abs(edge - center));
-
-	function isFocusVisible(el: Element): boolean {
-		try {
-			return el.matches(':focus-visible');
-		} catch {
-			return true;
-		}
-	}
 
 	function computeFloatingPos(
 		anchor: HTMLElement,
@@ -447,12 +429,15 @@
 	import { plusIcon } from '$lib/components/Icons/plus.js';
 	import { useDefaultDensity, type ThemeState } from '$lib/components/Theme/theme.state.svelte.js';
 	import type { Density } from '$lib/types/theme.js';
+	import { onResize } from '$lib/utils/onResize.js';
+	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 	import { LayerStack, useParentLayer } from '$lib/utils/layers.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { useTabBridge } from '$lib/utils/useTabBridge.svelte.js';
 	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 	import { getContext, onMount, tick, untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import GanttWorkloadPanel from './GanttWorkloadPanel.svelte';
 
 	const rootId = $props.id();
@@ -635,7 +620,8 @@
 	let tipTaskId = $state<string | null>(null);
 	let tipAnchorEl = $state<HTMLElement | null>(null);
 	let tipFloatEl = $state<HTMLDivElement | null>(null);
-	let tipPos = $state<{ left: number; top: number; side: 'top' | 'bottom'; ready: boolean }>({
+	type FloatingPos = { left: number; top: number; side: 'top' | 'bottom'; ready: boolean };
+	let tipPos = $state<FloatingPos>({
 		left: 0,
 		top: 0,
 		side: 'top',
@@ -643,7 +629,7 @@
 	});
 	let depAnchorEl = $state<HTMLElement | null>(null);
 	let depEditorEl = $state<HTMLDivElement | null>(null);
-	let depPos = $state<{ left: number; top: number; side: 'top' | 'bottom'; ready: boolean }>({
+	let depPos = $state<FloatingPos>({
 		left: 0,
 		top: 0,
 		side: 'bottom',
@@ -655,7 +641,6 @@
 	let draftLagUnit = $state<LagUnit>('day');
 	let visFrame: number | null = null;
 	let pinchTimer: ReturnType<typeof setTimeout> | null = null;
-	let splitAbort: AbortController | null = null;
 	const initialGridWidth = untrack(() => gridWidth);
 	const tipTimers: Record<'task' | 'dep', ReturnType<typeof setTimeout> | null> = {
 		task: null,
@@ -724,7 +709,7 @@
 		year: m.ganttChartYearZoom
 	});
 	const rangeTitle = $derived(
-		dateFmt(m.locale, timeZone, 'hdr:range', {
+		dateFmt(m.locale, timeZone, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric'
@@ -930,7 +915,7 @@
 		depActive && depActive.resolution.state === 'rejected' ? depActive.resolution.proposal : null
 	);
 	const barFmt = $derived(
-		dateFmt(m.locale, timeZone, 'bar:dt', {
+		dateFmt(m.locale, timeZone, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
@@ -1114,32 +1099,37 @@
 			closeDepEditor(false);
 		}
 	});
-	$effect(() => {
-		const anchor = tipAnchorEl;
-		const floating = tipFloatEl;
-		if (!activeTip || !anchor || !floating) {
-			tipPos = { left: 0, top: 0, side: 'top', ready: false };
-			return;
-		}
+	/** Keeps a panel against its anchor until it closes; `gone` hears that the anchor left the page. */
+	function follow(
+		anchor: HTMLElement,
+		floating: HTMLElement,
+		side: 'top' | 'bottom',
+		place: (pos: FloatingPos) => void,
+		gone: () => void
+	) {
 		const update = () => {
-			if (!anchor.isConnected) return clearAllTips();
-			tipPos = { ...computeFloatingPos(anchor, floating, 'top', 8), ready: true };
+			if (!anchor.isConnected) return gone();
+			place({ ...computeFloatingPos(anchor, floating, side), ready: true });
 		};
 		update();
 		const ro = new ResizeObserver(update);
 		ro.observe(anchor);
 		ro.observe(floating);
-		window.addEventListener('scroll', update, { capture: true, passive: true });
-		window.addEventListener('resize', update, { passive: true });
-		window.visualViewport?.addEventListener('resize', update, { passive: true });
-		window.visualViewport?.addEventListener('scroll', update, { passive: true });
+		const offs = [
+			on(window, 'scroll', update, { capture: true, passive: true }),
+			on(window, 'resize', update)
+		];
+		if (visualViewport)
+			offs.push(on(visualViewport, 'resize', update), on(visualViewport, 'scroll', update));
 		return () => {
 			ro.disconnect();
-			window.removeEventListener('scroll', update, true);
-			window.removeEventListener('resize', update);
-			window.visualViewport?.removeEventListener('resize', update);
-			window.visualViewport?.removeEventListener('scroll', update);
+			for (const off of offs) off();
 		};
+	}
+	$effect(() => {
+		if (activeTip && tipAnchorEl && tipFloatEl)
+			return follow(tipAnchorEl, tipFloatEl, 'top', (pos) => (tipPos = pos), clearAllTips);
+		tipPos = { left: 0, top: 0, side: 'top', ready: false };
 	});
 	let focusedDepId: string | null = null;
 	$effect(() => {
@@ -1159,31 +1149,15 @@
 		});
 	});
 	$effect(() => {
-		const anchor = depAnchorEl;
-		const floating = depEditorEl;
-		if (!editedDep || !anchor || !floating) {
-			depPos = { left: 0, top: 0, side: 'bottom', ready: false };
-			return;
-		}
-		const update = () => {
-			if (!anchor.isConnected) return closeDepEditor(false);
-			depPos = { ...computeFloatingPos(anchor, floating, 'bottom', 8), ready: true };
-		};
-		update();
-		const ro = new ResizeObserver(update);
-		ro.observe(anchor);
-		ro.observe(floating);
-		window.addEventListener('scroll', update, { capture: true, passive: true });
-		window.addEventListener('resize', update, { passive: true });
-		window.visualViewport?.addEventListener('resize', update, { passive: true });
-		window.visualViewport?.addEventListener('scroll', update, { passive: true });
-		return () => {
-			ro.disconnect();
-			window.removeEventListener('scroll', update, true);
-			window.removeEventListener('resize', update);
-			window.visualViewport?.removeEventListener('resize', update);
-			window.visualViewport?.removeEventListener('scroll', update);
-		};
+		if (editedDep && depAnchorEl && depEditorEl)
+			return follow(
+				depAnchorEl,
+				depEditorEl,
+				'bottom',
+				(pos) => (depPos = pos),
+				() => closeDepEditor(false)
+			);
+		depPos = { left: 0, top: 0, side: 'bottom', ready: false };
 	});
 	$effect(() => {
 		if (chart.validRange || !projRange) return;
@@ -1237,12 +1211,10 @@
 	};
 	const observeContent: Attachment<HTMLDivElement> = (node) => {
 		untrack(() => applyContentSize(node.clientWidth, node.clientHeight, true));
-		if (typeof ResizeObserver === 'undefined') return;
 		let frame = 0;
 		let pw = measuredContainerW;
 		let ph = measuredContainerH;
-		const ro = new ResizeObserver((entries) => {
-			const [nw, nh] = entryBoxSize(entries[entries.length - 1], node);
+		const off = onResize(node, (nw, nh) => {
 			measuredContainerW = nw;
 			measuredContainerH = nh;
 			if (
@@ -1259,10 +1231,9 @@
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => applyContentSize(pw, ph));
 		});
-		ro.observe(node);
 		return () => {
 			cancelAnimationFrame(frame);
-			ro.disconnect();
+			off();
 		};
 	};
 	const applyTlVpW = (nextW: number, initial = false) => {
@@ -1274,12 +1245,10 @@
 	};
 	const observeTimelineVp: Attachment<HTMLDivElement> = (node) => {
 		untrack(() => applyTlVpW(node.clientWidth, true));
-		if (typeof ResizeObserver === 'undefined') return;
 		let frame = 0;
 		let settleTimer: ReturnType<typeof setTimeout> | null = null;
 		let pw = measuredTlVpW;
-		const ro = new ResizeObserver((entries) => {
-			const [nw] = entryBoxSize(entries[entries.length - 1], node);
+		const off = onResize(node, (nw) => {
 			measuredTlVpW = nw;
 			if (nw <= 0 || nw === tlVpW) return;
 			pw = nw;
@@ -1308,11 +1277,10 @@
 				applyTlVpW(pw);
 			}, 120);
 		});
-		ro.observe(node);
 		return () => {
 			cancelAnimationFrame(frame);
 			if (settleTimer !== null) clearTimeout(settleTimer);
-			ro.disconnect();
+			off();
 		};
 	};
 
@@ -1343,42 +1311,19 @@
 	}
 
 	const clampW = (n: number) => Math.round(Math.max(gridBounds.min, Math.min(gridBounds.max, n)));
-	function onSplitDown(e: PointerEvent): void {
-		const cw = measuredContainerW || containerW;
-		if (disabled || cw <= 0 || e.button !== 0) return;
-		e.preventDefault();
-		const handle = e.currentTarget as HTMLElement;
-		const pid = e.pointerId;
-		const [sx, sw, d] = [e.clientX, clampedGridW, dir];
-		splitAbort?.abort();
-		const ac = new AbortController();
-		splitAbort = ac;
-		splitDragging = true;
-		const finish = () => {
-			splitDragging = false;
-			ac.abort();
-			if (splitAbort === ac) splitAbort = null;
-		};
-		handle.setPointerCapture?.(pid);
-		window.addEventListener(
-			'pointermove',
-			(ev) => {
-				if (ev.pointerId !== pid) return;
-				const next = clampW(sw + (ev.clientX - sx) * d);
-				if (next !== chart.gridWidth) chart.gridWidth = next;
-			},
-			{ signal: ac.signal }
-		);
-		window.addEventListener('pointerup', (ev) => ev.pointerId === pid && finish(), {
-			signal: ac.signal
-		});
-		window.addEventListener('pointercancel', (ev) => ev.pointerId === pid && finish(), {
-			signal: ac.signal
-		});
-		handle.addEventListener('lostpointercapture', (ev) => ev.pointerId === pid && finish(), {
-			signal: ac.signal
-		});
-	}
+	let splitStart = 0;
+	const splitDrag = createPointerDrag({
+		disabled: () => disabled || (measuredContainerW || containerW) <= 0,
+		onStart: () => {
+			splitStart = clampedGridW;
+			splitDragging = true;
+		},
+		onMove: ({ deltaX }) => {
+			const next = clampW(splitStart + deltaX * dir);
+			if (next !== chart.gridWidth) chart.gridWidth = next;
+		},
+		onEnd: () => (splitDragging = false)
+	});
 	function onSplitKey(e: KeyboardEvent): void {
 		const cw = measuredContainerW || containerW;
 		if (disabled || cw <= 0) return;
@@ -1779,8 +1724,6 @@
 			tlScrollToDate(projRange?.start ?? chart.visibleRange.start, { align: 'start' })
 		);
 		return () => {
-			splitAbort?.abort();
-			splitAbort = null;
 			offA11y();
 			obs.disconnect();
 			offNav();
@@ -1924,7 +1867,7 @@
 							class:
 								'relative w-px shrink-0 cursor-col-resize touch-none select-none before:absolute before:inset-y-0 before:-start-3 before:content-[""]'
 						})}
-						onpointerdown={onSplitDown}
+						{@attach splitDrag}
 						onkeydown={onSplitKey}
 						ondblclick={onSplitDblClick}
 					></div>

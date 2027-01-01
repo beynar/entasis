@@ -21,6 +21,7 @@
 	import { onDestroy, tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
+	import { getErrorMessage } from '$lib/utils/errorMessage.js';
 	import { composedContains, getDeepActiveElement, resolveInitialFocus } from '$lib/utils/focus.js';
 	import Alert from '../Alert/Alert.svelte';
 	import Empty from '../Empty/Empty.svelte';
@@ -322,10 +323,6 @@
 		} finally {
 			isDiscarding = false;
 		}
-	}
-
-	function getErrorMessage(error: unknown, fallback: string): string {
-		return error instanceof Error && error.message ? error.message : fallback;
 	}
 
 	function isTextEntry(target: EventTarget | null): boolean {

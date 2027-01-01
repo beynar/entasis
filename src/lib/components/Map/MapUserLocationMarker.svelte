@@ -8,6 +8,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
+	import { resetMarkerRootAccessibility } from './map-marker-accessibility.js';
 	import type { MapUserLocation, MapUserLocationSnippetArg } from './map-types.js';
 	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
 
@@ -29,12 +30,6 @@
 	let lngLat = $derived(location.lngLat);
 	let snippetArg = $derived({ ...location, map });
 	const t = $derived(useScopedI18n(I18N));
-
-	function resetMarkerRootAccessibility(markerElement: HTMLElement): void {
-		markerElement.removeAttribute('aria-label');
-		markerElement.removeAttribute('role');
-		markerElement.removeAttribute('tabindex');
-	}
 
 	function createUserLocationMarker(
 		node: HTMLDivElement,

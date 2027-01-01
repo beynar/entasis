@@ -11,8 +11,8 @@ import {
 	assertScheduleRange,
 	intersectScheduleRanges as isect
 } from '$lib/scheduling/scheduleRange.js';
+import { isIanaTimeZone } from '$lib/scheduling/zonedTime.js';
 import {
-	assertIanaTimeZone,
 	fail,
 	zonedDay,
 	zonedMin,
@@ -405,11 +405,7 @@ function buildHier<E extends { id: string; parentId?: string }>(
 }
 
 function assertTz(tz: string, code: ErrCode) {
-	try {
-		assertIanaTimeZone(tz);
-	} catch {
-		fail(code, `Invalid timeZone ${tz}.`);
-	}
+	req(isIanaTimeZone(tz), code, `Invalid timeZone ${tz}.`);
 }
 
 function assertSpan(s: Date, e: Date, code: ErrCode, eq = false): readonly [number, number] {

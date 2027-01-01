@@ -18,6 +18,16 @@ export const isFocusable = (el: HTMLElement): boolean =>
 
 export const isTabbable = (el: HTMLElement): boolean => el.tabIndex >= 0 && isVisibleEnabled(el);
 
+/** Whether the focus on `target` shows a ring. Where the browser cannot tell, every focus does. */
+export const isFocusVisible = (target: EventTarget | null): boolean => {
+	if (!(target instanceof Element)) return false;
+	try {
+		return target.matches(':focus-visible');
+	} catch {
+		return true;
+	}
+};
+
 export function getDeepActiveElement(root: Document | ShadowRoot = document): Element | null {
 	let active: Element | null = root.activeElement;
 	while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;

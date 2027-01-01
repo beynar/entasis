@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object, R extends object">
 	import Slot from '$lib/components/Slot/Slot.svelte';
-	import { useResizeObserver } from '$lib/utils/useResizeObserver.svelte.js';
+	import { onResize } from '$lib/utils/onResize.js';
 	import { untrack } from 'svelte';
 	import EventCalendarItem from './EventCalendarItem.svelte';
 	import EventCalendarPopover from './EventCalendarPopover.svelte';
@@ -25,13 +25,7 @@
 	const classes = $derived(cal.classes);
 	const msgs = $derived(cal.messages);
 	const cv = $derived({ density: cal.density, view: 'month' as const, disabled: cal.disabled });
-	const resizeObs = useResizeObserver({
-		isActive: () => cal.maxItemsPerCell === 'auto',
-		callback: (e) => {
-			const h = Math.round(e.contentRect.height);
-			if (monthHeight !== h) monthHeight = h;
-		}
-	});
+	const trackHeight = (node: HTMLElement) => onResize(node, (_, height) => (monthHeight = height));
 	const surface = $derived(monthSurface(cal));
 	const todayDay = $derived(cal.todayInstant ? getZonedDay(cal.todayInstant, cal.timeZone) : null);
 	const weekNums = $derived(cal.monthOptions?.showWeekNumbers ?? false);
@@ -153,7 +147,7 @@
 	aria-label={`${msgs.eventCalendarMonthView}: ${cal.dateProfile.title}`}
 	data-event-calendar-part="month"
 	class={classes.month(cv)}
-	{@attach cal.maxItemsPerCell === 'auto' ? resizeObs.reference : null}
+	{@attach cal.maxItemsPerCell === 'auto' ? trackHeight : null}
 >
 	<div
 		role="row"

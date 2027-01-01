@@ -9,7 +9,7 @@
 		type UploadListItem,
 		type UploadListVariant
 	} from '$lib/components/UploadList/index.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 
 	const controls = createComponentControls([
 		{

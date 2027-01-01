@@ -1,10 +1,10 @@
 <!-- The top of the comments margin (Notion's), wired to v9's `CommentsController`: the resolved toggle. -->
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import type { CommentsController, CommentsState } from 'edytor/core';
+	import type { CommentsController } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import { dom } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
+	import { useControllerState } from './documentEditor.controllers.svelte.js';
 
 	let {
 		controller,
@@ -17,15 +17,10 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 
-	let ctrlState = $state<CommentsState>(untrack(() => controller.state));
-	$effect(() => {
-		ctrlState = controller.state;
-		return controller.subscribe((next) => {
-			ctrlState = next;
-		});
-	});
-
-	const resolvedCount = $derived(ctrlState.threads.filter((thread) => thread.resolved).length);
+	const published = useControllerState(() => controller);
+	const resolvedCount = $derived(
+		published.current.threads.filter((thread) => thread.resolved).length
+	);
 </script>
 
 {#if resolvedCount > 0}

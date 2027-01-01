@@ -3,7 +3,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import { FileInput } from 'entasis/file-input';
 	import { Form } from 'entasis/form';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let single = $state<File | null>(null);

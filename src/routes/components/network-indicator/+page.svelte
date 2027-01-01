@@ -4,7 +4,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
 	import { NetworkIndicator } from '$lib/components/NetworkIndicator/index.js';
-	import { colors } from '$lib/utils/tokens.js';
+	import { colors } from '../../tokens.js';
 	import NetworkIndicatorPreview from './NetworkIndicatorPreview.svelte';
 	import NetworkIndicatorTrailExamples from './NetworkIndicatorTrailExamples.svelte';
 	import type { Easing } from '$lib/transitions/easingFunctions.js';

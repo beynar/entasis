@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging -- Descriptor binding follows the established Entasis state-class pattern. */
 import { bind } from '$lib/utils/state.svelte.js';
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import { mediaVolume } from './mediaVolume.js';
 
 export type MediaPlayerStateMode = 'idle' | 'loading' | 'ready' | 'error';
@@ -104,6 +105,16 @@ export abstract class MediaPlayerState<
 
 	constructor(options: MediaPlayerStateOptions<TSnapshot, TCallbacks>) {
 		bind(this, options);
+	}
+
+	/** Where the download button leads: the address given, or else the file that plays. */
+	downloadHref(
+		download: boolean | string,
+		src: string | undefined,
+		sources: readonly { src: string }[]
+	): string {
+		if (typeof download === 'string') return download;
+		return download ? this.currentSrc || src || sources[0]?.src || '' : '';
 	}
 
 	/** Media noun used in error copy, and player noun used in mount/disabled errors. */
@@ -246,7 +257,7 @@ export abstract class MediaPlayerState<
 	};
 
 	handleKeydown = (event: KeyboardEvent) => {
-		if (this.disabled || shouldIgnoreMediaKeydown(event)) return;
+		if (this.disabled || hasShortcutModifier(event) || shouldIgnoreMediaKeydown(event)) return;
 		const key = event.key.toLowerCase();
 
 		if (event.key === ' ' || key === 'k') {

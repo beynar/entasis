@@ -38,7 +38,7 @@ async function loadStructureMap() {
 const code = (text) => `\`${text}\``;
 
 // Where a part lands, read from every non-test .svelte in the component's directory: the element
-// whose `class={classes.<part>(..)}` it is, with its `data-slot` / `data-sidebar` hook when the
+// whose `class={classes.<part>(..)}` it is, or that `fieldTheme(..)` gives it to, with its `data-slot` / `data-sidebar` hook when the
 // tag carries one. Covers the parts a child component renders (Sidebar's rows, a Form's fields),
 // which the main-file tree cannot see.
 const elementsFor = (directory, part) => {
@@ -48,7 +48,7 @@ const elementsFor = (directory, part) => {
 	for (const file of fsSync.readdirSync(dir)) {
 		if (!file.endsWith('.svelte') || file.includes('.test.')) continue;
 		const source = fsSync.readFileSync(path.join(dir, file), 'utf8');
-		const use = new RegExp(`classes\\.${part}\\(`, 'g');
+		const use = new RegExp(`classes\\.${part}(?=[(,])`, 'g');
 		for (let match; (match = use.exec(source));) {
 			const open = source.lastIndexOf('<', match.index);
 			if (open < 0) continue;

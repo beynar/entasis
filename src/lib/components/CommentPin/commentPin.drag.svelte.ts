@@ -1,4 +1,3 @@
-import { on } from 'svelte/events';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { coordinate } from './commentPin.clusters.js';
 import type { CommentPinItem } from './commentPin.props.js';
@@ -13,28 +12,10 @@ export function commentPinDrag<Item extends CommentPinItem>(options: {
 	let active = $state.raw<{ id: string; x: number; y: number }>();
 	let box: DOMRect | undefined;
 	let origin: { x: number; y: number } | undefined;
-	let ignoreClick = false;
-	let clearClickTimer: ReturnType<typeof setTimeout> | undefined;
-
-	const clearIgnoreClick = () => {
-		if (clearClickTimer !== undefined) {
-			clearTimeout(clearClickTimer);
-			clearClickTimer = undefined;
-		}
-		ignoreClick = false;
-	};
-	const releaseIgnoreClickSoon = () => {
-		if (clearClickTimer !== undefined) clearTimeout(clearClickTimer);
-		clearClickTimer = setTimeout(() => {
-			clearClickTimer = undefined;
-			ignoreClick = false;
-		}, 0);
-	};
 	const reset = () => {
 		active = undefined;
 		box = undefined;
 		origin = undefined;
-		if (ignoreClick) releaseIgnoreClickSoon();
 	};
 	const project = (deltaX: number, deltaY: number) => ({
 		x: roundCoordinate(origin!.x + (deltaX / box!.width) * 100),
@@ -42,33 +23,16 @@ export function commentPinDrag<Item extends CommentPinItem>(options: {
 	});
 
 	$effect(() => {
-		if (!active) return;
-		if (options.disabled()) {
-			attachment.cancel();
-			return;
-		}
-		return on(
-			window,
-			'keydown',
-			(event) => {
-				if (event.key !== 'Escape' || event.defaultPrevented) return;
-				event.preventDefault();
-				event.stopPropagation();
-				attachment.cancel();
-			},
-			{ capture: true }
-		);
-	});
-	$effect(() => () => {
-		if (clearClickTimer !== undefined) clearTimeout(clearClickTimer);
+		if (active && options.disabled()) attachment.cancel();
 	});
 
 	const attachment = createPointerDrag({
 		disabled: options.disabled,
 		capture: 'on-activate',
 		frameCoalesced: true,
+		escape: true,
+		suppressClick: true,
 		canStart: (event) => {
-			clearIgnoreClick();
 			const target = event.target;
 			if (event.defaultPrevented || !(target instanceof Element)) return false;
 			const button = target.closest<HTMLButtonElement>('button[data-pin-id]:enabled');
@@ -88,7 +52,6 @@ export function commentPinDrag<Item extends CommentPinItem>(options: {
 			box = rect;
 			origin = { x: coordinate(item.x), y: coordinate(item.y) };
 			active = { id: item.id, x: origin.x, y: origin.y };
-			ignoreClick = true;
 		},
 		onMove: ({ deltaX, deltaY }: PointerDragPayload) => {
 			if (!active || !box || !origin) return;
@@ -107,24 +70,7 @@ export function commentPinDrag<Item extends CommentPinItem>(options: {
 	});
 
 	return {
-		attachment: (node: HTMLElement) => {
-			const offDrag = attachment(node);
-			const offClick = on(
-				node,
-				'click',
-				(event) => {
-					if (!ignoreClick || event.detail <= 0) return;
-					event.preventDefault();
-					event.stopPropagation();
-					clearIgnoreClick();
-				},
-				{ capture: true }
-			);
-			return () => {
-				offDrag?.();
-				offClick();
-			};
-		},
+		attachment,
 		get active() {
 			return active;
 		}

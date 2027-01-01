@@ -1,4 +1,4 @@
-import { comboboxSheetTheme } from '../Combobox/combobox.theme.js';
+import { comboboxTheme } from '../Combobox/combobox.theme.js';
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
 
@@ -54,86 +54,11 @@ const defaultTag = cva({
 	}
 });
 
-const defaultLoading = cva({
-	base: 'text-neutral/70 p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
-	}
-});
-
-const defaultError = cva({
-	base: 'text-danger-readable p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
-	}
-});
-
-const defaultNoOptions = cva({
-	base: 'text-neutral/70 p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
-	}
-});
-
-const defaultGroup = cva({
-	base: 'flex scroll-my-1 flex-col',
-	variants: {
-		size: {
-			small: '',
-			normal: '',
-			large: ''
-		}
-	}
-});
-
-const defaultGroupLabel = cva({
-	base: 'text-neutral/70',
-	variants: {
-		size: {
-			small: 'px-sm py-xs text-xs',
-			normal: 'px-sm py-xs text-xs',
-			large: 'px-sm py-xs text-xs'
-		}
-	},
-	defaultVariants: {
-		size: 'normal'
-	}
-});
-
-const defaultSeparator = cva({
-	base: 'bg-neutral-muted my-xs h-px',
-	variants: {
-		size: {
-			small: '',
-			normal: '',
-			large: ''
-		}
-	}
-});
-
 export const tagsInputTheme = {
-	...comboboxSheetTheme,
+	...comboboxTheme,
 	input: defaultInput,
 	inputContainer: defaultInputContainer,
-	tag: defaultTag,
-	loading: defaultLoading,
-	error: defaultError,
-	noOptions: defaultNoOptions,
-	group: defaultGroup,
-	groupLabel: defaultGroupLabel,
-	separator: defaultSeparator
+	tag: defaultTag
 };
 
 export type TagsInputTheme = typeof tagsInputTheme;

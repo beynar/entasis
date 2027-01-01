@@ -173,7 +173,7 @@
 				{classes}
 				attachment={slider.thumb(payload.index)}
 				inputAttachment={slider.thumbInput(payload.index)}
-				hitboxAttachment={slider.thumbHitbox(payload.index)}
+				hitboxAttachment={slider.thumb(payload.index)}
 			/>
 			{#if slider.isThumbLocked(payload.index)}
 				<!-- A disabled range input submits nothing; the thumb keeps its place in the value. -->

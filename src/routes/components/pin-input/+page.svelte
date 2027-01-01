@@ -4,7 +4,7 @@
 	import Form from '$lib/components/Form/Form/Form.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
 	import { PIN_INPUT_ALPHANUMERIC_PATTERN, PinInput } from '$lib/components/Form/PinInput/index.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let code = $state('');

@@ -1,8 +1,10 @@
 // What the document editor's menus share: the anchor their Popover is placed against, the exit
-// their panel plays when edytor unmounts it, the attachment that writes DOM attributes and
-// listeners onto an entasis component's element, the press that keeps the editor's focus, and the
-// colour palette of the toolbar and the block menu. edytor's controllers own each popup's focus,
-// keys, ARIA and anchor; the chrome is only its look (see `DocumentEditorFloating.svelte`).
+// their panel plays when edytor unmounts it, the press outside that closes them, the list the
+// editor names while its keys move in it, the keys and focus of their fields, the attachment that
+// writes DOM attributes and listeners onto an entasis component's element, the press that keeps the
+// editor's focus, and the colour palette of the toolbar and the block menu. edytor's controllers own
+// each popup's focus, keys, ARIA and anchor; the chrome is only its look (see
+// `DocumentEditorFloating.svelte`).
 import {
 	autoUpdate,
 	computePosition,
@@ -13,9 +15,13 @@ import {
 	type Placement,
 	type VirtualElement
 } from '@floating-ui/dom';
+import type { BlockId } from 'edytor/core';
 import type { TransitionConfig } from 'svelte/transition';
 import type { FSOParams } from '$lib/transitions/transition.js';
-import type { Attachment } from 'svelte/attachments';
+import { createAttachmentKey, type Attachment } from 'svelte/attachments';
+import { on } from 'svelte/events';
+import { elementById } from '$lib/utils/id.js';
+import { isCompositionKey } from '$lib/utils/keyboard.js';
 
 /** What a menu is placed against: an edytor controller's anchor, or an element. */
 export type ChromeAnchor = VirtualElement | Element;
@@ -27,6 +33,26 @@ export type RectLike = {
 	readonly bottom: number;
 	readonly width: number;
 	readonly height: number;
+};
+
+/** An id, to be read in a selector. */
+export const escapeId = (id: string) =>
+	typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
+
+/** The element edytor draws a block in, or what `inside` selects in it. */
+export const blockElement = (root: ParentNode | null | undefined, id: BlockId, inside = '') =>
+	root?.querySelector<HTMLElement>(`[data-edytor-block="${escapeId(id)}"]${inside}`) ?? null;
+
+/** The middle of a block's first row, where its handles sit. */
+export const firstRowCenter = (block: HTMLElement): number => {
+	const type = block.getAttribute('data-edytor-type') ?? '';
+	const content = /^(code|image|equation|table)$/.test(type)
+		? null
+		: block.querySelector(':scope > [data-edytor-content]');
+	const row = content && (content.getClientRects()[0] ?? content.getBoundingClientRect());
+	if (row?.height) return row.top + Math.min(row.height, 44) / 2;
+	const box = block.getBoundingClientRect();
+	return box.top + Math.min(box.height, 28) / 2;
 };
 
 const ZERO_RECT: DOMRect = {
@@ -265,6 +291,57 @@ export const keepFocus = (event: MouseEvent) => {
 	const target = event.target as HTMLElement | null;
 	if (!target?.matches?.('input, textarea, select') && !target?.isContentEditable)
 		event.preventDefault();
+};
+
+/** Calls `close` on a press outside everything `inside` selects. Returns what stops it. */
+export const onPressOutside = (
+	type: 'mousedown' | 'pointerdown',
+	inside: string,
+	close: () => void,
+	doc: Document = document
+) =>
+	on(
+		doc,
+		type,
+		({ target }) => {
+			if (!(target as Element | null)?.closest?.(inside)) close();
+		},
+		{ capture: type === 'pointerdown' }
+	);
+
+/**
+ * The editor (or a field) keeps the focus while its keys move in a list: names that list and its
+ * current row on `host`, if any, and scrolls to the row. Returns what takes the names back.
+ */
+export const announceList = (
+	host: HTMLElement | null,
+	listId: string,
+	activeId: string | undefined
+) => {
+	if (activeId) {
+		elementById(host, activeId)?.scrollIntoView?.({ block: 'nearest' });
+		host?.setAttribute('aria-activedescendant', activeId);
+	}
+	host?.setAttribute('aria-controls', listId);
+	return () => {
+		if (host?.getAttribute('aria-controls') !== listId) return;
+		host.removeAttribute('aria-controls');
+		host.removeAttribute('aria-activedescendant');
+	};
+};
+
+/** The keys of a one-line field: Enter takes it, Escape leaves it. */
+export const fieldKeys =
+	(enter: (event: KeyboardEvent) => void, escape: () => void) => (event: KeyboardEvent) => {
+		if (isCompositionKey(event) || (event.key !== 'Enter' && event.key !== 'Escape')) return;
+		event.preventDefault();
+		if (event.key === 'Enter') enter(event);
+		else escape();
+	};
+
+/** Spread on an element, or in a field's attributes: it takes the focus as it mounts. */
+export const focusOnMount = {
+	[createAttachmentKey()]: (node: HTMLElement) => node.focus({ preventScroll: true })
 };
 
 /** A colour name of the palette (`default` is none). */

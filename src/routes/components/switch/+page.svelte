@@ -4,7 +4,7 @@
 	import { Switch } from '$lib/components/Form/Switch/index.js';
 	import Form from '$lib/components/Form/Form/Form.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let enabled = $state(false);

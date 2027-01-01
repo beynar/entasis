@@ -205,6 +205,71 @@ describe('createPointerDrag', () => {
 		});
 	});
 });
+describe('the click a drag ends with', () => {
+	const click = (node: Element, detail = 1) =>
+		node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+	const setup = async (options: Parameters<typeof createPointerDrag>[0] = {}) => {
+		const { node, unmount } = await mount({
+			capture: 'on-activate',
+			shouldActivate: ({ deltaX }) => Math.abs(deltaX) > 4,
+			suppressClick: true,
+			...options
+		});
+		const onClick = vi.fn();
+		node.addEventListener('click', onClick);
+		return { node, unmount, onClick };
+	};
+
+	test('is not heard, and the next press is', async () => {
+		const { node, unmount, onClick } = await setup();
+		pointerAt(node, 'pointerdown');
+		pointerAt(node, 'pointermove', { x: 12 });
+		pointerAt(node, 'pointerup', { x: 12 });
+		click(node);
+		expect(onClick).not.toHaveBeenCalled();
+		pointerAt(node, 'pointerdown');
+		pointerAt(node, 'pointerup');
+		click(node);
+		expect(onClick).toHaveBeenCalledOnce();
+		unmount();
+	});
+
+	test('is not heard after Escape cancelled the drag, however late the button is let go', async () => {
+		const onCancel = vi.fn();
+		const outside = vi.fn();
+		const { node, unmount, onClick } = await setup({ escape: true, onCancel });
+		document.addEventListener('keydown', outside);
+		pointerAt(node, 'pointerdown');
+		pointerAt(node, 'pointermove', { x: 12 });
+		const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		node.dispatchEvent(escape);
+		expect(onCancel).toHaveBeenCalledOnce();
+		expect(escape.defaultPrevented).toBe(true);
+		expect(outside).not.toHaveBeenCalled();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		pointerAt(node, 'pointerup', { x: 12 });
+		click(node);
+		expect(onClick).not.toHaveBeenCalled();
+		document.removeEventListener('keydown', outside);
+		unmount();
+	});
+
+	test('a press that never became a drag and a click made with a key are heard', async () => {
+		const { node, unmount, onClick } = await setup();
+		pointerAt(node, 'pointerdown');
+		pointerAt(node, 'pointermove', { x: 2 });
+		pointerAt(node, 'pointerup', { x: 2 });
+		click(node);
+		expect(onClick).toHaveBeenCalledOnce();
+		pointerAt(node, 'pointerdown');
+		pointerAt(node, 'pointermove', { x: 12 });
+		pointerAt(node, 'pointerup', { x: 12 });
+		click(node, 0);
+		expect(onClick).toHaveBeenCalledTimes(2);
+		unmount();
+	});
+});
+
 test('explicit cancellation releases capture, ignores pointerup and permits the next drag', () => {
 	const node = document.createElement('div');
 	const release = vi.fn(),

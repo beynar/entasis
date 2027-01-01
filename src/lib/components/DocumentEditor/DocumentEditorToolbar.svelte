@@ -4,7 +4,6 @@
 	entry, and Escape returning focus to the editor.
 -->
 <script lang="ts">
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { setMark, type Editor, type ToolbarController, type ToolbarState } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
@@ -22,7 +21,15 @@
 	import type { DocumentEditorIcon } from './documentEditor.icons.js';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { PALETTE, caretAnchor, dom, keepFocus, virtualAnchor } from './documentEditor.chrome.js';
+	import {
+		PALETTE,
+		caretAnchor,
+		dom,
+		fieldKeys,
+		focusOnMount,
+		keepFocus,
+		virtualAnchor
+	} from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { colorName } from './documentEditor.words.js';
 
@@ -226,35 +233,14 @@
 		panel = next;
 	};
 
-	const applyLink = () => {
-		const trimmed = linkUrl.trim();
+	const setLink = (url: string | null) => {
 		const sel = editor.selection;
-		setMark(editor, 'link', trimmed ? trimmed : null);
+		setMark(editor, 'link', url);
 		panel = null;
 		host?.focus({ preventScroll: true });
 		if (sel) editor.setSelection(sel);
 	};
-
-	const removeLink = () => {
-		const sel = editor.selection;
-		setMark(editor, 'link', null);
-		linkUrl = '';
-		panel = null;
-		host?.focus({ preventScroll: true });
-		if (sel) editor.setSelection(sel);
-	};
-
-	const onLinkKeyDown = (event: KeyboardEvent) => {
-		if (isCompositionKey(event)) return;
-		if (event.key === 'Enter') {
-			event.preventDefault();
-			applyLink();
-		} else if (event.key === 'Escape') {
-			event.preventDefault();
-			panel = null;
-			host?.focus({ preventScroll: true });
-		}
-	};
+	const applyLink = () => setLink(linkUrl.trim() || null);
 </script>
 
 {#snippet chevron()}
@@ -264,11 +250,7 @@
 {/snippet}
 
 {#if ctrlState.visible}
-	<DocumentEditorFloating
-		anchor={() => resolvedAnchor}
-		position="top"
-		surface={classes.surface({ size: ui.size })}
-	>
+	<DocumentEditorFloating anchor={() => resolvedAnchor} position="top">
 		{#snippet children(floating)}
 			<div
 				{...floating}
@@ -381,11 +363,7 @@
 	</DocumentEditorFloating>
 
 	{#if panel === 'turn'}
-		<DocumentEditorFloating
-			anchor={() => bar}
-			offset={4}
-			surface={classes.surface({ size: ui.size })}
-		>
+		<DocumentEditorFloating anchor={() => bar} offset={4}>
 			{#snippet children(floating)}
 				<div
 					{...floating}
@@ -421,11 +399,7 @@
 			{/snippet}
 		</DocumentEditorFloating>
 	{:else if panel === 'link'}
-		<DocumentEditorFloating
-			anchor={() => bar}
-			offset={4}
-			surface={classes.surface({ size: ui.size })}
-		>
+		<DocumentEditorFloating anchor={() => bar} offset={4}>
 			{#snippet children(floating)}
 				<div
 					{...floating}
@@ -442,10 +416,12 @@
 							'aria-label': t.documentEditorLinkUrl,
 							'data-testid': 'toolbar-link-input',
 							autocomplete: 'off',
-							onkeydown: onLinkKeyDown
+							onkeydown: fieldKeys(applyLink, () => {
+								panel = null;
+								host?.focus({ preventScroll: true });
+							}),
+							...focusOnMount
 						}}
-						{@attach (node: HTMLElement) =>
-							node.querySelector('input')?.focus({ preventScroll: true })}
 					/>
 					<Button
 						type="button"
@@ -462,7 +438,7 @@
 						variant="ghost"
 						size="small"
 						tool={false}
-						onclick={removeLink}
+						onclick={() => setLink(null)}
 						{@attach dom({
 							'data-testid': 'toolbar-link-remove',
 							title: t.documentEditorRemoveLink
@@ -474,11 +450,7 @@
 			{/snippet}
 		</DocumentEditorFloating>
 	{:else if panel === 'color'}
-		<DocumentEditorFloating
-			anchor={() => bar}
-			offset={4}
-			surface={classes.surface({ size: ui.size })}
-		>
+		<DocumentEditorFloating anchor={() => bar} offset={4}>
 			{#snippet children(floating)}
 				<div
 					{...floating}

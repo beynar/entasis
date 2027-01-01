@@ -2,7 +2,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { Address, type AddressValue } from '$lib/components/Address/index.js';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const addresses: { title: string; value: AddressValue }[] = [

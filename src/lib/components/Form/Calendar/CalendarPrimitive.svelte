@@ -28,13 +28,15 @@
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { transitionSize } from '$lib/attachments/transitionSize.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
-	import { useResizeObserver } from '$lib/utils/useResizeObserver.svelte.js';
+	import { onResize } from '$lib/utils/onResize.js';
 	import { untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { on } from 'svelte/events';
 	import type { CalendarPrimitiveProps, CalendarType } from './calendarInput.props.js';
 	import type { Event } from './useCalendar.svelte.js';
-	import { CalendarState, getCalendarDateKey } from './useCalendar.svelte.js';
+	import { CalendarState, getCalendarDateKey, parseCalendarDateKey } from './useCalendar.svelte.js';
+	import { createCalendarDate } from '$lib/scheduling/calendarDate.js';
+	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { getWeekNumber, PERIOD_GRID_COLUMNS } from './calendar.periods.js';
 	import Button from '../../Button/Button.svelte';
 	import Slot from '../../Slot/Slot.svelte';
@@ -100,36 +102,31 @@
 
 	const doubleViewMinWidth = 576;
 	const resolvedView = $derived(view === 'double' && canShowDouble ? 'double' : 'single');
-	const containerResizeObserver = useResizeObserver({
-		isActive: () => view === 'double',
-		callback: (entry) => {
-			// Untransformed layout border-box width: a popover scaling in reports a narrower
-			// `getBoundingClientRect()`, whereas `borderBoxSize` matches `offsetWidth` without layout thrash.
-			const box = Array.isArray(entry.borderBoxSize)
-				? entry.borderBoxSize[0]
-				: (entry.borderBoxSize as unknown as ResizeObserverSize | undefined);
-			const nextWidth = box
-				? Math.round(box.inlineSize)
-				: (entry.target as HTMLElement).offsetWidth;
-			const isDoubleView = nextWidth >= doubleViewMinWidth;
-			if (isDoubleView === canShowDouble) return;
+	// The width as laid out: a popover that scales in reports a narrower `getBoundingClientRect()`.
+	const trackWidth = (node: HTMLElement) =>
+		onResize(
+			node,
+			(nextWidth) => {
+				const isDoubleView = nextWidth >= doubleViewMinWidth;
+				if (isDoubleView === canShowDouble) return;
 
-			const activeElement = document.activeElement;
-			const shouldRestoreFocus =
-				activeElement instanceof HTMLElement &&
-				activeElement.hasAttribute('data-date') &&
-				(rootElement?.contains(activeElement) ?? false);
+				const activeElement = document.activeElement;
+				const shouldRestoreFocus =
+					activeElement instanceof HTMLElement &&
+					activeElement.hasAttribute('data-date') &&
+					(rootElement?.contains(activeElement) ?? false);
 
-			canShowDouble = isDoubleView;
-			if (!shouldRestoreFocus) return;
+				canShowDouble = isDoubleView;
+				if (!shouldRestoreFocus) return;
 
-			requestAnimationFrame(() => {
 				requestAnimationFrame(() => {
-					rootElement?.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus();
+					requestAnimationFrame(() => {
+						rootElement?.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus();
+					});
 				});
-			});
-		}
-	});
+			},
+			'border-box'
+		);
 
 	// Measured as soon as the calendar mounts, before the first paint, so a double view opens with
 	// both months instead of starting single and redrawing when the observer first reports.
@@ -200,8 +197,8 @@
 				: { prev: buttons, next: buttons }
 			: { prev: {}, next: {} }
 	);
-	const isRtl = $derived(rootElement ? getComputedStyle(rootElement).direction === 'rtl' : false);
-	const enterDirection = $derived(navigationDirection * (isRtl ? -1 : 1));
+	const getDirection = useDirection(() => rootElement);
+	const enterDirection = $derived(navigationDirection * (getDirection() === 'rtl' ? -1 : 1));
 
 	const monthSlide = (
 		_node: Element,
@@ -241,18 +238,17 @@
 			hoveredWeekKey = null;
 			return;
 		}
-		const [year, month, day] = dateKey.split('-').map(Number);
-		hoveredWeekKey = weekKeyOf(new Date(year, month - 1, day, 12));
+		hoveredWeekKey = weekKeyOf(parseCalendarDateKey(dateKey));
 	}
 
-	const yearFormat = (date: Date) => formatDateCached(date, locale, { year: 'numeric' }, 'y');
+	const yearFormat = (date: Date) => formatDateCached(date, locale, { year: 'numeric' });
 	const periodPageLabel = $derived.by(() => {
 		if (granularity !== 'year') return yearFormat(calendar.date);
 		// The decade itself; the year shown on each side is a neighbour.
-		const first = new Date(calendar.yearPageStart + 1, 0, 1, 12);
-		const last = new Date(calendar.yearPageStart + 10, 0, 1, 12);
+		const first = createCalendarDate(calendar.yearPageStart + 1, 0, 1);
+		const last = createCalendarDate(calendar.yearPageStart + 10, 0, 1);
 		try {
-			return getDateTimeFormat(locale, { year: 'numeric' }, 'y').formatRange(first, last);
+			return getDateTimeFormat(locale, { year: 'numeric' }).formatRange(first, last);
 		} catch {
 			return `${yearFormat(first)} – ${yearFormat(last)}`;
 		}
@@ -343,7 +339,7 @@
 	class={classes.root({ class: className })}
 	aria-label={resolvedLabel}
 	aria-disabled={disabled}
-	{@attach containerResizeObserver.reference}
+	{@attach view === 'double' && trackWidth}
 	{@attach measureOnMount}
 	{@attach calendar.calendar}
 >
@@ -486,7 +482,7 @@
 		role="grid"
 		aria-readonly={readOnly || undefined}
 		class={classes.grid({ weekNumbers: isWeekGranularity })}
-		aria-label={formatDateCached(month, locale, { month: 'long', year: 'numeric' }, 'my')}
+		aria-label={formatDateCached(month, locale, { month: 'long', year: 'numeric' })}
 		{@attach trackWeekHover}
 	>
 		<div role="row" class="contents">
@@ -499,20 +495,10 @@
 				{@const weekDay = (calendar.resolvedWeekStartsOn + dayIndex) % 7}
 				<span
 					role="columnheader"
-					aria-label={formatDateCached(
-						new Date(2024, 0, 7 + weekDay),
-						locale,
-						{ weekday: 'long' },
-						'wd-l'
-					)}
+					aria-label={formatDateCached(new Date(2024, 0, 7 + weekDay), locale, { weekday: 'long' })}
 					class={classes.weekday()}
 				>
-					{formatDateCached(
-						new Date(2024, 0, 7 + weekDay),
-						locale,
-						{ weekday: weekdayLength },
-						`wd-${weekdayLength}`
-					)}
+					{formatDateCached(new Date(2024, 0, 7 + weekDay), locale, { weekday: weekdayLength })}
 				</span>
 			{/each}
 		</div>
@@ -531,12 +517,12 @@
 				{/if}
 				{#each row.cells as cell, columnIndex (getCalendarDateKey(cell.date))}
 					{#if cell.visible}
-						{@const dayLabel = formatDateCached(
-							cell.date,
-							locale,
-							{ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-							'full'
-						)}
+						{@const dayLabel = formatDateCached(cell.date, locale, {
+							weekday: 'long',
+							day: 'numeric',
+							month: 'long',
+							year: 'numeric'
+						})}
 						{@const inBand = isWeekGranularity && (cell.selected || cell.isInRange)}
 						<button
 							type="button"
@@ -605,7 +591,7 @@
 						{...period.attributes}
 						aria-label={granularity === 'year'
 							? yearFormat(period.date)
-							: formatDateCached(period.date, locale, { month: 'long', year: 'numeric' }, 'my')}
+							: formatDateCached(period.date, locale, { month: 'long', year: 'numeric' })}
 						class={classes.period({
 							selected: period.selected,
 							disabled: period.disabled,
@@ -618,7 +604,7 @@
 					>
 						{granularity === 'year'
 							? yearFormat(period.date)
-							: formatDateCached(period.date, locale, { month: 'short' }, 'ms')}
+							: formatDateCached(period.date, locale, { month: 'short' })}
 					</button>
 				{/each}
 			</div>

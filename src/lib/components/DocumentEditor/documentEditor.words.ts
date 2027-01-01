@@ -150,6 +150,8 @@ export const DOCUMENT_EDITOR_I18N = {
 	documentEditorLoading: en.documentEditorLoading,
 	documentEditorMatchCase: en.documentEditorMatchCase,
 	documentEditorMoveDown: en.documentEditorMoveDown,
+	documentEditorMovedDown: en.documentEditorMovedDown,
+	documentEditorMovedUp: en.documentEditorMovedUp,
 	documentEditorMoveLeft: en.documentEditorMoveLeft,
 	documentEditorMoveRight: en.documentEditorMoveRight,
 	documentEditorMoveUp: en.documentEditorMoveUp,
@@ -196,7 +198,6 @@ export const DOCUMENT_EDITOR_I18N = {
 	documentEditorReplaceWith: en.documentEditorReplaceWith,
 	documentEditorReply: en.documentEditorReply,
 	documentEditorResolve: en.documentEditorResolve,
-	documentEditorRetry: en.documentEditorRetry,
 	documentEditorReview: en.documentEditorReview,
 	documentEditorRowMenu: en.documentEditorRowMenu,
 	documentEditorSearching: en.documentEditorSearching,
@@ -210,7 +211,6 @@ export const DOCUMENT_EDITOR_I18N = {
 	documentEditorSuggested: en.documentEditorSuggested,
 	documentEditorSuggesting: en.documentEditorSuggesting,
 	documentEditorSuggestion: en.documentEditorSuggestion,
-	documentEditorSuggestions: en.documentEditorSuggestions,
 	documentEditorTable: en.documentEditorTable,
 	documentEditorTableOfContents: en.documentEditorTableOfContents,
 	documentEditorTextColor: en.documentEditorTextColor,
@@ -278,6 +278,18 @@ export const tableRowName = (t: DocumentEditorMessages, id: string) =>
 			'delete-column': t.documentEditorDeleteColumn
 		}) as Record<string, string>
 	)[id] ?? id;
+
+/** A block's kind, with the level of a heading. */
+export const blockSlugOf = ({ type, data }: { type: string; data: Record<string, unknown> }) =>
+	type === 'heading'
+		? `heading${Number(data?.level) || 1}`
+		: ((
+				{
+					'bulleted-list-item': 'bullet',
+					'numbered-list-item': 'ordered',
+					'todo-item': 'todo'
+				} as Record<string, string>
+			)[type] ?? type);
 
 /** A block kind's localized label, by its v9 slug (`paragraph`, `heading1`, `bullet`, etc.). */
 export const kindLabel = (t: DocumentEditorMessages, slug: string): string =>

@@ -1,18 +1,20 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- attachment and validation caches must not invalidate rendering */
 import { addCivilDateDays } from '$lib/scheduling/civilDate.js';
+import { zonedParts } from '$lib/scheduling/zonedTime.js';
 import {
 	acceptInteraction,
 	pendingInteraction,
 	rejectInteraction,
 	type InteractionResolution
 } from '$lib/utils/interactionResolution.js';
+import { edgeScroll } from '$lib/utils/edgeScroll.js';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { useLiveAnnouncer, type LiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 import { clampRovingKey } from '$lib/utils/useRovingRegistry.svelte.js';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { GanttModelCommit } from './ganttChart.history.svelte.js';
-import { dateFmt, fail, GanttChartError, zonedParts, zonedTime } from './ganttChart.intl.js';
+import { dateFmt, fail, GanttChartError, zonedTime } from './ganttChart.intl.js';
 import {
 	addWork,
 	calRuntime,
@@ -597,7 +599,7 @@ export class GanttChartInteractions<
 			return;
 		}
 		if (s.kind === 'row') return;
-		const fmt = dateFmt(m.locale, this.c.timeZone, 'a11y:dt', {
+		const fmt = dateFmt(m.locale, this.c.timeZone, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
@@ -1366,34 +1368,11 @@ export class GanttChartInteractions<
 				(g.kind === 'dependency' ? g.transport !== 'pointer' : g.inputMode !== 'pointer')
 			)
 				return false;
-			const spd = (d: number) =>
-				Math.max(1, Math.round(18 * Math.max(0, Math.min(1, (48 - d) / 48))));
-			const b = tl.viewport.getBoundingClientRect();
-			const [sd, ed] = [g.ptr.clientX - b.left, b.right - g.ptr.clientX];
-			const dx = sd < 48 ? -spd(sd) : ed < 48 ? spd(ed) : 0;
-			let moved = false;
-			if (dx) {
-				const prev = tl.viewport.scrollLeft;
-				tl.viewport.scrollLeft += dx;
-				if (tl.viewport.scrollLeft !== prev) moved = true;
-			}
+			let moved = edgeScroll(tl.viewport, g.ptr.clientX, null);
 			if (g.kind === 'dependency' && tl.verticalScroller) {
 				const vs = tl.verticalScroller;
-				const isWin = vs === document.documentElement || vs === document.body;
-				const vb = isWin
-					? { top: 0, bottom: window.innerHeight }
-					: (() => {
-							const r = vs.getBoundingClientRect();
-							return { top: Math.max(0, r.top), bottom: Math.min(window.innerHeight, r.bottom) };
-						})();
-				const [td, bd] = [g.ptr.clientY - vb.top, vb.bottom - g.ptr.clientY];
-				const dy = td < 48 ? -spd(td) : bd < 48 ? spd(bd) : 0;
-				if (dy) {
-					const prevY = isWin ? window.scrollY : vs.scrollTop;
-					if (isWin) window.scrollBy(0, dy);
-					else vs.scrollTop += dy;
-					if ((isWin ? window.scrollY : vs.scrollTop) !== prevY) moved = true;
-				}
+				const page = vs === document.documentElement || vs === document.body;
+				moved = edgeScroll(page ? null : vs, null, g.ptr.clientY) || moved;
 			}
 			if (!moved) return false;
 			if (g.kind === 'dependency') this.#updateDepCoords(g.src, g.ptr);

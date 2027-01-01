@@ -5,7 +5,7 @@
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import type { OpenChangeDetails } from '$lib/types/index.js';
 	import TextArea from '$lib/components/Form/TextArea/TextArea.svelte';
 	import TextInput from '$lib/components/Form/TextInput/TextInput.svelte';

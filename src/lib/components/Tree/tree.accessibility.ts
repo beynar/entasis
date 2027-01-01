@@ -4,6 +4,7 @@
 // element after each mount, mirrors the horizontal arrows right to left before Pierre Trees reads
 // them, and adds first-character typeahead through the public `FileTree` API.
 import type { FileTree, FileTreeVisibleRow } from '@pierre/trees';
+import { escapeAttribute } from '$lib/utils/escapeAttribute.js';
 import { createTypeahead } from '$lib/utils/typeahead.js';
 
 export type TreeName = {
@@ -18,9 +19,6 @@ export function findTreeElement(fileTree: FileTree | undefined): HTMLElement | n
 	const host = fileTree?.getFileTreeContainer();
 	return host?.shadowRoot?.querySelector<HTMLElement>(TREE_SELECTOR) ?? null;
 }
-
-const escapeAttribute = (value: string) =>
-	value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /**
  * Adds `aria-label` to the tree element of the server-rendered markup, so the tree has its name

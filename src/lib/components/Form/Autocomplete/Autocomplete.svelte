@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	// Free text with suggestions. The value is the text in the input and the input submits it, so
 	// a suggestion is a shortcut for typing, never a requirement. The list, its keyboard model,
@@ -428,17 +429,7 @@
 			{description}
 			{prefix}
 			{suffix}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						size,
-						disabled: field.disabled
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, { size, disabled: field.disabled })}
 			{...rest}
 			anchor={popover.reference}
 		>

@@ -2,6 +2,7 @@
 	import createGlobe from 'cobe';
 	import { Spring } from 'svelte/motion';
 	import { untrack } from 'svelte';
+	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 	import { useTheme } from '../Theme/theme.state.svelte.js';
 	import type { GlobeColor, GlobeProps } from './globe.props.js';
 	import { useGlobeTheme } from './globe.theme.js';
@@ -195,41 +196,31 @@
 			return;
 		}
 
-		let originX: number | null = null;
-		let originY: number | null = null;
-
-		const onDown = (e: PointerEvent) => {
-			pinned = null;
-			pointerId = e.pointerId;
-			originX = e.clientX - dragX.current;
-			originY = e.clientY - dragY.current;
-			node.style.cursor = 'grabbing';
-		};
-		const onUp = () => {
-			originX = originY = null;
+		let originX = 0;
+		let originY = 0;
+		const release = () => {
 			pointerId = null;
 			node.style.removeProperty('cursor');
 		};
-		const onMove = (e: PointerEvent) => {
-			if (originX !== null && dragAxis.includes('x')) {
-				dragX.target = e.clientX - originX;
-			}
-			if (originY !== null && dragAxis.includes('y')) {
-				dragY.target = e.clientY - originY;
-			}
-		};
-
-		node.addEventListener('pointerdown', onDown);
-		node.addEventListener('pointerup', onUp);
-		node.addEventListener('pointerleave', onUp);
-		node.addEventListener('pointermove', onMove);
+		const off = createPointerDrag({
+			preventTouchMove: false,
+			onStart: ({ x, y, pointerId: id }) => {
+				pinned = null;
+				pointerId = id;
+				originX = x - dragX.current;
+				originY = y - dragY.current;
+				node.style.cursor = 'grabbing';
+			},
+			onMove: ({ x, y }) => {
+				if (dragAxis.includes('x')) dragX.target = x - originX;
+				if (dragAxis.includes('y')) dragY.target = y - originY;
+			},
+			onEnd: release
+		})(node);
 
 		return () => {
-			onUp();
-			node.removeEventListener('pointerdown', onDown);
-			node.removeEventListener('pointerup', onUp);
-			node.removeEventListener('pointerleave', onUp);
-			node.removeEventListener('pointermove', onMove);
+			release();
+			off?.();
 		};
 	};
 </script>

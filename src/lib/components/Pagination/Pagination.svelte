@@ -132,10 +132,7 @@
 				if (entry.target === list) {
 					listResized = true;
 				} else if (entry.target === host) {
-					const box = Array.isArray(entry.contentBoxSize)
-						? entry.contentBoxSize[0]
-						: (entry.contentBoxSize as unknown as ResizeObserverSize | undefined);
-					lastHostW = Math.round(box ? box.inlineSize : entry.contentRect.width);
+					lastHostW = Math.round(entry.contentRect.width);
 				}
 			}
 			if (!tight && !listResized && lastHostW >= prevHostW) {

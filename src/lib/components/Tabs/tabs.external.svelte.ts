@@ -1,7 +1,7 @@
 // The Tabs side of panels the caller renders: their ids, the tab ARIA that points at them, and the
 // animated switch, played on the caller's elements with the Tabs motion preset.
 import { untrack } from 'svelte';
-import { REDUCED_MOTION_ATTRIBUTE } from '$lib/tailwind/scales.js';
+import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 import { easingBezierStrings } from '$lib/transitions/easingFunctions.js';
 import type { ResolvedMotion } from '$lib/utils/motion/index.js';
 import type { TabsActivationDirection } from './tabs.direction.svelte.js';
@@ -50,11 +50,6 @@ const opposite = (offset: string) =>
 				.map((part) => (part === '0' ? part : part.startsWith('-') ? part.slice(1) : `-${part}`))
 				.join(' ');
 
-const reducedMotion = () =>
-	typeof document !== 'undefined' &&
-	(document.documentElement.hasAttribute(REDUCED_MOTION_ATTRIBUTE) ||
-		(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
-
 export const useExternalPanels = (options: ExternalPanelsOptions) => {
 	// One id per value, kept for the life of the Tabs, so moving a tab does not rename its panel.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- ids handed out, not state
@@ -98,7 +93,7 @@ export const useExternalPanels = (options: ExternalPanelsOptions) => {
 	) => {
 		settle();
 		const motion = options.motion();
-		if (reducedMotion()) return;
+		if (prefersReducedMotion()) return;
 		const offset = enteringOffset(direction, motion);
 		const enterDuration = motion.in.duration ?? 0;
 		if (entering && enterDuration > 0) {

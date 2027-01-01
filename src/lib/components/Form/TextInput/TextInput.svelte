@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
@@ -92,17 +93,7 @@
 <Field
 	{field}
 	size={rest.size}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				disabled: field.disabled,
-				size: rest.size
-			})
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { disabled: field.disabled, size: rest.size })}
 	{...rest}
 >
 	<input

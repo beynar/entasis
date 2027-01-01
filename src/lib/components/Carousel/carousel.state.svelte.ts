@@ -1,3 +1,4 @@
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import { untrack } from 'svelte';
 import { isCompositionKey } from '$lib/utils/keyboard.js';
 import { bind } from './utils.js';
@@ -340,8 +341,8 @@ export class CarouselState extends CarouselOptionsBase {
 
 	/** Keyboard navigation for the slider region: arrows (writing-direction aware), Home, End. */
 	onKeyDown = (event: KeyboardEvent) => {
-		if (event.defaultPrevented || event.target !== event.currentTarget || isCompositionKey(event))
-			return;
+		if (event.defaultPrevented || event.target !== event.currentTarget) return;
+		if (isCompositionKey(event) || hasShortcutModifier(event)) return;
 		const rtl = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl';
 		const next = rtl ? 'ArrowLeft' : 'ArrowRight';
 		const prev = rtl ? 'ArrowRight' : 'ArrowLeft';

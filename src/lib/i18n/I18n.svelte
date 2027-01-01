@@ -62,7 +62,12 @@
 	// Merged once per change, not once per component that reads it.
 	const active = $derived(messages ? { ...catalog, ...messages } : catalog);
 	setI18n(() => active);
-	setI18nDirection(() => dir ?? localeDirection(locale));
+	/** Renewed once the page has its direction, for what reads it from an element to read it again. */
+	let directed = $state.raw({});
+	setI18nDirection(() => {
+		void directed;
+		return dir ?? localeDirection(locale);
+	});
 
 	// Client-only: mirror direction + language onto the document element.
 	// Restore the prior values on unmount / when manageDocument turns off, so a page-scoped
@@ -74,6 +79,7 @@
 		const prevLang = root.lang;
 		root.dir = dir ?? localeDirection(locale);
 		root.lang = locale;
+		directed = {};
 		return () => {
 			root.dir = prevDir;
 			root.lang = prevLang;

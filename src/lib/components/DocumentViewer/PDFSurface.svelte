@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import ScrollArea from '../ScrollArea/ScrollArea.svelte';
 	import PDFPage from '../PDFViewer/PDFPage.svelte';
 	import { PDFViewerState } from '../PDFViewer/pdfViewer.state.svelte.js';
@@ -85,9 +86,6 @@
 		get maxScale() {
 			return viewer.maxScale;
 		},
-		get downloadFileName() {
-			return viewer.downloadFileName;
-		},
 		get runtimeAssets() {
 			return viewer.resolvedAssets.pdf;
 		},
@@ -129,11 +127,16 @@
 		pageError: classes.pageError
 	});
 
-	const slidePage = (
-		node: HTMLElement,
-		{ direction, role }: { direction: number; role: 'in' | 'out' }
-	) => {
-		if (!pageTransition || direction === 0) return { duration: 0 };
+	/** The single page on screen, and where the change under way goes from it: 1 forward, -1 back. */
+	let shown = 0;
+	let direction = 0;
+	const trackShown = () => {
+		shown = untrack(() => pdf.page);
+	};
+	const slidePage = (node: HTMLElement, role: 'in' | 'out') => {
+		// The page that leaves is asked first, whoever changed the page: the toolbar, bind:page, a search.
+		if (role === 'out') direction = Math.sign(pdf.page - shown);
+		if (!pageTransition || direction === 0 || prefersReducedMotion()) return { duration: 0 };
 		const moving = (role === 'in' && direction > 0) || (role === 'out' && direction < 0);
 		node.style.zIndex = moving ? '2' : '1';
 		return {
@@ -157,8 +160,9 @@
 				{#key pdf.page}
 					<div
 						class={classes.singlePage()}
-						in:slidePage={{ direction: pdf.direction, role: 'in' }}
-						out:slidePage={{ direction: pdf.direction, role: 'out' }}
+						{@attach trackShown}
+						in:slidePage={'in'}
+						out:slidePage={'out'}
 					>
 						<PDFPage viewer={pdf} pageNumber={pdf.page} classes={pageClasses} />
 					</div>

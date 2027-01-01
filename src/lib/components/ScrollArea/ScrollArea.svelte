@@ -312,7 +312,7 @@
 			style:transition="opacity 0.2s ease"
 			aria-hidden="true"
 			{@attach scrollArea.trackAttachment}
-			{@attach scrollArea.trackRect.reference}
+			{@attach scrollArea.trackSize}
 		>
 			<div
 				data-thumb
@@ -324,7 +324,6 @@
 				style:width="100%"
 				style:transform={`translateY(${scrollArea.thumbYPosition}px)`}
 				{@attach scrollArea.dragY}
-				{@attach scrollArea.thumbRect.reference}
 			></div>
 		</div>
 	{/if}
@@ -344,7 +343,7 @@
 			style:transition="opacity 0.2s ease"
 			aria-hidden="true"
 			{@attach scrollArea.trackAttachmentX}
-			{@attach scrollArea.trackRectX.reference}
+			{@attach scrollArea.trackSize}
 		>
 			<div
 				data-thumb

@@ -1,5 +1,7 @@
+import { createCalendarDate } from '$lib/scheduling/calendarDate.js';
 import * as CD from '$lib/scheduling/civilDate.js';
 import { intersectScheduleRanges, snapScheduleInstant } from '$lib/scheduling/scheduleRange.js';
+import { isIanaTimeZone, wallToInstant, zonedParts } from '$lib/scheduling/zonedTime.js';
 import { getDateTimeFormat } from '$lib/utils/intl.js';
 import { EventCalendarError, fail } from './eventCalendar.error.js';
 import type { EventCalendarState } from './eventCalendar.state.svelte.js';
@@ -9,13 +11,6 @@ type DateOnly = C.EventCalendarDateOnly;
 type Weekday = C.EventCalendarWeekday;
 type Range = C.EventCalendarRange;
 type View = C.EventCalendarView;
-type WallTime = CD.CivilDate & {
-	hour?: number;
-	minute?: number;
-	second?: number;
-	millisecond?: number;
-};
-type FullWall = Required<WallTime>;
 export type AdmittedBizHours = Readonly<{
 	daysOfWeek: readonly Weekday[];
 	startMinutes: number;
@@ -29,13 +24,9 @@ export const MAX_DAY: DateOnly = '9999-12-30';
 const MAX_BOUNDARY: DateOnly = '9999-12-31';
 
 const MIN_MS = 60_000;
-const DAY_MS = 86_400_000;
 const DOMAIN_REASON = 'supported-date-domain';
-const validTz = new Set<string>(['UTC']);
 const locCache = new Map<string, string>([['en', 'en']]);
 const wkCache = new Map<string, Weekday>();
-const pFmtCache = new Map<string, Intl.DateTimeFormat>();
-const dayCache = new Map<string, number>();
 
 function invProp(m: string, d?: Record<string, unknown>): never {
 	fail('invalid-prop', m, d);
@@ -91,15 +82,9 @@ export function admitBizHours(
 	});
 }
 
-const hostNoon = (y: number, m: number, d: number) => {
-	const dt = new Date(0);
-	dt.setFullYear(y, m, d);
-	dt.setHours(12, 0, 0, 0);
-	return dt;
-};
 export const toJumpDate = (day: DateOnly) => {
 	const p = parseDateOnly(day);
-	return hostNoon(p.year, p.month - 1, p.day);
+	return createCalendarDate(p.year, p.month - 1, p.day);
 };
 export const fromJumpDate = (d: Date): DateOnly =>
 	toDateOnly({ year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() });
@@ -122,7 +107,7 @@ export function jumpBounds(vr: Range | undefined, tz: string, maxAnchor: DateOnl
 
 export function jumpDisabledDates(y: number, mIdx: number, hidden: ReadonlySet<Weekday>): Date[] {
 	if (!hidden.size) return [];
-	const ny = hostNoon(y, mIdx, 1).getFullYear();
+	const ny = createCalendarDate(y, mIdx, 1).getFullYear();
 	const ly = Math.min(9999, ny + 1);
 	const end = ly === 9999 ? MAX_DAY : toDateOnly({ year: ly, month: 12, day: 31 });
 	const out: Date[] = [];
@@ -150,93 +135,7 @@ export function localeWeekStart(locale: string): Weekday {
 	return res;
 }
 
-export function utcMs(y: number, m: number, d: number, h = 0, min = 0, s = 0, ms = 0) {
-	if (y >= 100) return Date.UTC(y, m - 1, d, h, min, s, ms);
-	const dt = new Date(0);
-	dt.setUTCFullYear(y, m - 1, d);
-	dt.setUTCHours(h, min, s, ms);
-	return dt.getTime();
-}
-export const wallToMs = (w: FullWall) =>
-	utcMs(w.year, w.month, w.day, w.hour, w.minute, w.second, w.millisecond);
-
-function fastParts(ms: number, tz: string): FullWall {
-	if (tz === 'UTC') {
-		const d = new Date(ms);
-		return {
-			year: d.getUTCFullYear(),
-			month: d.getUTCMonth() + 1,
-			day: d.getUTCDate(),
-			hour: d.getUTCHours(),
-			minute: d.getUTCMinutes(),
-			second: d.getUTCSeconds(),
-			millisecond: d.getUTCMilliseconds()
-		};
-	}
-	let f = pFmtCache.get(tz);
-	if (!f) {
-		f = new Intl.DateTimeFormat('en-US', {
-			timeZone: tz,
-			era: 'short',
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-			hour: '2-digit',
-			minute: '2-digit',
-			second: '2-digit',
-			hourCycle: 'h23'
-		});
-		if (pFmtCache.size >= 128) pFmtCache.clear();
-		pFmtCache.set(tz, f);
-	}
-	const o = {
-		year: 0,
-		month: 0,
-		day: 0,
-		hour: 0,
-		minute: 0,
-		second: 0,
-		millisecond: CD.modulo(ms, 1000)
-	};
-	let bc = false;
-	for (const p of f.formatToParts(ms)) {
-		if (p.type === 'era') bc = p.value === 'BC' || p.value === 'BCE';
-		else if (p.type in o)
-			o[p.type as keyof FullWall] = p.type === 'hour' ? +p.value % 24 : +p.value;
-	}
-	if (bc) o.year = 1 - o.year;
-	return o;
-}
-
-const offMs = (tz: string, ms: number) => (tz === 'UTC' ? 0 : wallToMs(fastParts(ms, tz)) - ms);
-
-function wallMs(w: FullWall, tz: string) {
-	const local = wallToMs(w);
-	if (tz === 'UTC') return local;
-	const [oB, oA] = [offMs(tz, local - DAY_MS), offMs(tz, local + DAY_MS)];
-	const offs = new Set([offMs(tz, local), oB, oA]);
-	if (oB !== oA) offs.add(offMs(tz, local - 10_800_000)).add(offMs(tz, local + 10_800_000));
-	let best = Infinity;
-	for (const off of offs) {
-		const cand = local - off;
-		if (Number.isFinite(off) && cand < best && wallToMs(fastParts(cand, tz)) === local) best = cand;
-	}
-	return Number.isFinite(best) ? best : local - oB;
-}
-
-function dayStartMs(day: DateOnly, tz: string) {
-	if (tz === 'UTC') {
-		const p = parseDateOnly(day);
-		return utcMs(p.year, p.month, p.day);
-	}
-	const k = `${tz}\0${day}`;
-	const hit = dayCache.get(k);
-	if (hit !== undefined) return hit;
-	const ms = wallMs({ ...parseDateOnly(day), hour: 0, minute: 0, second: 0, millisecond: 0 }, tz);
-	if (dayCache.size >= 4096) dayCache.clear();
-	dayCache.set(k, ms);
-	return ms;
-}
+const dayStartMs = (day: DateOnly, tz: string) => wallToInstant(CD.wallMs(parseDateOnly(day)), tz);
 
 export function assertValidInstant(v: Date, prop = 'date') {
 	if (!(v instanceof Date) || !Number.isFinite(v.getTime()))
@@ -244,16 +143,13 @@ export function assertValidInstant(v: Date, prop = 'date') {
 }
 
 export function assertValidTimeZone(tz: string) {
-	if (tz === 'UTC' || validTz.has(tz)) return;
-	if (typeof tz !== 'string' || !tz)
-		fail('invalid-time-zone', 'timeZone must be a non-empty string.');
-	try {
-		if (/^[+-]\d{2}(?::?\d{2})?$/.test(tz)) throw 0;
-		new Intl.DateTimeFormat('en', { timeZone: tz }).format(0);
-		validTz.add(tz);
-	} catch {
-		fail('invalid-time-zone', `timeZone must be a supported IANA name or UTC: ${tz}.`);
-	}
+	if (isIanaTimeZone(tz)) return;
+	fail(
+		'invalid-time-zone',
+		typeof tz === 'string' && tz
+			? `timeZone must be a supported IANA name or UTC: ${tz}.`
+			: 'timeZone must be a non-empty string.'
+	);
 }
 
 export function normalizeLocale(locale: string) {
@@ -318,7 +214,7 @@ export function toDateOnly(parts: CD.CivilDate): DateOnly {
 export function getZonedParts(d: Date, tz: string) {
 	assertValidInstant(d);
 	assertValidTimeZone(tz);
-	return fastParts(d.getTime(), tz);
+	return zonedParts(d, tz);
 }
 export const wallMins = (d: Date, tz: string) => {
 	const p = getZonedParts(d, tz);
@@ -328,7 +224,7 @@ export function getZonedDay(d: Date, tz: string): DateOnly {
 	return toDateOnly(getZonedParts(d, tz));
 }
 
-export function resolveZonedDateTime(w: WallTime, tz: string) {
+export function resolveZonedDateTime(w: CD.WallTime, tz: string) {
 	assertValidTimeZone(tz);
 	const { hour = 0, minute = 0, second = 0, millisecond = 0 } = w;
 	for (const [name, value, max] of [
@@ -345,7 +241,7 @@ export function resolveZonedDateTime(w: WallTime, tz: string) {
 		if (minute || second || millisecond) invProp('Invalid 24:00.');
 		return new Date(dayStartMs(addCivilDays(day, 1), tz));
 	}
-	return new Date(wallMs({ ...w, hour, minute, second, millisecond }, tz));
+	return new Date(wallToInstant(CD.wallMs(w), tz));
 }
 
 export function startOfZonedDay(day: DateOnly, tz: string) {
@@ -417,7 +313,7 @@ function stepVisible(day: DateOnly, amt: number, hidden: ReadonlySet<Weekday>, c
 }
 
 export const snapInstant = (d: Date, tz: string, mins: number) =>
-	snapScheduleInstant(d, startOfZonedDay(getZonedDay(d, tz), tz), mins * MIN_MS, 'round');
+	snapScheduleInstant(d, startOfZonedDay(getZonedDay(d, tz), tz), mins * MIN_MS);
 
 export function getWeekNumber(day: DateOnly, ws: Weekday = 1) {
 	const { year } = parseDateOnly(day);
@@ -439,8 +335,7 @@ export function getWeekNumber(day: DateOnly, ws: Weekday = 1) {
 
 export function fmtDate(locale: string, tz: string, opts: Intl.DateTimeFormatOptions = {}) {
 	assertValidTimeZone(tz);
-	const k = `${tz}\0${JSON.stringify(Object.entries(opts).sort(([a], [b]) => a.localeCompare(b)))}`;
-	return getDateTimeFormat(normalizeLocale(locale), { ...opts, timeZone: tz }, k);
+	return getDateTimeFormat(normalizeLocale(locale), { ...opts, timeZone: tz });
 }
 
 export function createDateProfile<T extends object, R extends object>(
@@ -634,16 +529,8 @@ export const getHiddenWeekdays = (o: {
 export function resolveZonedMinutes(day: DateOnly, minutes: number, tz: string): Date {
 	if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440)
 		invProp('Minutes are outside the civil day.', { minutes });
-	const p = parseDateOnly(day);
+	const midnight = CD.wallMs(parseDateOnly(day));
 	assertValidTimeZone(tz);
 	if (minutes === 1440) return new Date(endOfDayMs(day, tz));
-	const s = dayStartMs(day, tz);
-	if (!minutes || tz === 'UTC' || (day < MAX_BOUNDARY && endOfDayMs(day, tz) - s === DAY_MS))
-		return new Date(s + minutes * MIN_MS);
-	return new Date(
-		wallMs(
-			{ ...p, hour: Math.floor(minutes / 60), minute: minutes % 60, second: 0, millisecond: 0 },
-			tz
-		)
-	);
+	return new Date(wallToInstant(midnight + minutes * MIN_MS, tz));
 }

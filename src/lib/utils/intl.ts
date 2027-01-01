@@ -20,10 +20,8 @@ function serializeOptions(options: Intl.DateTimeFormatOptions): string {
 
 export function getDateTimeFormat(
 	locale: string | undefined,
-	options: Intl.DateTimeFormatOptions,
-	_key?: string
+	options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormat {
-	void _key;
 	const cacheKey = `${locale ?? ''}\0${serializeOptions(options)}`;
 	let fmt = formatters.get(cacheKey);
 	if (!fmt) {
@@ -40,9 +38,8 @@ export function getDateTimeFormat(
 export const formatDateCached = (
 	date: Date,
 	locale: string | undefined,
-	options: Intl.DateTimeFormatOptions,
-	_key?: string
+	options: Intl.DateTimeFormatOptions
 ): string => {
 	if (Number.isNaN(date.getTime())) return 'Invalid Date';
-	return getDateTimeFormat(locale, options, _key).format(date);
+	return getDateTimeFormat(locale, options).format(date);
 };

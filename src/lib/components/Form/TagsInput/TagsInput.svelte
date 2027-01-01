@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -310,17 +311,7 @@
 		{description}
 		{prefix}
 		{suffix}
-		theme={{
-			...(theme || {}),
-			inputContainer: {
-				...(theme?.inputContainer || {}),
-				base: classes.inputContainer({
-					class: theme?.inputContainer?.base,
-					size,
-					disabled: field.disabled
-				})
-			}
-		}}
+		theme={fieldTheme(theme, classes.inputContainer, { size, disabled: field.disabled })}
 		{...rest}
 		anchor={popover?.reference}
 	>

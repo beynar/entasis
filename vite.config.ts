@@ -89,7 +89,7 @@ export default defineConfig(async ({ mode }) => ({
 	],
 
 	optimizeDeps: {
-		include: ['@floating-ui/dom', 'edytor/core', 'edytor/collab', 'edytor/export', '@date-fns/tz']
+		include: ['@floating-ui/dom', 'edytor/core', 'edytor/collab', 'edytor/export']
 	},
 
 	test: {

@@ -1,4 +1,5 @@
 import { BROWSER } from 'esm-env';
+import { escapeAttribute } from './escapeAttribute.js';
 
 type NonceSource = () => string | undefined;
 const sources: NonceSource[] = [];
@@ -26,6 +27,4 @@ export function applyCspNonce<E extends Element>(element: E, nonce = getCspNonce
 }
 
 export const nonceAttribute = (nonce: string | undefined) =>
-	nonce
-		? ` nonce="${nonce.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`
-		: '';
+	nonce ? ` nonce="${escapeAttribute(nonce)}"` : '';

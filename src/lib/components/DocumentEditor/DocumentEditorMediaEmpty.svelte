@@ -8,8 +8,6 @@
 </script>
 
 <script lang="ts">
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import {
 		embedSourceOf,
 		safeImageSrc,
@@ -24,6 +22,7 @@
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import Progress from '../Progress/Progress.svelte';
 	import { uploadSimpleIcon } from '../Icons/uploadSimple.js';
+	import { fieldKeys, focusOnMount, keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	const ICONS: Record<MediaEmptyKind, string> = {
@@ -59,7 +58,6 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const focusKey = createAttachmentKey();
 
 	let open = $state(false);
 	let draft = $state('');
@@ -130,50 +128,23 @@
 		[`data-edytor-${image ? 'image' : 'media'}-${part}`]: value
 	});
 
+	/** What the block keeps of a link, or nothing when it may not load it. */
+	const dataOf = (raw: string) => {
+		if (kind !== 'embed' && kind !== 'bookmark') {
+			const src = image ? safeImageSrc(raw) : safeMediaSrc(raw);
+			return src && { src };
+		}
+		const url = safeWebUrl(raw);
+		if (!url || kind === 'bookmark') return url && { url };
+		const source = embedSourceOf(raw);
+		return source && { url, provider: source.provider.name };
+	};
+
 	const submitUrl = () => {
-		failed = null;
-		const raw = draft.trim();
-		if (!raw) {
-			failed = 'invalid';
-			return;
-		}
-		if (kind === 'image') {
-			const src = safeImageSrc(raw);
-			if (!src) {
-				failed = 'invalid';
-				return;
-			}
-			setBlockData(editor, blockId, { src });
-			open = false;
-			return;
-		}
-		if (kind === 'embed') {
-			const resolved = embedSourceOf(raw);
-			const url = safeWebUrl(raw);
-			if (!resolved || !url) {
-				failed = 'invalid';
-				return;
-			}
-			setBlockData(editor, blockId, { url, provider: resolved.provider.name });
-			open = false;
-			return;
-		}
-		if (kind === 'bookmark') {
-			const url = safeWebUrl(raw);
-			if (!url) {
-				failed = 'invalid';
-				return;
-			}
-			setBlockData(editor, blockId, { url });
-			open = false;
-			return;
-		}
-		const src = safeMediaSrc(raw);
-		if (!src) {
-			failed = 'invalid';
-			return;
-		}
-		setBlockData(editor, blockId, { src });
+		const data = dataOf(draft.trim());
+		failed = data ? null : 'invalid';
+		if (!data) return;
+		setBlockData(editor, blockId, data);
 		open = false;
 	};
 
@@ -223,7 +194,7 @@
 		class={classes.mediaEmpty({ class: 'state-layer cursor-pointer' })}
 		{...mark('add')}
 		aria-expanded={open}
-		onmousedown={(event) => event.preventDefault()}
+		onmousedown={keepFocus}
 		onclick={() => (open = !open)}
 	>
 		<span aria-hidden="true">{icon}</span>
@@ -239,17 +210,8 @@
 				onValueChange={(value) => (draft = value ?? '')}
 				inputAttrs={{
 					'aria-label': own.field,
-					onkeydown: (event: KeyboardEvent) => {
-						if (isCompositionKey(event)) return;
-						if (event.key === 'Enter') {
-							event.preventDefault();
-							submitUrl();
-						} else if (event.key === 'Escape') {
-							event.preventDefault();
-							open = false;
-						}
-					},
-					[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+					onkeydown: fieldKeys(submitUrl, () => (open = false)),
+					...focusOnMount
 				}}
 			/>
 			<Button

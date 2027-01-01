@@ -6,6 +6,8 @@
 </script>
 
 <script lang="ts">
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
@@ -189,7 +191,7 @@
 	};
 
 	const handleKeydown = (event: KeyboardEvent, row: KeyValueRow, field: InputField) => {
-		if (event.isComposing) return;
+		if (isCompositionKey(event)) return;
 
 		if (event.key === 'Enter') {
 			event.preventDefault();
@@ -260,13 +262,7 @@
 	{description}
 	{prefix}
 	{suffix}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({ class: theme?.inputContainer?.base, size })
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { size })}
 	{...rest}
 >
 	<ul role="list" class="contents">

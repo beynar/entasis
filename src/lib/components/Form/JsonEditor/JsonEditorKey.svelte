@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A key the user names: holds its draft until the name is settled, so a half-typed name never
 	// reaches the value and a taken one is refused where it was typed.
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { useJsonEditor } from './jsonEditor.state.svelte.js';
 	import { overflowTitle } from '$lib/utils/overflowTitle.js';
 
@@ -81,7 +82,7 @@
 	}}
 	onblur={settle}
 	onkeydown={(event) => {
-		if (event.isComposing) return;
+		if (isCompositionKey(event)) return;
 		if (event.key === 'Enter') {
 			event.preventDefault();
 			settle();

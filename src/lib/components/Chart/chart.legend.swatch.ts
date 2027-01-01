@@ -1,4 +1,5 @@
 import { createRawSnippet, type Snippet } from 'svelte';
+import { escapeAttribute } from '$lib/utils/escapeAttribute.js';
 
 /**
  * The colour chip a legend entry carries.
@@ -15,10 +16,6 @@ export function chartLegendSwatch(color: string, className: string): Snippet {
 }
 
 /** The theme's own class string, which still lands in raw markup. */
-function escapeAttribute(value: string): string {
-	return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-}
-
 /**
  * A series colour can come from consumer data (a palette entry, a colour column), and it is
  * interpolated into a `style` attribute. Escaping the markup-significant characters stops an

@@ -2,7 +2,7 @@
 	import Chip from '$lib/components/Chip/Chip.svelte';
 	import Hitbox from '$lib/components/Hitbox/Hitbox.svelte';
 	import type { HitboxThemeProps } from '$lib/components/Hitbox/hitbox.theme.js';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

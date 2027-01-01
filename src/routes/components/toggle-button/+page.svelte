@@ -3,7 +3,7 @@
 	import ComponentCard from '../../ComponentCard.svelte';
 	import ToggleButton from '$lib/components/ToggleButton/ToggleButton.svelte';
 	import { eyeClosedIcon } from '$lib/components/Icons/eyeClosed.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const variants = ['ghost', 'outline'] as const;

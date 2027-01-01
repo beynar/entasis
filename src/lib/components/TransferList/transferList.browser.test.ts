@@ -158,3 +158,35 @@ test('disabling drag after a drag-and-drop still allows clicking rows to select 
 	await userEvent.click(page.getByRole('button', { name: 'Move to Selected' }));
 	expect(submitted()).toEqual(['bob', 'cat']);
 });
+
+test('Escape during a drag leaves the row as it was once the button is let go', async () => {
+	await renderInBrowser(Harness, { items, draggable: true });
+	const option = row('Bob').element() as HTMLElement;
+	const { x, y } = option.getBoundingClientRect();
+	const at = (type: string, moved = 0) =>
+		option.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 1,
+				pointerType: 'mouse',
+				buttons: type === 'pointerup' ? 0 : 1,
+				clientX: x + 10 + moved,
+				clientY: y + 10
+			})
+		);
+	at('pointerdown');
+	at('pointermove', 12);
+	await expect
+		.poll(() => document.querySelector('span[aria-hidden=true][style*=translate3d]'))
+		.not.toBeNull();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.poll(() => document.querySelector('span[aria-hidden=true][style*=translate3d]'))
+		.toBeNull();
+	at('pointerup', 12);
+	option.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+	await expect.element(row('Bob')).toHaveAttribute('aria-selected', 'false');
+	await userEvent.click(row('Bob'));
+	await expect.element(row('Bob')).toHaveAttribute('aria-selected', 'true');
+});

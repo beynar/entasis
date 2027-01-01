@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
 import DirectionIslandHarness from './DirectionIslandHarness.test.svelte';
+import DirectionPageHarness from './DirectionPageHarness.test.svelte';
 
 /** The radio ArrowRight moves to from Grid, in the group named `label`. */
 const afterArrowRight = async (label: string) => {
@@ -28,4 +29,23 @@ describe('useDirection reads the element before the i18n context', () => {
 		expect(await afterArrowRight('Island')).toBe('List');
 		expect(await afterArrowRight('Page')).toBe('Board');
 	});
+});
+
+test('what is drawn follows the direction I18n gives the page, from the start and as it changes', async () => {
+	const drawn = () => [...document.querySelectorAll('button svg')].map((icon) => icon.outerHTML);
+	const { rerender } = await render(DirectionPageHarness, { dir: 'ltr' });
+	await nextFrame();
+	const outward = drawn();
+	expect(outward).toHaveLength(2);
+	const inward = outward.toReversed();
+
+	await rerender({ dir: 'rtl' });
+	await expect.poll(drawn).toEqual(inward);
+	await rerender({ dir: 'ltr' });
+	await expect.poll(drawn).toEqual(outward);
+
+	document.body.replaceChildren();
+	await render(DirectionPageHarness, { dir: 'rtl' });
+	await nextFrame();
+	expect(drawn()).toEqual(inward);
 });

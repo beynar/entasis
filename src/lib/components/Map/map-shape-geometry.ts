@@ -1,3 +1,4 @@
+import { validateCoordinate } from './map-coordinate.js';
 import type { MapBounds, MapShape } from './map-types.js';
 import type { MapLibreLayerSpecification } from './maplibre-types.js';
 
@@ -262,34 +263,11 @@ function closeRing(ring: [number, number][]): [number, number][] {
 }
 
 function validateLng(value: number, name: string, id: string, index: number): number {
-	return validateCoordinate(value, name, -180, 180, id, index);
+	return validateCoordinate(value, name, -180, 180, 'shape', id, index);
 }
 
 function validateLat(value: number, name: string, id: string, index: number): number {
-	return validateCoordinate(value, name, -90, 90, id, index);
-}
-
-function validateCoordinate(
-	value: number,
-	name: string,
-	min: number,
-	max: number,
-	id: string,
-	index: number
-): number {
-	if (!Number.isFinite(value)) {
-		throw new Error(
-			`Map shape "${id}" at index ${index} has invalid ${name}: expected a finite number.`
-		);
-	}
-
-	if (value < min || value > max) {
-		throw new Error(
-			`Map shape "${id}" at index ${index} has invalid ${name}: expected ${min} to ${max}, received ${value}.`
-		);
-	}
-
-	return value;
+	return validateCoordinate(value, name, -90, 90, 'shape', id, index);
 }
 
 function toRadians(degrees: number): number {

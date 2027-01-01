@@ -3,9 +3,7 @@
 	the count, Match case, Previous/Next and Close, plus Replace and Replace all when editable.
 -->
 <script lang="ts">
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import type { FindController, FindState } from 'edytor/core';
 	import Button from '../Button/Button.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
@@ -15,7 +13,13 @@
 	import { xIcon } from '../Icons/x.js';
 	import type { DocumentEditorIcon } from './documentEditor.icons.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { dom, insetAnchor, type ChromeAnchor } from './documentEditor.chrome.js';
+	import {
+		dom,
+		fieldKeys,
+		focusOnMount,
+		insetAnchor,
+		type ChromeAnchor
+	} from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
@@ -33,7 +37,6 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const focusKey = createAttachmentKey();
 	const pinnedAnchor = insetAnchor(() => anchor, { top: 8, inline: 0 });
 
 	let ctrlState = $state<FindState>(untrack(() => controller.state()));
@@ -103,29 +106,6 @@
 			run: () => closeAndFocus()
 		}
 	]);
-
-	const onQueryKeyDown = (event: KeyboardEvent) => {
-		if (isCompositionKey(event)) return;
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeAndFocus();
-		} else if (event.key === 'Enter') {
-			event.preventDefault();
-			if (event.shiftKey) controller.prev();
-			else controller.next();
-		}
-	};
-
-	const onReplaceKeyDown = (event: KeyboardEvent) => {
-		if (isCompositionKey(event)) return;
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeAndFocus();
-		} else if (event.key === 'Enter') {
-			event.preventDefault();
-			controller.replace(replacement);
-		}
-	};
 </script>
 
 {#if ctrlState.open}
@@ -135,7 +115,6 @@
 		position="bottom-end"
 		offset={0}
 		hideWithAnchor={false}
-		surface={classes.surface({ size: ui.size })}
 	>
 		{#snippet children(floating)}
 			<div
@@ -161,8 +140,11 @@
 							'data-testid': 'find-query',
 							autocomplete: 'off',
 							spellcheck: 'false',
-							onkeydown: onQueryKeyDown,
-							[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+							onkeydown: fieldKeys(
+								(event) => (event.shiftKey ? controller.prev() : controller.next()),
+								closeAndFocus
+							),
+							...focusOnMount
 						}}
 					/>
 					<span
@@ -204,7 +186,7 @@
 								'data-edytor-find-replacement': '',
 								autocomplete: 'off',
 								spellcheck: 'false',
-								onkeydown: onReplaceKeyDown
+								onkeydown: fieldKeys(() => controller.replace(replacement), closeAndFocus)
 							}}
 						/>
 						<Button

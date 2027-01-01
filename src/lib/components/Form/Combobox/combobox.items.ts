@@ -1,40 +1,37 @@
 // Pure helpers over the options a Combobox or TagsInput lists: groups, matching and limits.
 import { createListFilter } from '$lib/utils/listFilter.js';
-import type {
-	ComboboxFilter,
-	ComboboxItems,
-	ComboboxOption,
-	ComboboxOptionGroup
-} from './combobox.props.js';
+import type { ComboboxFilter, ComboboxItems, ComboboxOption } from './combobox.props.js';
 
-export const isOptionGroup = (
-	entry: ComboboxOption | ComboboxOptionGroup
-): entry is ComboboxOptionGroup => 'items' in entry && Array.isArray(entry.items);
+type OptionGroup<Option> = { label?: string; items: readonly Option[] };
+type Entries<Option> = readonly (Option | OptionGroup<Option>)[];
+
+export const isOptionGroup = <Option extends object>(
+	entry: Option | OptionGroup<Option>
+): entry is OptionGroup<Option> => 'items' in entry && Array.isArray(entry.items);
 
 /** Every option, flattened across groups, in render order. */
-export const flattenItems = (items: ComboboxItems): ComboboxOption[] =>
+export const flattenItems = <Option extends object>(items: Entries<Option>): Option[] =>
 	items.flatMap((entry) => (isOptionGroup(entry) ? entry.items : [entry]));
 
 /** Options a keyboard or pointer can act on: everything except disabled options. */
 export const selectableOptions = (items: ComboboxItems): ComboboxOption[] =>
 	flattenItems(items).filter((option) => !option.disabled);
 
-export type RenderGroup = { label?: string; items: ComboboxOption[] };
-
 /** Items as rendered: consecutive bare options bundled into one unlabeled group. */
-export const toRenderGroups = (items: ComboboxItems): RenderGroup[] => {
-	const groups: RenderGroup[] = [];
-	let bare: RenderGroup | null = null;
+export const toRenderGroups = <Option extends object>(
+	items: Entries<Option>
+): OptionGroup<Option>[] => {
+	const groups: OptionGroup<Option>[] = [];
+	let bare: Option[] | null = null;
 	for (const entry of items) {
 		if (isOptionGroup(entry)) {
 			bare = null;
 			groups.push({ label: entry.label, items: entry.items });
+		} else if (bare) {
+			bare.push(entry);
 		} else {
-			if (!bare) {
-				bare = { items: [] };
-				groups.push(bare);
-			}
-			bare.items.push(entry);
+			bare = [entry];
+			groups.push({ items: bare });
 		}
 	}
 	return groups;

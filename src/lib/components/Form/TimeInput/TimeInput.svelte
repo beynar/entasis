@@ -6,12 +6,12 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { useTheme } from '../../Theme/theme.state.svelte.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
+	import { openPickerOnArrowDown } from '../Field/focusIntoPopup.js';
 	import Popover from '../../Popover/Popover.svelte';
 	import TimeInputPicker from './TimeInputPicker.svelte';
 	import TimeInputTrigger from './TimeInputTrigger.svelte';
@@ -190,17 +190,10 @@
 		<Field
 			{field}
 			size={rest.size}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						disabled: field.disabled,
-						size: rest.size
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, {
+				disabled: field.disabled,
+				size: rest.size
+			})}
 			{...rest}
 			anchor={popover.reference}
 		>
@@ -220,22 +213,12 @@
 					event.currentTarget.focus({ preventScroll: true });
 					popover.open();
 				}}
-				onkeydown={(event) => {
-					// The clock button is out of the Tab order (Tab goes to the next field), so the
-					// input opens the picker itself, as DateInput does.
-					if (
-						event.key !== 'ArrowDown' ||
-						event.defaultPrevented ||
-						isCompositionKey(event) ||
-						field.disabled
-					)
-						return;
-					event.preventDefault();
-					if (!pickerOpen) popover.open();
-					focusIntoPopup(event.currentTarget, () =>
-						pickerOpen ? document.getElementById(`${id}-time-picker`) : null
-					);
-				}}
+				onkeydown={(event) =>
+					openPickerOnArrowDown(event, {
+						disabled: field.disabled,
+						open: () => pickerOpen || popover.open(),
+						panel: () => (pickerOpen ? document.getElementById(`${id}-time-picker`) : null)
+					})}
 				{...text}
 				{@attach maskAction}
 			/>

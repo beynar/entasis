@@ -75,13 +75,7 @@
 			return kind === 'captions' || kind === 'subtitles';
 		})
 	);
-	const downloadHref = $derived(
-		typeof download === 'string'
-			? download
-			: download
-				? player.currentSrc || src || sources[0]?.src || ''
-				: ''
-	);
+	const downloadHref = $derived(player.downloadHref(download, src, sources));
 
 	function hasControl(control: VideoPlayerControl) {
 		return controlSet.has(control);

@@ -2,7 +2,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { Trace, type TraceItem } from 'entasis/trace';
 	import { Button } from 'entasis/button';
 	import { Slider } from 'entasis/slider';

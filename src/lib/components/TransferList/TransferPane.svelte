@@ -224,9 +224,7 @@
 					draggable: draggable && !readOnly && !locked
 				})}
 				onkeydown={(e) => keydown(e, row)}
-				onclick={(event) => {
-					if (!drag.suppressClick(event)) select([row], !marked);
-				}}
+				onclick={() => select([row], !marked)}
 			>
 				<span aria-hidden="true" class={classes.check({ checked: marked })}>
 					{#if marked}{@render checkIconBold({ class: 'size-3' })}{/if}

@@ -115,7 +115,7 @@ describe('Toast swipe', () => {
 		await firePointer(li, 'pointerdown', { x: 100, t: 0 });
 		await firePointer(li, 'pointermove', { x: 120, t: 200 });
 		await firePointer(li, 'pointerup', { x: 120, t: 400 });
-		await fireEvent.click(li);
+		await fireEvent.click(li, { detail: 1 });
 		expect(toaster().toasts).toHaveLength(1);
 		// A plain click still dismisses it once the drag is over.
 		await firePointer(li, 'pointerdown', { x: 120, t: 500 });

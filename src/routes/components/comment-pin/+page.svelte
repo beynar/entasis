@@ -2,7 +2,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import { tick } from 'svelte';
 	import { CommentPin, type CommentPinItem } from 'entasis/comment-pin';
 	import { Avatar } from 'entasis/avatar';

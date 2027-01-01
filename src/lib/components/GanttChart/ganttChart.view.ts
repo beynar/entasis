@@ -10,14 +10,13 @@ import {
 import type { FlatHierarchy } from '$lib/scheduling/flatHierarchy.js';
 import { assertScheduleRange, intersectScheduleRanges } from '$lib/scheduling/scheduleRange.js';
 import type { Colors, Sizes } from '$lib/types/theme.js';
+import { zonedParts } from '$lib/scheduling/zonedTime.js';
 import {
-	civilDate,
 	dateFmt,
-	dayStartMs,
 	fail,
 	fmtPct,
 	zonedDay,
-	zonedParts,
+	zonedTime,
 	type GanttChartError,
 	type GanttChartErrorCode,
 	type GanttMessages
@@ -92,27 +91,21 @@ const NOMINAL_MS: Record<GanttScaleUnit, number> = {
 	quarter: 91.3125 * DAY_MS,
 	year: 365.25 * DAY_MS
 };
-const MY: readonly [string, Intl.DateTimeFormatOptions] = [
-	'u:my',
-	{ month: 'long', year: 'numeric' }
-];
-const WD: readonly [string, Intl.DateTimeFormatOptions] = [
-	'l:wd',
-	{ weekday: 'short', day: 'numeric' }
-];
-const UPPER_FMT: Record<string, readonly [string, Intl.DateTimeFormatOptions]> = {
-	hour: ['u:hr', { weekday: 'short', month: 'short', day: 'numeric' }],
+const MY: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' };
+const WD: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric' };
+const UPPER_FMT: Record<string, Intl.DateTimeFormatOptions> = {
+	hour: { weekday: 'short', month: 'short', day: 'numeric' },
 	day: MY,
 	week: MY,
 	month: MY,
-	year: ['u:yr', { year: 'numeric' }]
+	year: { year: 'numeric' }
 };
-const LOWER_FMT: Record<string, readonly [string, Intl.DateTimeFormatOptions]> = {
-	hour: ['l:hr', { hour: 'numeric', minute: '2-digit' }],
+const LOWER_FMT: Record<string, Intl.DateTimeFormatOptions> = {
+	hour: { hour: 'numeric', minute: '2-digit' },
 	day: WD,
 	week: WD,
-	month: ['l:md', { month: 'short', day: 'numeric' }],
-	quarter: ['l:mo', { month: 'short' }]
+	month: { month: 'short', day: 'numeric' },
+	quarter: { month: 'short' }
 };
 const METRICS: Record<Sizes, readonly [number, number, number, number]> = {
 	small: [16, 6, 14, 3],
@@ -507,8 +500,8 @@ function addUnits(instant: Date, unit: GanttScaleUnit, amount: number, tz: strin
 		return new Date(instant.getTime() + amount * NOMINAL_MS[unit]);
 	const day = parseCivilDate(zonedDay(instant, tz));
 	return unit === 'day' || unit === 'week'
-		? civilDate(addCivilDateDays(day, unit === 'week' ? amount * 7 : amount), tz)
-		: civilDate(addCivilDateMonths(day, amount * monthMult(unit)), tz);
+		? zonedTime(addCivilDateDays(day, unit === 'week' ? amount * 7 : amount), tz)
+		: zonedTime(addCivilDateMonths(day, amount * monthMult(unit)), tz);
 }
 
 function resolveScaleDef(zoom: GanttZoomLevel, scales: readonly ScaleDef[]) {
@@ -541,7 +534,7 @@ function scaleSlot(instant: Date, unit: GanttScaleUnit, step: number, tz: string
 	if (unit === 'day') {
 		const diff = getCivilDateDifference(EPOCH, c);
 		return {
-			start: civilDate(addCivilDateDays(c, -mod(diff, step)), tz),
+			start: zonedTime(addCivilDateDays(c, -mod(diff, step)), tz),
 			index: Math.floor(diff / step)
 		};
 	}
@@ -549,14 +542,14 @@ function scaleSlot(instant: Date, unit: GanttScaleUnit, step: number, tz: string
 		const ws = startOfCivilDateWeek(c, 1);
 		const wks = Math.floor(getCivilDateDifference(EPOCH_WK, ws) / 7);
 		return {
-			start: civilDate(addCivilDateDays(ws, -mod(wks, step) * 7), tz),
+			start: zonedTime(addCivilDateDays(ws, -mod(wks, step) * 7), tz),
 			index: Math.floor(wks / step)
 		};
 	}
 	const [mi, span] = [c.year * 12 + c.month - 1, step * monthMult(unit)];
 	const a = mi - mod(mi, span);
 	return {
-		start: civilDate({ year: Math.floor(a / 12), month: mod(a, 12) + 1, day: 1 }, tz),
+		start: zonedTime({ year: Math.floor(a / 12), month: mod(a, 12) + 1, day: 1 }, tz),
 		index: Math.floor(mi / span)
 	};
 }
@@ -587,12 +580,12 @@ const qtr = (c: GanttScaleCell, withYear: boolean) => {
 };
 const formatUpper = (c: GanttScaleCell) =>
 	UPPER_FMT[c.zoom]
-		? dateFmt(c.locale, c.timeZone, UPPER_FMT[c.zoom][0], UPPER_FMT[c.zoom][1]).format(c.start)
+		? dateFmt(c.locale, c.timeZone, UPPER_FMT[c.zoom]).format(c.start)
 		: qtr(c, true);
 const formatLower = (c: GanttScaleCell) => {
 	const spec = LOWER_FMT[c.zoom];
 	if (!spec) return qtr(c, false);
-	const fmt = dateFmt(c.locale, c.timeZone, spec[0], spec[1]);
+	const fmt = dateFmt(c.locale, c.timeZone, spec);
 	return c.zoom === 'month'
 		? fmt.formatRange(c.start, new Date(c.end.getTime() - 1))
 		: fmt.format(c.start);
@@ -779,12 +772,12 @@ export function resolveShades(
 		let day = parseCivilDate(zonedDay(range.start, tz));
 		const finalDate = zonedDay(range.end, tz);
 		let date = formatCivilDate(day);
-		let dayMs = dayStartMs(date, tz);
+		let dayMs = zonedTime(day, tz).getTime();
 		for (let n = 0; date <= finalDate; n++) {
 			if (n >= 20_000) fail('invalid-operation', 'Non-working-time window exceeded 20,000 days.');
 			const nd = addCivilDateDays(day, 1);
 			const nDate = formatCivilDate(nd);
-			const nMs = dayStartMs(nDate, tz);
+			const nMs = zonedTime(nd, tz).getTime();
 			const [s, e] = [Math.max(dayMs, sMs), Math.min(nMs, eMs)];
 			if (s < e) {
 				const wd = getCivilDateWeekday(day);
@@ -976,7 +969,7 @@ export function fmtColValue(
 	if (colId === 'start' || colId === 'end') {
 		if (!(val instanceof Date) || Number.isNaN(val.getTime()))
 			fail('invalid-date', `Invalid ${colId} Date.`);
-		return dateFmt(locale, tz, 'col:dt', { dateStyle: 'medium', timeStyle: 'short' }).format(val);
+		return dateFmt(locale, tz, { dateStyle: 'medium', timeStyle: 'short' }).format(val);
 	}
 	if (colId === 'duration') {
 		if (typeof val !== 'number' || !Number.isFinite(val))

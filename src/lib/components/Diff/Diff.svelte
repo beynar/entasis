@@ -6,6 +6,8 @@
 </script>
 
 <script lang="ts">
+	import { escapeAttribute } from '$lib/utils/escapeAttribute.js';
+	import { onResize } from '$lib/utils/onResize.js';
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { BROWSER } from 'esm-env';
@@ -115,14 +117,6 @@
 		return preloaded;
 	}
 
-	function escapeAttribute(value: string): string {
-		return value
-			.replaceAll('&', '&amp;')
-			.replaceAll('"', '&quot;')
-			.replaceAll('<', '&lt;')
-			.replaceAll('>', '&gt;');
-	}
-
 	// Two columns of code no longer fit side by side below this width: a responsive split diff
 	// shows unified there. Measured on the root, so a narrow side panel counts as much as a phone.
 	const SPLIT_MIN_WIDTH_REM = 36;
@@ -141,19 +135,7 @@
 			if (narrow !== next) narrow = next;
 		};
 		untrack(() => update(node.clientWidth));
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const w = last ? Math.round(box ? box.inlineSize : last.contentRect.width) : node.clientWidth;
-			update(w);
-		});
-		observer.observe(node);
-		return () => observer.disconnect();
+		return onResize(node, update);
 	};
 
 	function createOptionProps(): DiffOptionProps {

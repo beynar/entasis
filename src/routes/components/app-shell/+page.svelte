@@ -11,7 +11,7 @@
 	import rawFeatureShowcaseCode from './demos/AppShellFeatureShowcaseDemo.svelte?raw';
 	import rawVariantGalleryCode from './demos/AppShellVariantGalleryDemo.svelte?raw';
 	import { createComponentControls } from '../../componentControls.svelte.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 
 	const sidebarVariants = ['admin', 'floating', 'inset', 'split', 'framed'] as const;
 	const controls = createComponentControls([

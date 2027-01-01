@@ -2,7 +2,7 @@
 	import Collapsible from '$lib/components/Collapsible/Collapsible.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
 	import Switch from '$lib/components/Form/Switch/Switch.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { caretUpDownIcon } from '$lib/components/Icons/caretUpDown.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';

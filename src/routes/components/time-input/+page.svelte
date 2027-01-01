@@ -3,7 +3,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import { TimeInput } from 'entasis/time-input';
 	import { Form } from 'entasis/form';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let openingTime = $state<number | null>(540);

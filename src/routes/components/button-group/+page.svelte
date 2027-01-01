@@ -2,7 +2,7 @@
 	import ButtonGroup from '$lib/components/ButtonGroup/ButtonGroup.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
-	import { colors, sizes, variants } from '$lib/utils/tokens.js';
+	import { colors, sizes, variants } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const items = [{ children: 'One' }, { children: 'Two' }, { children: 'Three' }];

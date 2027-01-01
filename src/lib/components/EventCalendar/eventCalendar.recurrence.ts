@@ -1,4 +1,4 @@
-import { getCivilDaysInMonth as mLen, modulo } from '$lib/scheduling/civilDate.js';
+import { getCivilDaysInMonth as mLen, modulo, wallMs } from '$lib/scheduling/civilDate.js';
 import * as D from './eventCalendar.date.js';
 import { EventCalendarError, fail } from './eventCalendar.error.js';
 import type * as C from './eventCalendar.types.js';
@@ -530,9 +530,7 @@ function parseUntil(v: string, allDay: boolean, rtz: string | null): RecVal {
 	const w = { year: +m[1], month: +m[2], day: +m[3], hour: +m[4], minute: +m[5], second: +m[6] };
 	wrap(() => D.toDateOnly(w));
 	if (w.hour > 23 || w.minute > 59 || w.second > 59) inv();
-	return m[7] === 'Z'
-		? new Date(D.utcMs(w.year, w.month, w.day, w.hour, w.minute, w.second))
-		: D.resolveZonedDateTime(w, rtz!);
+	return m[7] === 'Z' ? new Date(wallMs(w)) : D.resolveZonedDateTime(w, rtz!);
 }
 
 function normWds(vals: NonNullable<Rule['byWeekday']>) {

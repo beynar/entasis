@@ -1,320 +1,90 @@
-import { TZDateMini, tzOffset, tzScan } from '@date-fns/tz';
-import {
-	addCivilDateDays,
-	formatCivilDate,
-	parseCivilDate,
-	type CivilDate,
-	type CivilDateOnly
-} from './civilDate.js';
-import {
-	assertScheduleInstant,
-	snapScheduleInstant,
-	type ScheduleSnapMode
-} from './scheduleRange.js';
+// From an instant to what the clocks of a zone read, and back, with nothing but `Intl`.
 
-const FIXED_OFFSET_TIME_ZONE_PATTERN = /^[+-]\d{2}(?::?\d{2})?$/;
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
+import type { WallTime } from './civilDate.js';
 
-export type ZonedWallTime = CivilDate & {
-	hour?: number;
-	minute?: number;
-	second?: number;
-	millisecond?: number;
-};
+const DAY_MS = 86_400_000;
+const MAX_INSTANT = 8.64e15;
+// No zone has ever changed its clocks twice within 6 days, so a span has one change at most.
+const SPAN_MS = 4 * DAY_MS;
+const MAX_CACHED = 4096;
 
-type ResolvedWallTime = Required<ZonedWallTime>;
-type ZoneTransition = Readonly<{
-	instant: number;
-	beforeOffset: number;
-	afterOffset: number;
-}>;
+/** The offset of a zone over a few days: `before` until `change`, `after` from there on. */
+type OffsetSpan = { change: number; before: number; after: number };
+type Zone = { named: boolean; format: Intl.DateTimeFormat; spans: Map<number, OffsetSpan> };
 
-export class ZonedTimeError extends RangeError {
-	readonly name = 'ZonedTimeError';
+const zones = new Map<string, Zone>();
 
-	constructor(
-		readonly code:
-			'invalid-time-zone' | 'invalid-locale' | 'invalid-wall-time' | 'unresolved-wall-time',
-		message: string,
-		readonly details?: Readonly<Record<string, unknown>>
-	) {
-		super(message);
+function zoneOf(timeZone: string): Zone {
+	let zone = zones.get(timeZone);
+	if (!zone) {
+		const format = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' });
+		zones.set(timeZone, (zone = { named: !/^[+-]/.test(timeZone), format, spans: new Map() }));
 	}
+	return zone;
 }
 
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-const transitionCache = new Map<string, readonly ZoneTransition[]>();
-const validTimeZoneCache = new Set<string>();
-const localeCache = new Map<string, string>();
-
-export function assertIanaTimeZone(timeZone: string): void {
-	if (
-		typeof timeZone !== 'string' ||
-		timeZone.length === 0 ||
-		FIXED_OFFSET_TIME_ZONE_PATTERN.test(timeZone)
-	) {
-		throw new ZonedTimeError(
-			'invalid-time-zone',
-			`Time zone must be a supported IANA name or UTC: ${String(timeZone)}.`,
-			{ timeZone }
-		);
-	}
-	if (validTimeZoneCache.has(timeZone)) return;
+/** Whether `timeZone` names a zone. A fixed offset such as `+02:00`, which `Intl` takes, does not. */
+export function isIanaTimeZone(timeZone: unknown): boolean {
 	try {
-		new Intl.DateTimeFormat('en', { timeZone }).format(0);
-		validTimeZoneCache.add(timeZone);
-	} catch (error) {
-		throw new ZonedTimeError(
-			'invalid-time-zone',
-			`Time zone must be a supported IANA name or UTC: ${timeZone}.`,
-			{ timeZone, cause: error instanceof Error ? error.message : String(error) }
-		);
+		return typeof timeZone === 'string' && zoneOf(timeZone).named;
+	} catch {
+		return false;
 	}
 }
 
-export function normalizeFormattingLocale(locale: string): string {
-	if (typeof locale !== 'string' || locale.length === 0) {
-		throw new ZonedTimeError('invalid-locale', 'Locale must be a non-empty BCP-47 tag.', {
-			locale
-		});
-	}
-	const cached = localeCache.get(locale);
-	if (cached) return cached;
-	try {
-		const [normalized] = Intl.getCanonicalLocales(locale);
-		if (!normalized) throw new RangeError('No locale was returned.');
-		localeCache.set(locale, normalized);
-		return normalized;
-	} catch (error) {
-		throw new ZonedTimeError('invalid-locale', `Locale must be a valid BCP-47 tag: ${locale}.`, {
-			locale,
-			cause: error instanceof Error ? error.message : String(error)
-		});
-	}
+/** Reads "1/1/1900, GMT+00:09:21": only the local mean times of old have seconds. */
+function readOffset({ format }: Zone, instant: number): number {
+	const [, sign, hours, minutes, seconds = 0] =
+		/GMT([+-])(\d+):(\d+)(?::(\d+))?$/.exec(format.format(instant)) ?? [];
+	if (!sign) return 0;
+	return (sign === '-' ? -1000 : 1000) * ((+hours * 60 + +minutes) * 60 + +seconds);
 }
 
-export function getInstantZonedParts(instant: Date, timeZone: string): ResolvedWallTime {
-	assertScheduleInstant(instant);
-	assertIanaTimeZone(timeZone);
-	const zoned = new TZDateMini(instant.getTime(), timeZone);
+/** What the clocks of a zone add to UTC at an instant, in milliseconds. */
+function offsetAt(instant: number, timeZone: string): number {
+	if (timeZone === 'UTC') return 0;
+	const zone = zoneOf(timeZone);
+	const index = Math.floor(instant / SPAN_MS);
+	let span = zone.spans.get(index);
+	if (!span) {
+		let low = index * SPAN_MS;
+		let change = Math.min(low + SPAN_MS - 1, MAX_INSTANT);
+		const [before, after] = [readOffset(zone, low), readOffset(zone, change)];
+		while (before !== after && change - low > 1) {
+			const middle = Math.floor((low + change) / 2);
+			if (readOffset(zone, middle) === before) low = middle;
+			else change = middle;
+		}
+		if (zone.spans.size >= MAX_CACHED) zone.spans.clear();
+		zone.spans.set(index, (span = { change, before, after }));
+	}
+	return instant < span.change ? span.before : span.after;
+}
+
+/** What the clocks of `timeZone` read at an instant. */
+export function zonedParts(instant: Date, timeZone: string): Required<WallTime> {
+	const local = instant.getTime() + offsetAt(instant.getTime(), timeZone);
+	const read = new Date(Math.max(-MAX_INSTANT, Math.min(MAX_INSTANT, local)));
 	return {
-		year: zoned.getFullYear(),
-		month: zoned.getMonth() + 1,
-		day: zoned.getDate(),
-		hour: zoned.getHours(),
-		minute: zoned.getMinutes(),
-		second: zoned.getSeconds(),
-		millisecond: zoned.getMilliseconds()
+		year: read.getUTCFullYear(),
+		month: read.getUTCMonth() + 1,
+		day: read.getUTCDate(),
+		hour: read.getUTCHours(),
+		minute: read.getUTCMinutes(),
+		second: read.getUTCSeconds(),
+		millisecond: read.getUTCMilliseconds()
 	};
-}
-
-export function getInstantZonedDay(instant: Date, timeZone: string): CivilDateOnly {
-	return formatCivilDate(getInstantZonedParts(instant, timeZone));
 }
 
 /**
- * Resolves wall time without host-zone constructors. Repeats choose the earliest
- * matching instant; gaps use the offset before the transition.
+ * The instant at which the clocks of `timeZone` read a wall time, given by `wallMs`. A repeated
+ * hour is its first occurrence; a skipped one keeps the offset from before the change, which moves
+ * it forward.
  */
-export function resolveZonedWallTime(wallTime: ZonedWallTime, timeZone: string): Date {
-	assertIanaTimeZone(timeZone);
-	const normalized = normalizeWallTime(wallTime);
-	const localTimestamp = toUtcSurrogate(normalized);
-	const transitions = getZoneTransitions(timeZone, normalized.year);
-	const candidateOffsets = new Set<number>();
-
-	for (const transition of transitions) {
-		candidateOffsets.add(transition.beforeOffset);
-		candidateOffsets.add(transition.afterOffset);
-	}
-	for (const delta of [-370, -2, -1, 0, 1, 2, 370]) {
-		candidateOffsets.add(tzOffset(timeZone, new Date(localTimestamp + delta * DAY_MS)));
-	}
-
-	const matchingInstants: number[] = [];
-	for (const offset of candidateOffsets) {
-		if (!Number.isFinite(offset)) continue;
-		const candidate = new Date(localTimestamp - offset * MINUTE_MS);
-		if (wallTimesEqual(getInstantZonedParts(candidate, timeZone), normalized)) {
-			matchingInstants.push(candidate.getTime());
-		}
-	}
-	if (matchingInstants.length > 0) return new Date(Math.min(...matchingInstants));
-
-	for (const transition of transitions) {
-		if (transition.afterOffset <= transition.beforeOffset) continue;
-		const localBefore = transition.instant + transition.beforeOffset * MINUTE_MS;
-		const localAfter = transition.instant + transition.afterOffset * MINUTE_MS;
-		if (localTimestamp >= localBefore && localTimestamp < localAfter) {
-			return new Date(localTimestamp - transition.beforeOffset * MINUTE_MS);
-		}
-	}
-
-	throw new ZonedTimeError('unresolved-wall-time', 'The wall time could not be resolved.', {
-		timeZone,
-		wallTime: normalized
-	});
-}
-
-export function startOfZonedCivilDay(day: CivilDateOnly, timeZone: string): Date {
-	return resolveZonedWallTime({ ...parseCivilDate(day), hour: 0 }, timeZone);
-}
-
-export function endOfZonedCivilDay(day: CivilDateOnly, timeZone: string): Date {
-	return startOfZonedCivilDay(formatCivilDate(addCivilDateDays(parseCivilDate(day), 1)), timeZone);
-}
-
-/** Resolves a whole wall minute on a civil day; 1440 is the next day's boundary. */
-export function resolveZonedMinuteOnDay(
-	day: CivilDateOnly,
-	minutes: number,
-	timeZone: string
-): Date {
-	if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
-		throw new ZonedTimeError('invalid-wall-time', 'Minutes are outside the civil day.', {
-			minutes
-		});
-	}
-	const civil = parseCivilDate(day);
-	return resolveZonedWallTime(
-		{ ...civil, hour: Math.floor(minutes / 60), minute: minutes % 60 },
-		timeZone
-	);
-}
-
-export function snapInstantWithinZonedDay(
-	instant: Date,
-	timeZone: string,
-	durationMinutes: number,
-	mode: ScheduleSnapMode = 'round'
-): Date {
-	if (!Number.isInteger(durationMinutes) || durationMinutes <= 0) {
-		throw new ZonedTimeError('invalid-wall-time', 'durationMinutes must be a positive integer.', {
-			durationMinutes
-		});
-	}
-	const dayStart = startOfZonedCivilDay(getInstantZonedDay(instant, timeZone), timeZone);
-	return snapScheduleInstant(instant, dayStart, durationMinutes * MINUTE_MS, mode);
-}
-
-export function getDateTimeFormatter(
-	locale: string,
-	timeZone: string,
-	options: Intl.DateTimeFormatOptions = {}
-): Intl.DateTimeFormat {
-	assertIanaTimeZone(timeZone);
-	const normalizedLocale = normalizeFormattingLocale(locale);
-	const normalizedOptions = Object.entries(options).sort(([left], [right]) =>
-		left.localeCompare(right)
-	);
-	const key = JSON.stringify([normalizedLocale, timeZone, normalizedOptions]);
-	let formatter = formatterCache.get(key);
-	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(normalizedLocale, { ...options, timeZone });
-		formatterCache.set(key, formatter);
-	}
-	return formatter;
-}
-
-function getZoneTransitions(timeZone: string, year: number): readonly ZoneTransition[] {
-	const cacheKey = `${timeZone}:${year}`;
-	const cached = transitionCache.get(cacheKey);
-	if (cached) return cached;
-	const start = utcDate({ year: year - 1, month: 12, day: 1 }, 0, 0, 0, 0);
-	const end = utcDate({ year: year + 1, month: 2, day: 1 }, 0, 0, 0, 0);
-	const transitions = tzScan(timeZone, { start, end }).map((change) => {
-		const beforeOffset = change.offset - change.change;
-		return {
-			instant: refineTransition(timeZone, change.date.getTime(), beforeOffset, change.offset),
-			beforeOffset,
-			afterOffset: change.offset
-		};
-	});
-	transitionCache.set(cacheKey, transitions);
-	return transitions;
-}
-
-function refineTransition(
-	timeZone: string,
-	approximate: number,
-	beforeOffset: number,
-	afterOffset: number
-): number {
-	let low = approximate - 6 * HOUR_MS;
-	let high = approximate + 6 * HOUR_MS;
-	while (tzOffset(timeZone, new Date(low)) !== beforeOffset) low -= 6 * HOUR_MS;
-	while (tzOffset(timeZone, new Date(high)) !== afterOffset) high += 6 * HOUR_MS;
-	while (high - low > 1) {
-		const middle = Math.floor((low + high) / 2);
-		if (tzOffset(timeZone, new Date(middle)) === beforeOffset) low = middle;
-		else high = middle;
-	}
-	return high;
-}
-
-function normalizeWallTime(wallTime: ZonedWallTime): ResolvedWallTime {
-	const hour = wallTime.hour ?? 0;
-	const minute = wallTime.minute ?? 0;
-	const second = wallTime.second ?? 0;
-	const millisecond = wallTime.millisecond ?? 0;
-	for (const [name, value, maximum] of [
-		['hour', hour, 24],
-		['minute', minute, 59],
-		['second', second, 59],
-		['millisecond', millisecond, 999]
-	] as const) {
-		if (Number.isInteger(value) && value >= 0 && value <= maximum) continue;
-		throw new ZonedTimeError('invalid-wall-time', `${name} is outside its valid wall-time range.`, {
-			[name]: value
-		});
-	}
-	const civil = parseCivilDate(formatCivilDate(wallTime));
-	if (hour !== 24) return { ...civil, hour, minute, second, millisecond };
-	if (minute !== 0 || second !== 0 || millisecond !== 0) {
-		throw new ZonedTimeError('invalid-wall-time', '24:00 cannot include smaller time units.');
-	}
-	return {
-		...addCivilDateDays(civil, 1),
-		hour: 0,
-		minute: 0,
-		second: 0,
-		millisecond: 0
-	};
-}
-
-function wallTimesEqual(left: ResolvedWallTime, right: ResolvedWallTime): boolean {
-	return (
-		left.year === right.year &&
-		left.month === right.month &&
-		left.day === right.day &&
-		left.hour === right.hour &&
-		left.minute === right.minute &&
-		left.second === right.second &&
-		left.millisecond === right.millisecond
-	);
-}
-
-function toUtcSurrogate(wallTime: ResolvedWallTime): number {
-	return utcDate(
-		wallTime,
-		wallTime.hour,
-		wallTime.minute,
-		wallTime.second,
-		wallTime.millisecond
-	).getTime();
-}
-
-function utcDate(
-	civil: CivilDate,
-	hour: number,
-	minute: number,
-	second: number,
-	millisecond: number
-): Date {
-	const date = new Date(0);
-	date.setUTCFullYear(civil.year, civil.month - 1, civil.day);
-	date.setUTCHours(hour, minute, second, millisecond);
-	return date;
+export function wallToInstant(wall: number, timeZone: string): number {
+	const before = wall - offsetAt(wall - DAY_MS, timeZone);
+	const after = wall - offsetAt(wall + DAY_MS, timeZone);
+	if (before === after) return before;
+	const reads = (instant: number) => instant + offsetAt(instant, timeZone) === wall;
+	return !reads(before) && reads(after) ? after : before;
 }

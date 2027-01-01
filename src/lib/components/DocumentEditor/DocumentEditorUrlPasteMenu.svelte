@@ -12,18 +12,23 @@
 </script>
 
 <script lang="ts">
+	import { on } from 'svelte/events';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
+	import { useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import DocumentEditorRowIcon from './DocumentEditorRowIcon.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
+	import { announceList, keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
 		options,
+		host = null,
 		anchor = null,
 		onClose
 	}: {
 		options: readonly UrlPasteOption[];
+		host?: HTMLElement | null;
 		anchor?: ChromeAnchor | null;
 		onClose?: () => void;
 	} = $props();
@@ -32,11 +37,8 @@
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
 
-	let selectedIndex = $state(0);
-
-	$effect(() => {
-		if (selectedIndex >= options.length) selectedIndex = Math.max(0, options.length - 1);
-	});
+	const uid = $props.id();
+	const listId = `${uid}-options`;
 
 	const name = (option: UrlPasteOption) =>
 		option.label ??
@@ -55,77 +57,66 @@
 		onClose?.();
 	};
 
+	const nav = useListNavigation({
+		values: () => options.map((option) => option.id),
+		idPrefix: uid,
+		onSelect: (id) => pick(options.find((option) => option.id === id)!)
+	});
+
+	$effect(() => announceList(host, listId, nav.activeDescendant));
+
+	// The editor keeps the focus: the keys of the menu are taken before they reach it.
 	const onkeydown = (event: KeyboardEvent) => {
-		if (!options.length) return;
-		if (event.key === 'ArrowDown') {
-			event.preventDefault();
-			event.stopPropagation();
-			selectedIndex = (selectedIndex + 1) % options.length;
-		} else if (event.key === 'ArrowUp') {
-			event.preventDefault();
-			event.stopPropagation();
-			selectedIndex = (selectedIndex - 1 + options.length) % options.length;
-		} else if (event.key === 'Enter') {
-			event.preventDefault();
-			event.stopPropagation();
-			const opt = options[selectedIndex];
-			if (opt) pick(opt);
-		} else if (event.key === 'Escape') {
-			event.preventDefault();
-			event.stopPropagation();
-			onClose?.();
-		}
+		if (isCompositionKey(event)) return;
+		if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) return;
+		event.stopPropagation();
+		if (event.key !== 'Escape') return nav.onKeydown(event);
+		event.preventDefault();
+		onClose?.();
 	};
 
-	$effect(() => {
-		if (!options.length || typeof window === 'undefined') return;
-		window.addEventListener('keydown', onkeydown, true);
-		return () => window.removeEventListener('keydown', onkeydown, true);
-	});
+	$effect(() => on(window, 'keydown', onkeydown, { capture: true }));
 </script>
 
-{#if options.length > 0}
-	<DocumentEditorFloating
-		anchor={() => anchor}
-		offset={4}
-		haspopup="listbox"
-		surface={classes.surface({ size: ui.size })}
-	>
-		{#snippet children(floating)}
+<DocumentEditorFloating anchor={() => anchor} offset={4} haspopup="listbox">
+	{#snippet children(floating)}
+		<div
+			{...floating}
+			class={classes.menu({ width: 'auto' })}
+			data-document-editor-menu="url-paste"
+			data-open=""
+			data-edytor-url-paste-menu
+			role="presentation"
+			onmousedown={keepFocus}
+		>
 			<div
-				{...floating}
-				class={classes.menu({ width: 'auto' })}
-				data-document-editor-menu="url-paste"
-				data-open=""
-				data-edytor-url-paste-menu
-				role="presentation"
-				onmousedown={keepFocus}
+				class={classes.menuList()}
+				id={listId}
+				role="listbox"
+				aria-label={t.documentEditorPasteAs}
+				tabindex="-1"
 			>
-				<div
-					class={classes.menuList()}
-					role="listbox"
-					aria-label={t.documentEditorPasteAs}
-					tabindex="-1"
-				>
-					<div class={classes.menuHeading()} role="presentation">{t.documentEditorPasteAs}</div>
-					{#each options as option, index (option.id)}
-						<MenuOption
-							role="option"
-							size={ui.size}
-							density="compact"
-							highlighted={selectedIndex === index}
-							attrs={{
-								'data-edytor-url-paste-option': option.id,
-								onmousemove: () => (selectedIndex = index)
-							}}
-							onclick={() => pick(option)}
-						>
-							<DocumentEditorRowIcon id={icon(option.id)} glyph={option.icon} />
-							<span class="truncate">{name(option)}</span>
-						</MenuOption>
-					{/each}
-				</div>
+				<div class={classes.menuHeading()} role="presentation">{t.documentEditorPasteAs}</div>
+				{#each options as option (option.id)}
+					{@const highlighted = nav.highlighted === option.id}
+					<MenuOption
+						role="option"
+						size={ui.size}
+						density="compact"
+						{highlighted}
+						attrs={{
+							id: nav.optionId(option.id),
+							'aria-selected': String(highlighted),
+							'data-edytor-url-paste-option': option.id,
+							onmousemove: (event: MouseEvent) => nav.pointerHighlight(option.id, event)
+						}}
+						onclick={() => pick(option)}
+					>
+						<DocumentEditorRowIcon id={icon(option.id)} glyph={option.icon} />
+						<span class="truncate">{name(option)}</span>
+					</MenuOption>
+				{/each}
 			</div>
-		{/snippet}
-	</DocumentEditorFloating>
-{/if}
+		</div>
+	{/snippet}
+</DocumentEditorFloating>

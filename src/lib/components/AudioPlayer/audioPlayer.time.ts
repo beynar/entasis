@@ -1,3 +1,5 @@
+import { formatClock } from '../MediaVolume/mediaClock.js';
+
 export function formatAudioPlayerTime(
 	currentTime: number,
 	duration: number,
@@ -8,20 +10,8 @@ export function formatAudioPlayerTime(
 		? Math.min(safeDuration || currentTime, Math.max(0, currentTime))
 		: 0;
 
-	if (variant === 'duration') return formatSeconds(safeDuration);
+	if (variant === 'duration') return formatClock(safeDuration);
 	if (variant === 'remaining')
-		return `-${formatSeconds(Math.max(0, safeDuration - safeCurrentTime))}`;
-	return `${formatSeconds(safeCurrentTime)} / ${formatSeconds(safeDuration)}`;
-}
-
-function formatSeconds(value: number) {
-	const totalSeconds = Math.floor(Math.max(0, value));
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-
-	if (hours > 0) {
-		return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-	}
-	return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+		return `-${formatClock(Math.max(0, safeDuration - safeCurrentTime))}`;
+	return `${formatClock(safeCurrentTime)} / ${formatClock(safeDuration)}`;
 }

@@ -4,7 +4,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import { ContextMenu } from '$lib/components/ContextMenu/index.js';
 	import type { MenuItem } from '$lib/components/Menu/menu.props.js';
-	import { densities } from '$lib/utils/tokens.js';
+	import { densities } from '../../tokens.js';
 	import { copyIcon } from '$lib/components/Icons/copy.js';
 	import { scissorsIcon } from '$lib/components/Icons/scissors.js';
 	import { clipboardIcon } from '$lib/components/Icons/clipboard.js';

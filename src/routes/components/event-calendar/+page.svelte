@@ -8,7 +8,7 @@
 	import EventCalendarLoadingRtlDemo from './EventCalendarLoadingRtlDemo.svelte';
 	import EventCalendarResourcesDemo from './EventCalendarResourcesDemo.svelte';
 	import EventCalendarViewsDemo from './EventCalendarViewsDemo.svelte';
-	import { densities } from '$lib/utils/tokens.js';
+	import { densities } from '../../tokens.js';
 	import {
 		compositionCode,
 		interactionCode,

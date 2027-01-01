@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
@@ -138,16 +139,7 @@
 	{label}
 	{description}
 	size={rest.size}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				disabled: field.disabled
-			})
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { disabled: field.disabled })}
 	{...rest}
 >
 	<!-- Digits and codes read left to right in every document direction, so the cells and the

@@ -73,13 +73,7 @@
 
 	const controlSet = $derived(new Set(controls));
 	const canSeek = $derived(player.duration > 0 && Number.isFinite(player.duration));
-	const downloadHref = $derived(
-		typeof download === 'string'
-			? download
-			: download
-				? player.currentSrc || src || sources[0]?.src || ''
-				: ''
-	);
+	const downloadHref = $derived(player.downloadHref(download, src, sources));
 
 	// A status panel (no source, error, loading) sits in the centre of the frame, exactly where the
 	// compact transport floats; while one shows there is nothing to transport, so the buttons yield.

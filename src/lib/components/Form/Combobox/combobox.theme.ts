@@ -1,5 +1,6 @@
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
+import { textInputTheme } from '../TextInput/textInput.theme.js';
 
 const defaultInput = cva({
 	base: 'outline-none flex-1 w-full min-w-0 h-full bg-transparent resize-none autofill:text-neutral appearance-none text-sm leading-normal',
@@ -22,58 +23,6 @@ const defaultInput = cva({
 	defaultVariants: {
 		size: 'normal',
 		disabled: false
-	}
-});
-
-const defaultInputContainer = cva({
-	base: 'flex w-full items-center border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
-	variants: {
-		size: {
-			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
-			normal: 'h-control-md text-sm',
-			large: 'h-control-lg text-sm'
-		},
-		disabled: {
-			true: 'cursor-not-allowed opacity-50',
-			false: ''
-		}
-	},
-	defaultVariants: {
-		size: 'normal',
-		disabled: false
-	}
-});
-
-const defaultLoading = cva({
-	base: 'text-neutral/70 p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
-	}
-});
-
-const defaultError = cva({
-	base: 'text-danger-readable p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
-	}
-});
-
-const defaultNoOptions = cva({
-	base: 'text-neutral/70 p-md text-sm',
-	variants: {
-		size: {
-			small: 'text-xs p-sm',
-			normal: 'text-sm p-sm',
-			large: 'text-sm p-md'
-		}
 	}
 });
 
@@ -113,21 +62,40 @@ const defaultSeparator = cva({
 	}
 });
 
-export const comboboxSheetTheme = {
+const defaultMessage = cva({
+	base: 'text-neutral/70 p-md text-sm',
+	variants: {
+		size: {
+			small: 'text-xs p-sm',
+			normal: 'text-sm p-sm',
+			large: 'text-sm p-md'
+		}
+	}
+});
+
+const defaultError = cva({
+	base: 'text-danger-readable p-md text-sm',
+	variants: {
+		size: {
+			small: 'text-xs p-sm',
+			normal: 'text-sm p-sm',
+			large: 'text-sm p-md'
+		}
+	}
+});
+
+export const comboboxTheme = {
 	sheetHeader: cva({ base: 'gap-sm px-sm py-sm flex items-center' }),
 	sheetSearch: cva({
 		base: 'h-control-lg bg-neutral-muted px-md focus-visible:ring-focus/50 min-w-0 flex-1 rounded-md text-base outline-none focus-visible:ring-2'
 	}),
 	sheetSelection: cva({ base: 'gap-xs flex max-h-[20dvh] flex-wrap overflow-auto' }),
-	sheetOptions: cva({ base: 'gap-xs flex max-h-[45dvh] flex-col' })
-};
-export const comboboxTheme = {
-	...comboboxSheetTheme,
+	sheetOptions: cva({ base: 'gap-xs flex max-h-[45dvh] flex-col' }),
 	input: defaultInput,
-	inputContainer: defaultInputContainer,
-	loading: defaultLoading,
+	inputContainer: textInputTheme.inputContainer,
+	loading: defaultMessage,
 	error: defaultError,
-	noOptions: defaultNoOptions,
+	noOptions: defaultMessage,
 	group: defaultGroup,
 	groupLabel: defaultGroupLabel,
 	separator: defaultSeparator

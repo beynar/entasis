@@ -3,7 +3,7 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import { ProgressCircle } from '$lib/components/ProgressCircle/index.js';
-	import { colors } from '$lib/utils/tokens.js';
+	import { colors } from '../../tokens.js';
 
 	const controls = createComponentControls([
 		{

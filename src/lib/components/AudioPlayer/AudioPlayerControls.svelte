@@ -68,13 +68,7 @@
 
 	const controlSet = $derived(new Set(controls));
 	const canSeek = $derived(player.duration > 0 && Number.isFinite(player.duration));
-	const downloadHref = $derived(
-		typeof download === 'string'
-			? download
-			: download
-				? player.currentSrc || src || sources[0]?.src || ''
-				: ''
-	);
+	const downloadHref = $derived(player.downloadHref(download, src, sources));
 
 	function hasControl(control: AudioPlayerControl) {
 		return controlSet.has(control);

@@ -9,6 +9,7 @@
 	import type { Snippet } from 'svelte';
 	import { fromAction, type Attachment } from 'svelte/attachments';
 	import { cx as cn } from '$lib/utils/cva/index.js';
+	import { resetMarkerRootAccessibility } from './map-marker-accessibility.js';
 	import { removeMapClusterHull, syncMapClusterHull } from './map-cluster-hull.js';
 	import { toMapError } from './map-errors.js';
 	import type { MapClusterSnippetArg } from './map-types.js';
@@ -72,12 +73,6 @@
 		} catch (error) {
 			onError?.(toMapError(error, 'Failed to clear map cluster hull.'));
 		}
-	}
-
-	function resetMarkerRootAccessibility(markerElement: HTMLElement): void {
-		markerElement.removeAttribute('aria-label');
-		markerElement.removeAttribute('role');
-		markerElement.removeAttribute('tabindex');
 	}
 
 	function createClusterMarker(

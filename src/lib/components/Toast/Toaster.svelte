@@ -6,7 +6,8 @@
 </script>
 
 <script lang="ts">
-	import { useHotKey } from '$lib/utils/useHotKey.svelte.js';
+	import { on } from 'svelte/events';
+	import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 	import { useSafeArea } from '$lib/utils/safeArea.svelte.js';
 	// The toaster state class is imported under another name: the emitted declaration of this component declares
 	// `Toaster` itself, and an import of the same name conflicts with it.
@@ -113,13 +114,15 @@
 
 	const classes = $derived(useToastTheme(theme));
 	// F6 focuses the notification region from anywhere (Sonner's convention).
-	// The window listener alone: attaching the hotkey's `reference` would make the always-present
-	// region a tab stop.
-	useHotKey({
-		hotKeys: { f6: () => toaster.focusRegion() },
-		isActive: true,
-		onWindow: true
-	});
+	$effect(() =>
+		on(window, 'keydown', (event) => {
+			if (event.key !== 'F6' || event.shiftKey || hasShortcutModifier(event)) return;
+			if (event.defaultPrevented) return;
+			event.preventDefault();
+			event.stopPropagation();
+			toaster.focusRegion();
+		})
+	);
 </script>
 
 <!-- A landmark region (not a dialog), always rendered: it hosts the persistent live regions that

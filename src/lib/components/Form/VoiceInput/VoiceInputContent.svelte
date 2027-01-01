@@ -2,7 +2,8 @@
 	import type { Sizes } from '$lib/types/theme.js';
 	import type { VoiceInputVariant } from './voiceInput.props.js';
 	import type { VoiceInputState } from './voiceInput.state.svelte.js';
-	import { clampVoiceInputTime, formatVoiceInputDuration } from './voiceInput.time.js';
+	import { formatClock } from '../../MediaVolume/mediaClock.js';
+	import { clampVoiceInputTime } from './voiceInput.time.js';
 	import type { VoiceInputThemeProps, useVoiceInputTheme } from './voiceInput.theme.js';
 
 	type VoiceInputClasses = ReturnType<typeof useVoiceInputTheme>;
@@ -38,11 +39,9 @@
 	const playbackMax = $derived(Math.max(0, recorder.playbackDuration || duration));
 	const playbackPosition = $derived(clampVoiceInputTime(recorder.playbackCurrentTime, playbackMax));
 	const playbackPositionText = $derived(
-		`${formatVoiceInputDuration(playbackPosition)} / ${formatVoiceInputDuration(playbackMax)}`
+		`${formatClock(playbackPosition)} / ${formatClock(playbackMax)}`
 	);
-	const timerText = $derived(
-		hasPlayback ? playbackPositionText : formatVoiceInputDuration(duration)
-	);
+	const timerText = $derived(hasPlayback ? playbackPositionText : formatClock(duration));
 
 	function handlePlaybackSeek(event: Event) {
 		const input = event.currentTarget;

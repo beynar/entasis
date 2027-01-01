@@ -2,7 +2,7 @@
 	import Kbd from '$lib/components/Kbd/Kbd.svelte';
 	import Button from '$lib/components/Button/Button.svelte';
 	import { commandIcon } from '$lib/components/Icons/command.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import DocPage from '../../DocPage.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';

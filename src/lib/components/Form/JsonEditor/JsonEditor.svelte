@@ -22,6 +22,7 @@
 	import PopupMenu from '../../PopupMenu/PopupMenu.svelte';
 	import type { MenuItem } from '../../Menu/menu.props.js';
 	import SegmentedControl from '../../SegmentedControl/SegmentedControl.svelte';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
@@ -362,17 +363,17 @@
 		observer.observe(tree, { childList: true, subtree: true });
 		return () => observer.disconnect();
 	};
-
-	const fieldTheme = $derived({
-		...(theme ?? {}),
-		inputContainer: {
-			...(theme?.inputContainer ?? {}),
-			base: classes.inputContainer({ class: theme?.inputContainer?.base })
-		}
-	});
 </script>
 
-<Field as="fieldset" {field} {size} {density} {validationMode} theme={fieldTheme} {...rest}>
+<Field
+	as="fieldset"
+	{field}
+	{size}
+	{density}
+	{validationMode}
+	theme={fieldTheme(theme, classes.inputContainer, {})}
+	{...rest}
+>
 	<FieldHiddenInputs {field} value={hiddenValue} />
 	<!-- Focusable so that a press on an empty part of it, or an undone row going away, leaves the
 	     shortcuts reachable. -->

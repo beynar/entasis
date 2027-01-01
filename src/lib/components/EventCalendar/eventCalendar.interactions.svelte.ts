@@ -6,6 +6,7 @@ import {
 	monitorForElements,
 	type ElementEventPayloadMap
 } from '$lib/utils/pragmaticDragAndDrop.js';
+import { edgeScroll } from '$lib/utils/edgeScroll.js';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import { useLiveAnnouncer, type LiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 import {
@@ -1008,18 +1009,8 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		const tick = () => {
 			this.scRaf = null;
 			const a = this.gesture;
-			const page = this.scMode === 'page';
-			const sc = page ? document.scrollingElement : this.scEl;
-			if (!a || a.mode !== 'pointer' || !sc) return;
-			const r = page
-				? { top: 0, right: window.innerWidth, bottom: window.innerHeight, left: 0 }
-				: sc.getBoundingClientRect();
-			const [dy, dx] = [edgeAxis(a.py, r.top, r.bottom), edgeAxis(a.px, r.left, r.right)];
-			if (!dy && !dx) return;
-			const [pt, pl] = [sc.scrollTop, sc.scrollLeft];
-			sc.scrollTop += dy;
-			sc.scrollLeft += dx;
-			if (sc.scrollTop === pt && sc.scrollLeft === pl) return;
+			if (a?.mode !== 'pointer') return;
+			if (!edgeScroll(this.scMode === 'page' ? null : this.scEl, a.px, a.py)) return;
 			if (a.kind === 'slot-create') this.moveSlotPtr(a.px, a.py);
 			else this.updateItem(this.targetAt(a.px, a.py), a.px, a.py);
 			const cur = this.gesture;
@@ -1599,11 +1590,6 @@ const sameSlotCtx = (l: Slot, r: Slot) =>
 	l.view === r.view && l.allDay === r.allDay && l.resourceId === r.resourceId;
 const eqSlots = (l: Slot, r: Slot) =>
 	sameSlotCtx(l, r) && Dr.sameEndpoint(l.start, r.start) && Dr.sameEndpoint(l.end, r.end);
-const edgeAxis = (p: number, min: number, max: number) => {
-	const d =
-		p - min < 56 ? -(56 - Math.max(0, p - min)) : max - p < 56 ? 56 - Math.max(0, max - p) : 0;
-	return d ? Math.sign(d) * Math.ceil((18 * Math.abs(d)) / 56) : 0;
-};
 const kindRank = (k: TimeTarget['kind'], pref: TimeTarget['kind']) =>
 	k === pref ? 0 : k === 'time-slot' ? 1 : k === 'item' ? 2 : 3;
 const tDist = (c: TimeTarget, r: TimeTarget) =>

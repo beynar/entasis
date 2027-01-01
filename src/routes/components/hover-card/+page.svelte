@@ -2,7 +2,7 @@
 	import { Avatar } from 'entasis/avatar';
 	import { Button } from 'entasis/button';
 	import { HoverCard } from 'entasis/hover-card';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';

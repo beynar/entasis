@@ -1,6 +1,7 @@
 <script lang="ts" generics="Option extends TagGroupOption">
 	import { untrack } from 'svelte';
 	import Chip from '../../Chip/Chip.svelte';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
@@ -139,16 +140,7 @@
 	{field}
 	{label}
 	class={classes.root({ className })}
-	theme={{
-		...theme,
-		inputContainer: {
-			...theme?.inputContainer,
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				disabled: field.disabled
-			})
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { disabled: field.disabled })}
 	{...rest}
 >
 	<div

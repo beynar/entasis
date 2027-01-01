@@ -1,3 +1,4 @@
+import { getErrorMessage } from '$lib/utils/errorMessage.js';
 import type { AIConversationState } from '../AIConversation/aiConversation.state.svelte.js';
 import type { AIThreadItem } from '../AIThread/aiThread.props.js';
 import type {
@@ -121,8 +122,4 @@ export class AIComposerSubmitController {
 		});
 		return true;
 	}
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-	return error instanceof Error && error.message ? error.message : fallback;
 }

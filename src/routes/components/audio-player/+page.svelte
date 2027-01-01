@@ -8,7 +8,7 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import AudioPlayerDropDemo from './AudioPlayerDropDemo.svelte';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import {
 		controlledCode,
 		controlledWaveform,

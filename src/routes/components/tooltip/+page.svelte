@@ -4,7 +4,7 @@
 	import Button from '$lib/components/Button/Button.svelte';
 	import Tooltip from '$lib/components/Tooltip/Tooltip.svelte';
 	import { tooltip } from '$lib/components/Tooltip/tooltip.attachment.svelte.js';
-	import { colors, sizes, variants } from '$lib/utils/tokens.js';
+	import { colors, sizes, variants } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

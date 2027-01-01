@@ -20,6 +20,17 @@ Unreleased section under the new version.
 - **RichTextInput**: the `title` of a trigger names its list of suggestions for a screen reader. It had no effect before.
 - **Class names**: the merge of Tailwind classes is entasis' own, made for its utilities. It answers as before.
 - `@maskito/kit` and `cn` are no longer installed with entasis.
+- **One way to do each thing**: behaviors that several components had each written for themselves (dragging, scrolling near an edge, Escape, pressing outside, moving in a list, time zones, field styles, remembered sizes) are now written once. Some 3 000 lines are gone and nothing changes in your code. `@date-fns/tz` is no longer installed with entasis.
+
+### Fixed
+
+- **Escape during a drag** puts things back and does nothing more: in TransferList it no longer checks the row once the button is let go, in the tables of DocumentEditor it no longer closes what is around them.
+- **DocumentEditor**: the grip of a table row sits beside its row, and drags it. The page scrolls when a row or a column is dragged near its edge, and the line that shows where it lands has the focus color of your theme. The menu of a column says left and right as they are on screen in a right-to-left page, passes over what cannot run and takes Home and End. The list of code languages scrolls to the current one, for the keyboard and for screen readers. Copy says “Copied” only once the text is copied, and a block moved from the keyboard is announced in the language of the page.
+- **DocumentViewer**: a PDF page slides in from the side it comes from, as `pageTransition` promises, also with the buttons of the toolbar. The tabs of a workbook follow the writing direction.
+- **Slider, AudioPlayer, VideoPlayer, Carousel, RatingInput, Calendar**: keys held with Alt, Ctrl or Command are left to the browser, so Alt and an arrow goes back a page again.
+- **DateInput `timeZone`**: in zones 12 hours or more ahead of UTC, such as Auckland, an hour typed within half a day of a clock change was an hour off.
+- **GanttChart `timeZone`**: zones that changed their clocks twice in a month, such as Cairo in 2010, no longer throw, and Tunis in 1911 no longer hangs the page.
+- **I18n**: what is drawn from the direction of the page, such as the chevrons of MiniCalendar, is right from the start in Arabic, and follows a change of language.
 
 ## 0.42.1 — 2026-12-29
 

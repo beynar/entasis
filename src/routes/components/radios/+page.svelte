@@ -3,7 +3,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import RadioInput from '$lib/components/Form/RadioInput/RadioInput.svelte';
 	import Form from '$lib/components/Form/Form/Form.svelte';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let selectedOptions = $state(['option1']);

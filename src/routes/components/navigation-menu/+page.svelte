@@ -22,7 +22,7 @@
 	import { handshakeIcon } from '$lib/components/Icons/handshake.js';
 	import { newspaperIcon } from '$lib/components/Icons/newspaper.js';
 	import { storefrontIcon } from '$lib/components/Icons/storefront.js';
-	import { colors, densities, sizes } from '$lib/utils/tokens.js';
+	import { colors, densities, sizes } from '../../tokens.js';
 
 	const controls = createComponentControls([
 		{ name: 'size', type: 'segmented', label: 'Size', value: 'normal', options: sizes },

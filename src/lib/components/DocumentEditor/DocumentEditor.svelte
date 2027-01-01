@@ -23,8 +23,6 @@
 		type BlockId,
 		type BlockSpec,
 		type CommentAuthor,
-		type CommentsController,
-		type CommentsState,
 		type Editor,
 		type FindController,
 		type JsonDoc,
@@ -32,7 +30,7 @@
 		type Selection,
 		type SlashItem
 	} from 'edytor/core';
-	import type { ReviewController, ReviewState } from 'edytor/review';
+	import type { ReviewController } from 'edytor/review';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { actAsAgent, isAgentAction } from '$lib/utils/webmcp/webmcp.agent.js';
 	import Button from '../Button/Button.svelte';
@@ -60,6 +58,8 @@
 	} from './documentEditor.api.js';
 	import { useDocumentEditorTheme } from './documentEditor.theme.js';
 	import { setDocumentEditorUi } from './documentEditor.context.js';
+	import { useController, useControllerState } from './documentEditor.controllers.svelte.js';
+	import { blockElement } from './documentEditor.chrome.js';
 	import {
 		documentEditorPlugins,
 		documentEditorSlashItems,
@@ -269,78 +269,38 @@
 
 	// ── Comments controller ─────────────────────────────────────────────────────────────────
 	const commentsEnabled = untrack(() => Boolean(comments) && isOn(plugins, 'comments'));
-	let commentsCtrl = $state.raw<CommentsController | null>(null);
-	let commentsState = $state<CommentsState>({ threads: [], activeThreadId: null });
+	const commenting = useController(() => {
+		if (!view || !commentsEnabled) return null;
+		const client = typeof comments === 'object' && comments ? comments : undefined;
+		return createCommentsController(view, {
+			user: untrack(() => currentAuthor),
+			...(client ? { client } : {}),
+			displayName: (userId) => people.find((person) => person.id === userId)?.label ?? userId
+		});
+	});
+	const commentsCtrl = $derived(commenting.current);
+	const commentsState = useControllerState(() => commentsCtrl);
 	let commentingDraft = $state(false);
 	let commentDraftSelection = $state<Selection>(null);
 	let showResolvedComments = $state(false);
 
-	$effect(() => {
-		const ed = view;
-		if (!ed || !commentsEnabled) {
-			commentsCtrl = null;
-			commentsState = { threads: [], activeThreadId: null };
-			return;
-		}
-		const author = untrack(() => currentAuthor);
-		const client = typeof comments === 'object' && comments ? comments : undefined;
-		const ctrl = createCommentsController(ed, {
-			user: author,
-			...(client ? { client } : {}),
-			displayName: (userId) => people.find((person) => person.id === userId)?.label ?? userId
-		});
-		commentsCtrl = ctrl;
-		commentsState = ctrl.state;
-		const off = ctrl.subscribe((next) => {
-			commentsState = next;
-		});
-		return () => {
-			off();
-			ctrl.destroy();
-			commentsCtrl = null;
-		};
-	});
-
 	// ── Review: suggestions (CRDT-backed via `edytor/review`, loaded with collaboration) ───
-	const EMPTY_REVIEW_STATE: ReviewState = {
-		mode: 'edit',
-		suggesting: false,
-		access: 'write',
-		items: [],
-		changes: []
-	};
 	const suggestionsEnabled = untrack(
 		() => !!shared && (plugins?.suggestions !== undefined ? Boolean(plugins.suggestions) : true)
 	);
 	let suggestionsCtrl = $state.raw<ReviewController | null>(null);
-	let suggestionsState = $state<ReviewState>(EMPTY_REVIEW_STATE);
-
 	$effect(() => {
-		const ed = view;
-		const collab = collaborative;
-		if (!ed || !collab || !suggestionsEnabled) {
-			suggestionsCtrl = null;
-			suggestionsState = EMPTY_REVIEW_STATE;
-			return;
-		}
-		const ctrl = collab.getReviewController(ed) ?? null;
-		suggestionsCtrl = ctrl;
-		if (!ctrl) {
-			suggestionsState = EMPTY_REVIEW_STATE;
-			return;
-		}
-		suggestionsState = ctrl.state;
-		const off = ctrl.subscribe((next) => {
-			suggestionsState = next;
-		});
-		return () => {
-			off();
-			suggestionsCtrl = null;
-		};
+		suggestionsCtrl =
+			(view && suggestionsEnabled && collaborative?.getReviewController(view)) || null;
 	});
+	const suggestionsState = useControllerState(() => suggestionsCtrl);
+	const suggesting = $derived(suggestionsState.current?.suggesting ?? false);
+	const pending = $derived(suggestionsState.current?.items.length ?? 0);
+	const toggleSuggesting = () => {
+		if (suggestionsCtrl) suggestionsCtrl.suggesting = !suggestionsCtrl.suggesting;
+	};
 
 	const editable = $derived(!readOnly && !!view && !view.readonly);
-	const pending = $derived(suggestionsState.items.length > 0);
 	const showReview = $derived(review && editable && !!suggestionsCtrl);
 
 	// ── Find controller reference (provided by DocumentEditorChrome) ────────────────────────
@@ -379,42 +339,59 @@
 		return lines.join('\n');
 	};
 
+	/** The blocks a selection is on: those selected, or the caret's. */
+	const blocksOf = (selection: Selection): readonly BlockId[] =>
+		selection?.kind === 'range' ? [selection.focus.block] : (selection?.ids ?? []);
+
 	/** Where an insertion goes: after the caret's block or a block id, else the end of the document. */
 	const destination = (
 		ed: Editor,
 		position: DocumentEditorInsertPosition
 	): { parent: BlockId | null; index: number } | undefined => {
-		if (typeof position === 'object') {
-			if (!ed.doc.block(position.after)) return undefined;
-			const parent = ed.doc.parentOf(position.after);
-			const siblings = ed.doc.children(parent);
-			const index = siblings.indexOf(position.after);
-			return index >= 0 ? { parent, index: index + 1 } : undefined;
+		const named = typeof position === 'object';
+		const id = named
+			? position.after
+			: position === 'caret'
+				? blocksOf(ed.selection).at(-1)
+				: undefined;
+		if (id && ed.doc.block(id)) {
+			const parent = ed.doc.parentOf(id);
+			const index = ed.doc.children(parent).indexOf(id);
+			if (index >= 0) return { parent, index: index + 1 };
 		}
-		if (position === 'caret' && ed.selection) {
-			const id = ed.selection.kind === 'range' ? ed.selection.focus.block : ed.selection.ids.at(-1);
-			if (id && ed.doc.block(id)) {
-				const parent = ed.doc.parentOf(id);
-				const siblings = ed.doc.children(parent);
-				const index = siblings.indexOf(id);
-				if (index >= 0) return { parent, index: index + 1 };
-			}
-		}
-		return { parent: null, index: ed.doc.children(null).length };
+		return named ? undefined : { parent: null, index: ed.doc.children(null).length };
+	};
+
+	const editableView = () => (view && mounted && !readOnly && !view.readonly ? view : undefined);
+
+	/** While suggesting, each edit an agent makes is a suggestion of its own. */
+	const suggestAsAgent = () => {
+		if (!suggestionsCtrl?.suggesting) return false;
+		suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
+		return true;
+	};
+
+	const insertAt = (
+		blocks: readonly BlockSpec[],
+		position: DocumentEditorInsertPosition,
+		agent = false
+	): readonly BlockId[] => {
+		const ed = editableView();
+		const at = ed && destination(ed, position);
+		if (!ed || !at) return [];
+		if (agent) suggestAsAgent();
+		return insertEdytorBlocks(
+			ed,
+			at.parent,
+			at.index,
+			blocks.map((block) => toV9Block(block))
+		);
 	};
 
 	const insertBlocks = (
 		blocks: readonly BlockSpec[],
 		position: DocumentEditorInsertPosition = 'end'
-	) => {
-		const ed = view;
-		if (!ed || !mounted || readOnly || ed.readonly || blocks.length === 0) return false;
-		const at = destination(ed, position);
-		if (!at) return false;
-		const specs = blocks.map((b) => toV9Block(b));
-		const ids = insertEdytorBlocks(ed, at.parent, at.index, specs);
-		return ids.length > 0;
-	};
+	) => blocks.length > 0 && insertAt(blocks, position).length > 0;
 
 	// ── What agents edit with (`documentEditor.webmcp.ts`) ──────────────────────────────────
 	const paragraphs = (text: string): BlockSpec[] =>
@@ -425,50 +402,29 @@
 
 	const REFUSED: DocumentEditorEdit = { status: 'refused', ids: [] };
 
-	const editableBlock = (id: string) => {
-		const ed = view;
-		if (!ed || !mounted || readOnly || ed.readonly) return undefined;
-		return ed.doc.block(id) ? ed : undefined;
-	};
+	const applied = (ids: readonly BlockId[]): DocumentEditorEdit =>
+		ids.length > 0 ? { status: 'applied', ids: [...ids] } : REFUSED;
 
-	const agentInsert = (blocks: readonly BlockSpec[], after: string | null): DocumentEditorEdit => {
-		const ed = view;
-		if (!ed || !mounted || readOnly || ed.readonly) return REFUSED;
-		const at = destination(ed, after === null ? 'end' : { after });
-		if (!at) return REFUSED;
-		const specs = blocks.map((b) => toV9Block(b));
-		if (suggestionsCtrl?.suggesting) {
-			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
-		}
-		const ids = insertEdytorBlocks(ed, at.parent, at.index, specs);
-		return ids.length > 0 ? { status: 'applied', ids: [...ids] } : REFUSED;
-	};
+	const agentInsert = (blocks: readonly BlockSpec[], after: string | null) =>
+		applied(insertAt(blocks, after === null ? 'end' : { after }, true));
 
 	/**
 	 * A childless block that becomes one is rewritten in place, keeping its id; otherwise the new
 	 * blocks take its place, its children going with it.
 	 */
 	const agentReplace = (id: string, blocks: readonly BlockSpec[]): DocumentEditorEdit => {
-		const ed = editableBlock(id);
-		const normalized = blocks.map((b) => toV9Block(b));
+		const ed = editableView();
+		const normalized = blocks.map((block) => toV9Block(block));
 		const [only] = normalized;
-		if (!ed || !only) return REFUSED;
-		const parent = ed.doc.parentOf(id);
-		const siblings = ed.doc.children(parent);
-		const index = siblings.indexOf(id);
-		if (index < 0) return REFUSED;
+		const at = ed && destination(ed, { after: id });
+		if (!ed || !only || !at) return REFUSED;
 
-		if (suggestionsCtrl?.suggesting) {
-			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
-			let inserted: readonly BlockId[] = [];
-			ed.transact((tx) => {
-				inserted = tx.insert(parent, index + 1, normalized);
-				if (inserted.length > 0) tx.remove([id], false);
-			});
-			return inserted.length > 0 ? { status: 'applied', ids: [...inserted] } : REFUSED;
-		}
-
-		if (normalized.length === 1 && !only.children?.length && ed.doc.children(id).length === 0) {
+		if (
+			!suggestAsAgent() &&
+			normalized.length === 1 &&
+			!only.children?.length &&
+			ed.doc.children(id).length === 0
+		) {
 			ed.transact((tx) => {
 				tx.patch(id, { type: only.type, data: only.data ?? {} });
 				const oldLen = tx.doc.lengthOf(id);
@@ -487,27 +443,25 @@
 					}
 				}
 			});
-			return { status: 'applied', ids: [id] };
+			return applied([id]);
 		}
 
 		let inserted: readonly BlockId[] = [];
 		ed.transact((tx) => {
-			inserted = tx.insert(parent, index + 1, normalized);
+			inserted = tx.insert(at.parent, at.index, normalized);
 			if (inserted.length > 0) tx.remove([id], false);
 		});
-		return inserted.length > 0 ? { status: 'applied', ids: [...inserted] } : REFUSED;
+		return applied(inserted);
 	};
 
 	const agentRemove = (id: string): DocumentEditorEdit => {
-		const ed = editableBlock(id);
-		if (!ed) return REFUSED;
-		if (suggestionsCtrl?.suggesting) {
-			suggestionsCtrl.newSuggestion({ label: t.documentEditorAI, via: 'webmcp' });
-		}
+		const ed = editableView();
+		if (!ed?.doc.block(id)) return REFUSED;
+		suggestAsAgent();
 		ed.transact((tx) => {
 			tx.remove([id], false);
 		});
-		return { status: 'applied', ids: [id] };
+		return applied([id]);
 	};
 
 	const agentParse = async (content: string, as: DocumentEditorToolFormat): Promise<BlockSpec[]> =>
@@ -630,12 +584,8 @@
 		const slashItems: readonly SlashItem[] =
 			(typeof plugins?.slashMenu === 'object' ? plugins.slashMenu.items : undefined) ??
 			documentEditorSlashItems(ed, t);
-		const activeBlockId =
-			paletteSelection?.kind === 'range'
-				? paletteSelection.focus.block
-				: paletteSelection?.kind === 'blocks'
-					? paletteSelection.ids[0]
-					: ed.doc.children(null)[0];
+		const selected = blocksOf(paletteSelection);
+		const activeBlockId = selected[0] ?? ed.doc.children(null)[0];
 		if (slashItems.length && activeBlockId) {
 			groups.push({
 				heading: t.documentEditorPaletteInsert,
@@ -645,26 +595,15 @@
 					icon: iconOf(item.id),
 					keywords: item.keywords ? [...item.keywords] : undefined,
 					onSelect: fromPalette((current) => {
-						const target =
-							current.selection?.kind === 'range'
-								? current.selection.focus.block
-								: current.selection?.kind === 'blocks'
-									? current.selection.ids[0]
-									: activeBlockId;
-						if (target && current.doc.block(target)) item.run(current, target);
+						const target = blocksOf(current.selection)[0] ?? activeBlockId;
+						if (current.doc.block(target)) item.run(current, target);
 					})
 				}))
 			});
 		}
 
-		const targets: BlockId[] =
-			paletteSelection?.kind === 'blocks'
-				? [...paletteSelection.ids]
-				: paletteSelection?.kind === 'range'
-					? [paletteSelection.focus.block]
-					: [];
-		const validTargets = targets.filter((id) => Boolean(ed.doc.block(id)));
-		if (validTargets.length) {
+		const targets = selected.filter((id) => ed.doc.block(id));
+		if (targets.length) {
 			groups.push({
 				heading: t.documentEditorPaletteTurnInto,
 				items: turnOptions
@@ -673,7 +612,7 @@
 						value: `turn:${opt.id}`,
 						label: opt.label,
 						icon: iconOf(opt.id),
-						onSelect: fromPalette((current) => applyTurnOption(current, validTargets, opt))
+						onSelect: fromPalette((current) => applyTurnOption(current, targets, opt))
 					}))
 			});
 		}
@@ -715,7 +654,7 @@
 				})
 			});
 		}
-		if (commentsCtrl && commentsState.threads.some((thread) => thread.resolved)) {
+		if (commentsState.current?.threads.some((thread) => thread.resolved)) {
 			actions.push({
 				value: 'action:resolved',
 				label: showResolvedComments
@@ -730,15 +669,13 @@
 		if (suggestionsCtrl) {
 			actions.push({
 				value: 'action:suggesting',
-				label: suggestionsState.suggesting
+				label: suggesting
 					? t.documentEditorPaletteStopSuggesting
 					: t.documentEditorPaletteStartSuggesting,
 				icon: pencilSimpleIcon,
-				onSelect: fromPalette(() => {
-					if (suggestionsCtrl) suggestionsCtrl.suggesting = !suggestionsCtrl.suggesting;
-				})
+				onSelect: fromPalette(toggleSuggesting)
 			});
-			if (suggestionsState.items.length > 0) {
+			if (pending) {
 				actions.push(
 					{
 						value: 'action:accept-all',
@@ -799,8 +736,7 @@
 		if (!ed || !ed.doc.block(id)) return false;
 		hostEl?.focus({ preventScroll: true });
 		ed.setSelection(caret(id, 0));
-		const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
-		hostEl?.querySelector(`[data-edytor-block="${esc}"]`)?.scrollIntoView?.({ block: 'center' });
+		blockElement(hostEl, id)?.scrollIntoView?.({ block: 'center' });
 		return true;
 	};
 
@@ -871,10 +807,10 @@
 			return readOnly || !!view?.readonly;
 		},
 		get suggesting() {
-			return suggestionsState.suggesting;
+			return suggesting;
 		},
 		get pending() {
-			return suggestionsState.items.length;
+			return pending;
 		},
 		blocks: () => view?.doc.toJSON().children ?? [],
 		outline,
@@ -1004,16 +940,14 @@
 			>
 				<Button
 					type="button"
-					variant={suggestionsState.suggesting ? 'soft' : 'ghost'}
+					variant={suggesting ? 'soft' : 'ghost'}
 					size="small"
 					tool={false}
-					pressed={suggestionsState.suggesting}
-					onclick={() => {
-						if (suggestionsCtrl) suggestionsCtrl.suggesting = !suggestionsCtrl.suggesting;
-					}}
+					pressed={suggesting}
+					onclick={toggleSuggesting}
 				>
 					{@render pencilSimpleIcon({ size: '1rem' })}
-					{suggestionsState.suggesting ? t.documentEditorSuggesting : t.documentEditorEditing}
+					{suggesting ? t.documentEditorSuggesting : t.documentEditorEditing}
 				</Button>
 				{#if pending}
 					<Button

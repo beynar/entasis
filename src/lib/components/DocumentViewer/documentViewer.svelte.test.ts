@@ -135,6 +135,22 @@ describe('DocumentViewer', () => {
 		);
 	});
 
+	test('workbook tabs follow the writing direction and leave browser shortcuts alone', async () => {
+		vi.stubGlobal('Worker', SpreadsheetWorker);
+		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:spreadsheet-worker');
+		vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+		const { container } = render(DocumentViewer, {
+			props: { src: new Uint8Array([1]), format: 'xlsx' }
+		});
+		container.dir = 'rtl';
+		const january = await screen.findByRole('tab', { name: 'January' });
+		expect(await fireEvent.keyDown(january, { key: 'ArrowLeft', altKey: true })).toBe(true);
+		expect(january).toHaveAttribute('aria-selected', 'true');
+		await fireEvent.keyDown(january, { key: 'ArrowLeft' });
+		await waitFor(() => expect(screen.getByRole('tab', { name: 'February' })).toHaveFocus());
+		expect(screen.getByRole('tab', { name: 'February' })).toHaveAttribute('aria-selected', 'true');
+	});
+
 	test('downloads the untouched original workbook', async () => {
 		vi.stubGlobal('Worker', SpreadsheetWorker);
 		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:document-viewer');

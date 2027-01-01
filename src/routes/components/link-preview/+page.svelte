@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { LinkPreview } from 'entasis/link-preview';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { arrowControl, arrowCode, arrowProp } from '../popover/arrowControl.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';

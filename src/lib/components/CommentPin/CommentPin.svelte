@@ -14,7 +14,7 @@
 	import { tick, untrack } from 'svelte';
 	import { resolveInitialFocus } from '$lib/utils/focus.js';
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { useResizeObserver } from '$lib/utils/useResizeObserver.svelte.js';
+	import { onResize } from '$lib/utils/onResize.js';
 	import { clusterPins, coordinate } from './commentPin.clusters.js';
 	import { commentPinDrag, roundCoordinate } from './commentPin.drag.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -73,13 +73,8 @@
 	let selection = $state.raw<{ id: string; list: boolean }>();
 	const canDrag = $derived(draggable ?? Boolean(onMove));
 	let bounds = $state.raw({ width: 0, height: 0 });
-	const resize = useResizeObserver({
-		isActive: () => clusterRadius > 0,
-		callback: ({ contentRect }) => {
-			if (contentRect.width !== bounds.width || contentRect.height !== bounds.height)
-				bounds = { width: contentRect.width, height: contentRect.height };
-		}
-	});
+	const trackBounds = (node: HTMLElement) =>
+		onResize(node, (width, height) => (bounds = { width, height }));
 	const groups = $derived(clusterPins(items, clusterRadius, bounds.width, bounds.height));
 	const drag = commentPinDrag<Item>({
 		disabled: () => !canDrag,
@@ -191,7 +186,7 @@
 		class={classes.root({ className })}
 		data-slot="comment-pin"
 		bind:this={surface}
-		{@attach resize.reference}
+		{@attach clusterRadius > 0 && trackBounds}
 		{@attach drag.attachment}
 	>
 		{#each visiblePins('activeTrigger' in api ? api.activeTrigger?.dataset.pinId : undefined) as item (item.id)}

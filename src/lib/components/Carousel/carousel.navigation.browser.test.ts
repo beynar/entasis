@@ -60,6 +60,15 @@ for (const dir of ['ltr', 'rtl'] as const) {
 		expect(field.selectionStart).not.toBe(1);
 		expect(visible()).toEqual([1, 2, 3]);
 		track().focus();
+		// Alt with an arrow goes back and forward in the browser.
+		const shortcut = new KeyboardEvent('keydown', {
+			key: 'ArrowRight',
+			altKey: true,
+			bubbles: true,
+			cancelable: true
+		});
+		track().dispatchEvent(shortcut);
+		expect(shortcut.defaultPrevented).toBe(false);
 		await userEvent.keyboard(dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}');
 		await expect.poll(visible, { timeout: 2500 }).toEqual([4, 5, 6]);
 	});

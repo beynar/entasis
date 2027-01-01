@@ -1,3 +1,4 @@
+import { onResize } from '$lib/utils/onResize.js';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
@@ -74,10 +75,8 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 	private startSizes: number[] = [];
 	private groupSize = 0;
 	private defaultCollapsedPanelIds = plainSet<string>();
-	private dragMoved = false;
-	private ignoreNextClick = false;
 	private handleAttachments = plainMap<number, Attachment<HTMLElement>>();
-	private resizeObserver: ResizeObserver | null = null;
+	private offResize: (() => void) | null = null;
 	private animation = new ResizableLayoutAnimation();
 
 	constructor(options: ResizableStateOptions) {
@@ -116,50 +115,31 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 	}
 
 	root = (node: HTMLElement) => {
-		this.resizeObserver?.disconnect();
+		this.offResize?.();
 		this.groupNode = node;
 		this.syncDirection(node, this.dir);
 		queueMicrotask(() => this.groupNode === node && this.syncLayout());
 		let resizeFrame = 0;
 		let lastAxisSize = -1;
-		this.resizeObserver =
-			typeof ResizeObserver === 'undefined'
-				? null
-				: new ResizeObserver((entries) => {
-						if (!this.panels.some((panel) => typeof panel.collapsedSize === 'string')) return;
-						const last = entries[entries.length - 1];
-						if (last) {
-							const box = Array.isArray(last.borderBoxSize)
-								? last.borderBoxSize[0]
-								: (last.borderBoxSize as unknown as ResizeObserverSize | undefined);
-							const axis = Math.round(
-								this.orientation === 'horizontal'
-									? box
-										? box.inlineSize
-										: last.contentRect.width
-									: box
-										? box.blockSize
-										: last.contentRect.height
-							);
-							if (axis === lastAxisSize) return;
-							lastAxisSize = axis;
-						}
-						if (typeof requestAnimationFrame !== 'function') {
-							this.syncLayout();
-							return;
-						}
-						if (resizeFrame) return;
-						resizeFrame = requestAnimationFrame(() => {
-							resizeFrame = 0;
-							if (this.groupNode === node) this.syncLayout();
-						});
-					});
-		this.resizeObserver?.observe(node);
+		this.offResize = onResize(
+			node,
+			(width, height) => {
+				if (!this.panels.some((panel) => typeof panel.collapsedSize === 'string')) return;
+				const axis = this.orientation === 'horizontal' ? width : height;
+				if (axis === lastAxisSize) return;
+				lastAxisSize = axis;
+				resizeFrame ||= requestAnimationFrame(() => {
+					resizeFrame = 0;
+					if (this.groupNode === node) this.syncLayout();
+				});
+			},
+			'border-box'
+		);
 		return () => {
 			if (resizeFrame) cancelAnimationFrame(resizeFrame);
-			this.resizeObserver?.disconnect();
+			this.offResize?.();
 			this.animation.destroy();
-			this.resizeObserver = null;
+			this.offResize = null;
 			this.groupNode = null;
 			this.dragIndex = null;
 		};
@@ -171,6 +151,7 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 
 		const attachment: Attachment<HTMLElement> = (node) => {
 			const drag = createPointerDrag({
+				suppressClick: true,
 				onStart: (payload) => this.startDrag(payload, index),
 				onMove: (payload) => this.updateDrag(payload, index),
 				onEnd: () => this.endDrag()
@@ -243,7 +224,6 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		payload.node.focus();
 		this.animation.stop();
 		this.dragIndex = index;
-		this.dragMoved = false;
 		this.startSizes = [...this.layoutSizes];
 		const rect = this.groupNode.getBoundingClientRect();
 		const axisSize = this.orientation === 'horizontal' ? rect.width : rect.height;
@@ -254,7 +234,6 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 	updateDrag(payload: PointerDragPayload, index: number) {
 		if (this.dragIndex !== index || this.groupSize <= 0) return;
 
-		this.dragMoved = payload.hasMoved;
 		let delta = this.orientation === 'horizontal' ? payload.deltaX : payload.deltaY;
 		if (this.orientation === 'horizontal' && this.isRtl) {
 			delta = -delta;
@@ -269,16 +248,10 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		if (this.dragIndex === null) return;
 
 		this.dragIndex = null;
-		this.ignoreNextClick = this.dragMoved;
-		this.dragMoved = false;
 		this.commitChange(true);
 	}
 
 	handleClick(index: number) {
-		if (this.ignoreNextClick) {
-			this.ignoreNextClick = false;
-			return;
-		}
 		if (this.isHandleDisabled(index)) return;
 		if (this.isPanelCollapsed(index) || this.isPanelCollapsed(index + 1)) {
 			this.resetHandle(index);

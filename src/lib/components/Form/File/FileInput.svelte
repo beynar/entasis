@@ -20,6 +20,7 @@
 	import { fileIdentity } from './fileAcceptance.js';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Button from '../../Button/Button.svelte';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
@@ -198,20 +199,13 @@
 	{@attach isButton ? undefined : dropzone.zone}
 	{field}
 	size={rest.size}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: isButton
-				? classes.buttonContainer({ class: theme?.inputContainer?.base })
-				: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						state: dropzone.state,
-						disabled: field.disabled,
-						size: rest.size
-					})
-		}
-	}}
+	theme={isButton
+		? fieldTheme(theme, classes.buttonContainer, {})
+		: fieldTheme(theme, classes.inputContainer, {
+				state: dropzone.state,
+				disabled: field.disabled,
+				size: rest.size
+			})}
 	fieldAttrs={{
 		'data-state': dropzone.state,
 		'data-clickable': clickable,

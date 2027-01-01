@@ -4,7 +4,7 @@
 	import Button from '$lib/components/Button/Button.svelte';
 	import type { ButtonVariant } from '$lib/components/Button/index.js';
 	import { eyeClosedIcon } from '$lib/components/Icons/eyeClosed.js';
-	import { colors, sizes, variants } from '$lib/utils/tokens.js';
+	import { colors, sizes, variants } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	const buttonVariants = [...variants, 'ghost', 'link'] satisfies ButtonVariant[];

@@ -4,7 +4,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import TableOfContentsDemo from './demos/TableOfContentsDemo.svelte';
 	import TableOfContentsPlayground from './demos/TableOfContentsPlayground.svelte';
-	import { colors, densities, sizes } from '$lib/utils/tokens.js';
+	import { colors, densities, sizes } from '../../tokens.js';
 
 	const controls = createComponentControls([
 		{

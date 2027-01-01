@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
@@ -229,17 +230,7 @@
 	{size}
 	label={hasContainedLayout ? undefined : label}
 	fieldAttrs={{ ...fieldAttrs, ...directionAttributes }}
-	theme={{
-		...(theme || {}),
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				disabled: slider.disabled,
-				size: size
-			})
-		}
-	}}
+	theme={fieldTheme(theme, classes.inputContainer, { disabled: slider.disabled, size: size })}
 	{...rest}
 >
 	<div class={classes.root({ orientation: slider.orientationValue, size })}>

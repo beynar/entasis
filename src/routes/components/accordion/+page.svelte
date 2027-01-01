@@ -6,7 +6,7 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import type { Density } from '$lib/types/theme.js';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 
 	const accordionVariants = ['classic', 'card', 'outline'] as const;
 	const controls = createComponentControls([

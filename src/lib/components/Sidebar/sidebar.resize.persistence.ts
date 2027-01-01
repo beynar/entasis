@@ -1,58 +1,20 @@
+import {
+	readStoredState,
+	serializeForInlineScript,
+	STORAGE_VERSION,
+	writeStoredState
+} from '$lib/utils/storedState.js';
+
 export const SIDEBAR_DEFAULT_MIN_WIDTH = '12rem';
 export const SIDEBAR_DEFAULT_MAX_WIDTH = '32rem';
 
-const STORAGE_VERSION = 1;
-
-const getBrowserStorage = (): Storage | null => {
-	if (typeof window === 'undefined') return null;
-
-	try {
-		return window.localStorage;
-	} catch {
-		return null;
-	}
-};
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isFinitePositiveNumber = (value: unknown): value is number =>
-	typeof value === 'number' && Number.isFinite(value) && value > 0;
-
-const parseStoredWidth = (value: unknown) => {
-	if (!isObject(value) || value.version !== STORAGE_VERSION) return null;
-	return isFinitePositiveNumber(value.width) ? value.width : null;
-};
-
 export const readSidebarStoredWidth = (storageKey: string): number | null => {
-	const storage = getBrowserStorage();
-	if (!storage) return null;
-
-	let rawWidth: string | null;
-	try {
-		rawWidth = storage.getItem(storageKey);
-	} catch {
-		return null;
-	}
-	if (!rawWidth) return null;
-
-	try {
-		return parseStoredWidth(JSON.parse(rawWidth));
-	} catch {
-		return null;
-	}
+	const width = readStoredState(storageKey)?.width;
+	return typeof width === 'number' && Number.isFinite(width) && width > 0 ? width : null;
 };
 
-export const writeSidebarStoredWidth = (storageKey: string, width: number) => {
-	const storage = getBrowserStorage();
-	if (!storage) return;
-
-	try {
-		storage.setItem(storageKey, JSON.stringify({ version: STORAGE_VERSION, width }));
-	} catch {
-		// Persistence is optional; localStorage may be unavailable or full.
-	}
-};
+export const writeSidebarStoredWidth = (storageKey: string, width: number) =>
+	writeStoredState(storageKey, { width });
 
 export function createSidebarWidthPrehydrationScript(options: {
 	elementId: string;
@@ -139,14 +101,4 @@ export function createSidebarWidthPrehydrationScript(options: {
 	};
 	document.addEventListener('readystatechange', finalize);
 })();`;
-}
-
-function serializeForInlineScript(value: unknown): string {
-	const serialized = JSON.stringify(value);
-	if (serialized === undefined) throw new TypeError('Unable to serialize sidebar persistence');
-
-	return serialized
-		.replace(/</g, '\\u003c')
-		.replace(/\u2028/g, '\\u2028')
-		.replace(/\u2029/g, '\\u2029');
 }

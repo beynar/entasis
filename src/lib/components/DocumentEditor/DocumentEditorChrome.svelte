@@ -25,14 +25,10 @@
 		safeImageSrc,
 		safeMediaSrc,
 		safeWebUrl,
-		type BlockHandlesController,
 		type BlockId,
-		type BlockMenuController,
 		type BlockMenuOptions,
-		type ChangeReport,
 		type CommentAuthor,
 		type CommentsController,
-		type CommentsState,
 		type Editor,
 		type FindController,
 		type MarqueeOptions,
@@ -41,11 +37,13 @@
 		type PageLinkItem,
 		type Selection,
 		type SlashItem,
-		type SlashMenuController,
-		type ToolbarController,
 		type TriggerController
 	} from 'edytor/core';
-	import type { ReviewController, ReviewState } from 'edytor/review';
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
+	import { onResize } from '$lib/utils/onResize.js';
+	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
+	import type { ReviewController } from 'edytor/review';
 	import DocumentEditorBlockHandle from './DocumentEditorBlockHandle.svelte';
 	import DocumentEditorBlockMenu from './DocumentEditorBlockMenu.svelte';
 	import DocumentEditorCalloutIcons from './DocumentEditorCalloutIcons.svelte';
@@ -66,9 +64,18 @@
 	import DocumentEditorUrlPasteMenu, {
 		type UrlPasteOption
 	} from './DocumentEditorUrlPasteMenu.svelte';
-	import { floatPosition, virtualAnchor } from './documentEditor.chrome.js';
+	import {
+		blockElement,
+		escapeId,
+		firstRowCenter,
+		floatPosition,
+		onPressOutside,
+		virtualAnchor
+	} from './documentEditor.chrome.js';
 	import { documentEditorSlashItems } from './documentEditor.plugins.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
+	import { useController, useControllerState } from './documentEditor.controllers.svelte.js';
+	import { blockSlugOf, kindLabel } from './documentEditor.words.js';
 
 	let {
 		editor,
@@ -132,7 +139,7 @@
 
 	const ed = $derived(editor);
 	const hostEl = $derived(host);
-	let liveAnnouncement = $state('');
+	const announcer = useLiveAnnouncer(uid);
 
 	let editorReadonly = $state(false);
 	$effect(() => {
@@ -152,8 +159,6 @@
 		const el = hostEl;
 		const e = ed;
 		if (!el || !e) return;
-		const kindName = (type: string) =>
-			type === 'paragraph' ? 'Text' : type[0] ? type[0].toUpperCase() + type.slice(1) : 'Block';
 		const onKey = (ev: KeyboardEvent) => {
 			if (
 				(ev.metaKey || ev.ctrlKey) &&
@@ -164,129 +169,83 @@
 				const id = sel?.kind === 'range' ? sel.anchor.block : sel?.ids[0];
 				const blk = id ? e.doc.block(id) : undefined;
 				if (!blk) return;
-				const dir = ev.key === 'ArrowUp' ? 'up' : 'down';
-				queueMicrotask(() => {
-					liveAnnouncement = `Moved ${kindName(blk.type)} block ${dir}`;
-				});
+				const moved = ev.key === 'ArrowUp' ? t.documentEditorMovedUp : t.documentEditorMovedDown;
+				announcer.announce(moved(kindLabel(t, blockSlugOf(blk))));
 			}
 		};
 		el.addEventListener('keydown', onKey, true);
 		return () => el.removeEventListener('keydown', onKey, true);
 	});
 
-	const contentOf = (root: HTMLElement, id: BlockId): HTMLElement | undefined => {
-		const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
-		const blockEl = root.querySelector(`[data-edytor-block="${safeId}"]`);
-		if (!blockEl) return undefined;
-		for (const el of blockEl.querySelectorAll('[data-edytor-content]')) {
-			if (el.closest('[data-edytor-block]') === blockEl) return el as HTMLElement;
-		}
-		return undefined;
+	const contentOf = (root: HTMLElement, id: BlockId) => {
+		const block = blockElement(root, id);
+		return [...(block?.querySelectorAll<HTMLElement>('[data-edytor-content]') ?? [])].find(
+			(content) => content.closest('[data-edytor-block]') === block
+		);
 	};
 
-	// ── Toolbar controller ─────────────────────────────────────────────────
-	let toolbarCtrl = $state.raw<ToolbarController | null>(null);
-	$effect(() => {
-		if (!ed || !toolbar) {
-			toolbarCtrl = null;
-			return;
-		}
-		const ctrl = createToolbarController(ed);
-		toolbarCtrl = ctrl;
-		return () => {
-			ctrl.destroy();
-			toolbarCtrl = null;
+	/** What hides a hovered part of the chrome, a moment after the pointer left it. */
+	const closeSoon = (close: () => void) => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const cancel = () => {
+			clearTimeout(timer);
+			timer = undefined;
 		};
-	});
+		const schedule = () => {
+			timer ??= setTimeout(() => {
+				timer = undefined;
+				close();
+			}, 160);
+		};
+		return { cancel, schedule };
+	};
+
+	const toolbarCtrl = useController(() => ed && toolbar && createToolbarController(ed));
 
 	// ── Slash menu controller (+ searchable insert mode from BlockHandle `+`) ──
-	let slashCtrl = $state.raw<SlashMenuController | null>(null);
-	let slashSearchable = $state(false);
+	/** The block whose `+` opened the menu, which then has a search field. */
 	let slashInsertAnchor = $state<HTMLElement | null>(null);
+	const slashCtrl = useController(
+		() =>
+			ed &&
+			slashMenu &&
+			createSlashMenuController(
+				ed,
+				Array.isArray(slashMenu) ? slashMenu : documentEditorSlashItems(ed, t)
+			)
+	);
 	$effect(() => {
-		if (!ed || !slashMenu) {
-			slashCtrl = null;
-			slashSearchable = false;
-			slashInsertAnchor = null;
-			return;
-		}
-		const items = Array.isArray(slashMenu) ? slashMenu : documentEditorSlashItems(ed, t);
-		const ctrl = createSlashMenuController(ed, items);
-		slashCtrl = ctrl;
-		const offSlash = ctrl.subscribe((s) => {
-			if (!s.open) {
-				slashSearchable = false;
-				slashInsertAnchor = null;
-			}
+		const off = slashCtrl.current?.subscribe((state) => {
+			if (!state.open) slashInsertAnchor = null;
 		});
 		return () => {
-			offSlash();
-			ctrl.destroy();
-			slashCtrl = null;
-			slashSearchable = false;
+			off?.();
 			slashInsertAnchor = null;
 		};
 	});
 
 	const openPlusInsertMenu = (blockId: BlockId, event: MouseEvent) => {
-		const ctrl = slashCtrl;
+		const ctrl = slashCtrl.current;
 		if (!ctrl?.openInsert || isReadonly) return;
-		const root = hostEl;
-		const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(blockId) : blockId;
-		const blockEl =
-			(root?.querySelector(`[data-edytor-block="${safeId}"]`) as HTMLElement | null) ??
-			(event.currentTarget as HTMLElement | null);
-		slashSearchable = true;
-		slashInsertAnchor = blockEl;
+		slashInsertAnchor = blockElement(hostEl, blockId) ?? (event.currentTarget as HTMLElement);
 		ctrl.openInsert(blockId, event.altKey ? 'before' : 'after');
 	};
 
-	// ── Block handles controller & hover tracking ──────────────────────────
-	let handlesCtrl = $state.raw<BlockHandlesController | null>(null);
-	$effect(() => {
-		if (!ed || !blockHandles) {
-			handlesCtrl = null;
-			return;
-		}
-		const ctrl = createBlockHandlesController(ed);
-		handlesCtrl = ctrl;
-		return () => {
-			ctrl.destroy();
-			handlesCtrl = null;
-		};
-	});
+	const handlesCtrl = useController(() => ed && blockHandles && createBlockHandlesController(ed));
 
-	// ── Block menu controller & handle locking ─────────────────────────────
-	let blockMenuCtrl = $state.raw<BlockMenuController | null>(null);
-	let blockMenuOpen = $state(false);
-	let blockMenuBlockId = $state<BlockId | null>(null);
-	$effect(() => {
-		if (!ed || !blockMenu) {
-			blockMenuCtrl = null;
-			blockMenuOpen = false;
-			blockMenuBlockId = null;
-			return;
-		}
-		const ctrl = createBlockMenuController(ed, {
-			editorHost: () => hostEl,
-			focusReturn: blockMenuOptions?.focusReturn ?? 'trigger',
-			...(blockMenuOptions?.items ? { items: blockMenuOptions.items } : {})
-		});
-		blockMenuCtrl = ctrl;
-		blockMenuOpen = ctrl.state.isOpen;
-		blockMenuBlockId = ctrl.state.blockId;
-		const off = ctrl.subscribe((next) => {
-			blockMenuOpen = next.isOpen;
-			blockMenuBlockId = next.blockId;
-		});
-		return () => {
-			off();
-			ctrl.destroy();
-			blockMenuCtrl = null;
-			blockMenuOpen = false;
-			blockMenuBlockId = null;
-		};
-	});
+	const blockMenuCtrl = useController(
+		() =>
+			ed &&
+			blockMenu &&
+			createBlockMenuController(ed, {
+				editorHost: () => hostEl,
+				focusReturn: blockMenuOptions?.focusReturn ?? 'trigger',
+				...(blockMenuOptions?.items ? { items: blockMenuOptions.items } : {})
+			})
+	);
+	const blockMenuState = useControllerState(() => blockMenuCtrl.current);
+	const blockMenuOpen = $derived(!!blockMenuState.current?.isOpen);
+	const blockMenuBlockId = $derived(blockMenuState.current?.blockId ?? null);
 
 	// Track active block drag on `hostEl` so handles freeze & hide cleanly during DnD.
 	let dndActive = $state(false);
@@ -307,150 +266,93 @@
 		};
 	});
 
-	const resolveHandleTarget = (
-		el: HTMLElement | null,
-		root: HTMLElement,
-		clientY: number
-	): BlockId | null => {
-		let cur = el?.closest('[data-edytor-block]') as HTMLElement | null;
-		while (cur && root.contains(cur)) {
-			const id = cur.getAttribute('data-edytor-block');
-			const type = id ? ed?.doc.block(id)?.type : undefined;
-			if (type === 'tableCell' || type === 'tableRow') {
-				cur = cur.parentElement?.closest('[data-edytor-block]') as HTMLElement | null;
-				continue;
-			}
-			if (type === 'column' || type === 'columns') {
-				return null;
-			}
-			let best: HTMLElement = cur;
-			for (;;) {
-				const bId = best.getAttribute('data-edytor-block');
-				const bType = bId ? ed?.doc.block(bId)?.type : undefined;
-				if (bType === 'table' || bType === 'columns') break;
-				const kidsWrap = best.querySelector(
-					':scope > [data-edytor-children]'
-				) as HTMLElement | null;
-				if (!kidsWrap) break;
-				let matchedKid: HTMLElement | null = null;
-				for (const kid of kidsWrap.children) {
-					if (!(kid instanceof HTMLElement) || !kid.hasAttribute('data-edytor-block')) continue;
-					const kr = kid.getBoundingClientRect();
-					if (kr.height > 0 && clientY >= kr.top && clientY <= kr.bottom) {
-						matchedKid = kid;
-						break;
-					}
-				}
-				if (!matchedKid) break;
-				best = matchedKid;
-			}
-			return best.getAttribute('data-edytor-block');
+	const typeOf = (block: Element) =>
+		ed?.doc.block(block.getAttribute('data-edytor-block') ?? '')?.type ?? '';
+
+	/** The block among `parent`'s children at this height, give or take `slack`. */
+	const childAt = (parent: Element | null | undefined, y: number, slack = 0) =>
+		[...(parent?.children ?? [])].find((child) => {
+			if (!child.hasAttribute('data-edytor-block')) return false;
+			const { top, bottom, height } = child.getBoundingClientRect();
+			return height > 0 && y >= top - slack && y <= bottom + slack;
+		});
+
+	/** The innermost block at this height that has handles, from the one `el` is in. */
+	const resolveHandleTarget = (el: Element, root: HTMLElement, y: number): BlockId | null => {
+		let block: Element | null = el.closest('[data-edytor-block]');
+		while (block && /^table(Cell|Row)$/.test(typeOf(block)))
+			block = block.parentElement?.closest('[data-edytor-block]') ?? null;
+		if (!block || !root.contains(block) || /^columns?$/.test(typeOf(block))) return null;
+		for (;;) {
+			const child: Element | undefined = /^(table|columns)$/.test(typeOf(block))
+				? undefined
+				: childAt(block.querySelector(':scope > [data-edytor-children]'), y);
+			if (!child) return block.getAttribute('data-edytor-block');
+			block = child;
 		}
-		return null;
 	};
 
-	const resolveGutterBlock = (root: HTMLElement, clientY: number): BlockId | null => {
-		const children = root.children;
-		for (let i = 0; i < children.length; i++) {
-			const child = children[i];
-			if (!(child instanceof HTMLElement) || !child.hasAttribute('data-edytor-block')) continue;
-			const r = child.getBoundingClientRect();
-			if (r.height > 0 && clientY >= r.top - 4 && clientY <= r.bottom + 4) {
-				const type = ed?.doc.block(child.getAttribute('data-edytor-block') ?? '')?.type;
-				if (type === 'columns') {
-					const firstCol = child.querySelector('[data-edytor-column]') as HTMLElement | null;
-					const colKids = firstCol?.querySelector(':scope > [data-edytor-children]');
-					if (colKids) {
-						for (const k of colKids.children) {
-							if (!(k instanceof HTMLElement) || !k.hasAttribute('data-edytor-block')) continue;
-							const kr = k.getBoundingClientRect();
-							if (kr.height > 0 && clientY >= kr.top - 4 && clientY <= kr.bottom + 4) {
-								return resolveHandleTarget(k, root, clientY);
-							}
-						}
-					}
-					return null;
-				}
-				return resolveHandleTarget(child, root, clientY);
-			}
+	/** The block beside the gutter at this height: in columns, one of the first. */
+	const resolveGutterBlock = (root: HTMLElement, y: number): BlockId | null => {
+		let block = childAt(root, y, 4);
+		if (block && typeOf(block) === 'columns') {
+			const first = block.querySelector('[data-edytor-column]');
+			block = childAt(first?.querySelector(':scope > [data-edytor-children]'), y, 4);
 		}
-		return null;
+		return block ? resolveHandleTarget(block, root, y) : null;
 	};
 
 	let handleHovering = $state(false);
-	let handleCloseTimer: ReturnType<typeof setTimeout> | null = null;
-	const cancelHandleClose = () => {
-		if (handleCloseTimer !== null) {
-			clearTimeout(handleCloseTimer);
-			handleCloseTimer = null;
-		}
-	};
-	const scheduleHandleClose = () => {
-		if (handleCloseTimer !== null) return;
-		handleCloseTimer = setTimeout(() => {
-			handleCloseTimer = null;
-			if (!blockMenuOpen) {
-				handleHovering = false;
-				handlesCtrl?.hover(null);
-			}
-		}, 150);
-	};
+	const handleClosing = closeSoon(() => {
+		if (blockMenuOpen) return;
+		handleHovering = false;
+		handlesCtrl.current?.hover(null);
+	});
 
 	$effect(() => {
-		const ctrl = handlesCtrl;
+		const ctrl = handlesCtrl.current;
 		const root = hostEl;
 		if (!ctrl || !root) {
 			handleHovering = false;
 			return;
 		}
+		const inGutter = ({ clientX: x, clientY: y }: PointerEvent) => {
+			const { left, right, top, bottom } = root.getBoundingClientRect();
+			if (y < top || y > bottom) return false;
+			return getComputedStyle(root).direction === 'rtl'
+				? x >= right - 8 && x <= right + 72
+				: x >= left - 72 && x <= left + 8;
+		};
 		const doc = root.ownerDocument;
-		const onMove = (event: PointerEvent) => {
-			if (blockMenuOpen || dndActive) return;
-			if (!(event.target instanceof Node)) {
-				scheduleHandleClose();
-				return;
-			}
-			const el =
-				event.target.nodeType === 1 ? (event.target as HTMLElement) : event.target.parentElement;
-			if (el?.closest('[data-edytor-block-handle-host]')) {
-				cancelHandleClose();
-				handleHovering = true;
-				return;
-			}
-			if (el && root.contains(el)) {
-				const id = resolveHandleTarget(el, root, event.clientY);
-				if (id) {
-					cancelHandleClose();
+		const offs = [
+			on(
+				doc,
+				'pointermove',
+				(event) => {
+					if (blockMenuOpen || dndActive) return;
+					const el = event.target instanceof Element ? event.target : null;
+					if (el?.closest('[data-edytor-block-handle-host]')) {
+						handleClosing.cancel();
+						handleHovering = true;
+						return;
+					}
+					const id =
+						(el && root.contains(el) && resolveHandleTarget(el, root, event.clientY)) ||
+						(inGutter(event) && resolveGutterBlock(root, event.clientY));
+					if (!id) return handleClosing.schedule();
+					handleClosing.cancel();
 					handleHovering = true;
 					ctrl.hover(id);
-					return;
-				}
-			}
-			const rr = root.getBoundingClientRect();
-			const rtl = getComputedStyle(root).direction === 'rtl';
-			const inGutter = rtl
-				? event.clientX >= rr.right - 8 && event.clientX <= rr.right + 72
-				: event.clientX >= rr.left - 72 && event.clientX <= rr.left + 8;
-			if (inGutter && event.clientY >= rr.top && event.clientY <= rr.bottom) {
-				const id = resolveGutterBlock(root, event.clientY);
-				if (id) {
-					cancelHandleClose();
-					handleHovering = true;
-					ctrl.hover(id);
-					return;
-				}
-			}
-			scheduleHandleClose();
-		};
-		const onLeave = () => {
-			if (!blockMenuOpen) scheduleHandleClose();
-		};
-		doc.addEventListener('pointermove', onMove, { passive: true });
-		doc.addEventListener('pointerleave', onLeave);
+				},
+				{ passive: true }
+			),
+			on(doc, 'pointerleave', () => {
+				if (!blockMenuOpen) handleClosing.schedule();
+			})
+		];
 		return () => {
-			cancelHandleClose();
-			doc.removeEventListener('pointermove', onMove);
-			doc.removeEventListener('pointerleave', onLeave);
+			handleClosing.cancel();
+			offs.forEach((off) => off());
 		};
 	});
 
@@ -459,40 +361,18 @@
 		const root = hostEl;
 		if (!id || !root) return null;
 		return virtualAnchor(() => {
-			const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
-			const blockEl = root.querySelector(`[data-edytor-block="${safeId}"]`) as HTMLElement | null;
-			if (!blockEl) return null;
-			const r = blockEl.getBoundingClientRect();
-			const bType = blockEl.getAttribute('data-edytor-type');
-			const content =
-				bType !== 'code' && bType !== 'image' && bType !== 'equation' && bType !== 'table'
-					? (blockEl.querySelector(':scope > [data-edytor-content]') as HTMLElement | null)
-					: null;
-			const cr = content ? (content.getClientRects()[0] ?? content.getBoundingClientRect()) : null;
-			const centerY =
-				cr && cr.height > 0
-					? cr.top + Math.min(cr.height, 44) / 2
-					: r.top + Math.min(r.height, 28) / 2;
+			const block = blockElement(root, id);
+			if (!block) return null;
+			const { left, right } = block.getBoundingClientRect();
 			const rtl = getComputedStyle(root).direction === 'rtl';
-			const left = rtl ? r.right + 4 : r.left - 22;
-			return {
-				top: centerY - 12,
-				left,
-				right: left + 18,
-				bottom: centerY + 12,
-				width: 18,
-				height: 24
-			};
+			return new DOMRect(rtl ? right + 4 : left - 22, firstRowCenter(block) - 12, 18, 24);
 		});
 	});
 
 	const openBlockMenu = (blockId: BlockId, trigger: HTMLElement) => {
-		if (!blockMenuCtrl) return;
-		if (blockMenuCtrl.isOpen && blockMenuCtrl.blockId === blockId) {
-			blockMenuCtrl.close('action');
-			return;
-		}
-		blockMenuCtrl.open(blockId, trigger);
+		const ctrl = blockMenuCtrl.current;
+		if (ctrl?.isOpen && ctrl.blockId === blockId) ctrl.close('action');
+		else ctrl?.open(blockId, trigger);
 	};
 
 	// ── Find & Replace controller + highlights ─────────────────────────────
@@ -565,37 +445,15 @@
 	// ── Callout icon picker state ──────────────────────────────────────────
 	let calloutPicker = $state<{ blockId: BlockId; anchor: HTMLElement } | null>(null);
 	$effect(() => {
-		const root = hostEl;
-		if (!root || !calloutIcons) {
+		if (!hostEl || !calloutIcons) {
 			calloutPicker = null;
 			return;
 		}
-		const onCalloutIcon = (event: Event) => {
-			const detail = (event as CustomEvent<{ blockId?: BlockId; anchor?: HTMLElement }>).detail;
-			if (!detail?.blockId || !detail.anchor) return;
-			if (calloutPicker?.blockId === detail.blockId) {
-				calloutPicker = null;
-			} else {
-				calloutPicker = { blockId: detail.blockId, anchor: detail.anchor };
-			}
-		};
-		const onDocDown = (event: MouseEvent) => {
-			if (!calloutPicker) return;
-			const target = event.target as HTMLElement | null;
-			if (
-				target?.closest('[data-document-editor-menu="callout-icons"]') ||
-				target?.closest('[data-edytor-callout-icon]')
-			) {
-				return;
-			}
-			calloutPicker = null;
-		};
-		root.addEventListener('edytor:callout-icon', onCalloutIcon);
-		root.ownerDocument.addEventListener('mousedown', onDocDown);
-		return () => {
-			root.removeEventListener('edytor:callout-icon', onCalloutIcon);
-			root.ownerDocument.removeEventListener('mousedown', onDocDown);
-		};
+		return on(hostEl, 'edytor:callout-icon', (event: Event) => {
+			const { blockId, anchor } = (event as CustomEvent).detail ?? {};
+			if (blockId && anchor)
+				calloutPicker = calloutPicker?.blockId === blockId ? null : { blockId, anchor };
+		});
 	});
 
 	// ── Equation panel state (block & inline equations) ───────────────────
@@ -609,130 +467,84 @@
 		edited?: boolean;
 	} | null>(null);
 
-	const resolveEquationAnchor = (
-		root: HTMLElement | null,
-		blockId: BlockId,
-		atomId?: string
-	): HTMLElement | null => {
-		if (!root) return null;
-		const escBlock = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(blockId) : blockId;
-		if (atomId) {
-			const escAtom = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(atomId) : atomId;
-			const atomEl = root.querySelector(
-				`[data-edytor-block="${escBlock}"] [data-edytor-atom="${escAtom}"]`
-			) as HTMLElement | null;
+	const resolveEquationAnchor = (blockId: BlockId, atomId?: string): HTMLElement | null => {
+		if (!atomId)
 			return (
-				(atomEl?.matches('[data-edytor-inline-equation]')
-					? atomEl
-					: (atomEl?.querySelector('[data-edytor-inline-equation]') as HTMLElement | null)) ??
-				atomEl
+				blockElement(hostEl, blockId, ' [data-edytor-equation]') ?? blockElement(hostEl, blockId)
 			);
-		}
-		return (
-			(root.querySelector(
-				`[data-edytor-block="${escBlock}"] [data-edytor-equation]`
-			) as HTMLElement | null) ??
-			(root.querySelector(`[data-edytor-block="${escBlock}"]`) as HTMLElement | null)
-		);
+		const inline = '[data-edytor-inline-equation]';
+		const atom = blockElement(hostEl, blockId, ` [data-edytor-atom="${escapeId(atomId)}"]`);
+		return atom?.matches(inline) ? atom : (atom?.querySelector<HTMLElement>(inline) ?? atom);
 	};
 
-	const eqTargetKey = $derived(
-		equationTarget ? `${equationTarget.blockId}\0${equationTarget.atomId ?? ''}` : null
-	);
 	const equationAnchor = $derived.by(() => {
-		const key = eqTargetKey;
-		const root = hostEl;
-		if (!key || !root) return null;
-		const sep = key.indexOf('\0');
-		const blockId = key.slice(0, sep);
-		const atomId = key.slice(sep + 1) || undefined;
-		return virtualAnchor(() => {
-			const el = resolveEquationAnchor(root, blockId, atomId);
-			return el ? el.getBoundingClientRect() : null;
-		});
+		if (!equationTarget) return null;
+		const { blockId, atomId } = equationTarget;
+		return virtualAnchor(() => resolveEquationAnchor(blockId, atomId)?.getBoundingClientRect());
 	});
 
-	const updateInlineEquation = (blockId: BlockId, atomId: string, tex: string) => {
-		if (!ed) return;
-		const blk = ed.doc.block(blockId);
-		if (!blk) return;
+	/** An inline equation, and where it is in its block's text. */
+	const findAtom = (blockId: BlockId, atomId: string) => {
 		let offset = 0;
-		for (const run of blk.runs) {
-			if ('atom' in run && run.id === atomId) {
-				if (equationTarget?.atomId === atomId) equationTarget.edited = true;
-				ed.transact((tx) => {
-					tx.splice(blockId, offset, 1, { id: atomId, type: run.type, data: { ...run.data, tex } });
-				});
-				const fresh = resolveEquationAnchor(hostEl, blockId, atomId);
-				if (fresh && equationTarget?.atomId === atomId && equationTarget.anchor !== fresh) {
-					equationTarget.anchor = fresh;
-				}
-				return;
-			}
+		for (const run of ed?.doc.block(blockId)?.runs ?? []) {
+			if ('atom' in run && run.id === atomId) return { run, offset };
 			offset += 'atom' in run ? 1 : run.text.length;
 		}
 	};
 
+	const updateInlineEquation = (blockId: BlockId, atomId: string, tex: string) => {
+		const found = findAtom(blockId, atomId);
+		if (!found) return;
+		const { run, offset } = found;
+		const target = equationTarget?.atomId === atomId ? equationTarget : null;
+		if (target) target.edited = true;
+		ed?.transact((tx) => {
+			tx.splice(blockId, offset, 1, { id: atomId, type: run.type, data: { ...run.data, tex } });
+		});
+		const fresh = resolveEquationAnchor(blockId, atomId);
+		if (fresh && target && target.anchor !== fresh) target.anchor = fresh;
+	};
+
 	const closeEquationPanel = (restoreFocus = false) => {
 		const target = equationTarget;
-		if (target?.atomId && !target.expression.trim() && ed) {
-			if (target.createdEmpty && !target.edited) {
-				ed.undo();
-			} else {
-				const blk = ed.doc.block(target.blockId);
-				let offset = 0;
-				for (const run of blk?.runs ?? []) {
-					if ('atom' in run && run.id === target.atomId) {
-						ed.transact((tx) => {
-							tx.splice(target.blockId, offset, 1);
-							tx.select(caret(target.blockId, offset));
-						});
-						break;
-					}
-					offset += 'atom' in run ? 1 : run.text.length;
-				}
-			}
+		// An inline equation left empty goes.
+		if (target?.atomId && !target.expression.trim()) {
+			const found = findAtom(target.blockId, target.atomId);
+			if (target.createdEmpty && !target.edited) ed?.undo();
+			else if (found)
+				ed?.transact((tx) => {
+					tx.splice(target.blockId, found.offset, 1);
+					tx.select(caret(target.blockId, found.offset));
+				});
 		}
 		equationTarget = null;
 		if (restoreFocus) hostEl?.focus({ preventScroll: true });
 	};
 
 	const openEquationTarget = (blockId: BlockId, atomId?: string, createdEmpty = false): boolean => {
-		const current = ed;
-		const root = hostEl;
-		if (!current || !root || isReadonly) return false;
-		if (
-			equationTarget &&
-			(equationTarget.blockId !== blockId || equationTarget.atomId !== atomId)
-		) {
-			closeEquationPanel(false);
-		}
-		if (atomId) {
-			const inlineEl = resolveEquationAnchor(root, blockId, atomId);
-			if (!inlineEl) return false;
-			const expr = inlineEl.getAttribute('data-tex') ?? '';
-			equationTarget = {
-				blockId,
-				atomId,
-				display: false,
-				expression: expr,
-				anchor: inlineEl,
-				createdEmpty: createdEmpty && !expr.trim(),
-				edited: false
-			};
+		if (!ed || !hostEl || isReadonly) return false;
+		if (equationTarget && (equationTarget.blockId !== blockId || equationTarget.atomId !== atomId))
+			closeEquationPanel();
+		const data = ed.doc.block(blockId);
+		if (!atomId && data?.type !== 'equation') return false;
+		const anchor = resolveEquationAnchor(blockId, atomId);
+		if (!anchor) return false;
+		if (!atomId) {
+			const { tex, expression } = data?.data ?? {};
+			const text = [tex, expression].find((value) => typeof value === 'string') as string;
+			equationTarget = { blockId, display: true, expression: text ?? '', anchor };
 			return true;
 		}
-		const blk = current.doc.block(blockId);
-		if (blk?.type !== 'equation') return false;
-		const anchor = resolveEquationAnchor(root, blockId);
-		if (!anchor) return false;
-		const expr =
-			typeof blk.data?.tex === 'string'
-				? blk.data.tex
-				: typeof blk.data?.expression === 'string'
-					? blk.data.expression
-					: '';
-		equationTarget = { blockId, display: true, expression: expr, anchor };
+		const expression = anchor.getAttribute('data-tex') ?? '';
+		equationTarget = {
+			blockId,
+			atomId,
+			display: false,
+			expression,
+			anchor,
+			createdEmpty: createdEmpty && !expression.trim(),
+			edited: false
+		};
 		return true;
 	};
 
@@ -750,92 +562,129 @@
 			equationTarget = null;
 			return;
 		}
-		const onClick = (event: MouseEvent) => {
-			const target = event.target as HTMLElement | null;
-			if (!target) return;
-			const inlineEl = target.closest('[data-edytor-inline-equation]') as HTMLElement | null;
-			if (inlineEl && root.contains(inlineEl)) {
-				const blockEl = inlineEl.closest('[data-edytor-block]') as HTMLElement | null;
-				const atomEl = inlineEl.closest('[data-edytor-atom]') as HTMLElement | null;
-				const blockId = blockEl?.getAttribute('data-edytor-block');
-				const atomId = atomEl?.getAttribute('data-edytor-atom') ?? undefined;
-				if (blockId && atomId) {
-					openEquationTarget(blockId, atomId, false);
-					return;
-				}
-			}
-			const eqEl = target.closest('[data-edytor-equation]') as HTMLElement | null;
-			if (eqEl && root.contains(eqEl)) {
-				const blockEl = eqEl.closest('[data-edytor-block]') as HTMLElement | null;
-				const blockId = blockEl?.getAttribute('data-edytor-block');
-				if (blockId) openEquationTarget(blockId);
-			}
-		};
-		const onOpenEquation = (event: Event) => {
-			const detail = (event as CustomEvent<{ blockId?: BlockId; atomId?: string }>).detail;
-			if (detail?.blockId && openEquationTarget(detail.blockId, detail.atomId, true)) {
-				event.preventDefault();
-			}
-		};
-		const onOpenBlockMenu = (event: Event) => {
-			if (!blockMenuCtrl) return;
-			const detail = (event as CustomEvent<{ blockId?: BlockId }>).detail;
-			const id =
-				detail?.blockId ??
-				(current.selection?.kind === 'range'
-					? current.selection.focus.block
-					: current.selection?.ids[0]);
-			if (!id || !current.doc.block(id)) return;
-			const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
-			const blockEl = root.querySelector(`[data-edytor-block="${esc}"]`) as HTMLElement | null;
-			blockMenuCtrl.open(id, blockEl);
-		};
-		const onDocDown = (event: MouseEvent) => {
-			if (!equationTarget) return;
-			const target = event.target as HTMLElement | null;
-			if (
-				target?.closest('[data-edytor-equation-editor]') ||
-				target?.closest('[data-edytor-equation]') ||
-				target?.closest('[data-edytor-inline-equation]')
-			) {
-				return;
-			}
-			closeEquationPanel(false);
-		};
-		root.addEventListener('click', onClick);
-		root.addEventListener('edytor:open-equation', onOpenEquation);
-		root.addEventListener('edytor:open-block-menu', onOpenBlockMenu);
-		root.ownerDocument.addEventListener('mousedown', onDocDown);
-		return () => {
-			root.removeEventListener('click', onClick);
-			root.removeEventListener('edytor:open-equation', onOpenEquation);
-			root.removeEventListener('edytor:open-block-menu', onOpenBlockMenu);
-			root.ownerDocument.removeEventListener('mousedown', onDocDown);
-		};
+		const offs = [
+			on(root, 'click', (event) => {
+				const target = event.target as HTMLElement;
+				const equation = target.closest('[data-edytor-inline-equation], [data-edytor-equation]');
+				if (!equation || !root.contains(equation)) return;
+				const inline = equation.matches('[data-edytor-inline-equation]');
+				const atomId = equation.closest('[data-edytor-atom]')?.getAttribute('data-edytor-atom');
+				const blockId = equation.closest('[data-edytor-block]')?.getAttribute('data-edytor-block');
+				if (blockId && (atomId || !inline))
+					openEquationTarget(blockId, (inline && atomId) || undefined);
+			}),
+			on(root, 'edytor:open-equation', (event: Event) => {
+				const { blockId, atomId } = (event as CustomEvent).detail ?? {};
+				if (blockId && openEquationTarget(blockId, atomId, true)) event.preventDefault();
+			}),
+			on(root, 'edytor:open-block-menu', (event: Event) => {
+				const at = current.selection;
+				const id =
+					(event as CustomEvent).detail?.blockId ??
+					(at?.kind === 'range' ? at.focus.block : at?.ids[0]);
+				if (id && current.doc.block(id)) blockMenuCtrl.current?.open(id, blockElement(root, id));
+			})
+		];
+		return () => offs.forEach((off) => off());
 	});
 
-	// ── Link hover card state ─────────────────────────────────────────────
-	let linkHover = $state<{
-		href: string;
-		blockId: BlockId;
-		linkText: string;
-		anchor: HTMLAnchorElement;
-	} | null>(null);
-	let linkCloseTimer: ReturnType<typeof setTimeout> | null = null;
+	// A press outside closes what a press opened.
+	$effect(() => {
+		const doc = hostEl?.ownerDocument;
+		if (!doc) return;
+		const offs = [
+			onPressOutside(
+				'mousedown',
+				'[data-document-editor-menu="callout-icons"], [data-edytor-callout-icon]',
+				() => (calloutPicker = null),
+				doc
+			),
+			onPressOutside(
+				'mousedown',
+				'[data-edytor-equation-editor], [data-edytor-equation], [data-edytor-inline-equation]',
+				() => closeEquationPanel(),
+				doc
+			),
+			onPressOutside(
+				'mousedown',
+				'[data-edytor-code-language-menu], [data-edytor-code-language]',
+				() => (codeLangTarget = null),
+				doc
+			),
+			onPressOutside(
+				'mousedown',
+				'[data-document-editor-menu="table"], [data-edytor-table-grip]',
+				() => (tableMenu = null),
+				doc
+			),
+			onPressOutside('pointerdown', '[data-edytor-url-paste-menu]', () => (urlPaste = null), doc)
+		];
+		return () => offs.forEach((off) => off());
+	});
 
-	const cancelLinkClose = () => {
-		if (linkCloseTimer !== null) {
-			clearTimeout(linkCloseTimer);
-			linkCloseTimer = null;
+	/**
+	 * What shows over the part of the document under the pointer (`find`, in the document), until the
+	 * pointer has left it and what shows (`card`) for a moment.
+	 */
+	const hoverCard = <T extends { anchor: HTMLElement }>(
+		enabled: () => boolean,
+		card: string,
+		find: (target: Element) => T | null
+	) => {
+		let shown = $state<T | null>(null);
+		const { cancel, schedule } = closeSoon(() => (shown = null));
+		$effect(() => {
+			const root = hostEl;
+			if (!root || !enabled()) {
+				shown = null;
+				return;
+			}
+			const offs = [
+				on(
+					root,
+					'pointermove',
+					({ target }) => {
+						const found = find(target as Element);
+						if (found && root.contains(found.anchor)) {
+							cancel();
+							if (shown?.anchor !== found.anchor) shown = found;
+						} else if (shown && !(target as Element).closest(card)) schedule();
+					},
+					{ passive: true }
+				),
+				on(root, 'pointerleave', () => {
+					if (shown) schedule();
+				})
+			];
+			return () => {
+				cancel();
+				offs.forEach((off) => off());
+			};
+		});
+		return {
+			get current() {
+				return shown;
+			},
+			hide: () => (shown = null),
+			cancel,
+			schedule
+		};
+	};
+	const blockIdOf = (el: Element | null | undefined) =>
+		el?.closest('[data-edytor-block]')?.getAttribute('data-edytor-block');
+
+	// ── Link hover card state ─────────────────────────────────────────────
+	const linkHover = hoverCard(
+		() => true,
+		'[data-edytor-link-card]',
+		(target) => {
+			const anchor = target.closest<HTMLAnchorElement>('a[href]');
+			const blockId = blockIdOf(anchor);
+			const href = anchor?.getAttribute('href');
+			if (!anchor || !blockId || !href) return null;
+			return { href, blockId, linkText: anchor.textContent ?? '', anchor };
 		}
-	};
-	const scheduleLinkClose = () => {
-		if (linkCloseTimer !== null) return;
-		linkCloseTimer = setTimeout(() => {
-			linkCloseTimer = null;
-			linkHover = null;
-		}, 160);
-	};
+	);
 
 	const findLinkRunRange = (
 		current: Editor,
@@ -868,102 +717,29 @@
 		return fallback;
 	};
 
-	$effect(() => {
-		const root = hostEl;
-		if (!root) {
-			linkHover = null;
-			return;
-		}
-		const onMove = (event: PointerEvent) => {
-			const target = event.target as HTMLElement | null;
-			const a = target?.closest('a[href]') as HTMLAnchorElement | null;
-			if (a && root.contains(a)) {
-				const blockEl = a.closest('[data-edytor-block]') as HTMLElement | null;
-				const blockId = blockEl?.getAttribute('data-edytor-block');
-				const href = a.getAttribute('href') ?? '';
-				if (blockId && href) {
-					cancelLinkClose();
-					if (linkHover?.anchor !== a) {
-						linkHover = { href, blockId, linkText: a.textContent ?? '', anchor: a };
-					}
-					return;
-				}
-			}
-			if (linkHover && !target?.closest('[data-edytor-link-card]')) {
-				scheduleLinkClose();
-			}
-		};
-		const onLeave = () => {
-			if (linkHover) scheduleLinkClose();
-		};
-		root.addEventListener('pointermove', onMove, { passive: true });
-		root.addEventListener('pointerleave', onLeave);
-		return () => {
-			cancelLinkClose();
-			root.removeEventListener('pointermove', onMove);
-			root.removeEventListener('pointerleave', onLeave);
-		};
-	});
+	/** Acts on the text of the hovered link, then hides its card. */
+	const onLink = (act: (current: Editor, blockId: BlockId, start: number, end: number) => void) =>
+		isReadonly
+			? undefined
+			: () => {
+					const link = linkHover.current;
+					if (!link || !ed) return;
+					const range = findLinkRunRange(ed, link.blockId, link.href, link.linkText);
+					if (range) act(ed, link.blockId, range.start, range.end);
+					linkHover.hide();
+				};
 
 	// ── Image toolbar state ───────────────────────────────────────────────
-	let imageTarget = $state<{ blockId: BlockId; anchor: HTMLElement } | null>(null);
-	let imageCloseTimer: ReturnType<typeof setTimeout> | null = null;
-
-	const cancelImageClose = () => {
-		if (imageCloseTimer !== null) {
-			clearTimeout(imageCloseTimer);
-			imageCloseTimer = null;
+	const imageHover = hoverCard(
+		() => !!ed && !isReadonly && imageToolbar,
+		'[data-image-toolbar], [data-edytor-image-alt-panel]',
+		(target) => {
+			const image = target.closest<HTMLElement>('[data-edytor-type="image"]');
+			const blockId = image?.getAttribute('data-edytor-block');
+			if (!image || !blockId) return null;
+			return { blockId, anchor: image.querySelector<HTMLElement>('.v9-image-media') ?? image };
 		}
-	};
-	const scheduleImageClose = () => {
-		if (imageCloseTimer !== null) return;
-		imageCloseTimer = setTimeout(() => {
-			imageCloseTimer = null;
-			imageTarget = null;
-		}, 160);
-	};
-
-	$effect(() => {
-		const root = hostEl;
-		const current = ed;
-		if (!root || !current || isReadonly || !imageToolbar) {
-			imageTarget = null;
-			return;
-		}
-		const onMove = (event: PointerEvent) => {
-			const target = event.target as HTMLElement | null;
-			const imgBlock = target?.closest('[data-edytor-type="image"]') as HTMLElement | null;
-			if (imgBlock && root.contains(imgBlock)) {
-				const blockId = imgBlock.getAttribute('data-edytor-block');
-				if (blockId) {
-					cancelImageClose();
-					const anchor =
-						(imgBlock.querySelector('.v9-image-media') as HTMLElement | null) ?? imgBlock;
-					if (imageTarget?.blockId !== blockId || imageTarget.anchor !== anchor) {
-						imageTarget = { blockId, anchor };
-					}
-					return;
-				}
-			}
-			if (
-				imageTarget &&
-				!target?.closest('[data-image-toolbar]') &&
-				!target?.closest('[data-edytor-image-alt-panel]')
-			) {
-				scheduleImageClose();
-			}
-		};
-		const onLeave = () => {
-			if (imageTarget) scheduleImageClose();
-		};
-		root.addEventListener('pointermove', onMove, { passive: true });
-		root.addEventListener('pointerleave', onLeave);
-		return () => {
-			cancelImageClose();
-			root.removeEventListener('pointermove', onMove);
-			root.removeEventListener('pointerleave', onLeave);
-		};
-	});
+	);
 
 	// ── Chrome-active marker, CodeHeader + LanguageMenu, and MediaEmpty islands ──
 	const MEDIA_EMPTY_KINDS = new Set<string>([
@@ -987,162 +763,85 @@
 		}
 		root.setAttribute('data-edytor-chrome-active', 'true');
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Imperative DOM island cache scoped to this effect.
-		const codeMounts = new Map<
+		const islands = new Map<
 			BlockId,
-			{ slot: HTMLElement; header: HTMLElement; inst: Record<string, unknown> }
+			{ type: string; host: HTMLElement; slot: HTMLElement; inst: Record<string, unknown> }
 		>();
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Imperative DOM island cache scoped to this effect.
-		const mediaMounts = new Map<
-			BlockId,
-			{ slot: HTMLElement; kind: MediaEmptyKind; host: HTMLElement; inst: Record<string, unknown> }
-		>();
-		const esc = (id: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id);
 
 		const isEmptyMedia = (id: BlockId, type: string, data: Record<string, unknown>): boolean => {
-			if (isMediaUploading(current, id)) return false;
+			if (!mountEmpty || !MEDIA_EMPTY_KINDS.has(type) || isMediaUploading(current, id))
+				return false;
 			if (type === 'image') return !safeImageSrc(data.src);
 			if (type === 'embed' || type === 'bookmark') return !safeWebUrl(data.url ?? data.src);
 			return !safeMediaSrc(data.src);
 		};
 
-		const dropCode = (id: BlockId) => {
-			const entry = codeMounts.get(id);
-			if (!entry) return;
-			void unmount(entry.inst);
-			entry.slot.remove();
-			codeMounts.delete(id);
+		const drop = (id: BlockId) => {
+			const island = islands.get(id);
+			if (!island) return;
+			void unmount(island.inst);
+			island.slot.remove();
+			islands.delete(id);
 			if (codeLangTarget?.blockId === id) codeLangTarget = null;
 		};
 
-		const dropMedia = (id: BlockId) => {
-			const entry = mediaMounts.get(id);
-			if (!entry) return;
-			void unmount(entry.inst);
-			entry.slot.remove();
-			mediaMounts.delete(id);
-		};
-
-		const syncOne = (id: BlockId) => {
+		/** Gives a block the island it needs (a code block's header, an empty media's field), or none. */
+		const sync = (id: BlockId) => {
 			const blk = current.doc.block(id);
-			if (!blk) {
-				dropCode(id);
-				dropMedia(id);
-				return;
-			}
-			if (blk.type === 'code') {
-				dropMedia(id);
-				const prev = codeMounts.get(id);
-				if (prev && prev.slot.isConnected && prev.header.isConnected) return;
-				const header = root.querySelector(
-					`[data-edytor-block="${esc(id)}"] > [data-edytor-code-header]`
-				) as HTMLElement | null;
-				if (!header) {
-					dropCode(id);
-					return;
-				}
-				if (prev) dropCode(id);
-				const slot = root.ownerDocument.createElement('div');
-				slot.className = 'edytor-code-header-slot';
-				slot.setAttribute('data-edytor-control', '');
-				header.appendChild(slot);
-				const inst = mount(DocumentEditorCodeHeader, {
-					target: slot,
-					context: contexts,
-					props: {
-						editor: current,
-						blockId: id,
-						editable: !ro,
-						onOpenLanguages: (trigger: HTMLElement) => {
-							codeLangTarget =
-								codeLangTarget?.blockId === id ? null : { blockId: id, anchor: trigger };
+			const code = blk?.type === 'code';
+			if (!blk || (!code && !isEmptyMedia(id, blk.type, blk.data))) return drop(id);
+			const last = islands.get(id);
+			if (last?.type === blk.type && last.slot.isConnected && last.host.isConnected) return;
+			drop(id);
+			const host = blockElement(root, id, code ? ' > [data-edytor-code-header]' : '');
+			if (!host) return;
+			const slot = root.ownerDocument.createElement('div');
+			slot.className = code ? 'edytor-code-header-slot' : 'edytor-media-empty-slot';
+			slot.setAttribute('data-edytor-control', '');
+			if (!code) slot.contentEditable = 'false';
+			host.appendChild(slot);
+			const kind = blk.type as MediaEmptyKind;
+			const island = { target: slot, context: contexts };
+			const inst = code
+				? mount(DocumentEditorCodeHeader, {
+						...island,
+						props: {
+							editor: current,
+							blockId: id,
+							editable: !ro,
+							onOpenLanguages: (anchor: HTMLElement) => {
+								codeLangTarget = codeLangTarget?.blockId === id ? null : { blockId: id, anchor };
+							}
 						}
-					}
-				});
-				codeMounts.set(id, { slot, header, inst });
-				return;
-			}
-			dropCode(id);
-			if (mountEmpty && MEDIA_EMPTY_KINDS.has(blk.type) && isEmptyMedia(id, blk.type, blk.data)) {
-				const kind = blk.type as MediaEmptyKind;
-				const prev = mediaMounts.get(id);
-				if (prev && prev.kind === kind && prev.slot.isConnected && prev.host.isConnected) return;
-				const blockEl = root.querySelector(
-					`[data-edytor-block="${esc(id)}"]`
-				) as HTMLElement | null;
-				if (!blockEl) {
-					dropMedia(id);
-					return;
-				}
-				if (prev) dropMedia(id);
-				const resolvedUpload =
-					upload ??
-					(kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'file'
-						? mediaUploaderOf(current, kind)
-						: undefined);
-				const slot = root.ownerDocument.createElement('div');
-				slot.className = 'edytor-media-empty-slot';
-				slot.setAttribute('data-edytor-control', '');
-				slot.contentEditable = 'false';
-				blockEl.appendChild(slot);
-				const inst = mount(DocumentEditorMediaEmpty, {
-					target: slot,
-					context: contexts,
-					props: { editor: current, blockId: id, kind, upload: resolvedUpload, readonly: ro }
-				});
-				mediaMounts.set(id, { slot, kind, host: blockEl, inst });
-				return;
-			}
-			dropMedia(id);
+					})
+				: mount(DocumentEditorMediaEmpty, {
+						...island,
+						props: {
+							editor: current,
+							blockId: id,
+							kind,
+							upload:
+								upload ??
+								(kind === 'embed' || kind === 'bookmark'
+									? undefined
+									: mediaUploaderOf(current, kind)),
+							readonly: ro
+						}
+					});
+			islands.set(id, { type: blk.type, host, slot, inst });
 		};
 
-		const syncIslands = (change?: ChangeReport) => {
-			if (!change) {
-				for (const id of current.doc.order()) syncOne(id);
-				return;
-			}
-			for (const id of change.removed) {
-				dropCode(id);
-				dropMedia(id);
-			}
-			for (const id of change.dirty) syncOne(id);
-			if (change.orderChanged.size > 0) {
-				for (const [id, entry] of [...codeMounts]) {
-					if (!entry.slot.isConnected) syncOne(id);
-				}
-				for (const [id, entry] of [...mediaMounts]) {
-					if (!entry.slot.isConnected) syncOne(id);
-				}
-			}
-		};
-
-		syncIslands();
-		const offChange = current.onChange((c) => syncIslands(c));
-		const onDocDown = (event: MouseEvent) => {
-			if (!codeLangTarget) return;
-			const target = event.target as HTMLElement | null;
-			if (
-				target?.closest('[data-edytor-code-language-menu]') ||
-				target?.closest('[data-edytor-code-language]')
-			) {
-				return;
-			}
-			codeLangTarget = null;
-		};
-		root.ownerDocument.addEventListener('mousedown', onDocDown);
+		for (const id of current.doc.order()) sync(id);
+		const offChange = current.onChange((change) => {
+			change.removed.forEach(drop);
+			change.dirty.forEach(sync);
+			if (!change.orderChanged.size) return;
+			for (const [id, { slot }] of [...islands]) if (!slot.isConnected) sync(id);
+		});
 		return () => {
 			offChange();
-			root.ownerDocument.removeEventListener('mousedown', onDocDown);
 			root.removeAttribute('data-edytor-chrome-active');
-			for (const entry of codeMounts.values()) {
-				void unmount(entry.inst);
-				entry.slot.remove();
-			}
-			codeMounts.clear();
-			for (const entry of mediaMounts.values()) {
-				void unmount(entry.inst);
-				entry.slot.remove();
-			}
-			mediaMounts.clear();
+			[...islands.keys()].forEach(drop);
 			codeLangTarget = null;
 		};
 	});
@@ -1154,84 +853,43 @@
 		rowIndex: number;
 		colIndex: number;
 		tableEl: HTMLElement;
-		rowEl: HTMLElement;
 		cellEl: HTMLElement;
 	};
 	let tableHover = $state<TableHover | null>(null);
-	let tableRect = $state<{ width: number; height: number } | null>(null);
-
+	const hoveredTable = $derived(tableHover?.tableEl);
+	let tableSize = $state([0, 0]);
 	$effect(() => {
-		const th = tableHover;
-		const current = ed;
-		if (!th || !current) {
-			tableRect = null;
-			return;
-		}
-		const el = th.tableEl;
-		const win = el.ownerDocument.defaultView;
-		let raf = 0;
-		let lastW = -1;
-		let lastH = -1;
-		const measure = () => {
-			if (!el.isConnected) return;
-			const r = el.getBoundingClientRect();
-			const width = Math.round(r.width);
-			const height = Math.round(r.height);
-			if (lastW !== width || lastH !== height) {
-				lastW = width;
-				lastH = height;
-				tableRect = { width, height };
-			}
-		};
-		const schedule = () => {
-			if (raf) return;
-			if (win?.requestAnimationFrame) {
-				raf = win.requestAnimationFrame(() => {
-					raf = 0;
-					measure();
-				});
-			} else {
-				measure();
-			}
-		};
-		measure();
-		const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-		ro?.observe(el);
-		win?.addEventListener('resize', schedule, { passive: true });
-		const offChange = current.onChange((c) => {
-			if (c.dirty.has(th.tableId) || c.orderChanged.has(th.tableId)) schedule();
-		});
-		return () => {
-			if (raf) win?.cancelAnimationFrame?.(raf);
-			ro?.disconnect();
-			win?.removeEventListener('resize', schedule);
-			offChange();
-		};
+		if (!hoveredTable) return;
+		return onResize(hoveredTable, (...size) => (tableSize = size), 'border-box');
 	});
 
-	let tableMenu = $state<{
-		kind: 'row' | 'column';
-		tableId: BlockId;
-		rowId: BlockId;
-		rowIndex: number;
-		colIndex: number;
-		anchor: HTMLElement;
-	} | null>(null);
+	let tableMenu = $state<(TableHover & { kind: 'row' | 'column'; anchor: HTMLElement }) | null>(
+		null
+	);
 	let tableDragging = $state(false);
-	let tableCloseTimer: ReturnType<typeof setTimeout> | null = null;
+	const tableClosing = closeSoon(() => {
+		if (!tableMenu && !tableDragging) tableHover = null;
+	});
 
-	const cancelTableClose = () => {
-		if (tableCloseTimer !== null) {
-			clearTimeout(tableCloseTimer);
-			tableCloseTimer = null;
-		}
-	};
-	const scheduleTableClose = () => {
-		if (tableCloseTimer !== null) return;
-		tableCloseTimer = setTimeout(() => {
-			tableCloseTimer = null;
-			if (!tableMenu && !tableDragging) tableHover = null;
-		}, 160);
+	/** A grip sits on the table's edge, facing the hovered cell. */
+	const onTableEdge = (place: (table: DOMRect, cell: DOMRect) => DOMRect) =>
+		virtualAnchor(
+			() =>
+				tableHover &&
+				place(tableHover.tableEl.getBoundingClientRect(), tableHover.cellEl.getBoundingClientRect())
+		);
+	const rowEdge = onTableEdge((table, cell) => new DOMRect(table.left, cell.top, 0, cell.height));
+	const columnEdge = onTableEdge((table, cell) => new DOMRect(cell.left, table.top, cell.width, 0));
+	const rowGrip = floatPosition(() => rowEdge, { placement: 'left', gap: -9 });
+	const columnGrip = floatPosition(() => columnEdge, { placement: 'top', gap: -9 });
+	const rowAdd = floatPosition(() => hoveredTable, { placement: 'bottom', gap: 4 });
+	const columnAdd = floatPosition(() => hoveredTable, { placement: 'right', gap: 4 });
+
+	const toggleTableMenu = (kind: 'row' | 'column', anchor: HTMLElement) => {
+		if (!tableHover) return;
+		const { rowId, colIndex } = tableHover;
+		const same = kind === 'row' ? tableMenu?.rowId === rowId : tableMenu?.colIndex === colIndex;
+		tableMenu = same && tableMenu?.kind === kind ? null : { ...tableHover, kind, anchor };
 	};
 
 	$effect(() => {
@@ -1243,63 +901,44 @@
 			return;
 		}
 		const doc = root.ownerDocument;
-		const onMove = (event: PointerEvent) => {
-			if (dndActive || blockMenuOpen || tableDragging) return;
-			const target = event.target as HTMLElement | null;
-			if (
-				target?.closest('[data-edytor-table-chrome]') ||
-				target?.closest('[data-document-editor-menu="table"]')
-			) {
-				cancelTableClose();
-				return;
-			}
-			const cellEl = target?.closest('[data-edytor-type="tableCell"]') as HTMLElement | null;
-			if (cellEl && root.contains(cellEl)) {
-				const rowEl = cellEl.closest('[data-edytor-type="tableRow"]') as HTMLElement | null;
-				const tableEl = rowEl?.closest('[data-edytor-type="table"]') as HTMLElement | null;
-				const tableId = tableEl?.getAttribute('data-edytor-block');
-				const rowId = rowEl?.getAttribute('data-edytor-block');
-				const cellId = cellEl.getAttribute('data-edytor-block');
-				if (tableId && rowId && cellId && tableEl && rowEl) {
-					cancelTableClose();
+		const offs = [
+			on(
+				doc,
+				'pointermove',
+				(event) => {
+					if (dndActive || blockMenuOpen || tableDragging) return;
+					const target = event.target instanceof Element ? event.target : null;
+					if (target?.closest('[data-edytor-table-chrome], [data-document-editor-menu="table"]'))
+						return tableClosing.cancel();
+					const cellEl = target?.closest<HTMLElement>('[data-edytor-type="tableCell"]');
+					const rowEl = cellEl?.closest('[data-edytor-type="tableRow"]');
+					const tableEl = rowEl?.closest<HTMLElement>('[data-edytor-type="table"]');
+					const cellId = blockIdOf(cellEl);
+					const rowId = blockIdOf(rowEl);
+					const tableId = blockIdOf(tableEl);
+					if (!cellEl || !tableEl || !cellId || !rowId || !tableId || !root.contains(cellEl)) {
+						if (tableHover) tableClosing.schedule();
+						return;
+					}
+					tableClosing.cancel();
 					const rowIndex = current.doc.children(tableId).indexOf(rowId);
 					const colIndex = current.doc.children(rowId).indexOf(cellId);
-					if (rowIndex >= 0 && colIndex >= 0) {
-						if (
-							tableHover?.tableId !== tableId ||
-							tableHover.rowId !== rowId ||
-							tableHover.colIndex !== colIndex
-						) {
-							tableHover = { tableId, rowId, rowIndex, colIndex, tableEl, rowEl, cellEl };
-						}
-					}
-					return;
-				}
-			}
-			if (tableHover) scheduleTableClose();
-		};
-		const onLeave = () => {
-			if (tableHover) scheduleTableClose();
-		};
-		const onDocDown = (event: MouseEvent) => {
-			if (!tableMenu) return;
-			const target = event.target as HTMLElement | null;
-			if (
-				target?.closest('[data-document-editor-menu="table"]') ||
-				target?.closest('[data-edytor-table-grip]')
-			) {
-				return;
-			}
-			tableMenu = null;
-		};
-		doc.addEventListener('pointermove', onMove, { passive: true });
-		doc.addEventListener('pointerleave', onLeave);
-		doc.addEventListener('mousedown', onDocDown);
+					const same =
+						tableHover?.cellEl === cellEl &&
+						tableHover.rowIndex === rowIndex &&
+						tableHover.colIndex === colIndex;
+					if (!same && rowIndex >= 0 && colIndex >= 0)
+						tableHover = { tableId, rowId, rowIndex, colIndex, tableEl, cellEl };
+				},
+				{ passive: true }
+			),
+			on(doc, 'pointerleave', () => {
+				if (tableHover) tableClosing.schedule();
+			})
+		];
 		return () => {
-			cancelTableClose();
-			doc.removeEventListener('pointermove', onMove);
-			doc.removeEventListener('pointerleave', onLeave);
-			doc.removeEventListener('mousedown', onDocDown);
+			tableClosing.cancel();
+			offs.forEach((off) => off());
 		};
 	});
 
@@ -1312,96 +951,51 @@
 			urlPaste = null;
 			return;
 		}
-		const offPaste = onUrlPaste(current, ({ blockId, url }) => {
-			const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(blockId) : blockId;
-			const anchor =
-				(root.querySelector(`[data-edytor-block="${safeId}"]`) as HTMLElement | null) ?? root;
-			urlPaste = { blockId, url, anchor };
+		return onUrlPaste(current, ({ blockId, url }) => {
+			urlPaste = { blockId, url, anchor: blockElement(root, blockId) ?? root };
 		});
-		const onDocDown = (e: PointerEvent) => {
-			if (!urlPaste || !(e.target instanceof Node)) return;
-			const el = e.target.nodeType === 1 ? (e.target as HTMLElement) : e.target.parentElement;
-			if (el?.closest('[data-edytor-url-paste-menu]')) return;
-			urlPaste = null;
-		};
-		const doc = root.ownerDocument;
-		doc.addEventListener('pointerdown', onDocDown, true);
-		return () => {
-			offPaste();
-			doc.removeEventListener('pointerdown', onDocDown, true);
-		};
 	});
 
 	const urlPasteOptions = $derived.by<UrlPasteOption[]>(() => {
 		const up = urlPaste;
 		const current = ed;
 		if (!up || !current) return [];
-		const opts: UrlPasteOption[] = [
-			{
-				id: 'link',
-				run: () => {
-					hostEl?.focus({ preventScroll: true });
-				}
+		const focusHost = () => hostEl?.focus({ preventScroll: true });
+		/** The pasted line becomes a block of its own, in one step of the history. */
+		const become = (type: 'embed' | 'bookmark') => ({
+			id: type,
+			run: () => {
+				current.backend.stopCapturing();
+				current.transact((tx) => {
+					if (!tx.doc.block(up.blockId)) return;
+					const len = tx.doc.lengthOf(up.blockId);
+					if (len > 0) tx.splice(up.blockId, 0, len);
+					tx.patch(up.blockId, { type, data: { url: up.url } });
+					tx.select({ kind: 'blocks', ids: [up.blockId] });
+				});
+				current.backend.stopCapturing();
+				focusHost();
 			}
-		];
-		const embed = embedSourceOf(up.url);
-		if (embed && current.blocks.has('embed')) {
-			opts.push({
-				id: 'embed',
-				run: () => {
-					current.backend.stopCapturing();
-					current.transact((tx) => {
-						if (!tx.doc.block(up.blockId)) return;
-						const len = tx.doc.lengthOf(up.blockId);
-						if (len > 0) tx.splice(up.blockId, 0, len);
-						tx.patch(up.blockId, { type: 'embed', data: { url: up.url } });
-						tx.select({ kind: 'blocks', ids: [up.blockId] });
-					});
-					current.backend.stopCapturing();
-					hostEl?.focus({ preventScroll: true });
-				}
-			});
-		}
-		if (current.blocks.has('bookmark')) {
-			opts.push({
-				id: 'bookmark',
-				run: () => {
-					current.backend.stopCapturing();
-					current.transact((tx) => {
-						if (!tx.doc.block(up.blockId)) return;
-						const len = tx.doc.lengthOf(up.blockId);
-						if (len > 0) tx.splice(up.blockId, 0, len);
-						tx.patch(up.blockId, { type: 'bookmark', data: { url: up.url } });
-						tx.select({ kind: 'blocks', ids: [up.blockId] });
-					});
-					current.backend.stopCapturing();
-					hostEl?.focus({ preventScroll: true });
-				}
-			});
-		}
+		});
+		const opts: UrlPasteOption[] = [{ id: 'link', run: focusHost }];
+		if (embedSourceOf(up.url) && current.blocks.has('embed')) opts.push(become('embed'));
+		if (current.blocks.has('bookmark')) opts.push(become('bookmark'));
 		return opts;
 	});
 
 	// ── Comments state ─────────────────────────────────────────────────────
-	let commentsState = $state<CommentsState>({ threads: [], activeThreadId: null });
+	const commentsState = useControllerState(() => comments);
+	const threads = $derived(commentsState.current?.threads ?? []);
 	$effect(() => {
-		if (!comments) {
-			commentsState = { threads: [], activeThreadId: null };
-			commentingDraft = false;
-			commentDraftSelection = null;
-			return;
-		}
-		commentsState = comments.state;
-		return comments.subscribe((next) => {
-			commentsState = next;
-		});
+		if (comments) return;
+		commentingDraft = false;
+		commentDraftSelection = null;
 	});
 
 	$effect(() => {
 		const root = hostEl;
 		const ctrl = comments;
-		const threads = commentsState.threads;
-		const activeId = commentsState.activeThreadId;
+		const activeId = commentsState.current?.activeThreadId;
 		if (!root || !ctrl) return;
 		const resolvedMap = new Map(threads.map((item) => [item.id, Boolean(item.resolved)]));
 		for (const markEl of root.querySelectorAll<HTMLElement>('[data-comment-id]')) {
@@ -1432,35 +1026,52 @@
 		return () => root.removeEventListener('click', onClick);
 	});
 
-	const visibleThreads = $derived(
-		commentsState.threads.filter((item) => showResolvedComments || !item.resolved)
-	);
+	const visibleThreads = $derived(threads.filter((item) => showResolvedComments || !item.resolved));
 
-	// ── Suggestions state ──────────────────────────────────────────────────
-	const EMPTY_REVIEW_STATE: ReviewState = {
-		mode: 'edit',
-		suggesting: false,
-		access: 'write',
-		items: [],
-		changes: []
-	};
-	let suggestionsState = $state<ReviewState>(EMPTY_REVIEW_STATE);
-	$effect(() => {
-		if (!suggestions) {
-			suggestionsState = EMPTY_REVIEW_STATE;
-			return;
-		}
-		suggestionsState = suggestions.state;
-		return suggestions.subscribe((next) => {
-			suggestionsState = next;
-		});
-	});
+	const review = useControllerState(() => suggestions);
 </script>
 
+<!-- A table's grip or `+`, beside what it acts on. -->
+{#snippet tablePart(
+	kind: 'row' | 'column',
+	mode: 'grip' | 'add',
+	place: Attachment<HTMLElement>,
+	style?: string
+)}
+	{#if ed && tableHover}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="z-35 flex items-center justify-center"
+			data-edytor-table-chrome
+			onpointerenter={tableClosing.cancel}
+			onpointerleave={tableClosing.schedule}
+			{style}
+			{@attach place}
+		>
+			<DocumentEditorTableChrome
+				editor={ed}
+				tableId={tableHover.tableId}
+				tableEl={tableHover.tableEl}
+				rowIndex={tableHover.rowIndex}
+				colIndex={tableHover.colIndex}
+				{kind}
+				{mode}
+				onDragChange={(dragging) => {
+					tableDragging = dragging;
+					if (!dragging) return;
+					tableClosing.cancel();
+					tableMenu = null;
+				}}
+				onOpenMenu={(trigger) => toggleTableMenu(kind, trigger)}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
 {#if ed}
-	{#if toolbarCtrl}
+	{#if toolbarCtrl.current}
 		<DocumentEditorToolbar
-			controller={toolbarCtrl}
+			controller={toolbarCtrl.current}
 			editor={ed}
 			host={hostEl}
 			onComment={comments && !isReadonly
@@ -1471,24 +1082,25 @@
 				: undefined}
 		/>
 	{/if}
-	{#if slashCtrl}
+	{#if slashCtrl.current}
 		<DocumentEditorSlashMenu
-			controller={slashCtrl}
+			controller={slashCtrl.current}
 			host={hostEl}
-			searchable={slashSearchable}
-			anchor={slashSearchable ? slashInsertAnchor : undefined}
+			searchable={!!slashInsertAnchor}
+			anchor={slashInsertAnchor}
 		/>
 	{/if}
 	{#if urlPaste && urlPasteOptions.length > 0 && !isReadonly}
 		<DocumentEditorUrlPasteMenu
 			options={urlPasteOptions}
+			host={hostEl}
 			anchor={urlPaste.anchor}
 			onClose={() => (urlPaste = null)}
 		/>
 	{/if}
-	{#if handlesCtrl}
+	{#if handlesCtrl.current}
 		<DocumentEditorBlockHandle
-			controller={handlesCtrl}
+			controller={handlesCtrl.current}
 			editor={ed}
 			host={hostEl}
 			draggable={Boolean(dnd)}
@@ -1496,13 +1108,13 @@
 			pinnedBlockId={blockMenuOpen ? blockMenuBlockId : null}
 			menuId={blockMenuId}
 			hidden={dndActive || (!handleHovering && !blockMenuOpen)}
-			onAdd={slashCtrl ? openPlusInsertMenu : undefined}
+			onAdd={slashCtrl.current ? openPlusInsertMenu : undefined}
 			onOpenMenu={openBlockMenu}
 		/>
 	{/if}
-	{#if blockMenuCtrl}
+	{#if blockMenuCtrl.current}
 		<DocumentEditorBlockMenu
-			controller={blockMenuCtrl}
+			controller={blockMenuCtrl.current}
 			editor={ed}
 			anchor={blockMenuAnchor}
 			menuId={blockMenuId}
@@ -1532,188 +1144,40 @@
 			onClose={() => closeEquationPanel(true)}
 		/>
 	{/if}
-	{#if linkHover}
+	{#if linkHover.current}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="contents" onpointerenter={cancelLinkClose} onpointerleave={scheduleLinkClose}>
+		<div class="contents" onpointerenter={linkHover.cancel} onpointerleave={linkHover.schedule}>
 			<DocumentEditorLinkCard
-				href={linkHover.href}
-				anchor={linkHover.anchor}
-				onEdit={!isReadonly
-					? () => {
-							const lh = linkHover;
-							if (!lh || !ed) return;
-							const range = findLinkRunRange(ed, lh.blockId, lh.href, lh.linkText);
-							if (range) {
-								ed.setSelection(
-									rangeSelection(
-										{ block: lh.blockId, offset: range.start },
-										{ block: lh.blockId, offset: range.end }
-									)
-								);
-								hostEl?.focus({ preventScroll: true });
-							}
-							linkHover = null;
-						}
-					: undefined}
-				onRemove={!isReadonly
-					? () => {
-							const lh = linkHover;
-							if (!lh || !ed) return;
-							const range = findLinkRunRange(ed, lh.blockId, lh.href, lh.linkText);
-							if (range) {
-								ed.transact((tx) => {
-									tx.format(lh.blockId, range.start, range.end - range.start, { link: null });
-								});
-							}
-							linkHover = null;
-						}
-					: undefined}
+				href={linkHover.current.href}
+				anchor={linkHover.current.anchor}
+				onEdit={onLink((current, block, start, end) => {
+					current.setSelection(rangeSelection({ block, offset: start }, { block, offset: end }));
+					hostEl?.focus({ preventScroll: true });
+				})}
+				onRemove={onLink((current, block, start, end) => {
+					current.transact((tx) => {
+						tx.format(block, start, end - start, { link: null });
+					});
+				})}
 			/>
 		</div>
 	{/if}
-	{#if imageTarget && !isReadonly}
+	{#if imageHover.current && !isReadonly}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="contents" onpointerenter={cancelImageClose} onpointerleave={scheduleImageClose}>
+		<div class="contents" onpointerenter={imageHover.cancel} onpointerleave={imageHover.schedule}>
 			<DocumentEditorImageToolbar
 				editor={ed}
-				blockId={imageTarget.blockId}
-				anchor={imageTarget.anchor}
+				blockId={imageHover.current.blockId}
+				anchor={imageHover.current.anchor}
 			/>
 		</div>
 	{/if}
 	{#if tableHover && !isReadonly}
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="z-35 flex items-center justify-center"
-			data-edytor-table-chrome
-			onpointerenter={cancelTableClose}
-			onpointerleave={scheduleTableClose}
-			{@attach floatPosition(() => tableHover?.rowEl ?? null, { placement: 'left', gap: -9 })}
-		>
-			<DocumentEditorTableChrome
-				editor={ed}
-				tableId={tableHover.tableId}
-				tableEl={tableHover.tableEl}
-				rowId={tableHover.rowId}
-				rowIndex={tableHover.rowIndex}
-				colIndex={tableHover.colIndex}
-				kind="row"
-				mode="grip"
-				onDragChange={(d) => {
-					tableDragging = d;
-					if (d) {
-						cancelTableClose();
-						tableMenu = null;
-					}
-				}}
-				onOpenMenu={(trigger) => {
-					const th = tableHover;
-					if (!th) return;
-					tableMenu =
-						tableMenu?.kind === 'row' && tableMenu.rowId === th.rowId
-							? null
-							: {
-									kind: 'row',
-									tableId: th.tableId,
-									rowId: th.rowId,
-									rowIndex: th.rowIndex,
-									colIndex: th.colIndex,
-									anchor: trigger
-								};
-				}}
-			/>
-		</div>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="z-35 flex items-center justify-center"
-			data-edytor-table-chrome
-			onpointerenter={cancelTableClose}
-			onpointerleave={scheduleTableClose}
-			{@attach floatPosition(
-				() => {
-					const th = tableHover;
-					if (!th) return null;
-					return {
-						getBoundingClientRect: () => {
-							const tr = th.tableEl.getBoundingClientRect();
-							const cr = th.cellEl.getBoundingClientRect();
-							return {
-								top: tr.top,
-								bottom: tr.top,
-								left: cr.left,
-								right: cr.right,
-								width: cr.width,
-								height: 0,
-								x: cr.left,
-								y: tr.top,
-								toJSON: () => ({})
-							};
-						}
-					};
-				},
-				{ placement: 'top', gap: -9 }
-			)}
-		>
-			<DocumentEditorTableChrome
-				editor={ed}
-				tableId={tableHover.tableId}
-				tableEl={tableHover.tableEl}
-				rowId={tableHover.rowId}
-				rowIndex={tableHover.rowIndex}
-				colIndex={tableHover.colIndex}
-				kind="column"
-				mode="grip"
-				onDragChange={(d) => {
-					tableDragging = d;
-					if (d) {
-						cancelTableClose();
-						tableMenu = null;
-					}
-				}}
-				onOpenMenu={(trigger) => {
-					const th = tableHover;
-					if (!th) return;
-					tableMenu =
-						tableMenu?.kind === 'column' && tableMenu.colIndex === th.colIndex
-							? null
-							: {
-									kind: 'column',
-									tableId: th.tableId,
-									rowId: th.rowId,
-									rowIndex: th.rowIndex,
-									colIndex: th.colIndex,
-									anchor: trigger
-								};
-				}}
-			/>
-		</div>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="z-35 flex items-center justify-center"
-			data-edytor-table-chrome
-			onpointerenter={cancelTableClose}
-			onpointerleave={scheduleTableClose}
-			style:width={tableRect ? `${tableRect.width}px` : undefined}
-			{@attach floatPosition(() => tableHover?.tableEl ?? null, { placement: 'bottom', gap: 4 })}
-		>
-			<DocumentEditorTableChrome editor={ed} tableId={tableHover.tableId} kind="row" mode="add" />
-		</div>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="z-35 flex items-center justify-center"
-			data-edytor-table-chrome
-			onpointerenter={cancelTableClose}
-			onpointerleave={scheduleTableClose}
-			style:height={tableRect ? `${tableRect.height}px` : undefined}
-			{@attach floatPosition(() => tableHover?.tableEl ?? null, { placement: 'right', gap: 4 })}
-		>
-			<DocumentEditorTableChrome
-				editor={ed}
-				tableId={tableHover.tableId}
-				kind="column"
-				mode="add"
-			/>
-		</div>
+		{@const [width, height] = tableSize}
+		{@render tablePart('row', 'grip', rowGrip)}
+		{@render tablePart('column', 'grip', columnGrip)}
+		{@render tablePart('row', 'add', rowAdd, `width:${width}px`)}
+		{@render tablePart('column', 'add', columnAdd, `height:${height}px`)}
 	{/if}
 	{#if codeLangTarget && !isReadonly}
 		<DocumentEditorLanguageMenu
@@ -1728,6 +1192,7 @@
 		<DocumentEditorTableChrome
 			editor={ed}
 			tableId={tableMenu.tableId}
+			tableEl={tableMenu.tableEl}
 			rowId={tableMenu.rowId}
 			rowIndex={tableMenu.rowIndex}
 			colIndex={tableMenu.colIndex}
@@ -1751,9 +1216,9 @@
 	{#if pageLinkCtrl}
 		<DocumentEditorTriggerMenu controller={pageLinkCtrl} kind="page" host={hostEl} />
 	{/if}
-	{#if suggestions && suggestionsState.items.length > 0}
+	{#if suggestions && review.current?.items.length}
 		<div class="gap-xs mt-sm flex flex-col" data-edytor-chrome-suggestions>
-			{#each suggestionsState.items as item (item.id)}
+			{#each review.current.items as item (item.id)}
 				<DocumentEditorSuggestionBar
 					controller={suggestions}
 					suggestion={item}
@@ -1762,9 +1227,9 @@
 			{/each}
 		</div>
 	{/if}
-	{#if comments && (commentingDraft || visibleThreads.length > 0 || commentsState.threads.length > 0)}
+	{#if comments && (commentingDraft || threads.length > 0)}
 		<aside class="gap-sm mt-md flex flex-col" data-edytor-chrome-comments>
-			{#if commentsState.threads.length > 0}
+			{#if threads.length > 0}
 				<DocumentEditorCommentsHeader
 					controller={comments}
 					bind:showResolved={showResolvedComments}
@@ -1790,13 +1255,11 @@
 					controller={comments}
 					{thread}
 					author={commentAuthor}
-					active={commentsState.activeThreadId === thread.id}
+					active={commentsState.current?.activeThreadId === thread.id}
 					readonly={isReadonly}
 				/>
 			{/each}
 		</aside>
 	{/if}
 {/if}
-<div data-edytor-live aria-live="polite" aria-atomic="true" class="sr-only">
-	{liveAnnouncement}
-</div>
+<div {...announcer.regionAttrs} data-edytor-live class="sr-only">{announcer.message}</div>

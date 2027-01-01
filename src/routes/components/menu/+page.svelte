@@ -5,7 +5,7 @@
 	import { Menu, type MenuItem } from '$lib/components/Menu/index.js';
 	import SegmentedControl from '$lib/components/SegmentedControl/SegmentedControl.svelte';
 	import type { Density } from '$lib/types/theme.js';
-	import { densities } from '$lib/utils/tokens.js';
+	import { densities } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import { userIcon } from '$lib/components/Icons/user.js';
 	import { gearIcon } from '$lib/components/Icons/gear.js';

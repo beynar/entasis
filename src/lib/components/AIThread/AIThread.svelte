@@ -12,6 +12,8 @@
 </script>
 
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
+	import { getErrorMessage } from '$lib/utils/errorMessage.js';
+	import { onResize } from '$lib/utils/onResize.js';
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { on } from 'svelte/events';
 	import {
@@ -241,27 +243,12 @@
 		let lastW = element.clientWidth;
 		let lastH = element.clientHeight;
 		cb({ width: lastW, height: lastH });
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const w = last
-				? Math.round(box ? box.inlineSize : last.contentRect.width)
-				: element.clientWidth;
-			const h = last
-				? Math.round(box ? box.blockSize : last.contentRect.height)
-				: element.clientHeight;
+		return onResize(element, (w, h) => {
 			if (w === lastW && h === lastH) return;
 			lastW = w;
 			lastH = h;
 			cb({ width: w, height: h });
 		});
-		observer.observe(element);
-		return () => observer.disconnect();
 	};
 	const virtualizerStore = createVirtualizer<HTMLDivElement, HTMLElement>(
 		untrack(() => ({
@@ -686,20 +673,7 @@
 			syncThreadPosition(node.clientWidth, node.clientHeight, node);
 			lastHeight = viewportHeight;
 		});
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const width = last
-				? Math.round(box ? box.inlineSize : last.contentRect.width)
-				: node.clientWidth;
-			const height = last
-				? Math.round(box ? box.blockSize : last.contentRect.height)
-				: node.clientHeight;
+		return onResize(node, (width, height) => {
 			const wide = width >= TOC_MIN_VIEWPORT_WIDTH;
 			if (viewportWideForToc !== wide) viewportWideForToc = wide;
 			if (height === lastHeight) return;
@@ -710,8 +684,6 @@
 			}
 			syncThreadPosition(width, height, node);
 		});
-		observer.observe(node);
-		return () => observer.disconnect();
 	};
 
 	// Tracks a drag on the transcript. Touch uses touch events: a touch pan cancels its pointer as
@@ -857,10 +829,6 @@
 			questionStates = { ...questionStates, [request.key]: 'pending' };
 			errorMessage = getErrorMessage(error, t.aiThreadQuestionFailed);
 		}
-	}
-
-	function getErrorMessage(error: unknown, fallback: string): string {
-		return error instanceof Error && error.message ? error.message : fallback;
 	}
 </script>
 

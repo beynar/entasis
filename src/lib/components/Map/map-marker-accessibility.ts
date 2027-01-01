@@ -13,6 +13,13 @@ type ManagedAttribute = {
 
 const focusableSelector = 'button, a[href], input, select, textarea, [tabindex]';
 
+/** MapLibre names every marker element; ours carry their own name inside. */
+export function resetMarkerRootAccessibility(markerElement: HTMLElement): void {
+	markerElement.removeAttribute('aria-label');
+	markerElement.removeAttribute('role');
+	markerElement.removeAttribute('tabindex');
+}
+
 export function applyMapMarkerTriggerAccessibility(
 	node: HTMLElement,
 	options: MapMarkerTriggerAccessibilityOptions

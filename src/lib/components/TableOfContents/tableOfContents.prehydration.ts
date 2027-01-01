@@ -1,3 +1,4 @@
+import { serializeForInlineScript } from '$lib/utils/storedState.js';
 import type { TableOfContentsItem, TableOfContentsLevel } from './tableOfContents.props.js';
 
 type TableOfContentsPrehydrationOptions = {
@@ -336,14 +337,4 @@ export function createTableOfContentsPrehydrationScript(
 	document.addEventListener('readystatechange', finalize);
 	renderTableOfContents();
 })();`;
-}
-
-function serializeForInlineScript(value: unknown): string {
-	const serialized = JSON.stringify(value);
-	if (serialized === undefined) throw new TypeError('Unable to serialize pre-hydration options');
-
-	return serialized
-		.replace(/</g, '\\u003c')
-		.replace(/\u2028/g, '\\u2028')
-		.replace(/\u2029/g, '\\u2029');
 }

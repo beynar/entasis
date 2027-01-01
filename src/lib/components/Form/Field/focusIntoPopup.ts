@@ -1,3 +1,5 @@
+import { isCompositionKey } from '$lib/utils/keyboard.js';
+
 const FOCUSABLE =
 	'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -8,7 +10,7 @@ const FOCUSABLE =
  * until it appears. The field's own action button stays out of the Tab order; this is the
  * keyboard's way into the picker.
  */
-export function focusIntoPopup(
+function focusIntoPopup(
 	input: HTMLInputElement,
 	panel: () => HTMLElement | null,
 	preferred?: string
@@ -36,4 +38,30 @@ export function focusIntoPopup(
 		else cancel();
 	};
 	requestAnimationFrame(attempt);
+}
+
+/**
+ * Keyboard users open a picker deliberately: ArrowDown opens it and moves focus into it, and
+ * tabbing through the field never does.
+ */
+export function openPickerOnArrowDown(
+	event: KeyboardEvent & { currentTarget: HTMLInputElement },
+	{
+		disabled,
+		open,
+		panel,
+		focus
+	}: {
+		disabled: boolean;
+		open: () => void;
+		panel: () => HTMLElement | null;
+		focus?: string;
+	}
+): void {
+	if (event.key !== 'ArrowDown' || event.defaultPrevented || isCompositionKey(event) || disabled) {
+		return;
+	}
+	event.preventDefault();
+	open();
+	focusIntoPopup(event.currentTarget, panel, focus);
 }

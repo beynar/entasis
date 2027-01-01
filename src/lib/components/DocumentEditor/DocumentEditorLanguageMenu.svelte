@@ -17,13 +17,13 @@
 
 <script lang="ts">
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
-	import { createAttachmentKey } from 'svelte/attachments';
+	import { useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
 	import { setCodeLanguage, type BlockId, type Editor } from 'edytor/core';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import TextInput from '../Form/TextInput/TextInput.svelte';
 	import { checkIcon } from '../Icons/check.js';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
+	import { focusOnMount, keepFocus, type ChromeAnchor } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
@@ -45,10 +45,10 @@
 	const ui = useDocumentEditorUi();
 	const t = $derived(ui.t);
 	const classes = $derived(ui.classes);
-	const focusKey = createAttachmentKey();
+	const uid = $props.id();
+	const listId = `${uid}-languages`;
 
 	let query = $state('');
-	let selectedIndex = $state(0);
 
 	const filtered = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -58,40 +58,31 @@
 		);
 	});
 
-	$effect(() => {
-		if (selectedIndex >= filtered.length) selectedIndex = Math.max(0, filtered.length - 1);
-	});
-
-	const pick = (item: CodeLanguageOption) => {
-		setCodeLanguage(editor, blockId, item.id);
+	const pick = (id: string) => {
+		setCodeLanguage(editor, blockId, id);
 		onClose?.();
 	};
 
+	const nav = useListNavigation({
+		values: () => filtered.map((item) => item.id),
+		idPrefix: uid,
+		query: () => query,
+		onSelect: pick
+	});
+
 	const onkeydown = (event: KeyboardEvent) => {
 		if (isCompositionKey(event)) return;
-		if (event.key === 'ArrowDown') {
-			event.preventDefault();
-			if (filtered.length) selectedIndex = (selectedIndex + 1) % filtered.length;
-		} else if (event.key === 'ArrowUp') {
-			event.preventDefault();
-			if (filtered.length) selectedIndex = (selectedIndex - 1 + filtered.length) % filtered.length;
-		} else if (event.key === 'Enter') {
-			event.preventDefault();
-			const item = filtered[selectedIndex];
-			if (item) pick(item);
-		} else if (event.key === 'Escape') {
+		if (event.key === 'Escape') {
 			event.preventDefault();
 			onClose?.();
+		} else if (event.key !== 'Home' && event.key !== 'End') {
+			// Home and End move the caret in the query.
+			nav.onKeydown(event);
 		}
 	};
 </script>
 
-<DocumentEditorFloating
-	anchor={() => anchor}
-	offset={4}
-	haspopup="listbox"
-	surface={classes.surface({ size: ui.size })}
->
+<DocumentEditorFloating anchor={() => anchor} offset={4} haspopup="listbox">
 	{#snippet children(floating)}
 		<div
 			{...floating}
@@ -110,32 +101,41 @@
 					onValueChange={(value) => (query = value ?? '')}
 					inputAttrs={{
 						'aria-label': t.documentEditorCodeLanguage,
+						role: 'combobox',
+						'aria-expanded': 'true',
+						'aria-autocomplete': 'list',
+						'aria-controls': listId,
+						'aria-activedescendant': nav.activeDescendant,
 						spellcheck: 'false',
 						autocomplete: 'off',
 						autocapitalize: 'off',
 						onkeydown,
-						[focusKey]: (node: HTMLElement) => node.focus({ preventScroll: true })
+						...focusOnMount
 					}}
 				/>
 			</div>
 			<div
 				class={classes.menuList()}
+				id={listId}
 				role="listbox"
 				data-edytor-code-language-list
 				aria-label={t.documentEditorCodeLanguage}
 			>
-				{#each filtered as item, index (item.id)}
+				{#each filtered as item (item.id)}
+					{@const highlighted = nav.highlighted === item.id}
 					<MenuOption
 						role="option"
 						size={ui.size}
 						density="compact"
-						highlighted={selectedIndex === index}
+						{highlighted}
 						attrs={{
+							id: nav.optionId(item.id),
+							'aria-selected': String(highlighted),
 							'data-edytor-code-language-option': item.id,
 							'data-current': item.id === current ? '' : undefined,
-							onmousemove: () => (selectedIndex = index)
+							onmousemove: (event: MouseEvent) => nav.pointerHighlight(item.id, event)
 						}}
-						onclick={() => pick(item)}
+						onclick={() => pick(item.id)}
 					>
 						<span class="truncate">{item.label}</span>
 						{#if item.id === current}

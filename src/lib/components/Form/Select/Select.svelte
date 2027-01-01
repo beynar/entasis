@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts" generics="Multiple extends boolean = false">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { createSearchInput } from '$lib/utils/searchInput.svelte.js';
 	import { useDefaultDensity, useTheme } from '$lib/components/Theme/theme.state.svelte.js';
 	import { BROWSER } from 'esm-env';
@@ -450,17 +451,7 @@
 			{size}
 			{density}
 			labelFor={false}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						size,
-						disabled: field.disabled
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, { size, disabled: field.disabled })}
 			{...rest}
 		>
 			<button

@@ -26,6 +26,7 @@
 		steadyAnchor,
 		type ChromeAnchor
 	} from './documentEditor.chrome.js';
+	import { useDocumentEditorUi } from './documentEditor.context.js';
 
 	let {
 		anchor,
@@ -33,7 +34,6 @@
 		offset = 8,
 		haspopup = 'menu',
 		hideWithAnchor = true,
-		surface,
 		children: body
 	}: {
 		/** What the panel is placed against (read on every placement). */
@@ -51,8 +51,6 @@
 		 * the viewport, as the find bar stays over a long document).
 		 */
 		hideWithAnchor?: boolean;
-		/** The panel's classes (the theme's `surface`). */
-		surface: string;
 		/**
 		 * The surface's element, spreading what it is handed: its side and alignment
 		 * (`data-side`, `data-align`) and the attachment that lets the panel know it.
@@ -60,6 +58,7 @@
 		children: Snippet<[FloatingContent]>;
 	} = $props();
 
+	const ui = useDocumentEditorUi();
 	const reference = steadyAnchor(() => anchor());
 	const exit = fso();
 	let popover: PopoverState | null = null;
@@ -128,7 +127,7 @@
 	const panelClass = $derived(
 		[
 			'w-auto max-w-none p-0',
-			surface,
+			ui.classes.surface({ size: ui.size }),
 			hideWithAnchor ? 'data-[anchor-hidden]:invisible' : '',
 			hidden ? 'invisible' : ''
 		].join(' ')

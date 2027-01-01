@@ -1,3 +1,4 @@
+import { onResize } from '$lib/utils/onResize.js';
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
 import { BROWSER } from 'esm-env';
 import { onDestroy, untrack } from 'svelte';
@@ -85,15 +86,12 @@ export type PDFViewMode = 'scroll' | 'single';
 /** Direction pages flow and scroll. */
 export type PDFOrientation = 'vertical' | 'horizontal';
 
-const ZOOM_STEP = 0.25;
-
 /** Reads the given values so the enclosing `$effect` depends on them. */
 const track = (...values: unknown[]) => values;
 
 interface PDFViewerOptions {
 	src: string | URL | Uint8Array | ArrayBuffer;
 	password?: string;
-	downloadFileName?: string;
 	onLoad?: (payload: PDFViewerState) => void;
 	onError?: (error: Error) => void;
 	onPageChange?: (page: number) => void;
@@ -136,7 +134,7 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 	private viewport: HTMLElement | null = null;
 	private content: HTMLElement | null = null;
 	private io: IntersectionObserver | null = null;
-	private resizeObserver: ResizeObserver | null = null;
+	private offResize: (() => void) | null = null;
 	private fitTimer: ReturnType<typeof setTimeout> | null = null;
 	private lastFitW = 0;
 	private lastFitH = 0;
@@ -155,18 +153,6 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 	/** True when `page` was updated by scrolling, so the effect must not scroll back. */
 	private pageFromScroll = false;
 
-	get canGoPrevious() {
-		return this.page > 1;
-	}
-	get canGoNext() {
-		return this.page < this.totalPages;
-	}
-	get canZoomIn() {
-		return this.scale < this.maxScale;
-	}
-	get canZoomOut() {
-		return this.scale > this.minScale;
-	}
 	/** Effective rotation applied to a page = its intrinsic /Rotate plus the prop. */
 	rotationFor(pageRotate: number) {
 		return (((pageRotate + this.rotation) % 360) + 360) % 360;
@@ -254,7 +240,7 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 		onDestroy(() => {
 			this.loadToken++;
 			this.io?.disconnect();
-			this.resizeObserver?.disconnect();
+			this.offResize?.();
 			if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
 			void this.doc?.loadingTask.destroy();
 			this.printFrame?.remove();
@@ -372,33 +358,18 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 			};
 			scroller.addEventListener('scroll', onScroll, { passive: true });
 
-			if (typeof ResizeObserver !== 'undefined') {
-				this.resizeObserver = new ResizeObserver((entries) => {
-					if (!this.fit || !this.baseWidth || !this.baseHeight) return;
-					const last = entries[entries.length - 1];
-					const box = last
-						? Array.isArray(last.contentBoxSize)
-							? last.contentBoxSize[0]
-							: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-						: undefined;
-					const w = last
-						? Math.round(box ? box.inlineSize : last.contentRect.width)
-						: scroller.clientWidth;
-					const h = last
-						? Math.round(box ? box.blockSize : last.contentRect.height)
-						: scroller.clientHeight;
-					const needsHeight = this.fit !== 'width' || this.mode === 'single';
-					if (w <= 0 || (w === this.lastFitW && (!needsHeight || h === this.lastFitH))) return;
-					this.lastFitW = w;
-					this.lastFitH = h;
-					this.clearFitTimer();
-					this.fitTimer = setTimeout(() => {
-						this.fitTimer = null;
-						this.applyFit();
-					}, 120);
-				});
-				this.resizeObserver.observe(scroller);
-			}
+			this.offResize = onResize(scroller, (w, h) => {
+				if (!this.fit || !this.baseWidth || !this.baseHeight) return;
+				const needsHeight = this.fit !== 'width' || this.mode === 'single';
+				if (w <= 0 || (w === this.lastFitW && (!needsHeight || h === this.lastFitH))) return;
+				this.lastFitW = w;
+				this.lastFitH = h;
+				this.clearFitTimer();
+				this.fitTimer = setTimeout(() => {
+					this.fitTimer = null;
+					this.applyFit();
+				}, 120);
+			});
 
 			// Now that the scroller + content padding are known, fit.
 			this.applyFit();
@@ -408,8 +379,8 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 				this.io?.disconnect();
 				this.io = null;
 				this.clearFitTimer();
-				this.resizeObserver?.disconnect();
-				this.resizeObserver = null;
+				this.offResize?.();
+				this.offResize = null;
 				this.viewport = null;
 				this.content = null;
 			};
@@ -514,58 +485,14 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 
 	// --- Navigation -----------------------------------------------------------
 
-	/** Direction of the last navigation (1 = forward, -1 = back): drives the
-	 * single-page slide transition. Set synchronously before `page` changes so
-	 * the transition reads the correct value. */
-	direction = $state(0);
-
-	previous = () => {
-		if (this.canGoPrevious) {
-			this.direction = -1;
-			this.page = this.page - 1;
-		}
-	};
-	next = () => {
-		if (this.canGoNext) {
-			this.direction = 1;
-			this.page = this.page + 1;
-		}
-	};
-	goTo = (page: number) => {
-		const target = Math.min(Math.max(Math.floor(page), 1), this.totalPages || 1);
-		if (target > this.page) this.direction = 1;
-		else if (target < this.page) this.direction = -1;
-		this.page = target;
+	private goTo = (page: number) => {
+		this.page = Math.min(Math.max(Math.floor(page), 1), this.totalPages || 1);
 	};
 
 	// --- Zoom + fit -----------------------------------------------------------
 
 	private setScale = (value: number) => {
 		this.scale = Math.min(Math.max(Math.round(value * 100) / 100, this.minScale), this.maxScale);
-	};
-
-	zoomIn = () => {
-		this.clearFitTimer();
-		this.fit = null;
-		this.setScale(this.scale + ZOOM_STEP);
-	};
-	zoomOut = () => {
-		this.clearFitTimer();
-		this.fit = null;
-		this.setScale(this.scale - ZOOM_STEP);
-	};
-	/** Set an absolute zoom (clears fit mode). Used by pinch / ctrl-wheel. */
-	setZoom = (value: number) => {
-		this.clearFitTimer();
-		this.fit = null;
-		this.setScale(value);
-	};
-	zoomBy = (factor: number) => this.setZoom(this.scale * factor);
-
-	setFit = (mode: FitMode) => {
-		this.clearFitTimer();
-		this.fit = mode;
-		this.applyFit();
 	};
 
 	applyFit = () => {
@@ -596,19 +523,6 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 			const availH = vp.clientHeight - padY;
 			this.setScale(Math.min(availW / bw, availH / bh));
 		}
-	};
-
-	rotate = (degrees: number = 90) => {
-		this.rotation = (((this.rotation + degrees) % 360) + 360) % 360;
-	};
-
-	// --- View mode + orientation ----------------------------------------------
-
-	toggleMode = () => {
-		this.mode = this.mode === 'scroll' ? 'single' : 'scroll';
-	};
-	toggleOrientation = () => {
-		this.orientation = this.orientation === 'vertical' ? 'horizontal' : 'vertical';
 	};
 
 	// --- Search ---------------------------------------------------------------
@@ -720,7 +634,7 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 		return { ranges, activeOnPage: active?.page === pageNumber };
 	}
 
-	// --- Download + print -----------------------------------------------------
+	// --- Print ----------------------------------------------------------------
 
 	private getBlob = async (): Promise<Blob> => {
 		if (!this.doc) throw new Error('No document loaded');
@@ -728,23 +642,6 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 		const copy = new Uint8Array(data.byteLength);
 		copy.set(data);
 		return new Blob([copy.buffer], { type: 'application/pdf' });
-	};
-
-	download = async (name?: string) => {
-		const src = this.src;
-		let fromUrl: string | undefined;
-		if (src instanceof URL) fromUrl = src.pathname.split('/').pop();
-		else if (typeof src === 'string') fromUrl = src.split('/').pop()?.split(/[?#]/)[0];
-		const fileName = name || this.downloadFileName || fromUrl || 'download.pdf';
-		const url = URL.createObjectURL(await this.getBlob());
-		const anchor = document.createElement('a');
-		anchor.href = url;
-		anchor.download = fileName;
-		anchor.rel = 'noopener';
-		document.body.appendChild(anchor);
-		anchor.click();
-		document.body.removeChild(anchor);
-		URL.revokeObjectURL(url);
 	};
 
 	// ponytail: prints through the browser's built-in PDF plugin in a hidden

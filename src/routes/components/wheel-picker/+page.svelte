@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { WheelPicker } from 'entasis/wheel-picker';
 	import { TimeInput } from 'entasis/time-input';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import DocPage from '../../DocPage.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';

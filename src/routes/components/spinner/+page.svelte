@@ -4,7 +4,7 @@
 	import DocPage from '../../DocPage.svelte';
 	import Spinner from '$lib/components/Spinner/Spinner.svelte';
 	import type { SpinnerVariant } from '$lib/components/Spinner/spinner.props.js';
-	import { colors, sizes } from '$lib/utils/tokens.js';
+	import { colors, sizes } from '../../tokens.js';
 
 	const spinnerVariants: SpinnerVariant[] = [
 		'default',

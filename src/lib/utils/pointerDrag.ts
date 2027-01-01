@@ -35,6 +35,10 @@ export type PointerDragOptions<Node extends HTMLElement = HTMLElement> = {
 	onDown?: (payload: PointerDragPayload<Node>) => void;
 	frameCoalesced?: boolean;
 	stopPropagation?: boolean;
+	/** Escape cancels a drag under way, and goes no further. */
+	escape?: boolean;
+	/** The click a drag ends with is not a press: nothing hears it. */
+	suppressClick?: boolean;
 	onStart?: (payload: PointerDragPayload<Node>) => boolean | void;
 	onMove?: (payload: PointerDragPayload<Node>) => void;
 	onEnd?: (payload: PointerDragPayload<Node>) => void;
@@ -62,6 +66,9 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 	let session: Session<Node> | null = null;
 	let moveFrame: number | null = null;
 	let pendingMove: PointerDragPayload<Node> | null = null;
+	let offEscape: (() => void) | null = null;
+	/** The press under way became a drag: the click it ends with, even after Escape, is no press. */
+	let dragged = false;
 
 	const cancelPendingMove = () => {
 		if (moveFrame !== null) cancelAnimationFrame(moveFrame);
@@ -110,6 +117,8 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 	const finish = (s: Session<Node>) => {
 		cancelPendingMove();
 		clearTimer(s);
+		offEscape?.();
+		offEscape = null;
 		s.detachWindowEnd?.();
 		s.detachWindowEnd = null;
 		if (session === s) session = null;
@@ -127,6 +136,18 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 		clearTimer(s);
 		if (options.onStart?.(getPayload(event, s)) === false) return false;
 		s.isActive = true;
+		if (options.escape)
+			offEscape = on(
+				window,
+				'keydown',
+				(event) => {
+					if (event.key !== 'Escape' || event.defaultPrevented) return;
+					event.preventDefault();
+					event.stopPropagation();
+					cancel(s.lastEvent, s);
+				},
+				{ capture: true }
+			);
 		if (options.capture === 'on-activate') {
 			try {
 				s.node.setPointerCapture(s.pointerId);
@@ -141,7 +162,9 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 
 	const promote = (event: PointerEvent, s: Session<Node>) => {
 		if (!activate(event, s)) return cancel(event, s);
-		dispatchMove(getPayload(event, s));
+		const payload = getPayload(event, s);
+		dragged = s.hasMoved;
+		dispatchMove(payload);
 	};
 
 	const end = (event: PointerEvent) => {
@@ -238,6 +261,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 				const act = options.activation?.();
 				if (!act || s.isActive) {
 					event.preventDefault();
+					dragged = s.hasMoved;
 					dispatchMove(payload);
 					return;
 				}
@@ -266,7 +290,24 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 							},
 							{ passive: false }
 						)
-					: undefined
+					: undefined,
+				...(options.suppressClick
+					? [
+							on(node, 'pointerdown', () => (dragged &&= !!session), { capture: true }),
+							on(
+								node,
+								'click',
+								(event) => {
+									// A click made by a key has no detail.
+									if (!dragged || event.detail === 0) return;
+									dragged = false;
+									event.preventDefault();
+									event.stopImmediatePropagation();
+								},
+								{ capture: true }
+							)
+						]
+					: [])
 			];
 
 			return () => {

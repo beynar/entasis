@@ -11,7 +11,6 @@
 </script>
 
 <script lang="ts">
-	import { on } from 'svelte/events';
 	import { setContext } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '../../Button/Button.svelte';
@@ -21,8 +20,7 @@
 	import { useMenuTheme } from '../../Menu/menu.theme.js';
 	import type { Sizes } from '$lib/types/theme.js';
 	import { useListNavigation } from '$lib/utils/useListNavigation.svelte.js';
-	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
-	import { untrack } from 'svelte';
+	import { useResultAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import type { PhoneInputThemeProps } from './phoneInput.theme.js';
 	import { usePhoneInputTheme } from './phoneInput.theme.js';
 	import { filterPhoneCountryOptions, type PhoneCountryOption } from './phoneInputCountry.js';
@@ -52,7 +50,6 @@
 	}: PhoneInputCountryPickerProps = $props();
 
 	let searchQuery = $state('');
-	let searchInput = $state<HTMLInputElement | null>(null);
 
 	const id = $derived(customId ?? generatedId);
 	const listboxId = $derived(`${id}-listbox`);
@@ -76,77 +73,23 @@
 		onSelect: selectCountry
 	});
 
-	// Result counts and the empty state reach screen readers through one persistent region,
-	// announced after typing settles (a region that mounts already filled is skipped).
-	const announcer = useLiveAnnouncer(generatedId, 'live');
-	$effect(() => {
-		const message =
-			filteredCountries.length === 0
-				? t.noCountries
-				: searchQuery.trim()
-					? t.resultsCount(filteredCountries.length)
-					: '';
-		return untrack(() => {
-			if (!message) {
-				announcer.reset();
-				return;
-			}
-			const timer = setTimeout(() => announcer.announce(message), 250);
-			return () => clearTimeout(timer);
-		});
-	});
+	const announcer = useResultAnnouncer(generatedId, () =>
+		filteredCountries.length === 0
+			? t.noCountries
+			: searchQuery.trim()
+				? t.resultsCount(filteredCountries.length)
+				: ''
+	);
 
-	const attachSearchInput: Attachment<HTMLElement> = (node) => {
-		const input = node.querySelector<HTMLInputElement>('input');
-		if (!input) return;
-
-		searchInput = input;
-		input.setAttribute('role', 'combobox');
-		input.setAttribute('aria-autocomplete', 'list');
-		input.setAttribute('aria-haspopup', 'listbox');
-		input.setAttribute('autocomplete', 'off');
-		input.setAttribute('autocorrect', 'off');
-		input.setAttribute('autocapitalize', 'off');
-		input.setAttribute('spellcheck', 'false');
-
-		const focusTimeout = setTimeout(() => input.focus(), 0);
-		const removeKeydown = on(input, 'keydown', nav.onKeydown);
-
-		return () => {
-			clearTimeout(focusTimeout);
-			removeKeydown();
-			input.removeAttribute('role');
-			input.removeAttribute('aria-autocomplete');
-			input.removeAttribute('aria-expanded');
-			input.removeAttribute('aria-haspopup');
-			input.removeAttribute('aria-controls');
-			input.removeAttribute('aria-activedescendant');
-			input.removeAttribute('autocomplete');
-			input.removeAttribute('autocorrect');
-			input.removeAttribute('autocapitalize');
-			input.removeAttribute('spellcheck');
-			if (searchInput === input) searchInput = null;
-		};
+	const focusOnOpen: Attachment<HTMLInputElement> = (input) => {
+		const timer = setTimeout(() => input.focus(), 0);
+		return () => clearTimeout(timer);
 	};
-
-	$effect(() => {
-		if (!searchInput) return;
-
-		searchInput.setAttribute('aria-controls', listboxId);
-		// The listbox is hidden while the search matches nothing, so the combobox is collapsed.
-		searchInput.setAttribute('aria-expanded', String(filteredCountries.length > 0));
-		if (nav.activeDescendant) {
-			searchInput.setAttribute('aria-activedescendant', nav.activeDescendant);
-		} else {
-			searchInput.removeAttribute('aria-activedescendant');
-		}
-	});
 </script>
 
 <div {id} class={classes.countryPicker({ class: theme?.countryPicker?.base })}>
 	<!-- The same search row as a filterable Menu: an icon, a borderless input, a divider. -->
 	<div
-		{@attach attachSearchInput}
 		class={classes.countrySearch({
 			class: [
 				menuClasses.search({ size }),
@@ -164,15 +107,27 @@
 		<input
 			data-1p-ignore
 			type="text"
-			bind:value={searchQuery}
-			placeholder={searchPlaceholder}
-			aria-label={searchPlaceholder}
 			class={classes.countrySearchInput({
 				class: [menuClasses.searchInput({ size }), theme?.countrySearchInput?.base]
 					.filter(Boolean)
 					.join(' '),
 				size
 			})}
+			bind:value={searchQuery}
+			placeholder={searchPlaceholder}
+			aria-label={searchPlaceholder}
+			role="combobox"
+			aria-autocomplete="list"
+			aria-haspopup="listbox"
+			aria-controls={listboxId}
+			aria-expanded={filteredCountries.length > 0}
+			aria-activedescendant={nav.activeDescendant}
+			autocomplete="off"
+			autocorrect="off"
+			autocapitalize="off"
+			spellcheck="false"
+			onkeydown={nav.onKeydown}
+			{@attach focusOnOpen}
 		/>
 	</div>
 

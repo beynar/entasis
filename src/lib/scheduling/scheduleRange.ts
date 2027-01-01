@@ -1,5 +1,4 @@
 export type ScheduleRange = Readonly<{ start: Date; end: Date }>;
-export type ScheduleSnapMode = 'floor' | 'round' | 'ceil';
 
 export class ScheduleRangeError extends RangeError {
 	readonly name = 'ScheduleRangeError';
@@ -27,12 +26,6 @@ export function assertScheduleRange(range: ScheduleRange, name = 'range'): void 
 	throw new ScheduleRangeError(`${name}.end must not precede ${name}.start.`, { name });
 }
 
-export function scheduleRangesIntersect(left: ScheduleRange, right: ScheduleRange): boolean {
-	assertScheduleRange(left, 'left');
-	assertScheduleRange(right, 'right');
-	return left.start.getTime() < right.end.getTime() && right.start.getTime() < left.end.getTime();
-}
-
 export function intersectScheduleRanges(
 	range: ScheduleRange,
 	boundary: ScheduleRange
@@ -46,27 +39,12 @@ export function intersectScheduleRanges(
 	return { start: new Date(edge), end: new Date(edge) };
 }
 
-export function clampScheduleInstant(instant: Date, boundary: ScheduleRange): Date {
-	assertScheduleInstant(instant);
-	assertScheduleRange(boundary);
-	return new Date(
-		Math.min(boundary.end.getTime(), Math.max(boundary.start.getTime(), instant.getTime()))
-	);
-}
-
-export function snapScheduleInstant(
-	instant: Date,
-	anchor: Date,
-	durationMs: number,
-	mode: ScheduleSnapMode = 'round'
-): Date {
+export function snapScheduleInstant(instant: Date, anchor: Date, durationMs: number): Date {
 	assertScheduleInstant(instant, 'instant');
 	assertScheduleInstant(anchor, 'anchor');
 	if (!Number.isFinite(durationMs) || durationMs <= 0) {
 		throw new ScheduleRangeError('durationMs must be a positive finite number.', { durationMs });
 	}
 	const units = (instant.getTime() - anchor.getTime()) / durationMs;
-	const snappedUnits =
-		mode === 'floor' ? Math.floor(units) : mode === 'ceil' ? Math.ceil(units) : Math.round(units);
-	return new Date(anchor.getTime() + snappedUnits * durationMs);
+	return new Date(anchor.getTime() + Math.round(units) * durationMs);
 }

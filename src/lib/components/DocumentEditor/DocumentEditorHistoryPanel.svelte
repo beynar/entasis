@@ -18,6 +18,7 @@
 	} from 'edytor';
 	import Button from '../Button/Button.svelte';
 	import { popconfirm } from '../Confirmation/confirmation.state.svelte.js';
+	import { escapeId } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
 	import { localHistoryClient } from './documentEditor.historyClient.js';
 	import { toLegacyDoc, toV9Doc } from './documentEditor.json.js';
@@ -264,8 +265,9 @@
 		const target = versions[nextIdx];
 		if (!target) return;
 		void select(target.key);
-		const safeKey = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(target.key) : target.key;
-		listEl?.querySelector<HTMLElement>(`[data-document-editor-version="${safeKey}"]`)?.focus();
+		listEl
+			?.querySelector<HTMLElement>(`[data-document-editor-version="${escapeId(target.key)}"]`)
+			?.focus();
 	};
 
 	const said: Record<Exclude<HistoryStatus, ''>, () => string> = {

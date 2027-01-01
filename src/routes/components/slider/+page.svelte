@@ -5,7 +5,7 @@
 	import { Slider } from '$lib/components/Form/Slider/index.js';
 	import I18n from '$lib/i18n/I18n.svelte';
 	import { ar } from '$lib/i18n/ar.js';
-	import { sizes } from '$lib/utils/tokens.js';
+	import { sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	let volume = $state<number | null>(40);

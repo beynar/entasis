@@ -4,7 +4,7 @@
 	import { TagsInput } from 'entasis/tags-input';
 	import { Button } from 'entasis/button';
 	import type { ComboboxItems, ComboboxItemsRequest, ComboboxOption } from 'entasis/combobox';
-	import { densities, sizes } from '$lib/utils/tokens.js';
+	import { densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 
 	// Example data set

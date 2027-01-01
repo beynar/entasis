@@ -18,7 +18,7 @@
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import type { CalendarThemeProps } from './calendar.theme.js';
 	import { useCalendarInputTheme } from './calendar.theme.js';
-	import { createCalendarDate, normalizeCalendarDate } from './useCalendar.svelte.js';
+	import { createCalendarDate, normalizeCalendarDate } from '$lib/scheduling/calendarDate.js';
 
 	type CalendarMonthYearPickerProps = {
 		id: string;

@@ -1,8 +1,7 @@
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
-import { useBoundingClientRect } from '$lib/utils/useBoundingClientRect.svelte.js';
+import { onResize } from '$lib/utils/onResize.js';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import { useHoverAction } from '$lib/utils/useHoverAction.svelte.js';
-import { useResizeObserver } from '$lib/utils/useResizeObserver.svelte.js';
 import { beforePaint, nextFrame } from '$lib/utils/layoutPhase.js';
 import { onDirectionFlip } from '$lib/utils/directionFlip.js';
 import { untrack } from 'svelte';
@@ -115,22 +114,19 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	canScrollUp = $derived(this.hasOverflowYStart);
 	canScrollDown = $derived(this.hasOverflowYEnd);
 
-	thumbRect = useBoundingClientRect();
-	trackRect = useBoundingClientRect();
-	trackRectX = useBoundingClientRect();
+	/** For each track: its length is read again when it changes. */
+	trackSize = (node: HTMLElement) => onResize(node, () => this.measureVersion++, 'border-box');
 
 	private trackYLength = $derived.by(() => {
 		if (!this.scrollbarYEnabled) return 0;
 		void this.vpH;
 		void this.measureVersion;
-		void this.trackRect.current;
 		return this.scrollbarYElement?.clientHeight ?? 0;
 	});
 	private trackXLength = $derived.by(() => {
 		if (!this.scrollbarXEnabled) return 0;
 		void this.vpW;
 		void this.measureVersion;
-		void this.trackRectX.current;
 		return this.scrollbarXElement?.clientWidth ?? 0;
 	});
 
@@ -477,11 +473,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		const offScroll = on(element, 'scroll', this.handleScroll);
 		// Observe viewport resize without forcing synchronous layout in the observer callback;
 		// `scheduleMeasure` coalesces viewport + content resize bursts into one rAF read pass.
-		const resizeObserver = useResizeObserver({
-			isActive: () => true,
-			callback: this.scheduleMeasureOnly
-		});
-		const offResize = resizeObserver.reference?.(element);
+		const offResize = onResize(element, this.scheduleMeasureOnly);
 
 		// A `dir` flip on the page or any wrapper (a language switcher) resizes nothing and need not
 		// scroll anything, so the direction is read again when one happens.
@@ -493,7 +485,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 
 		return () => {
 			offScroll();
-			offResize?.();
+			offResize();
 			offDirection();
 			this.viewportElement = undefined;
 			this.cancelScheduledMeasure();
@@ -506,11 +498,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		this.contentElement = element;
 
 		// Observe content resize (thumb sizing + overflow detection), coalesced with viewport resize.
-		const resizeObserver = useResizeObserver({
-			isActive: () => true,
-			callback: this.scheduleMeasureOnly
-		});
-		const offResize = resizeObserver.reference?.(element);
+		const offResize = onResize(element, this.scheduleMeasureOnly);
 
 		// A ResizeObserver only reports the wrapper's own box. Children added/removed/retargeted
 		// deeper in the tree can change the scroll extent without resizing that box, so watch the
@@ -532,7 +520,7 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		this.scheduleMeasure(false);
 
 		return () => {
-			offResize?.();
+			offResize();
 			mutationObserver?.disconnect();
 			offSlotChange();
 			this.contentElement = undefined;

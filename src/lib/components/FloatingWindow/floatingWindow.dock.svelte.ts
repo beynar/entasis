@@ -21,7 +21,6 @@ export class FloatingWindowDockState {
 	index = $state(0);
 	private mainPositionOverride = $state<number | null>(null);
 	private startMainPosition = 0;
-	private suppressClick = false;
 	private observedPlacement: FloatingWindowDockPlacement;
 
 	constructor(private readonly windowState: FloatingWindowState) {
@@ -123,6 +122,7 @@ export class FloatingWindowDockState {
 		// The item is the title button's container, not a handle: a press that never travels must
 		// keep the pointer on the button, or its click lands on the item and never restores.
 		capture: 'on-activate',
+		suppressClick: true,
 		activation: () => DOCK_DRAG_ACTIVATION,
 		onStart: (payload) => this.startMove(payload),
 		onMove: (payload) => this.updateMove(payload),
@@ -130,7 +130,6 @@ export class FloatingWindowDockState {
 	});
 
 	restore() {
-		if (this.suppressClick) return;
 		this.windowState.restore();
 	}
 
@@ -172,8 +171,6 @@ export class FloatingWindowDockState {
 
 		this.windowState.theme.floatingWindows.reorderDock(this.windowState.id, this.getDropIndex());
 		this.mainPositionOverride = null;
-		this.suppressClick = true;
-		window.setTimeout(() => (this.suppressClick = false));
 	}
 
 	private getDropIndex() {

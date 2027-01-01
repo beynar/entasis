@@ -1,6 +1,13 @@
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import { untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import {
+	addCalendarDays,
+	createCalendarDate,
+	isSameCalendarDay,
+	normalizeCalendarDate
+} from '$lib/scheduling/calendarDate.js';
 import {
 	addPeriods,
 	getPeriodEnd,
@@ -88,40 +95,15 @@ export interface CalendarStateOptions<E extends Event, T extends CalendarType> {
 	value?: CalendarValue<T>;
 }
 
-export const createCalendarDate = (year: number, month: number, day: number) => {
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Calendar dates are host-local-noon value snapshots; setFullYear preserves years 0-99.
-	const date = new Date(0);
-	date.setFullYear(year, month, day);
-	date.setHours(12, 0, 0, 0);
-	return date;
-};
-
-export const normalizeCalendarDate = (date: Date) =>
-	createCalendarDate(date.getFullYear(), date.getMonth(), date.getDate());
-
-export const isSameCalendarDay = (first: Date, second: Date) =>
-	first.getFullYear() === second.getFullYear() &&
-	first.getMonth() === second.getMonth() &&
-	first.getDate() === second.getDate();
-
-const parseCalendarDateKey = (dateKey: string) => {
+export const parseCalendarDateKey = (dateKey: string) => {
 	const [year, month, day] = dateKey.split('-').map(Number);
 	return createCalendarDate(year, month - 1, day);
 };
 
-const addDays = (date: Date, amount: number) =>
-	createCalendarDate(date.getFullYear(), date.getMonth(), date.getDate() + amount);
-
 const addMonths = (date: Date, amount: number) => {
-	const targetMonth = date.getMonth() + amount;
-	const lastDay = new Date(date.getFullYear(), targetMonth + 1, 0).getDate();
-	return createCalendarDate(date.getFullYear(), targetMonth, Math.min(date.getDate(), lastDay));
-};
-
-const addYears = (date: Date, amount: number) => {
-	const year = date.getFullYear() + amount;
-	const lastDay = new Date(year, date.getMonth() + 1, 0).getDate();
-	return createCalendarDate(year, date.getMonth(), Math.min(date.getDate(), lastDay));
+	const [year, month] = [date.getFullYear(), date.getMonth() + amount];
+	const lastDay = createCalendarDate(year, month + 1, 0).getDate();
+	return createCalendarDate(year, month, Math.min(date.getDate(), lastDay));
 };
 
 const getFirstValueDate = <T extends CalendarType>(type: T, value?: CalendarValue<T>) => {
@@ -223,7 +205,7 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 				const events = eventsByDate.get(dateKey) ?? [];
 				events.push(calendarEvent);
 				eventsByDate.set(dateKey, events);
-				date = addDays(date, 1);
+				date = addCalendarDays(date, 1);
 			}
 		}
 		return eventsByDate;
@@ -241,7 +223,7 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 			const end = normalizeCalendarDate(disabledDate[1]);
 			while (date <= end) {
 				disabledDateKeys.add(getCalendarDateKey(date));
-				date = addDays(date, 1);
+				date = addCalendarDays(date, 1);
 			}
 		}
 		return disabledDateKeys;
@@ -310,7 +292,7 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		);
 		while (candidateDate <= endDate) {
 			if (!this.isCellDisabled(candidateDate)) return candidateDate;
-			candidateDate = addDays(candidateDate, 1);
+			candidateDate = addCalendarDays(candidateDate, 1);
 		}
 
 		return null;
@@ -695,7 +677,7 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		let date = normalizeCalendarDate(targetDate);
 		for (let attempts = 0; attempts < 3660; attempts += 1) {
 			if (!this.isCellDisabled(date)) return date;
-			date = addDays(date, direction);
+			date = addCalendarDays(date, direction);
 			if (this.minDate && date < normalizeCalendarDate(this.minDate)) return null;
 			if (this.maxDate && date > normalizeCalendarDate(this.maxDate)) return null;
 		}
@@ -808,6 +790,8 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 			const handleKeydown = (event: KeyboardEvent) => {
 				const cell = getElementWithDate(event);
 				if (!cell?.dataset.date) return;
+				// Ctrl or Cmd with Home and End reaches the ends of a page; the rest is the browser's.
+				if (hasShortcutModifier(event) && (event.altKey || !/Home|End/.test(event.key))) return;
 				const currentDate = parseCalendarDateKey(cell.dataset.date);
 				const isRtl = getComputedStyle(node).direction === 'rtl';
 				if (this.isPeriodGrid) {
@@ -823,38 +807,38 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 				switch (event.key) {
 					case 'ArrowLeft':
 						direction = isRtl ? 1 : -1;
-						targetDate = addDays(currentDate, direction);
+						targetDate = addCalendarDays(currentDate, direction);
 						break;
 					case 'ArrowRight':
 						direction = isRtl ? -1 : 1;
-						targetDate = addDays(currentDate, direction);
+						targetDate = addCalendarDays(currentDate, direction);
 						break;
 					case 'ArrowUp':
 						direction = -1;
-						targetDate = addDays(currentDate, -7);
+						targetDate = addCalendarDays(currentDate, -7);
 						break;
 					case 'ArrowDown':
-						targetDate = addDays(currentDate, 7);
+						targetDate = addCalendarDays(currentDate, 7);
 						break;
 					case 'Home': {
 						direction = -1;
 						const weekStart = this.resolvedWeekStartsOn;
 						const offset = (currentDate.getDay() - weekStart + 7) % 7;
-						targetDate = addDays(currentDate, -offset);
+						targetDate = addCalendarDays(currentDate, -offset);
 						break;
 					}
 					case 'End': {
 						const weekStart = this.resolvedWeekStartsOn;
 						const offset = (currentDate.getDay() - weekStart + 7) % 7;
-						targetDate = addDays(currentDate, 6 - offset);
+						targetDate = addCalendarDays(currentDate, 6 - offset);
 						break;
 					}
 					case 'PageUp':
 						direction = -1;
-						targetDate = event.shiftKey ? addYears(currentDate, -1) : addMonths(currentDate, -1);
+						targetDate = addMonths(currentDate, event.shiftKey ? -12 : -1);
 						break;
 					case 'PageDown':
-						targetDate = event.shiftKey ? addYears(currentDate, 1) : addMonths(currentDate, 1);
+						targetDate = addMonths(currentDate, event.shiftKey ? 12 : 1);
 						break;
 				}
 

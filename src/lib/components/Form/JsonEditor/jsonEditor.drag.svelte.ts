@@ -23,8 +23,6 @@ export class JsonRowDrag {
 	#to = $state(0);
 	/** How far it is from that place, in pixels. */
 	offset = $state(0);
-	/** Whether the press that just ended was a drag: the click it ends with is not one. */
-	dragged = false;
 	#row: HTMLElement | null = null;
 	/** From the top of the row to the pointer that holds it. */
 	#held = 0;
@@ -55,18 +53,18 @@ export class JsonRowDrag {
 	 */
 	readonly list = createPointerDrag<HTMLUListElement>({
 		capture: 'on-activate',
+		escape: true,
+		suppressClick: true,
 		disabled: () => this.#options.disabled(),
 		// A list inside a row has grips of its own.
 		canStart: ({ target, currentTarget }) =>
 			(target as Element).closest('[data-dnd-handle]')?.closest('ul') === currentTarget,
-		onDown: () => (this.dragged = false),
 		shouldActivate: ({ deltaX, deltaY }) => Math.hypot(deltaX, deltaY) > 4,
 		onStart: ({ node, startTarget, startY, y }) => {
 			const row = (startTarget as Element).closest('li');
 			if (!row) return false;
 			const id = this.#options.ids()[[...node.children].indexOf(row)];
 			if (id === undefined) return false;
-			this.dragged = true;
 			this.#row = row;
 			this.#held = startY - row.getBoundingClientRect().top;
 			this.#pointer = y;
@@ -75,8 +73,7 @@ export class JsonRowDrag {
 			this.#stop = dragSession({
 				element: row,
 				pointer: () => [null, this.#pointer],
-				onScroll: this.#place,
-				onEscape: this.list.cancel
+				onScroll: this.#place
 			});
 		},
 		onMove: ({ y }) => {

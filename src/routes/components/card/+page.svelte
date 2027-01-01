@@ -4,7 +4,7 @@
 	import { Card, type CardElevation } from '$lib/components/Card/index.js';
 	import Button from '$lib/components/Button/Button.svelte';
 	import Avatar from '$lib/components/Avatar/Avatar.svelte';
-	import { colors, densities, sizes } from '$lib/utils/tokens.js';
+	import { colors, densities, sizes } from '../../tokens.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import { Form } from '$lib/components/Form/Form/index.js';
 	import CardPlayground from './demos/CardPlayground.svelte';

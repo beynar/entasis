@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { onResize } from '$lib/utils/onResize.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -187,20 +188,10 @@
 			narrow = isNarrowAt(node.clientWidth);
 			if (narrow) isSidebarOpen = false;
 		});
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver((entries) => {
-			const last = entries[entries.length - 1];
-			const box = last
-				? Array.isArray(last.contentBoxSize)
-					? last.contentBoxSize[0]
-					: (last.contentBoxSize as unknown as ResizeObserverSize | undefined)
-				: undefined;
-			const w = last ? Math.round(box ? box.inlineSize : last.contentRect.width) : node.clientWidth;
-			const next = isNarrowAt(w);
+		return onResize(node, (width) => {
+			const next = isNarrowAt(width);
 			if (narrow !== next) narrow = next;
 		});
-		observer.observe(node);
-		return () => observer.disconnect();
 	};
 	const closeOverlayOnPick = (event: MouseEvent) => {
 		if (narrow && event.target instanceof Element && event.target.closest('button')) {

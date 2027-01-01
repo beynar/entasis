@@ -1,26 +1,24 @@
 <!--
-	A trigger's menu: `@` mentions (a person's avatar, name and line), `[[` page links (a page's icon
-	and title) or a custom trigger, wired to v9's headless `TriggerController<T>`.
+	A trigger's menu: `@` mentions (a person's avatar, name and line) or `[[` page links (a page's
+	icon and title), wired to v9's headless `TriggerController<T>`.
 -->
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
-	import type { MentionItem, PageLinkItem, TriggerController, TriggerState } from 'edytor/core';
+	import type { MentionItem, PageLinkItem, TriggerController } from 'edytor/core';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import Avatar from '../Avatar/Avatar.svelte';
 	import DocumentEditorFloating from './DocumentEditorFloating.svelte';
-	import { avatarOf, caretAnchor } from './documentEditor.chrome.js';
+	import { announceList, avatarOf, caretAnchor, keepFocus } from './documentEditor.chrome.js';
 	import { useDocumentEditorUi } from './documentEditor.context.js';
+	import { useControllerState } from './documentEditor.controllers.svelte.js';
 
 	let {
 		controller,
 		host = null,
-		trigger = '',
-		kind = 'trigger'
+		kind
 	}: {
 		controller: TriggerController<T>;
 		host?: HTMLElement | null;
-		trigger?: string;
-		kind?: 'trigger' | 'mention' | 'page';
+		kind: 'mention' | 'page';
 	} = $props();
 
 	const ui = useDocumentEditorUi();
@@ -29,24 +27,12 @@
 	const uid = $props.id();
 	const listId = `${uid}-trigger-list`;
 
-	let ctrlState = $state<TriggerState<T>>(untrack(() => controller.state));
-
-	$effect(() => {
-		ctrlState = controller.state;
-		return controller.subscribe((next) => {
-			ctrlState = next;
-		});
-	});
+	const published = useControllerState(() => controller);
+	const ctrlState = $derived(published.current);
 
 	const items = $derived(ctrlState.items);
 	const resolvedAnchor = $derived(caretAnchor(() => host));
-	const name = $derived(
-		kind === 'mention'
-			? t.documentEditorPeople
-			: kind === 'page'
-				? t.documentEditorPages
-				: t.documentEditorSuggestions
-	);
+	const name = $derived(kind === 'mention' ? t.documentEditorPeople : t.documentEditorPages);
 
 	const activeOptionId = $derived(
 		ctrlState.open && items[ctrlState.selectedIndex]
@@ -55,33 +41,11 @@
 	);
 
 	$effect(() => {
-		if (!host) return;
-		if (!ctrlState.open) {
-			if (host.getAttribute('aria-controls') === listId) host.removeAttribute('aria-controls');
-			host.removeAttribute('aria-activedescendant');
-			return;
-		}
-		host.setAttribute('aria-controls', listId);
-		if (activeOptionId) host.setAttribute('aria-activedescendant', activeOptionId);
-		else host.removeAttribute('aria-activedescendant');
-		return () => {
-			if (host.getAttribute('aria-controls') === listId) host.removeAttribute('aria-controls');
-			host.removeAttribute('aria-activedescendant');
-		};
+		if (ctrlState.open) return announceList(host, listId, activeOptionId);
 	});
 
 	const person = (item: T) => item as unknown as MentionItem;
 	const page = (item: T) => item as unknown as PageLinkItem;
-	const labelOf = (item: T) => {
-		if (typeof item === 'string') return item;
-		if (item && typeof item === 'object') {
-			const rec = item as Record<string, unknown>;
-			if (typeof rec.label === 'string') return rec.label;
-			if (typeof rec.title === 'string') return rec.title;
-			if (typeof rec.id === 'string') return rec.id;
-		}
-		return String(item);
-	};
 	const keyOf = (item: T, index: number) => {
 		if (item && typeof item === 'object' && 'id' in item) {
 			const id = (item as { id?: unknown }).id;
@@ -97,11 +61,7 @@
 </script>
 
 {#if ctrlState.open}
-	<DocumentEditorFloating
-		anchor={() => resolvedAnchor}
-		haspopup="listbox"
-		surface={classes.surface({ size: ui.size })}
-	>
+	<DocumentEditorFloating anchor={() => resolvedAnchor} haspopup="listbox">
 		{#snippet children(floating)}
 			<div
 				{...floating}
@@ -109,9 +69,8 @@
 				data-document-editor-menu={kind}
 				data-open=""
 				data-testid="trigger-menu"
-				data-trigger={trigger}
 				role="presentation"
-				onmousedown={(event) => event.preventDefault()}
+				onmousedown={keepFocus}
 			>
 				<div
 					class={classes.menuList()}
@@ -155,11 +114,9 @@
 										{person(item).description}
 									</span>
 								{/if}
-							{:else if kind === 'page'}
+							{:else}
 								<span class={classes.rowIcon()} aria-hidden="true">{page(item).icon ?? '📄'}</span>
 								<span class="truncate">{page(item).title || t.documentEditorUntitled}</span>
-							{:else}
-								<span class="truncate">{labelOf(item)}</span>
 							{/if}
 						</MenuOption>
 					{/each}

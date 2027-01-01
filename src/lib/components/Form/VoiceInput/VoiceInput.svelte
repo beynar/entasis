@@ -31,6 +31,7 @@
 	import { stopIconFill } from '$lib/components/Icons/stop.js';
 	import { xIcon } from '$lib/components/Icons/x.js';
 	import { tooltip } from '$lib/components/Tooltip/tooltip.attachment.svelte.js';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
@@ -38,7 +39,8 @@
 	import VoiceInputContent from './VoiceInputContent.svelte';
 	import type { VoiceInputProps } from './voiceInput.props.js';
 	import { VoiceInputState } from './voiceInput.state.svelte.js';
-	import { formatVoiceInputDuration, normalizeVoiceInputDuration } from './voiceInput.time.js';
+	import { formatClock } from '../../MediaVolume/mediaClock.js';
+	import { normalizeVoiceInputDuration } from './voiceInput.time.js';
 	import { useVoiceInputTheme } from './voiceInput.theme.js';
 	import { useDefaultColor } from '../../Theme/theme.state.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -186,24 +188,19 @@
 		if (variant === 'compact') return !!shownError;
 		return hasPlayback || recorder.isRecording || recorder.isStopping || !!shownError;
 	});
-	const fieldTheme = $derived({
-		...(theme || {}),
+	const voiceTheme = $derived({
+		...fieldTheme(theme, classes.inputContainer, {
+			size,
+			variant,
+			expanded: isExpanded,
+			recording: recorder.isRecording,
+			playback: hasPlayback,
+			error: !!recorder.errorMessage,
+			disabled: field.disabled
+		}),
 		root: {
-			...(theme?.root || {}),
+			...theme?.root,
 			base: classes.root({ variant, expanded: isExpanded, class: theme?.root?.base })
-		},
-		inputContainer: {
-			...(theme?.inputContainer || {}),
-			base: classes.inputContainer({
-				class: theme?.inputContainer?.base,
-				size,
-				variant,
-				expanded: isExpanded,
-				recording: recorder.isRecording,
-				playback: hasPlayback,
-				error: !!recorder.errorMessage,
-				disabled: field.disabled
-			})
 		}
 	});
 	const buttonLabel = $derived(
@@ -222,7 +219,7 @@
 		if (recorder.isRecording) return t.voiceInputStatusRecording;
 		if (recorder.isStopping) return t.voiceInputStatusFinishing;
 		if (recorder.isPlaying) return t.voiceInputStatusPlaying;
-		if (field.value) return t.voiceInputStatusReady(formatVoiceInputDuration(duration));
+		if (field.value) return t.voiceInputStatusReady(formatClock(duration));
 		return t.voiceInputStatusIdle;
 	});
 
@@ -242,7 +239,7 @@
 <Field
 	{field}
 	{size}
-	theme={fieldTheme}
+	theme={voiceTheme}
 	fieldAttrs={{
 		...fieldAttrs,
 		'data-color': resolvedColor,

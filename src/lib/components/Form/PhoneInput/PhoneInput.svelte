@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Popover from '../../Popover/Popover.svelte';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
@@ -267,17 +268,10 @@
 		<Field
 			{field}
 			size={rest.size}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						disabled: field.disabled,
-						size: rest.size
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, {
+				disabled: field.disabled,
+				size: rest.size
+			})}
 			{...rest}
 			anchor={popover.reference}
 			{@attach focusInputOnFieldClick}

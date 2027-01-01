@@ -6,11 +6,11 @@
 </script>
 
 <script lang="ts">
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import { inputValue } from '$lib/utils/inputValue.svelte.js';
-	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
-	import { focusIntoPopup } from '../Field/focusIntoPopup.js';
+	import { openPickerOnArrowDown } from '../Field/focusIntoPopup.js';
 	import ColorPicker from '../ColorPicker/ColorPicker.svelte';
 	import { closeFunctional, colorMask } from '../ColorPicker/colorMask.js';
 	import { parseColor, toHex, toHsl } from '../ColorPicker/parseColor.js';
@@ -211,17 +211,10 @@
 		<Field
 			{field}
 			size={rest.size}
-			theme={{
-				...(theme || {}),
-				inputContainer: {
-					...(theme?.inputContainer || {}),
-					base: classes.inputContainer({
-						class: theme?.inputContainer?.base,
-						disabled: field.disabled,
-						size: rest.size
-					})
-				}
-			}}
+			theme={fieldTheme(theme, classes.inputContainer, {
+				disabled: field.disabled,
+				size: rest.size
+			})}
 			{...rest}
 			anchor={popover.reference}
 		>
@@ -259,23 +252,12 @@
 				class={classes.input({ disabled: field.disabled, size: rest.size })}
 				{...text}
 				{@attach colorMask({ format: () => format })}
-				onkeydown={(event) => {
-					// Keyboard users open the picker deliberately; tabbing through never pops it. The
-					// swatch button is out of the Tab order, so ArrowDown opens it and moves focus onto
-					// its first control.
-					if (
-						event.key !== 'ArrowDown' ||
-						event.defaultPrevented ||
-						isCompositionKey(event) ||
-						field.disabled
-					)
-						return;
-					event.preventDefault();
-					if (!isPickerOpen) popover.open();
-					focusIntoPopup(event.currentTarget, () =>
-						isPickerOpen ? document.getElementById(`${id}-color-picker`) : null
-					);
-				}}
+				onkeydown={(event) =>
+					openPickerOnArrowDown(event, {
+						disabled: field.disabled,
+						open: () => isPickerOpen || popover.open(),
+						panel: () => (isPickerOpen ? document.getElementById(`${id}-color-picker`) : null)
+					})}
 				oninput={(event) => acceptInput(event.currentTarget)}
 				bind:focused={field.focused}
 				onclick={(event) => {

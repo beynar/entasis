@@ -2,6 +2,7 @@
 // The value is always a `Date` (an instant); `timeZone` only decides which zone's calendar day
 // and hour the text shows and is read in. Without it, the browser's zone is used.
 
+import { wallToInstant, zonedParts as readClocks } from '$lib/scheduling/zonedTime.js';
 import type { Segment } from '$lib/utils/segmentMask.js';
 
 /** A date mask of day, month and year segments. */
@@ -23,6 +24,7 @@ export type DateParts = {
 };
 
 const TIME_SUFFIX = ' HH:MM';
+const MINUTE_MS = 60_000;
 
 /** The date part of a mask and whether it carries the hour. */
 export const splitFormat = (format: DateFormat): { date: DateOnlyFormat; time: boolean } =>
@@ -45,54 +47,16 @@ export const dateSegments = (format: DateOnlyFormat, separator: string): Segment
 		separator
 	}));
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
-const zoneFormatter = (timeZone: string) => {
-	let formatter = formatters.get(timeZone);
-	if (!formatter) {
-		formatter = new Intl.DateTimeFormat('en-US', {
-			timeZone,
-			hourCycle: 'h23',
-			year: 'numeric',
-			month: 'numeric',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: 'numeric',
-			second: 'numeric'
-		});
-		formatters.set(timeZone, formatter);
-	}
-	return formatter;
-};
-
 /** The calendar day and hour an instant reads as in `timeZone` (the browser's zone if left out). */
 export const zonedParts = (date: Date, timeZone?: string): DateParts => {
-	if (!timeZone) {
-		return {
-			year: date.getFullYear(),
-			month: date.getMonth() + 1,
-			day: date.getDate(),
-			hour: date.getHours(),
-			minute: date.getMinutes()
-		};
-	}
-	const parts: Record<string, number> = {};
-	for (const part of zoneFormatter(timeZone).formatToParts(date)) {
-		if (part.type !== 'literal') parts[part.type] = Number(part.value);
-	}
+	if (timeZone) return readClocks(date, timeZone);
 	return {
-		year: parts.year,
-		month: parts.month,
-		day: parts.day,
-		hour: parts.hour === 24 ? 0 : parts.hour,
-		minute: parts.minute
+		year: date.getFullYear(),
+		month: date.getMonth() + 1,
+		day: date.getDate(),
+		hour: date.getHours(),
+		minute: date.getMinutes()
 	};
-};
-
-const zoneOffset = (instant: number, timeZone: string) => {
-	const parts = zonedParts(new Date(instant), timeZone);
-	const seconds = new Date(instant).getUTCSeconds();
-	const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, seconds);
-	return asUtc - (instant - new Date(instant).getUTCMilliseconds());
 };
 
 /**
@@ -105,24 +69,8 @@ export const fromZonedParts = (parts: DateParts, timeZone?: string): Date => {
 		return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
 	}
 	const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-	const HALF_DAY = 12 * 60 * 60 * 1000;
-	// The zone's offset before and after any change near that day.
-	const before = wall - zoneOffset(wall - HALF_DAY, timeZone);
-	const after = wall - zoneOffset(wall + HALF_DAY, timeZone);
-	const reads = (instant: number) => {
-		const shown = zonedParts(new Date(instant), timeZone);
-		return (
-			shown.year === parts.year &&
-			shown.month === parts.month &&
-			shown.day === parts.day &&
-			shown.hour === parts.hour &&
-			shown.minute === parts.minute
-		);
-	};
-	const candidates = [before, after].filter(reads);
-	if (candidates.length) return new Date(Math.min(...candidates));
-	// A skipped hour: keep the offset from before the change, which moves it forward.
-	return new Date(before);
+	// Rounded up to a whole minute: the zones of old were off by seconds.
+	return new Date(Math.ceil(wallToInstant(wall, timeZone) / MINUTE_MS) * MINUTE_MS);
 };
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0');

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
+	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import { createFieldState } from '../Field/field.state.svelte.js';
@@ -103,17 +104,10 @@
 	description={labelPosition ? description : undefined}
 	class={componentTheme.root({ mode })}
 	{size}
-	theme={{
-		...theme,
-		inputContainer: {
-			...theme?.inputContainer,
-			base: componentTheme.checkboxesInputContainer({
-				mode,
-				class: theme?.inputContainer?.base,
-				disabled: field.disabled
-			})
-		}
-	}}
+	theme={fieldTheme(theme, componentTheme.checkboxesInputContainer, {
+		mode,
+		disabled: field.disabled
+	})}
 	{...rest}
 >
 	<CheckboxLine

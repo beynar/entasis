@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Rating from '../../Rating/Rating.svelte';
@@ -163,7 +164,7 @@
 
 	// Value semantics never flip in RTL: ArrowRight/Up always increase the number.
 	const handleKeydown = (event: KeyboardEvent) => {
-		if (!interactive) return;
+		if (!interactive || hasShortcutModifier(event)) return;
 		const current = field.value ?? 0;
 		switch (event.key) {
 			case 'ArrowRight':

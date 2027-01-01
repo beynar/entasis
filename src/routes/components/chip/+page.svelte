@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Chip from '$lib/components/Chip/Chip.svelte';
 	import { eyeClosedIcon } from '$lib/components/Icons/eyeClosed.js';
-	import { colors, sizes, variants } from '$lib/utils/tokens.js';
+	import { colors, sizes, variants } from '../../tokens.js';
 	import ComponentCard from '../../ComponentCard.svelte';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';

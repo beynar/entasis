@@ -1,5 +1,6 @@
 import { setComponentTheme, useComponentTheme } from '$lib/utils/cva/index.js';
 import { type InferComponentTheme, cva } from '$lib/utils/cva/index.js';
+import { textInputTheme } from '../TextInput/textInput.theme.js';
 
 // The color text input showing / accepting the value in the selected format (hex / rgb / hsl).
 // Negative word-spacing halves the mono font's full-width spaces after rgb()/hsl() commas.
@@ -10,25 +11,6 @@ const defaultInput = cva({
 			small: 'text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
 			normal: 'text-sm',
 			large: 'text-sm'
-		},
-		disabled: {
-			true: 'cursor-not-allowed opacity-50',
-			false: ''
-		}
-	},
-	defaultVariants: {
-		size: 'normal'
-	}
-});
-
-// The bordered field container wrapping the swatch and text input (mirrors the shared field frame).
-const defaultInputContainer = cva({
-	base: 'flex w-full items-center border border-[color:var(--field-border,var(--color-neutral-muted))] bg-[color:var(--field-fill,var(--color-surface-raised))] px-lg text-neutral transition-[color,background-color,border-color,box-shadow] rounded-md outline-none focus-within:ring-2 focus-within:ring-focus/50',
-	variants: {
-		size: {
-			small: 'h-control-sm text-xs [font-size:var(--control-text-sm,var(--text-xs))]',
-			normal: 'h-control-md text-sm',
-			large: 'h-control-lg text-sm'
 		},
 		disabled: {
 			true: 'cursor-not-allowed opacity-50',
@@ -64,7 +46,7 @@ const defaultSwatch = cva({
 
 export const colorInputTheme = {
 	input: defaultInput,
-	inputContainer: defaultInputContainer,
+	inputContainer: textInputTheme.inputContainer,
 	popover: defaultPopover,
 	swatch: defaultSwatch
 };

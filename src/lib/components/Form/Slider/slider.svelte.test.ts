@@ -62,6 +62,16 @@ describe('Slider one-element array values', () => {
 		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([26]);
 	});
 
+	test('a key held with Alt, Ctrl or Meta is left to the browser', async () => {
+		const onValueChange = vi.fn();
+		render(SliderHarness, { props: { defaultValue: [25], onValueChange } });
+		for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+			const init = { key: 'ArrowRight', [modifier]: true };
+			expect(await fireEvent.keyDown(screen.getByRole('slider'), init)).toBe(true);
+		}
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
 	test('keeps the array shape on a track press', async () => {
 		const onValueChange = vi.fn();
 		render(SliderHarness, { props: { defaultValue: [25], onValueChange } });
