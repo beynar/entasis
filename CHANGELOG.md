@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.43.0 — 2027-01-01
+
 ### Changed
 
 - **Lighter and faster**: a DataTable or a marketing page loads 37 % less code at first, a PopupMenu less than half, a Select 28 %, a page with a Form 21 %. An admin page with a sidebar, tabs, twelve fields and 50 rows, each with its menu, mounts in a fifth less time, holds a quarter less memory and is ready a quarter sooner on a slow machine. Nothing to change in your code; the lines below say where it comes from.
