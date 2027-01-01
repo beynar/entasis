@@ -213,7 +213,8 @@ names the gap with a reason; a stale exemption fails, and a pull request cannot 
 `check:bundle-absent` refuses a static path from a public entry to a `*.webmcp.*` module (Ask and
 MultiStepForm excepted), any import of edytor's `crdt`, `protocol` and `cloudflare` subpaths or of
 its `CollaborativeEdytor`, document factories and presence plugin (RichTextInput is local-only),
-and any import of MapLibre or intl-tel-input. Keyboard patterns are checked with the internal
+any import of `svelte-streamdown` other than its headless `/core` entry (Markdown draws every
+element itself), and any import of MapLibre or intl-tel-input. Keyboard patterns are checked with the internal
 `src/lib/testing/apg.test-helper.ts` (`checkPattern`) in LTR and RTL. Local test runs go through
 `scripts/test-slot.sh`, which allows two at a time on one machine; CI retries
 browser and e2e tests twice and lists the ones that passed only on a retry in the job summary.

@@ -48,8 +48,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       svelte-streamdown:
-        specifier: ^5.1.2
-        version: 5.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+        specifier: ^5.2.0
+        version: 5.2.0(svelte@5.60.2(@typescript-eslint/types@8.75.0))
       svelte-themes:
         specifier: ^2.0.10
         version: 2.0.10(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -2972,8 +2972,8 @@ packages:
     peerDependencies:
       svelte: ^5.0.0
 
-  svelte-streamdown@5.1.2:
-    resolution: {integrity: sha512-/JY3trHls9ejZltap3LFoICSHwf3ypULS012Tp9LAXTEFx7OK+WQmO8tdPyWWCt6MNDWJE6uDAIXvxk5RjS/6g==}
+  svelte-streamdown@5.2.0:
+    resolution: {integrity: sha512-d7pyOkWWg2coZrZMYqR3tKzEzkYwaAwdTAlazOadddGVGKDoPprVRX2qgm1Jm1u/axSaW8CTQ1QPYpVo0YHNRg==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -5876,7 +5876,7 @@ snapshots:
       - typescript
       - wrangler
 
-  svelte-streamdown@5.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0)):
+  svelte-streamdown@5.2.0(svelte@5.60.2(@typescript-eslint/types@8.75.0)):
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@tanstack/highlight': 1.2.12

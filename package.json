@@ -141,7 +141,7 @@
 		"file-selector": "^5.0.3",
 		"glimm": "^0.5.0",
 		"lightgallery": "^3.0.0",
-		"svelte-streamdown": "^5.1.2",
+		"svelte-streamdown": "^5.2.0",
 		"svelte-themes": "^2.0.10",
 		"valibot": "^1.6.0"
 	},

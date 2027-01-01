@@ -85,6 +85,28 @@ Use \`Markdown\` inline like any other component.`;
 		'</Grid>'
 	].join('\n');
 
+	// Notes and sources: marks in the line that open a bubble.
+	const cited = [
+		'Sales rose by **5.6 %** over the quarter [report] [survey], mostly in industry[^1].',
+		'',
+		'[^1]: Services followed in June.',
+		'',
+		'    - Transport: +2 %',
+		'    - Energy: +1 %'
+	].join('\n');
+	const sources = {
+		report: {
+			title: 'Annual report',
+			url: 'https://example.com/reports/annual',
+			content: 'Sales rose by **5.6 %** over the quarter.'
+		},
+		survey: {
+			title: 'Business survey',
+			url: 'https://example.org/surveys/june',
+			content: 'Nine companies out of ten expect growth.'
+		}
+	};
+
 	// Sizes: the same markdown rendered at the selected scale (code fence included
 	// so the Code block scaling is visible too).
 	const sizeSample = [
@@ -153,10 +175,12 @@ Use \`Markdown\` inline like any other component.`;
 
 <DocPage
 	title="Markdown"
-	subtitle="Render Markdown as themed HTML, built for streaming LLM output. Wraps the svelte-streamdown renderer, restyled with entasis design tokens, with code fences going through entasis's Code component and mermaid fences through entasis's Mermaid. Incomplete/streaming markdown is handled gracefully, and three size scales tune it for chat, prose, or long-form documents."
+	subtitle="Render Markdown as themed HTML, built for streaming LLM output. svelte-streamdown reads the text and entasis draws every part of it: code fences with Code, diagrams with Mermaid, notes and sources in a Popover, tables with their own actions. Incomplete/streaming markdown is handled gracefully, and three size scales tune it for chat, prose, or long-form documents."
 	component="Markdown"
 	features={[
-		'Wraps svelte-streamdown, themed with entasis tokens',
+		'Every part drawn by entasis, in its design tokens',
+		'Notes and sources open in a bubble',
+		'Tables copy, download and open full screen',
 		'Built-in Card, Stat, Stack, and Grid MDX components',
 		'Code fences render via entasis Code (copy button)',
 		'Mermaid fences render via entasis Mermaid (pan/zoom)',
@@ -193,6 +217,17 @@ Use \`Markdown\` inline like any other component.`;
 		>
 			<div class="w-full max-w-3xl">
 				<Markdown content={mdxLayout} />
+			</div>
+		</ComponentCard>
+
+		<ComponentCard
+			title="Notes and sources"
+			description="A footnote and a citation are marks in the line: press one to open its bubble. Citations read their sources from the sources prop, one at a time or as a list with inlineCitationsMode."
+			class="!min-h-fit !items-stretch !justify-start"
+			code={`<Markdown content={text} {sources} />`}
+		>
+			<div class="w-full max-w-3xl">
+				<Markdown content={cited} {sources} />
 			</div>
 		</ComponentCard>
 

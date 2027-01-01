@@ -10,6 +10,7 @@
 	generics="Value extends string = string, Items extends readonly SegmentedControlItem<Value>[] = readonly SegmentedControlItem<Value>[]"
 >
 	import Slot from '../Slot/Slot.svelte';
+	import { getI18nDirection } from '$lib/i18n/context.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
 	import {
 		measureIndicatorBox,
@@ -87,9 +88,11 @@
 		onKeyboardMove: (index) => selectItem(index)
 	});
 
+	const direction = getI18nDirection();
 	const indicator = useSlidingIndicator({
 		activeIndex: () => selectedIndex,
-		observe: () => [items, size],
+		// A page that turns to the other writing direction moves every item and resizes none.
+		observe: () => [items, size, direction?.()],
 		getStyle: (element) => {
 			const { x, y, width, height } = measureIndicatorBox(element);
 			return `transform:translate(${x}px, ${y}px);width:${width}px;height:${height}px`;

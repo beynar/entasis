@@ -222,7 +222,8 @@ export const usePanzoom = (opts: PanzoomOptions = {}) => {
 				}
 				return destroy;
 			}),
-		zoomToFit: (padding = 0.05) => {
+		/** Shows the whole of it, centred. `max` is the scale it does not grow past. */
+		zoomToFit: (padding = 0.05, max = Infinity) => {
 			if (!node?.parentElement) return;
 			const pr = node.parentElement.getBoundingClientRect();
 			const nr = node.getBoundingClientRect();
@@ -231,7 +232,7 @@ export const usePanzoom = (opts: PanzoomOptions = {}) => {
 			const tw = pr.width * (1 - 2 * padding);
 			const th = pr.height * (1 - 2 * padding);
 			if (nw <= 0 || nh <= 0 || tw <= 0 || th <= 0) return;
-			scale = clampScale(Math.min(tw / nw, th / nh));
+			scale = clampScale(Math.min(tw / nw, th / nh, max));
 			x = y = 0;
 			apply();
 			const after = node.getBoundingClientRect();

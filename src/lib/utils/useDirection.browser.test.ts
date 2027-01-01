@@ -49,3 +49,22 @@ test('what is drawn follows the direction I18n gives the page, from the start an
 	await nextFrame();
 	expect(drawn()).toEqual(inward);
 });
+
+test('the mark of a selection stays on it as the page turns to the other direction', async () => {
+	const view = await render(DirectionIslandHarness, { page: 'ltr', island: 'ltr' });
+	const group = () =>
+		page.getByRole('radiogroup', { name: 'Page' }).element() as HTMLElement | undefined;
+	/** How far the mark is from the selected item, and where that item is. */
+	const read = () => {
+		const mark = group()!.querySelector('[data-ready]')?.getBoundingClientRect();
+		const item = group()!.querySelector('[aria-checked="true"]')!.getBoundingClientRect();
+		return { gap: mark ? Math.round(Math.abs(mark.left - item.left)) : -1, left: item.left };
+	};
+	await expect.poll(() => read().gap).toBeLessThanOrEqual(1);
+	const before = read().left;
+	for (const direction of ['rtl', 'ltr'] as const) {
+		await view.rerender({ page: direction, island: 'ltr' });
+		if (direction === 'rtl') await expect.poll(() => read().left).not.toBe(before);
+		await expect.poll(() => read().gap).toBeLessThanOrEqual(1);
+	}
+});

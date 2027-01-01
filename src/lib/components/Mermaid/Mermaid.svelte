@@ -10,9 +10,13 @@
 		zoomOut: en.zoomOut,
 		zoomToFit: en.zoomToFit
 	};
+
+	/** Set by a diagram for what it holds, so the one in its dialog knows it is in full screen. */
+	const INSIDE = Symbol('mermaid');
 </script>
 
 <script lang="ts">
+	import { hasContext, setContext } from 'svelte';
 	import Button from '../Button/Button.svelte';
 	import Dialog from '../Dialog/Dialog.svelte';
 	import { arrowsOutIcon } from '../Icons/arrowsOut.js';
@@ -44,7 +48,11 @@
 		...attachments
 	}: MermaidProps = $props();
 
+	const fullscreen = hasContext(INSIDE);
+	setContext(INSIDE, true);
+
 	const diagram = new MermaidState({
+		fullscreen,
 		get chart() {
 			return chart;
 		},

@@ -1,5 +1,5 @@
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
-	import type { StreamdownProps } from 'svelte-streamdown';
+	import type { StreamdownProps } from 'svelte-streamdown/core';
 	import Markdown from '../Markdown/Markdown.svelte';
 	import type { MarkdownSize } from '../Markdown/markdown.props.js';
 	import Slot from '../Slot/Slot.svelte';

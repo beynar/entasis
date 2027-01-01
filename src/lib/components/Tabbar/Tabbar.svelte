@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getI18nDirection } from '$lib/i18n/context.svelte.js';
 	import { linkClickStaysOnPage, safeHref, targetOpensElsewhere } from '$lib/utils/safeHref.js';
 	import Slot from '../Slot/Slot.svelte';
 	import PopupMenu from '../PopupMenu/PopupMenu.svelte';
@@ -210,12 +211,15 @@
 		select(index);
 	}
 
+	const direction = getI18nDirection();
 	const indicator = useSlidingIndicator({
 		activeIndex: () => selectedIndex,
 		continuityKey: () =>
 			indicatorKey && JSON.stringify([indicatorKey, variant, position, orientation]),
 		observe: () => [
 			items,
+			// A page that turns to the other writing direction moves every item and resizes none.
+			direction?.(),
 			indicatorKey,
 			size,
 			variant,

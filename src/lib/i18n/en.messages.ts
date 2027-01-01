@@ -737,6 +737,20 @@ export const dndGridCannotResize = (label: string | number) => `${label} cannot 
 export const diffFileContent = (file: string | number) => `Diff of ${file}`;
 export const taskComplete = 'Task complete';
 export const taskIncomplete = 'Task incomplete';
+export const markdownTable = 'Table';
+export const markdownCopyTable = 'Copy table';
+export const markdownDownloadTable = 'Download table';
+export const markdownNote = 'Note';
+export const markdownTip = 'Tip';
+export const markdownImportant = 'Important';
+export const markdownWarning = 'Warning';
+export const markdownCaution = 'Caution';
+export const markdownBlockedUrl = 'Blocked address';
+export const markdownLinkBlocked = 'blocked';
+export const markdownImageBlocked = 'Image blocked';
+export const markdownImageNoDescription = 'no description';
+export const markdownPreviousSource = 'Previous source';
+export const markdownNextSource = 'Next source';
 // AI composer
 export const aiComposerPlaceholder = 'Ask anything...';
 export const aiComposerSend = 'Send message';

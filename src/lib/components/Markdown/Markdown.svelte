@@ -2,123 +2,119 @@
 	import * as en from '$lib/i18n/en.messages.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 
-	const I18N = { taskComplete: en.taskComplete, taskIncomplete: en.taskIncomplete };
+	const I18N = {
+		copied: en.copied,
+		fullscreen: en.fullscreen,
+		markdownBlockedUrl: en.markdownBlockedUrl,
+		markdownCaution: en.markdownCaution,
+		markdownCopyTable: en.markdownCopyTable,
+		markdownDownloadTable: en.markdownDownloadTable,
+		markdownImageBlocked: en.markdownImageBlocked,
+		markdownImageNoDescription: en.markdownImageNoDescription,
+		markdownImportant: en.markdownImportant,
+		markdownLinkBlocked: en.markdownLinkBlocked,
+		markdownNextSource: en.markdownNextSource,
+		markdownNote: en.markdownNote,
+		markdownPreviousSource: en.markdownPreviousSource,
+		markdownTable: en.markdownTable,
+		markdownTip: en.markdownTip,
+		markdownWarning: en.markdownWarning,
+		taskComplete: en.taskComplete,
+		taskIncomplete: en.taskIncomplete
+	};
 </script>
 
 <script lang="ts">
-	import { Streamdown, type StreamdownToken } from 'svelte-streamdown';
-	import type { Snippet } from 'svelte';
-	import Card from '../Card/Card.svelte';
-	import Code from '../Code/Code.svelte';
-	import { Grid, GridSpan } from '../Grid/index.js';
-	import Stat from '../Stat/Stat.svelte';
-	import { Stack } from '../Stack/index.js';
-	import MarkdownMermaid from './MarkdownMermaid.svelte';
-	import { getMdxProps, type MarkdownMdxTag, type MdxAttributes } from './markdown.mdx.js';
+	// svelte-streamdown reads the text, entasis draws it: `createStreamdown` cuts it into blocks and
+	// closes what is still being written, `MarkdownBlock` draws one of them.
+	import type { Attachment } from 'svelte/attachments';
+	import { createStreamdown, type Theme } from 'svelte-streamdown/core';
+	import type { MarkdownDocument, MarkdownLabels } from './markdown.document.js';
 	import type { MarkdownProps } from './markdown.props.js';
-	import {
-		buildMarkdownStreamdownTheme,
-		markdownCodeSizes,
-		markdownMermaidSizes,
-		useMarkdownTheme
-	} from './markdown.theme.js';
+	import { markdownStyles, useMarkdownTheme } from './markdown.theme.js';
+	import MarkdownBlock from './MarkdownBlock.svelte';
 
-	// `MarkdownProps` is `WithAttachments`, so attachments also arrive in `...rest`.
-	// Spreading `rest` onto `<Streamdown>` forwards both extra Streamdown props and
-	// those attachments through in one go, which is acceptable here.
-	let {
-		content,
-		size = 'normal',
-		class: className,
-		theme,
-		mdxComponents,
-		mdx: customMdx,
-		...rest
-	}: MarkdownProps = $props();
+	let { size = 'normal', class: className, theme, ...rest }: MarkdownProps = $props();
 
 	const classes = $derived(useMarkdownTheme(theme));
-	const streamdownTheme = $derived(buildMarkdownStreamdownTheme(size));
+	const styles = $derived(markdownStyles(size));
 	const t = $derived(useScopedI18n(I18N));
+	const labels: MarkdownLabels = $derived({
+		taskComplete: t.taskComplete,
+		taskIncomplete: t.taskIncomplete,
+		alert: {
+			note: t.markdownNote,
+			tip: t.markdownTip,
+			important: t.markdownImportant,
+			warning: t.markdownWarning,
+			caution: t.markdownCaution,
+			...rest.translations?.alert
+		},
+		controls: {
+			table: t.markdownTable,
+			copyTable: t.markdownCopyTable,
+			copiedTable: t.copied,
+			downloadTable: t.markdownDownloadTable,
+			tableFormatMarkdown: 'Markdown',
+			tableFormatHtml: 'HTML',
+			tableFormatCsv: 'CSV',
+			tableFormatTsv: 'TSV',
+			tableFullscreen: t.fullscreen,
+			previousCitation: t.markdownPreviousSource,
+			nextCitation: t.markdownNextSource,
+			blockedUrl: t.markdownBlockedUrl,
+			linkBlocked: t.markdownLinkBlocked,
+			imageBlocked: t.markdownImageBlocked,
+			imageNoDescription: t.markdownImageNoDescription,
+			...rest.translations?.controls
+		}
+	});
 
-	// The `token` carried by the code/mermaid override snippets is a marked
-	// `Tokens.Code`; we only need its raw source and language string here.
-	type CodePayload = { token: { text: string; lang?: string }; incomplete?: boolean };
-	type MdxToken = Extract<StreamdownToken, { type: 'mdx' }>;
-	type ListItemToken = Extract<StreamdownToken, { type: 'list_item' }>;
-	type ListItemPayload = { token: ListItemToken; children: Snippet };
-	type MdxPayload = {
-		token: MdxToken;
-		children: Snippet;
-		props: MdxAttributes;
+	const streamdown = createStreamdown(rest, {
+		// For a component of the app, or streamdown's own Math, which read it from `useStreamdown()`.
+		get theme() {
+			return styles as unknown as Theme;
+		}
+	});
+
+	const doc: MarkdownDocument = {
+		streamdown,
+		get styles() {
+			return styles;
+		},
+		get labels() {
+			return labels;
+		},
+		get size() {
+			return size;
+		},
+		get mdx() {
+			return rest.mdx as MarkdownDocument['mdx'];
+		}
 	};
 
-	const builtInMdxComponents = { Card, Grid, GridSpan, Stack, Stat } as const;
-	const getMdxComponent = (tagName: string) =>
-		Object.hasOwn(builtInMdxComponents, tagName)
-			? builtInMdxComponents[tagName as MarkdownMdxTag]
-			: undefined;
+	// The props are streamdown's options too: only these are attributes of the element.
+	const attributes = $derived(
+		Object.fromEntries(
+			Reflect.ownKeys(rest)
+				.filter((key) => typeof key === 'symbol' || key.startsWith('data-'))
+				.map((key) => [key, (rest as Record<PropertyKey, unknown>)[key]])
+		) as Record<symbol, Attachment<HTMLElement>>
+	);
 </script>
-
-{#snippet renderMdx(payload: MdxPayload)}
-	{@const Component = getMdxComponent(payload.token.tagName)}
-	{#if Component}
-		<Component {...getMdxProps(payload.token.tagName as MarkdownMdxTag, payload.props)}>
-			{@render payload.children()}
-		</Component>
-	{:else if customMdx}
-		{@render customMdx(payload)}
-	{:else}
-		{@render payload.children()}
-	{/if}
-{/snippet}
 
 <!-- `inline` draws one line in the type of what holds it: a span, its root theme kept, no scale. -->
 <svelte:element
 	this={rest.inline ? 'span' : 'div'}
 	class={classes.root({ size, inline: Boolean(rest.inline), className })}
+	{...attributes}
 >
-	<Streamdown {content} theme={streamdownTheme} {mdxComponents} mdx={renderMdx} {...rest}>
-		<!-- Streamdown routes ```mermaid fences through the `code` snippet too (its
-		     mermaid branch consults snippets.code), so the mermaid case must be
-		     handled here rather than relying solely on a `mermaid` snippet. -->
-		{#snippet code(payload: CodePayload)}
-			{#if payload.token.lang === 'mermaid'}
-				<MarkdownMermaid
-					chart={payload.token.text}
-					incomplete={payload.incomplete}
-					images={rest.peleOptions?.images}
-					mermaidSize={markdownMermaidSizes[size]}
-					codeClass={markdownCodeSizes[size]}
-					frameClass={markdownCodeSizes[size].split(' ')[0]}
-				/>
-			{:else}
-				<Code
-					code={payload.token.text}
-					language={payload.token.lang || 'text'}
-					class={markdownCodeSizes[size]}
-				/>
-			{/if}
-		{/snippet}
-		<!-- Task-list items own their checkbox, so the default `li` is replaced to name it:
-		     the input is disabled and has no text of its own, and an unnamed checkbox is a
-		     WCAG label failure. Everything else about the row matches Streamdown's default. -->
-		{#snippet li(payload: ListItemPayload)}
-			<li
-				class={streamdownTheme?.li?.base}
-				style:list-style-type={payload.token.task ? 'none' : undefined}
-				{...payload.token.value && !payload.token.task ? { value: payload.token.value } : {}}
-			>
-				{#if payload.token.task}
-					<input
-						disabled
-						type="checkbox"
-						checked={payload.token.checked}
-						class={streamdownTheme?.li?.checkbox}
-						aria-label={payload.token.checked ? t.taskComplete : t.taskIncomplete}
-					/>
-				{/if}
-				{@render payload.children()}
-			</li>
-		{/snippet}
-	</Streamdown>
+	{#each streamdown.blocks as source, index (index)}<MarkdownBlock
+			{doc}
+			{source}
+			static={rest.static}
+			inline={rest.inline}
+			live={index === streamdown.blocks.length - 1}
+			incomplete={streamdown.incomplete && index === streamdown.blocks.length - 1}
+		/>{/each}
 </svelte:element>

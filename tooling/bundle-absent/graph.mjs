@@ -92,6 +92,13 @@ export const absentRules = [
 		]
 	},
 	{
+		name: "Markdown is drawn by entasis, never by svelte-streamdown's own components",
+		// `svelte-streamdown/core` reads the text. The package root adds its renderer, its theme, and
+		// clsx, tailwind-merge and floating-ui with them; `/math` and the like are an app's to import.
+		package: 'svelte-streamdown',
+		subpaths: /^svelte-streamdown(?!\/core$)/
+	},
+	{
 		name: 'MapLibre loads from a CDN at runtime',
 		package: 'maplibre-gl',
 		dynamic: true

@@ -205,7 +205,7 @@ test('MapLibre and intl-tel-input are never imported, statically or dynamically'
 			assert.deepEqual(cdn.problems, [], 'a CDN URL is not a bundled module');
 		}
 	);
-	assert.equal(absentRules.length, 10);
+	assert.equal(absentRules.length, 11);
 });
 
 test('the dialog backdrop and the tooltip surface are imported by their owners only', async () => {
@@ -303,4 +303,26 @@ test('DocumentEditor reaches its collaborative half only through import()', asyn
 			);
 		}
 	);
+});
+
+test("Markdown reaches svelte-streamdown's reading of a text, never its renderer", async () => {
+	const files = (specifier) => ({
+		'components/Markdown/index.js': "export { default as Markdown } from './Markdown.svelte';",
+		'components/Markdown/Markdown.svelte': `<script>\n\timport { createStreamdown } from '${specifier}';\n</script>`
+	});
+	const problems = async (specifier) => {
+		let found;
+		await fixture(files(specifier), async (root) => {
+			({ problems: found } = await checkEntry(
+				path.join(root, 'components/Markdown/index.js'),
+				root
+			));
+		});
+		return found;
+	};
+	assert.deepEqual(await problems('svelte-streamdown/core'), []);
+	for (const specifier of ['svelte-streamdown', 'svelte-streamdown/math']) {
+		const [problem] = await problems(specifier);
+		assert.match(problem, /drawn by entasis/, specifier);
+	}
 });

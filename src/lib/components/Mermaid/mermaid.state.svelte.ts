@@ -205,7 +205,10 @@ type MermaidOptions = Pick<
 	| 'errorForgiving'
 	| 'onRender'
 	| 'onError'
->;
+> & {
+	/** In full screen, where a diagram grows to the screen. */
+	fullscreen: boolean;
+};
 
 /** The bound option props are declared by the base class, so `this.chart` & co. are typed
  *  without merging an interface into the class declaration. */
@@ -328,8 +331,10 @@ export class MermaidState extends createBindableStateClass<MermaidOptions>() {
 			}
 			this.loading = false;
 			// Fit twice: the first pass measures, the second centres at final scale.
-			this.panzoom.zoomToFit();
-			this.panzoom.zoomToFit();
+			// Beside a text it starts no larger than its own size, the one its labels share with that text.
+			const max = this.fullscreen ? undefined : 1;
+			this.panzoom.zoomToFit(undefined, max);
+			this.panzoom.zoomToFit(undefined, max);
 			this.onRender?.(this);
 		} catch (e) {
 			if (token !== this.renderToken) return;

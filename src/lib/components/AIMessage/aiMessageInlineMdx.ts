@@ -1,4 +1,4 @@
-import type { Extension } from 'svelte-streamdown';
+import type { Extension } from 'svelte-streamdown/core';
 
 const inlineTokenPattern = /^<(File|Reference|Mention|Skill|Command)((?:\s+\w+="[^"]*")*)\s*\/>/;
 const blockStartPattern = /(^|\n)([ \t]*)(?=<(?:File|Reference|Mention|Skill|Command)(?:\s|\/>))/g;

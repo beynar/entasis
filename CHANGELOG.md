@@ -13,9 +13,25 @@ Unreleased section under the new version.
 
 ### Changed
 
+- **Markdown, AIMessage, AIChat**: entasis draws the text itself, `svelte-streamdown` only reads it. Apart from what is listed here, the page looks the same. It loads less at first (12 KB less for Markdown, 26 KB less for AIChat, compressed) and draws sooner: a sixth less time for a message with code and a table, a third less for plain text. Nothing to change in your code.
+- **Markdown**: notes and citations open in a Popover, the actions of a table are menus and a full screen Dialog. They follow the theme, the keyboard, the language and the writing direction of the app like the rest of it.
+- **Markdown**: the labels of alerts, tables, sources and refused addresses are translated in the 8 languages. `translations` still changes them for one text.
+- **Markdown**: the elements no longer carry `data-streamdown-*` attributes, and the text sits directly in the root element. If a style or a test of yours reads them, use the root (`[&_a]:…`) or a snippet.
+- **Markdown**: the button of a note or a source is smaller and has the colour of a link, so it reads as something to press. It is filled while its bubble is open, and no longer makes its line taller. A long address is cut, and `www.` is left out.
+- **Mermaid, Markdown**: a small diagram starts at its own size, with labels as large as the text around it, instead of growing to its frame. The fit button and full screen still enlarge it.
+- **Markdown**: the streaming `animation` stays still for someone who asked for less motion.
 - **Background**: stacked textures all show, each over the one before it. Of two that print, only the last one did; now a net is cast over pixels or grain, and strokes, chalk, cuts and dabs keep what both cover. Among those that bend the colors, the last one is now on top: `['silk', 'pixel']` gives straight squares of creased silk, where it creased the squares. Put them the other way round to keep the picture you had. A texture that bends also bends what is printed before it.
 - **Background**: `thread` runs along the shape and ends with it. It also drew faint lines over the bare base around it.
 - **Background**: a texture at a low `strength` is fine and light instead of a haze over the colors.
+
+### Fixed
+
+- **Markdown**: the bubble of a citation lost most of its styles: its sources ran together on one line.
+- **Markdown**: an `li` snippet was ignored, and `data-*` attributes or attachments never reached the element.
+- **Markdown**: in Arabic the bar of an alert or a quote, the indent of a description and the space after a checkbox were on the wrong side, and a formula could read backwards.
+- **Markdown**: an alert had more room under its text than above its title, an exponent or an index was as large as the text, and a definition did not start under its term.
+- **SegmentedControl, Tabs, Tabbar**: the mark of the selection stayed at its old place when the page changed to a language written in the other direction.
+- **Markdown**: a table copied or saved as HTML no longer carries the page's own attributes.
 
 ## 0.43.1 — 2027-01-01
 

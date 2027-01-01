@@ -1,6 +1,6 @@
 import type { Sizes } from '$lib/types/theme.js';
 import type { WithAttachments } from '$lib/types/props.js';
-import type { StreamdownProps } from 'svelte-streamdown';
+import type { StreamdownProps } from 'svelte-streamdown/core';
 import type { MarkdownThemeProps } from './markdown.theme.js';
 
 /** Type/spacing scale for the rendered markdown. */
