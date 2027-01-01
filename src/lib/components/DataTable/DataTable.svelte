@@ -407,13 +407,14 @@
 	});
 
 	$effect(() => {
+		if (interactionMode !== 'grid') return;
 		const currentColumns = centerColumns;
 		const scrollElement = viewportRef;
 		const leftWidth = leftColumns.reduce((width, column) => width + column.getSize(), 0);
 		const rightWidth = rightColumns.reduce((width, column) => width + column.getSize(), 0);
 		get(columnVirtualizerStore).setOptions({
 			horizontal: true,
-			count: interactionMode === 'grid' ? currentColumns.length : 0,
+			count: currentColumns.length,
 			getScrollElement: () => scrollElement,
 			estimateSize: (index) => currentColumns[index]?.getSize() ?? 180,
 			getItemKey: (index) => currentColumns[index]?.id ?? index,

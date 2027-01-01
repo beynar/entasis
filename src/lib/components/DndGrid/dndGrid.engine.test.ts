@@ -52,6 +52,15 @@ describe('compactLayout', () => {
 		expect(next[2]).toMatchObject({ x: 4, y: 0 });
 	});
 
+	test('an item stored however far down comes back up at once', () => {
+		const next = compactLayout(
+			[item('a', 0, Number.MAX_SAFE_INTEGER, 4, 2), item('b', 0, 0, 4, 2), item('c', 4, 1e9, 4, 1)],
+			'vertical',
+			12
+		);
+		expect(next.map(({ y }) => y)).toEqual([2, 0, 0]);
+	});
+
 	test('horizontal packing slides items toward the start', () => {
 		const next = compactLayout([item('a', 3, 0, 2, 1), item('b', 9, 0, 2, 1)], 'horizontal', 12);
 		expect(next.map(({ x }) => x)).toEqual([0, 2]);

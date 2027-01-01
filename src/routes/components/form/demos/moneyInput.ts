@@ -11,10 +11,12 @@ declare module 'entasis/form' {
 	}
 }
 
-registerFormInputs({
-	money: {
-		component: MoneyInput,
-		isEmpty: (value) => value?.amount === undefined || Number.isNaN(value.amount),
-		validate: (value) => (value.amount < 0 ? 'Enter an amount of zero or more.' : null)
-	}
-});
+// Called, not only imported: a build drops the import of a module nothing is taken from here.
+export const registerMoneyInput = () =>
+	registerFormInputs({
+		money: {
+			component: MoneyInput,
+			isEmpty: (value) => value?.amount === undefined || Number.isNaN(value.amount),
+			validate: (value) => (value.amount < 0 ? 'Enter an amount of zero or more.' : null)
+		}
+	});

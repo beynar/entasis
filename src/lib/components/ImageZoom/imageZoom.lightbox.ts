@@ -1,5 +1,6 @@
 import lightGalleryModule from 'lightgallery';
 import mediumZoomModule from 'lightgallery/plugins/mediumZoom';
+import { GalleryListeners } from '$lib/utils/galleryListeners.js';
 import type { ImageZoomState } from './imageZoom.state.svelte.js';
 
 const triggerSelector = '[data-image-zoom-trigger]';
@@ -21,6 +22,7 @@ type LightGalleryFactory = (
 		plugins: LightGalleryPlugin[];
 		licenseKey: string;
 		startAnimationDuration: number;
+		showBarsAfter: number;
 		escKey: boolean;
 		hideScrollbar: boolean;
 		margin: number;
@@ -132,9 +134,11 @@ export class ImageZoomLightbox {
 		try {
 			instance = lightGallery(root, {
 				selector: triggerSelector,
-				plugins: [lgMediumZoom],
+				plugins: [GalleryListeners, lgMediumZoom],
 				licenseKey: this.zoom.licenseKey,
 				startAnimationDuration: transitionDuration,
+				// A timer of LightGallery's own, which would hold a closed gallery for ten seconds.
+				showBarsAfter: 0,
 				// Escape is handled here, so `onOpenChange` can be asked first (see attachEvents).
 				escKey: false,
 				hideScrollbar: this.zoom.lockScroll,

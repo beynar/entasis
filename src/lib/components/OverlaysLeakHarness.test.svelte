@@ -2,6 +2,9 @@
 	export type LeakKind =
 		'dialog' | 'popover' | 'menu' | 'tooltip' | 'hover-card' | 'select' | 'combobox';
 
+	/** What leaves the page while it is busy or shown, with no close of its own. */
+	export type MountedKind = 'tooltip-open' | 'button-loading' | 'video' | 'zoom' | 'gallery';
+
 	/** What the test drives: the open state, whether the overlay is mounted, and its lifecycle. */
 	export interface LeakController {
 		setOpen?: (open: boolean) => void;
@@ -25,8 +28,12 @@
 	import Select from './Form/Select/Select.svelte';
 	import Combobox from './Form/Combobox/Combobox.svelte';
 	import type { MenuItem } from './Menu/menu.props.js';
+	import Button from './Button/Button.svelte';
+	import VideoPlayer from './VideoPlayer/VideoPlayer.svelte';
+	import ImageZoom from './ImageZoom/ImageZoom.svelte';
+	import ImageGallery from './ImageGallery/ImageGallery.svelte';
 
-	let { kind, controller }: { kind: LeakKind; controller: LeakController } = $props();
+	let { kind, controller }: { kind: LeakKind | MountedKind; controller: LeakController } = $props();
 
 	let open = $state(false);
 	let mounted = $state(true);
@@ -36,6 +43,9 @@
 	// svelte-ignore state_referenced_locally
 	controller.setMounted = (next) => (mounted = next);
 
+	const pixel =
+		'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/%3E';
+	const captions = 'data:text/vtt,WEBVTT%0A%0A00:00.000 --> 00:01.000%0AHello';
 	const zero = { in: { duration: 0 }, out: { duration: 0 } };
 	const afterOpen = () => controller.afterOpen?.();
 	const afterClose = () => controller.afterClose?.();
@@ -134,6 +144,23 @@
 				onAfterOpen={afterOpen}
 				onAfterClose={afterClose}
 			/>
+		{:else if kind === 'tooltip-open'}
+			<Tooltip open content="Shown" trigger={{ content: 'Held open' }} />
+		{:else if kind === 'button-loading'}
+			<Button loading>Saving</Button>
+		{:else if kind === 'video'}
+			<VideoPlayer
+				title="Clip"
+				tracks={[
+					{ src: captions, kind: 'captions', srclang: 'en', label: 'English', default: true }
+				]}
+			/>
+		{:else if kind === 'zoom'}
+			<ImageZoom src={pixel} alt="First" width={40} height={40} />
+			<ImageZoom src={pixel} alt="Second" width={40} height={40} />
+		{:else if kind === 'gallery'}
+			<ImageGallery><img src={pixel} alt="First" width="40" height="40" /></ImageGallery>
+			<ImageGallery><img src={pixel} alt="Second" width="40" height="40" /></ImageGallery>
 		{/if}
 	{/if}
 	<button type="button">After</button>

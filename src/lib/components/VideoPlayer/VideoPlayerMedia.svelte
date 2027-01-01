@@ -66,6 +66,12 @@
 		state.actualFullscreen ? 'fullscreen' : ratio === 'auto' ? 'auto' : 'fixed'
 	);
 	const shouldUseAspectRatio = $derived(ratio !== 'auto' && !state.actualFullscreen);
+	// Chromium keeps a caption track that is on, and through it the video and the page around it.
+	const releaseTrack: Attachment<HTMLTrackElement> = ({ track }) => {
+		return () => {
+			if (track) track.mode = 'disabled';
+		};
+	};
 	const aspectRatio = $derived<AspectRatioRatio>(ratio === 'auto' ? '16x9' : ratio);
 </script>
 
@@ -115,6 +121,7 @@
 			{/each}
 			{#each tracks as track (track.src)}
 				<track
+					{@attach releaseTrack}
 					id={track.id}
 					src={track.src}
 					kind={track.kind}

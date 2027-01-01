@@ -195,12 +195,17 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		return `${startLabel} - ${endLabel}`;
 	});
 
+	/** Events by day, for the days on screen only: an event may last for centuries. */
 	eventsMap = $derived.by(() => {
+		const firstDay = createCalendarDate(this.currentYear, this.currentMonth, -6);
+		const lastDay = createCalendarDate(this.currentYear, this.currentMonth + 2, 7);
 		const eventsByDate = new SvelteMap<string, E[]>();
 		for (const calendarEvent of this.events) {
-			let date = normalizeCalendarDate(calendarEvent.start);
+			const start = normalizeCalendarDate(calendarEvent.start);
 			const end = normalizeCalendarDate(calendarEvent.end);
-			while (date <= end) {
+			const last = end > lastDay ? lastDay : end;
+			let date = start < firstDay ? firstDay : start;
+			while (date <= last) {
 				const dateKey = getCalendarDateKey(date);
 				const events = eventsByDate.get(dateKey) ?? [];
 				events.push(calendarEvent);
@@ -211,22 +216,14 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		return eventsByDate;
 	});
 
-	disabledDateKeys = $derived.by(() => {
-		const disabledDateKeys = new SvelteSet<string>();
-		for (const disabledDate of this.disabledDates) {
-			if (!Array.isArray(disabledDate)) {
-				disabledDateKeys.add(getCalendarDateKey(disabledDate));
-				continue;
-			}
-
-			let date = normalizeCalendarDate(disabledDate[0]);
-			const end = normalizeCalendarDate(disabledDate[1]);
-			while (date <= end) {
-				disabledDateKeys.add(getCalendarDateKey(date));
-				date = addCalendarDays(date, 1);
-			}
+	private disabledDays = $derived.by(() => {
+		const days = new SvelteSet<string>();
+		const ranges: [Date, Date][] = [];
+		for (const entry of this.disabledDates) {
+			if (!Array.isArray(entry)) days.add(getCalendarDateKey(entry));
+			else ranges.push([normalizeCalendarDate(entry[0]), normalizeCalendarDate(entry[1])]);
 		}
-		return disabledDateKeys;
+		return { days, ranges };
 	});
 
 	rows = $derived.by(() => this.getCalendarRows(this.date));
@@ -357,7 +354,11 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		const normalizedDate = normalizeCalendarDate(date);
 		if (this.minDate && normalizedDate < normalizeCalendarDate(this.minDate)) return true;
 		if (this.maxDate && normalizedDate > normalizeCalendarDate(this.maxDate)) return true;
-		return this.disabledDateKeys.has(getCalendarDateKey(normalizedDate));
+		const { days, ranges } = this.disabledDays;
+		return (
+			days.has(getCalendarDateKey(normalizedDate)) ||
+			ranges.some(([start, end]) => normalizedDate >= start && normalizedDate <= end)
+		);
 	};
 
 	getCalendarRows = (date: Date = this.date, isNextMonth = false): Row<E>[] => {

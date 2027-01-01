@@ -28,6 +28,8 @@ const indicators = new WeakMap<HTMLElement, MountedIndicator>();
 const anchoredHosts = new WeakSet<HTMLElement>();
 const surfaceRequests = new WeakSet<HTMLElement>();
 const hiddenBgs = new WeakMap<HTMLElement, [string, string]>();
+/** Hosts an overlay follows now: one that left while loading is on no list after its teardown. */
+const liveHosts = new WeakSet<HTMLElement>();
 const followers = new WeakMap<HTMLElement, { observer: MutationObserver; sync: () => void }>();
 
 const CORNERS = [
@@ -134,8 +136,8 @@ export const spinnerOverlay = (opts: SpinnerOverlayOptions) => {
 		overlay.querySelector(':scope > [data-slot="spinner-indicator"]')?.remove();
 	};
 
-	const destroy = (node: HTMLElement) => {
-		if (opts.loading) return;
+	const destroy = (node: HTMLElement, gone = false) => {
+		if (opts.loading && !gone) return;
 		const overlay = getOverlay(node);
 		if (overlay) {
 			removeSpinner(overlay);
@@ -258,8 +260,16 @@ export const spinnerOverlay = (opts: SpinnerOverlayOptions) => {
 		void opts.color;
 		void themeState?.spinnerVariant;
 		return untrack(() => {
+			liveHosts.add(node);
 			setup(node);
-			return () => destroy(node);
+			return () => {
+				if (!opts.loading) return destroy(node);
+				// Another run sets it up again at once and keeps the spinner where it is in its turn.
+				liveHosts.delete(node);
+				queueMicrotask(() => {
+					if (!liveHosts.has(node)) destroy(node, true);
+				});
+			};
 		});
 	};
 };

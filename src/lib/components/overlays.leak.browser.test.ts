@@ -21,7 +21,8 @@ import { render } from 'vitest-browser-svelte';
 import { animationsSettled, engine, nextFrame } from '$lib/testing/browser.test-helper.js';
 import OverlaysLeakHarness, {
 	type LeakController,
-	type LeakKind
+	type LeakKind,
+	type MountedKind
 } from './OverlaysLeakHarness.test.svelte';
 
 const WARM_UP = 20;
@@ -195,7 +196,7 @@ function expectNoGrowth(label: string, delta: ReturnType<typeof growth>) {
 }
 
 /** Renders one overlay with the pointer resting away from it, so no hover trigger opens it. */
-async function mount(kind: LeakKind) {
+async function mount(kind: LeakKind | MountedKind) {
 	const controller: LeakController = {};
 	const view = await render(OverlaysLeakHarness, { props: { kind, controller } });
 	await restPointer();
@@ -213,6 +214,15 @@ const kinds: LeakKind[] = [
 	'select',
 	'combobox'
 ];
+
+/** What tells that a kind is fully there: it left something to give back. */
+const mountedKinds: Record<MountedKind, () => boolean> = {
+	'tooltip-open': () => !!document.querySelector('[role="tooltip"]'),
+	'button-loading': () => !!document.querySelector('[data-spinner-overlay] [data-slot]'),
+	video: () => document.querySelector('video')?.textTracks[0]?.mode === 'showing',
+	zoom: () => document.querySelectorAll('.lg-container').length === 2,
+	gallery: () => document.querySelectorAll('.lg-container').length === 2
+};
 
 describe.skipIf(engine !== 'chromium')('overlay leaks (Chromium, CDP)', () => {
 	beforeAll(() => {
@@ -256,6 +266,26 @@ describe.skipIf(engine !== 'chromium')('overlay leaks (Chromium, CDP)', () => {
 			const after = await sample();
 
 			expectNoGrowth(`${kind} mount/unmount`, growth(before, after));
+			view.unmount();
+		});
+	});
+
+	describe.each(Object.keys(mountedKinds) as MountedKind[])('%s', (kind) => {
+		test('leaves no listeners or nodes behind when it is removed as it is', async () => {
+			const { controller, view } = await mount(kind);
+			const cycle = async () => {
+				controller.setMounted!(true);
+				await expect.poll(mountedKinds[kind]).toBe(true);
+				controller.setMounted!(false);
+				await tick();
+			};
+			for (let index = 0; index < 3; index += 1) await cycle();
+			const before = await sample();
+			for (let index = 0; index < 20; index += 1) await cycle();
+			// The galleries' own timers, a tenth of a second at most.
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			const last = await sample();
+			expectNoGrowth(kind, growth(before, last));
 			view.unmount();
 		});
 	});

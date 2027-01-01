@@ -144,6 +144,9 @@ export const compactLayout = <I extends DndGridItem>(
 	const work = layout.map((i) => ({ ...i }) as Mutable<I>);
 	const placed: Mutable<DndGridItem>[] = work.filter((i) => i.static);
 	const sorted = sort(work, hz);
+	const above = (o: DndGridItem, i: DndGridItem) =>
+		o[ax] + o[sz] <= i[ax] &&
+		(hz ? o.y < i.y + i.h && o.y + o.h > i.y : o.x < i.x + i.w && o.x + o.w > i.x);
 	const push = (i: Mutable<DndGridItem>, to: number) => {
 		i[ax] += 1;
 		for (let k = sorted.indexOf(i as Mutable<I>) + 1; k < sorted.length; k++) {
@@ -155,12 +158,11 @@ export const compactLayout = <I extends DndGridItem>(
 	for (const i of sorted) {
 		if (i.static) continue;
 		for (let g = 0; g < 1e4; g++) {
-			while (i[ax] > 0) {
+			if (i[ax] > 0) {
 				i[ax] -= 1;
-				if (hit(placed, i)) {
-					i[ax] += 1;
-					break;
-				}
+				// One jump to what it rests on: a stored position may be any number.
+				if (hit(placed, i)) i[ax] += 1;
+				else i[ax] = placed.reduce((to, o) => (above(o, i) ? max(to, o[ax] + o[sz]) : to), 0);
 			}
 			let h = hit(placed, i);
 			while (h && (!hz || i.x + i.w <= cols)) {

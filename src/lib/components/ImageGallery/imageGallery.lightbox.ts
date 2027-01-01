@@ -1,6 +1,7 @@
 import lightGalleryModule from 'lightgallery';
 import thumbnailModule from 'lightgallery/plugins/thumbnail';
 import zoomModule from 'lightgallery/plugins/zoom';
+import { GalleryListeners } from '$lib/utils/galleryListeners.js';
 import { createImageGalleryOrigin } from './imageGallery.origin.js';
 import type { ImageGalleryState } from './imageGallery.state.svelte.js';
 
@@ -30,6 +31,7 @@ type LightGalleryFactory = (
 		licenseKey: string;
 		zoomFromOrigin: boolean;
 		startAnimationDuration: number;
+		showBarsAfter: number;
 		backdropDuration: number;
 		speed: number;
 		easing: string;
@@ -198,10 +200,12 @@ export class ImageGalleryLightbox {
 			instance = lightGallery(root, {
 				selector: this.gallery.imageSelector,
 				exThumbImage: 'data-thumb',
-				plugins: [lgZoom, lgThumbnail],
+				plugins: [GalleryListeners, lgZoom, lgThumbnail],
 				licenseKey: this.gallery.licenseKey,
 				zoomFromOrigin: true,
 				startAnimationDuration: this.gallery.transitionDuration,
+				// A timer of LightGallery's own, which would hold a closed gallery for ten seconds.
+				showBarsAfter: 0,
 				backdropDuration: Math.min(this.gallery.transitionDuration, 200),
 				speed: this.gallery.transitionDuration,
 				easing: this.gallery.transitionEasing,

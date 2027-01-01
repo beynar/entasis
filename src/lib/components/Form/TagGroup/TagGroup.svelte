@@ -42,9 +42,11 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	const resolvedColor = $derived(useDefaultColor(color));
 
-	const toValues = (nextValue: TagGroupValue | undefined) => {
-		const values = Array.isArray(nextValue) ? nextValue : nextValue ? [nextValue] : [];
-		return [...new Set(values.filter(Boolean))];
+	/** A list with nothing to clean is returned as it is: Form writes back what it reads. */
+	const toValues = (nextValue: TagGroupValue | undefined): string[] => {
+		if (!Array.isArray(nextValue)) return nextValue ? [nextValue] : [];
+		const values = [...new Set(nextValue.filter(Boolean))];
+		return values.length === nextValue.length ? nextValue : values;
 	};
 
 	const normalizeValue = (nextValue: TagGroupValue | undefined): TagGroupValue => {
@@ -67,7 +69,12 @@
 			type: 'tag-group'
 		},
 		{
-			value: [() => normalizedValue, (nextValue) => (valueState.value = normalizeValue(nextValue))],
+			value: [
+				() => normalizedValue,
+				(nextValue) => {
+					valueState.value = normalizeValue(nextValue);
+				}
+			],
 			errors: [() => errors, (v) => (errors = v)],
 			focused: [() => focused, (v) => (focused = v)]
 		}

@@ -158,7 +158,10 @@
 			}, 0);
 
 			const doublePi = Math.PI * 2;
-			let raf = requestAnimationFrame(function render() {
+			let drawnPhi = NaN;
+			let drawnTheta = NaN;
+			const render = () => {
+				raf = requestAnimationFrame(render);
 				const update: Partial<COBEOptions> = {};
 				const options = readOptions();
 				for (const key of Object.keys(options) as (keyof typeof options)[]) {
@@ -207,18 +210,31 @@
 					phi += autoRotate / 100;
 				}
 
-				update.phi = phi + (dragX.current * dragSpeed) / 100;
-				update.theta = currentTheta + (dragY.current * dragSpeed) / 100;
-
+				const nextPhi = phi + (dragX.current * dragSpeed) / 100;
+				const nextTheta = currentTheta + (dragY.current * dragSpeed) / 100;
+				// A globe that rests is not drawn again.
+				if (nextPhi === drawnPhi && nextTheta === drawnTheta && !Object.keys(update).length) return;
+				update.phi = drawnPhi = nextPhi;
+				update.theta = drawnTheta = nextTheta;
 				instance.update(update);
-				raf = requestAnimationFrame(render);
+			};
+			let raf = requestAnimationFrame(render);
+			// Out of view, it neither turns nor draws.
+			const visibility = new IntersectionObserver((entries) => {
+				cancelAnimationFrame(raf);
+				if (entries.at(-1)?.isIntersecting) raf = requestAnimationFrame(render);
 			});
+			visibility.observe(canvas);
 
 			return () => {
 				clearTimeout(reveal);
 				cancelAnimationFrame(raf);
 				resizeObserver.disconnect();
+				visibility.disconnect();
 				instance.destroy();
+				// A browser keeps sixteen of these at most, and takes its time to let go of one.
+				const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+				gl?.getExtension('WEBGL_lose_context')?.loseContext();
 			};
 		});
 	};

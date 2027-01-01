@@ -22,10 +22,14 @@ Unreleased section under the new version.
 - **Class names**: the merge of Tailwind classes is entasis' own, made for its utilities. It answers as before.
 - `@maskito/kit`, `cn`, `melt` and `runed` are no longer installed with entasis.
 - **One way to do each thing**: behaviors that several components had each written for themselves (dragging, scrolling near an edge, Escape, pressing outside, moving in a list, time zones, field styles, remembered sizes, the wiring of each input, the rows of the menus) are now written once, and what nothing called is gone. Nothing changes in your code. `@date-fns/tz` is no longer installed with entasis.
-- **Globe**: a screen with two pixels per point draws the same globe with a quarter of the pixels.
+- **Globe**: a screen with two pixels per point draws the same globe with a quarter of the pixels. It is only drawn while it is in view and moves, and gives its graphics context back when it leaves.
 
 ### Fixed
 
+- **TagGroup** with several choices in a Form no longer updates without end (`effect_update_depth_exceeded`).
+- **Button, Loader, VideoPlayer, ImageZoom, ImageGallery**: a button removed while it loads, a video with captions, and images that zoom when there are several on a page, stayed in memory with their whole page, for good. They are let go.
+- **Calendar, DateInput, DateSelector**: disabled days or an event over a range with no real end, up to the year 9999 for instance, froze the page for seconds. They cost nothing now.
+- **DndGrid**: an item stored absurdly far down no longer hangs the page.
 - **Escape during a drag** puts things back and does nothing more: in TransferList it no longer checks the row once the button is let go, in the tables of DocumentEditor it no longer closes what is around them.
 - **DocumentEditor**: the grip of a table row sits beside its row, and drags it. The page scrolls when a row or a column is dragged near its edge, and the line that shows where it lands has the focus color of your theme. The menu of a column says left and right as they are on screen in a right-to-left page, passes over what cannot run and takes Home and End. The list of code languages scrolls to the current one, for the keyboard and for screen readers. Copy says “Copied” only once the text is copied, and a block moved from the keyboard is announced in the language of the page. The languages of a code block open on the current one.
 - **DocumentViewer**: a PDF page slides in from the side it comes from, as `pageTransition` promises, also with the buttons of the toolbar. The tabs of a workbook follow the writing direction.

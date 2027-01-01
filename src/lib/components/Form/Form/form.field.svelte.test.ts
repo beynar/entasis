@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import TextArea from '../TextArea/TextArea.svelte';
 import FormFieldEntry from './FormFieldEntry.test.svelte';
+import Form from './Form.svelte';
 
 const scrollIntoView = Element.prototype.scrollIntoView;
 beforeAll(() => {
@@ -13,6 +14,23 @@ afterAll(() => {
 });
 
 describe('Form field entries', () => {
+	test.each([[['news', 'gaming']], [['news', 'news', '']], [undefined]])(
+		'a tag group with several choices settles on what it was given: %j',
+		async (value) => {
+			const onSubmit = vi.fn();
+			const items = [{ value: 'news' }, { value: 'gaming' }];
+			render(Form, {
+				props: { inputs: { tags: { type: 'tag-group', multiple: true, items, value } }, onSubmit }
+			});
+			await fireEvent.click(screen.getByRole('button', { name: 'gaming' }));
+			await waitFor(() =>
+				expect(document.querySelectorAll('input[type="hidden"][name="tags"]')).toHaveLength(
+					value?.includes('gaming') ? 1 : value ? 2 : 1
+				)
+			);
+		}
+	);
+
 	test('registers the custom control with value, submission, and accessible ids', async () => {
 		const onSubmit = vi.fn();
 		render(FormFieldEntry, { props: { onSubmit } });

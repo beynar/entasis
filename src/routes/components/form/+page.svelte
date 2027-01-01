@@ -22,10 +22,12 @@
 	import TextInput from '$lib/components/Form/TextInput/TextInput.svelte';
 	import ComponentCard from '../../ComponentCard.svelte';
 	// Registers the docs' app-defined `money` input type, as an app's root layout would.
-	import './demos/moneyInput.js';
+	import { registerMoneyInput } from './demos/moneyInput.js';
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import DocPage from '../../DocPage.svelte';
 	import { I18n, type LocaleCode } from '$lib/i18n/index.js';
+
+	registerMoneyInput();
 
 	const profileInputs = {
 		identity: {

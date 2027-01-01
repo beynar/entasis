@@ -186,6 +186,26 @@ describe('Globe', () => {
 		expect(onReady).not.toHaveBeenCalled();
 	});
 
+	test('draws while it turns, not at rest nor out of view', async () => {
+		const pause = () => new Promise((resolve) => setTimeout(resolve, 200));
+		const drawn = async () => {
+			const before = cobe.updates.length;
+			await pause();
+			return cobe.updates.length - before;
+		};
+		const { rerender, container } = await render(Harness, {
+			props: { scenario: 'globe', globe: { class: 'size-[200px]' } }
+		});
+		await expect.poll(drawn).toBeGreaterThan(2);
+		const canvas = container.querySelector('canvas')!;
+		canvas.style.marginTop = '300vh';
+		await expect.poll(drawn).toBe(0);
+		canvas.style.marginTop = '';
+		await expect.poll(drawn).toBeGreaterThan(2);
+		await rerender({ globe: { autoRotate: 0, class: 'size-[200px]' } });
+		await expect.poll(drawn).toBe(0);
+	});
+
 	test('faces the coordinate asked for, also after it was dragged', async () => {
 		const { container } = await render(Harness, {
 			props: { scenario: 'globe', globe: { autoRotate: 0, class: 'size-[200px]' } }
