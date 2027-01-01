@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.44.0 — 2027-01-01
+
 ### Added
 
 - **Background**: seven more textures. `hatching`, `chalk`, `linocut` and `pointillism` lay the colors down as pen strokes, chalk, gouge cuts and dabs of paint, `wireframe` as a net of fine lines, each on the bare base. `mosaic` sets them in small stones and `low-poly` folds them into facets that catch the light. They stack with the others, take the same `scale`, `strength` and `angle`, and come in with the shape.
