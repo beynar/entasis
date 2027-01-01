@@ -20,6 +20,7 @@
 	import { downloadSimpleIcon } from 'entasis/icons/downloadSimple';
 	import { pauseIcon } from 'entasis/icons/pause';
 	import { playIcon } from 'entasis/icons/play';
+	import { plusIcon } from 'entasis/icons/plus';
 	import { shuffleIcon } from 'entasis/icons/shuffle';
 	import BackgroundColors from './BackgroundColors.svelte';
 	import {
@@ -29,14 +30,17 @@
 		INITIAL,
 		isDrawn,
 		limits,
+		PICTURES,
 		SHAPES,
 		shuffle,
 		TEXTURES,
 		toCode,
 		toProps,
+		withPicture,
 		withShape,
 		type BackgroundSettings,
 		type EntranceSettings,
+		type PictureSettings,
 		type PointerSettings,
 		type TextureSettings
 	} from './backgroundCode.js';
@@ -70,10 +74,26 @@
 	const playing = $derived(
 		entrance.type === 'none'
 			? 'none'
-			: [plays, settings.shape, ...Object.values(entrance)].join(' ')
+			: [plays, settings.picture?.src ?? settings.shape, ...Object.values(entrance)].join(' ')
 	);
 	const setEntrance = (patch: Partial<EntranceSettings>) =>
 		set({ entrance: { ...entrance, ...patch } });
+	const picture = $derived(settings.picture);
+	const setPicture = (patch: Partial<PictureSettings>) =>
+		picture && set({ picture: { ...picture, ...patch } });
+	/** One of the reader's own, which never leaves their browser. */
+	let yours = $state('');
+	let chooser: HTMLInputElement;
+	const take = (file?: File) => {
+		if (!file) return;
+		if (yours) URL.revokeObjectURL(yours);
+		yours = URL.createObjectURL(file);
+		const path = `/${encodeURIComponent(file.name)}`;
+		settings = withPicture(settings, { src: yours, path, fit: 'cover', ownColors: false });
+	};
+	$effect(() => () => {
+		if (yours) URL.revokeObjectURL(yours);
+	});
 	const setPointer = (patch: Partial<PointerSettings>) =>
 		set({ pointer: { ...settings.pointer, ...patch } });
 	const play = () => {
@@ -127,7 +147,8 @@
 		step: number;
 		unit?: string;
 	};
-	const shapeDials = $derived<Dial[]>([
+	const PICTURE_LABELS: Record<string, string> = { amplitude: 'Contrast', breadth: 'Coverage' };
+	const allDials = $derived<Dial[]>([
 		{ name: 'scale', label: 'Size', min: 0.25, max: limits(settings.shape).scale, step: 0.05 },
 		{ name: 'amplitude', label: 'Amplitude', min: -1, max: 1, step: 0.05 },
 		{
@@ -146,6 +167,13 @@
 		{ name: 'speed', label: 'Speed', min: 0, max: 4, step: 0.1 },
 		{ name: 'seed', label: 'Seed', min: 1, max: 999, step: 1 }
 	]);
+	const shapeDials = $derived(
+		picture
+			? allDials
+					.filter(({ name }) => name !== 'tail')
+					.map((entry) => ({ ...entry, label: PICTURE_LABELS[entry.name] ?? entry.label }))
+			: allDials
+	);
 	const TEXTURE_DIALS: Dial<'scale' | 'strength' | 'angle'>[] = [
 		{ name: 'scale', label: 'Pattern size', min: 0.3, max: 4, step: 0.1 },
 		{ name: 'strength', label: 'Strength', min: 0, max: 1, step: 0.05 },
@@ -165,8 +193,8 @@
 			label: `${index + 1}. ${TEXTURES.find(({ value }) => value === type)?.label}`
 		}))
 	);
-	// A miniature of a printed texture needs a smaller print.
-	const PRINTED: string[] = ['dither', 'halftone', 'pixel', 'ribbed-glass', 'thread'];
+	// Those whose pattern is large enough to be seen in a miniature as it is.
+	const BROAD: string[] = ['grain', 'smoke', 'silk', 'liquid-metal'];
 	const GALLERY = 'grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-x-2 gap-y-3';
 	const DIALS = 'grid grid-cols-2 gap-x-2 gap-y-3 sm:gap-x-4';
 	// On a tall enough screen the picture stays in view, above the dials on a phone and beside them
@@ -193,7 +221,7 @@
 			if (!blob) return;
 			const link = document.createElement('a');
 			link.href = URL.createObjectURL(blob);
-			link.download = `background-${settings.shape}-${settings.seed}.png`;
+			link.download = `background-${picture ? 'image' : settings.shape}-${settings.seed}.png`;
 			link.click();
 			URL.revokeObjectURL(link.href);
 		});
@@ -261,7 +289,7 @@
 		<div>
 			<h2 id="background-generator" class="text-neutral text-xl font-semibold">Generator</h2>
 			<p class="text-neutral/70 mt-1 text-sm">
-				Pick a shape, dress it in a texture, turn the dials, then copy the code.
+				Pick a shape or a picture, dress it in a texture, turn the dials, then copy the code.
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
@@ -344,12 +372,76 @@
 					{#each SHAPES as shape (shape)}
 						{@render choice(
 							shape[0].toUpperCase() + shape.slice(1),
-							settings.shape === shape,
+							!picture && settings.shape === shape,
 							() => (settings = withShape(settings, shape)),
 							{ shape }
 						)}
 					{/each}
 				</div>
+				<h4 class="text-neutral/70 -mb-1 text-xs font-medium">Or a picture in its place</h4>
+				<div class={GALLERY}>
+					{#each PICTURES as { label, src, fit } (src)}
+						{@render choice(
+							label,
+							picture?.src === src,
+							() =>
+								(settings = withPicture(settings, {
+									src,
+									path: src.startsWith('/') ? src : `/${label.toLowerCase()}.jpg`,
+									fit,
+									ownColors: false
+								})),
+							{ image: { src, fit } }
+						)}
+					{/each}
+					<button
+						type="button"
+						aria-pressed={!!yours && picture?.src === yours}
+						onclick={() => chooser.click()}
+						class="group focus-visible:ring-focus/50 grid cursor-pointer gap-1.5 rounded-md text-left outline-none focus-visible:ring-2"
+					>
+						<span
+							class="border-neutral-muted text-neutral/70 group-hover:text-neutral group-aria-pressed:border-neutral grid h-14 place-items-center rounded-md border border-dashed"
+						>
+							{@render plusIcon()}
+						</span>
+						<span
+							class="text-neutral/70 group-aria-pressed:text-neutral truncate text-xs group-aria-pressed:font-medium"
+						>
+							Yours
+						</span>
+					</button>
+					<input
+						bind:this={chooser}
+						type="file"
+						accept="image/*"
+						class="hidden"
+						onchange={(event) => {
+							take(event.currentTarget.files?.[0]);
+							event.currentTarget.value = '';
+						}}
+					/>
+				</div>
+				{#if picture}
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<SegmentedControl
+							items={[
+								{ value: 'cover', label: 'Cover' },
+								{ value: 'contain', label: 'Contain' }
+							]}
+							bind:value={() => picture.fit, (fit) => setPicture({ fit })}
+							size="small"
+							label="How it fits"
+							class="w-fit"
+						/>
+						<Switch
+							label="Its own colors"
+							size="small"
+							value={picture.ownColors}
+							onValueChange={(ownColors) => setPicture({ ownColors: !!ownColors })}
+						/>
+					</div>
+				{/if}
 				<div class={DIALS}>
 					{#each shapeDials as entry (entry.name)}
 						{@const name = entry.name as 'scale'}
@@ -377,7 +469,7 @@
 							texture:
 								value === 'none'
 									? undefined
-									: { type: value, scale: PRINTED.includes(value) ? 0.6 : 1 }
+									: { type: value, scale: BROAD.includes(value) ? 1 : 0.6 }
 						})}
 					{/each}
 				</div>

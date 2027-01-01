@@ -6,6 +6,17 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Added
+
+- **Background**: seven more textures. `hatching`, `chalk`, `linocut` and `pointillism` lay the colors down as pen strokes, chalk, gouge cuts and dabs of paint, `wireframe` as a net of fine lines, each on the bare base. `mosaic` sets them in small stones and `low-poly` folds them into facets that catch the light. They stack with the others, take the same `scale`, `strength` and `angle`, and come in with the shape.
+- **Background `image`**: a photo, a cut-out or a logo in place of the shape. Its light and dark tones say where the colors of your theme go, and every texture prints it: a halftone portrait, a logo in chalk, a landscape in linocut. `ownColors` keeps the colors of the picture instead. `scale`, `x`, `y`, `angle` place it, `amplitude` is its contrast and `breadth` how much of it is colored. It comes in as a print develops, its strongest tones first.
+
+### Changed
+
+- **Background**: stacked textures all show, each over the one before it. Of two that print, only the last one did; now a net is cast over pixels or grain, and strokes, chalk, cuts and dabs keep what both cover. Among those that bend the colors, the last one is now on top: `['silk', 'pixel']` gives straight squares of creased silk, where it creased the squares. Put them the other way round to keep the picture you had. A texture that bends also bends what is printed before it.
+- **Background**: `thread` runs along the shape and ends with it. It also drew faint lines over the bare base around it.
+- **Background**: a texture at a low `strength` is fine and light instead of a haze over the colors.
+
 ## 0.43.1 — 2027-01-01
 
 ### Changed

@@ -34,6 +34,17 @@ export type ComponentSegmentedControlDefinition<
 	class?: string;
 };
 
+/** For more options than a segmented control has room for. */
+export type ComponentSelectControlDefinition<
+	Name extends string = string,
+	Options extends readonly ComponentControlOption[] = readonly ComponentControlOption[]
+> = ComponentControlBase<Name, string> & {
+	type: 'select';
+	options: Options;
+	size?: Sizes;
+	class?: string;
+};
+
 export type ComponentSwitchControlDefinition<Name extends string = string> = ComponentControlBase<
 	Name,
 	boolean
@@ -59,6 +70,7 @@ export type ComponentSliderControlDefinition<Name extends string = string> = Com
 
 export type ComponentControlDefinition =
 	| ComponentSegmentedControlDefinition
+	| ComponentSelectControlDefinition
 	| ComponentSwitchControlDefinition
 	| ComponentSliderControlDefinition;
 
@@ -69,7 +81,7 @@ type ComponentControlOptionValue<Option> = Option extends string
 		: never;
 
 type InferComponentControlValue<Control> = Control extends {
-	type: 'segmented';
+	type: 'segmented' | 'select';
 	options: infer Options extends readonly ComponentControlOption[];
 }
 	? ComponentControlOptionValue<Options[number]>

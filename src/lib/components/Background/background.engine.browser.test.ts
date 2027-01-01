@@ -4,7 +4,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { BackgroundFrame, BackgroundInputs } from './background.engine.js';
 import { toStop } from './background.color.js';
 import type { BackgroundPull } from './background.pointer.js';
-import { ENTRANCES, ORIGINS, SHAPES } from './background.shader.js';
+import type { BackgroundTexture } from './background.props.js';
+import { ENTRANCES, ORIGINS, SHAPES, type ShaderLayer } from './background.shader.js';
 import { soon } from './background.browser.test-helper.js';
 
 let copies = 0;
@@ -196,6 +197,137 @@ describe('Background engine', { timeout: 60_000 }, () => {
 			most = Math.max(most, Math.abs(data[i] - data[corner * 4 + (i % 4)]));
 		}
 		expect(most).toBeLessThanOrEqual(3);
+	});
+
+	describe.each([
+		'hatching',
+		'chalk',
+		'linocut',
+		'pointillism',
+		'mosaic',
+		'low-poly',
+		'wireframe'
+	] as const)('%s', (type) => {
+		const layers = [{ type, scale: 1, strength: 0.6, angle: 0 }];
+		const paper = toStop([240, 238, 232, 1]);
+		const ink = toStop([30, 60, 200, 1]);
+		const box = { width: 240, height: 160, stops: [paper, ink, paper], layers };
+		/** How far each pixel is from the paper. */
+		const inked = (data: Uint8ClampedArray) =>
+			Array.from({ length: data.length / 4 }, (_, at) => Math.abs(data[at * 4] - 240));
+
+		test('marks the band and leaves the base clean', async () => {
+			const picture = await draw();
+			const band = { ...box, amplitude: 0, warp: 0, breadth: 0.3, tail: 0 };
+			const { data, width } = picture(band);
+			const marks = inked(data);
+			const rows = (from: number, to: number) => marks.slice(from * width, to * width);
+			expect(rows(72, 88).some((far) => far > 120)).toBe(true);
+			// Far from the band there is next to nothing.
+			const far = rows(0, 24);
+			expect(far.reduce((sum, value) => sum + value, 0) / far.length).toBeLessThan(12);
+		});
+
+		test('comes in from the bare base and ends on the picture itself', async () => {
+			const picture = await draw();
+			for (const [kind, shape] of [
+				['draw', 'wave'],
+				['grow', 'orb'],
+				['fade', 'flow']
+			] as const) {
+				const at = (progress: number) =>
+					picture({ ...box, shape, entering: { type: kind, from: 'start', progress } }).data;
+				expect(inked(at(0)).filter((far) => far > 6).length, shape).toBe(0);
+				const [end, whole] = [at(1), picture({ ...box, shape }).data];
+				expect(end.filter((value, index) => Math.abs(value - whole[index]) > 3).length).toBe(0);
+			}
+		});
+
+		test('fades with its strength', async () => {
+			const picture = await draw();
+			const clean = picture({ ...box, layers: [] }).data;
+			const faint = picture({ ...box, layers: [{ ...layers[0], strength: 1e-6 }] }).data;
+			expect(faint.filter((value, index) => Math.abs(value - clean[index]) > 4).length).toBe(0);
+		});
+	});
+
+	describe('two textures', () => {
+		const apart = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
+			a.reduce((sum, value, index) => sum + Math.abs(value - b[index]), 0) / a.length;
+		const layer = (type: BackgroundTexture, strength = 0.5): ShaderLayer => ({
+			type,
+			scale: 1,
+			strength,
+			angle: 0
+		});
+
+		// One pair for each way they meet.
+		test.each<[BackgroundTexture, BackgroundTexture]>([
+			['grain', 'wireframe'],
+			['pixel', 'wireframe'],
+			['hatching', 'wireframe'],
+			['grain', 'halftone'],
+			['hatching', 'chalk'],
+			['halftone', 'linocut'],
+			['dither', 'halftone'],
+			['pixel', 'mosaic'],
+			['pixel', 'low-poly'],
+			['halftone', 'silk'],
+			['thread', 'pixel']
+		])('%s under %s: both show, even faint', async (under, over) => {
+			const paint = await draw();
+			for (const strength of [0.2, 0.5]) {
+				const [first, second] = [layer(under, strength), layer(over, strength)];
+				const both = paint({ layers: [first, second] }).data;
+				expect(apart(both, paint({ layers: [first] }).data)).toBeGreaterThan(1);
+				expect(apart(both, paint({ layers: [second] }).data)).toBeGreaterThan(1);
+			}
+		});
+
+		test.each(['wireframe', 'thread'] as const)(
+			'%s ends with the shape, alone or over another',
+			async (lines) => {
+				const paint = await draw();
+				const band = { amplitude: 0, warp: 0, breadth: 0.3, tail: 0 };
+				for (const under of [[], [layer('pixel')], [layer('hatching')], [layer('dither')]]) {
+					const [bare, net] = [under, [...under, layer(lines)]].map(
+						(layers) => paint({ ...band, layers }).data
+					);
+					const row = 300 * 4;
+					const [far, inside] = [
+						[0, 40],
+						[90, 110]
+					].map(([from, to]) =>
+						apart(net.slice(from * row, to * row), bare.slice(from * row, to * row))
+					);
+					expect(far).toBeLessThan(0.05);
+					expect(inside).toBeGreaterThan(2);
+				}
+			}
+		);
+
+		test('the last one is on top', async () => {
+			const paint = await draw();
+			// How many rows of a square are all of one color, over squares of the default size.
+			const flat = (layers: ShaderLayer[]) => {
+				const { data, width } = paint({ layers });
+				let same = 0;
+				for (let y = 1; y < 200; y++)
+					for (let x = 0; x < width; x++)
+						if (data[(y * width + x) * 4] === data[((y - 1) * width + x) * 4]) same++;
+				return same / (width * 199);
+			};
+			const [silk, pixel] = [layer('silk', 1), layer('pixel', 1)];
+			expect(flat([silk, pixel])).toBeGreaterThan(flat([pixel, silk]) + 0.1);
+		});
+
+		test('a faint print is made of fine marks, not of a haze', async () => {
+			const paint = await draw();
+			const { data } = paint({ layers: [layer('hatching', 0.2)] });
+			const tones = data.filter((_, index) => index % 4 === 0);
+			expect(Math.max(...tones)).toBeGreaterThan(200);
+			expect(tones.filter((tone) => tone < 10).length / tones.length).toBeGreaterThan(0.4);
+		});
 	});
 
 	describe('an entrance', () => {

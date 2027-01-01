@@ -11,9 +11,11 @@
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { observeThemeTokens } from '$lib/utils/observeThemeTokens.js';
 	import {
+		byTone,
 		cssColor,
 		cssGradient,
 		groundOf,
+		isLightBase,
 		MAX_COLORS,
 		OWN_COLORS,
 		readColors,
@@ -25,6 +27,7 @@
 		type BackgroundEngine,
 		type BackgroundInputs
 	} from './background.engine.js';
+	import { holdPicture, type BackgroundPicture } from './background.picture.js';
 	import type { BackgroundProps } from './background.props.js';
 	import { SUITED } from './background.shader.js';
 	import { stillPicture } from './background.still.js';
@@ -34,6 +37,7 @@
 		colors,
 		base = 'surface',
 		shape = 'wave',
+		image,
 		scale = 1,
 		amplitude = 0.5,
 		breadth = 0.6,
@@ -76,15 +80,18 @@
 			.filter(({ strength }) => strength > 0)
 	);
 
+	const source = $derived(typeof image === 'string' ? { src: image } : image);
+	const own = $derived(!!source?.ownColors);
+
 	const themeState = getContext<ThemeState | undefined>('entasisTheme');
 	const comesIn = $derived.by(() => {
 		if (!entrance) return null;
-		const own = typeof entrance === 'object' ? entrance : {};
-		const { duration = 2000, delay = 0, easing = 'enter', from = 'start' } = own;
+		const set = typeof entrance === 'object' ? entrance : {};
+		const { duration = 2000, delay = 0, easing = 'enter', from = 'start' } = set;
 		const tokens = themeState?.motion ?? defaultMotionTokens;
 		const curve = easing in tokens.easing ? tokens.easing[easing as 'enter'] : (easing as Easing);
 		return {
-			type: own.type ?? (typeof entrance === 'string' ? entrance : SUITED[shape]),
+			type: set.type ?? (typeof entrance === 'string' ? entrance : source ? 'grow' : SUITED[shape]),
 			from,
 			duration: Math.max(1, typeof duration === 'number' ? duration : tokens.duration[duration]),
 			delay: Math.max(0, delay),
@@ -99,16 +106,19 @@
 	const palette = $derived((colors?.length ? colors : OWN_COLORS).slice(0, MAX_COLORS));
 	let stops = $state.raw<Stop[]>([]);
 	let ground = $state.raw<Rgba>();
+	/** Whether the base is lighter than the colors on it. */
+	let light = $state(true);
 	const clear = $derived(!!ground && ground[3] < 1);
 	$effect(() => {
 		void [tokens, className, style];
 		const node = ref;
 		if (!node) return;
-		const read = readColors(node, [base, ...palette]);
-		const next = toStops(read);
+		const [under, text, ...read] = readColors(node, [base, 'currentColor', ...palette]);
+		const next = toStops([under, ...(source && !colors?.length ? byTone(under, read) : read)]);
+		light = isLightBase(under, own ? [] : read, text);
 		// Most changes of the page leave these colors as they are.
-		if (String([next, read[0]]) !== String(untrack(() => [stops, ground])))
-			[stops, ground] = [next, read[0]];
+		if (String([next, under]) !== String(untrack(() => [stops, ground])))
+			[stops, ground] = [next, under];
 	});
 
 	// The server draws the shape as an SVG, for a page to be whole before its scripts run: the same
@@ -121,11 +131,16 @@
 	});
 	const still = BROWSER
 		? ' '
-		: untrack(() => (comesIn && !paused ? '' : stillPicture(drawing, themeState?.designTokens)));
+		: untrack(() =>
+				source || (comesIn && !paused) ? '' : stillPicture(drawing, themeState?.designTokens)
+			);
 
 	let painted = $state(false);
 	/** Whether it was asked for a picture and could not give one. */
 	let refused = $state(false);
+	let picture = $state.raw<BackgroundPicture | null>(null);
+	/** The picture as it is stands under the canvas where it cannot be drawn, or was to be there at once. */
+	const plain = $derived(!!source && (refused || (own && (!comesIn || paused))));
 	/** Whether the canvas has taken the place of what is under it. */
 	let covered = $state(false);
 	const alone = $derived(painted && (covered || clear));
@@ -153,6 +168,11 @@
 		// Over a picture that is there already there is nothing to bring in.
 		entrance: served ? null : comesIn,
 		rises: served,
+		picture:
+			source && picture
+				? { image: picture, light, own, whole: source.fit === 'contain' }
+				: undefined,
+		waiting: !!source && !picture,
 		speed,
 		pointer: interactive
 			? { scale: 1, strength: 0.5, ...(typeof interactive === 'object' && interactive) }
@@ -164,6 +184,31 @@
 			if (!done || instant) covered = done;
 		}
 	});
+
+	const failed = () => {
+		picture = null;
+		[painted, refused, covered] = [false, true, false];
+	};
+	// The one on the canvas is kept until the next one is there.
+	let release: (() => void) | undefined;
+	$effect(() => {
+		const src = source?.src;
+		if (!src) {
+			picture = null;
+			return;
+		}
+		const next = holdPicture(src);
+		let dropped = false;
+		void next.picture.then((loaded) => {
+			if (dropped) return next.release();
+			release?.();
+			release = next.release;
+			if (loaded) picture = loaded;
+			else failed();
+		});
+		return () => (dropped = true);
+	});
+	$effect(() => () => release?.());
 
 	let engine: BackgroundEngine | null = null;
 	// The engine reads the inputs itself each frame: creating it must not depend on them.
@@ -187,7 +232,7 @@
 <div
 	bind:this={ref}
 	data-slot="background"
-	data-shape={shape}
+	data-shape={source ? 'image' : shape}
 	data-texture={layers.map(({ type }) => type).join(' ') || undefined}
 	data-painted={painted || undefined}
 	class={classes.root({ ground: groundOf(base), className })}
@@ -200,11 +245,24 @@
 			aria-hidden="true"
 			class={classes.still()}
 			style:--_base={cssColor(base)}
-			style:background-image={refused && !(kept && current)
+			style:background-image={refused && !source && !(kept && current)
 				? cssGradient(palette, { shape, breadth, angle, x, y })
 				: null}
 		>
-			{#if current}
+			{#if source}
+				{#if plain}
+					<img
+						src={source.src}
+						alt=""
+						class={classes.image()}
+						style:object-fit={source.fit}
+						style:object-position={`${x * 100}% ${y * 100}%`}
+						style:scale={scale === 1 ? null : scale}
+						style:transform-origin={`${x * 100}% ${y * 100}%`}
+						style:rotate={angle ? `${angle}deg` : null}
+					/>
+				{/if}
+			{:else if current}
 				<!-- Numbers of ours and checked colors. The browser keeps what the server sent. -->
 				<!-- svelte-ignore hydration_html_changed -->
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->

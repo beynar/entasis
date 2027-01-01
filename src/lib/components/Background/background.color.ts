@@ -73,6 +73,24 @@ export function toStops([base, ...colors]: Rgba[]): Stop[] {
 	return [end, ...colors.map(toStop), end];
 }
 
+const lightness = ([r, g, b]: Rgba) => toStop([r, g, b, 1])[0];
+
+/** The colors of a page for a picture: from the nearest to the base in lightness to the farthest. */
+export function byTone(base: Rgba, colors: Rgba[]): Rgba[] {
+	const far = (color: Rgba) => Math.abs(lightness(color) - lightness(base));
+	return [...colors].sort((a, b) => far(a) - far(b));
+}
+
+/**
+ * Whether the base stands for the light tones of a picture: it is lighter than what goes on it. A
+ * base that shows what is behind is as light as its `text` is dark.
+ */
+export function isLightBase(base: Rgba, colors: Rgba[], text: Rgba): boolean {
+	if (base[3] < 0.5) return lightness(text) < 0.6;
+	const mean = colors.reduce((sum, color) => sum + lightness(color), 0) / colors.length;
+	return lightness(base) > (colors.length ? mean : 0.6);
+}
+
 export function toStop([r, g, b, a]: Rgba): Stop {
 	const [R, G, B] = [linear(r), linear(g), linear(b)];
 	const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);

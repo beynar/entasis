@@ -17,7 +17,14 @@ const TEXTURES: BackgroundTexture[] = [
 	'ribbed-glass',
 	'smoke',
 	'silk',
-	'liquid-metal'
+	'liquid-metal',
+	'hatching',
+	'chalk',
+	'linocut',
+	'pointillism',
+	'mosaic',
+	'low-poly',
+	'wireframe'
 ];
 const BASE = [10, 20, 30];
 const SIZE = 'width: 240px; height: 160px';

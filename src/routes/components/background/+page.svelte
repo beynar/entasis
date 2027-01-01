@@ -9,13 +9,13 @@
 	import { createComponentControls } from '../../componentControls.svelte.js';
 	import BackgroundFromServer from './BackgroundFromServer.svelte';
 	import BackgroundGenerator from './BackgroundGenerator.svelte';
-	import { SHAPES, TEXTURES } from './backgroundCode.js';
+	import { PHOTOS, SHAPES, TEXTURES } from './backgroundCode.js';
 
 	const controls = createComponentControls([
 		{ name: 'shape', type: 'segmented', label: 'Shape', value: 'wave', options: SHAPES },
 		{
 			name: 'texture',
-			type: 'segmented',
+			type: 'select',
 			label: 'Texture',
 			value: 'silk',
 			options: TEXTURES
@@ -44,7 +44,7 @@
 	]);
 	const fromServer = createComponentControls([
 		{ name: 'shape', type: 'segmented', label: 'Shape', value: 'wave', options: SHAPES },
-		{ name: 'texture', type: 'segmented', label: 'Texture', value: 'none', options: TEXTURES }
+		{ name: 'texture', type: 'select', label: 'Texture', value: 'none', options: TEXTURES }
 	]);
 	const paused = $derived(controls.value.paused);
 	const textureOf = (value: string) =>
@@ -69,11 +69,12 @@
 
 <DocPage
 	title="Background"
-	subtitle="A living background in the colors of your theme: a shape, and the texture it is made of."
+	subtitle="A living background in the colors of your theme: a shape or a picture, and the texture it is made of."
 	component="Background"
 	features={[
 		'Seven shapes, with their size, amplitude, breadth, angle and place',
-		'Nine textures that stack: grain, dither, halftone, silk, smoke, ribbed glass, liquid metal and more',
+		'Sixteen textures that stack: grain, halftone, silk, liquid metal, linocut, chalk, mosaic and more',
+		'A photo, a cut-out or a logo in place of the shape, printed by the textures',
 		'The theme’s colors by default, or any of yours',
 		'An entrance made for each shape, with its duration, its easing and where it starts',
 		'Follows the pointer, or the finger, if you ask for it',
@@ -128,11 +129,118 @@
 			</Background>
 		</ComponentCard>
 		<ComponentCard
+			title="A picture in place of the shape"
+			description="Its light and dark tones say where the colors go, and the texture prints it. A photo covers the box, a cut-out or a logo sits on the base with contain."
+			code={`<Background image="/hills.jpg" texture="halftone" class="h-64 rounded-xl" />
+<Background image="/lake.jpg" colors={['primary']} texture="linocut" class="h-64 rounded-xl" />
+<Background image="/hills.jpg" base="#0a0a0a" texture="chalk" class="h-64 rounded-xl" />
+<Background image={{ src: '/stone.webp', fit: 'contain' }} scale={0.9} colors={['danger']} texture="hatching" class="h-64 rounded-xl" />
+<Background image={{ src: '/stone.webp', fit: 'contain' }} scale={0.9} texture="pointillism" class="h-64 rounded-xl" />
+<Background image={{ src: '/stone.webp', fit: 'contain' }} scale={0.9} colors={['primary']} texture="mosaic" class="h-64 rounded-xl" />`}
+		>
+			<div class="grid w-full gap-4 md:grid-cols-3">
+				<Background image={PHOTOS.hills} texture="halftone" {paused} class="h-64 rounded-xl" />
+				<Background
+					image={PHOTOS.lake}
+					colors={['primary']}
+					texture="linocut"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={PHOTOS.hills}
+					base="#0a0a0a"
+					texture="chalk"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={{ src: PHOTOS.stone, fit: 'contain' }}
+					scale={0.9}
+					colors={['danger']}
+					texture="hatching"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={{ src: PHOTOS.stone, fit: 'contain' }}
+					scale={0.9}
+					texture="pointillism"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={{ src: PHOTOS.stone, fit: 'contain' }}
+					scale={0.9}
+					colors={['primary']}
+					texture="mosaic"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+			</div>
+		</ComponentCard>
+		<ComponentCard
+			title="A picture in its own colors"
+			description="With ownColors only the texture changes: the picture keeps its colors, and the base shows between the marks."
+			code={`<Background image={{ src: '/lake.jpg', ownColors: true }} texture="mosaic" class="h-64 rounded-xl" />
+<Background image={{ src: '/hills.jpg', ownColors: true }} texture={{ type: 'low-poly', scale: 0.6 }} class="h-64 rounded-xl" />
+<Background image={{ src: '/lake.jpg', ownColors: true }} texture="ribbed-glass" class="h-64 rounded-xl" />`}
+		>
+			<div class="grid w-full gap-4 md:grid-cols-3">
+				<Background
+					image={{ src: PHOTOS.lake, ownColors: true }}
+					texture="mosaic"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={{ src: PHOTOS.hills, ownColors: true }}
+					texture={{ type: 'low-poly', scale: 0.6 }}
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					image={{ src: PHOTOS.lake, ownColors: true }}
+					texture="ribbed-glass"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+			</div>
+		</ComponentCard>
+		<ComponentCard
+			title="Made by hand"
+			description="Hatching, chalk, linocut and pointillism leave the base bare between their marks: one strong color is enough. Mosaic and low poly cut the colors into pieces."
+			code={`<Background shape="orb" colors={['danger']} texture="linocut" class="h-64 rounded-xl" />
+<Background shape="orb" colors={['primary']} texture="chalk" class="h-64 rounded-xl" />
+<Background shape="wave" breadth={0.9} texture="mosaic" class="h-64 rounded-xl" />`}
+		>
+			<div class="grid w-full gap-4 md:grid-cols-3">
+				<Background
+					shape="orb"
+					colors={['danger']}
+					texture="linocut"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					shape="orb"
+					colors={['primary']}
+					texture="chalk"
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background shape="wave" breadth={0.9} texture="mosaic" {paused} class="h-64 rounded-xl" />
+			</div>
+		</ComponentCard>
+		<ComponentCard
 			title="Several textures"
-			description="Textures stack. Those that bend the colors apply in order, those that print or draw go over them."
+			description="Each one goes over the one before it, and both show: a net over pixels, silk that creases a halftone, chalk over strokes. Swap them and the picture changes."
 			code={`<Background shape="slope" texture={['silk', { type: 'grain', strength: 0.4 }]} class="h-64 rounded-xl" />
 <Background shape="orb" texture={['ribbed-glass', 'dither']} class="h-64 rounded-xl" />
-<Background shape="flow" texture={['liquid-metal', { type: 'halftone', scale: 0.6 }]} class="h-64 rounded-xl" />`}
+<Background shape="flow" texture={['liquid-metal', { type: 'halftone', scale: 0.6 }]} class="h-64 rounded-xl" />
+<Background shape="wave" texture={['pixel', 'wireframe']} class="h-64 rounded-xl" />
+<Background shape="slope" texture={['halftone', 'silk']} class="h-64 rounded-xl" />
+<Background shape="wave" texture={['hatching', 'wireframe']} class="h-64 rounded-xl" />`}
 		>
 			<div class="grid w-full gap-4 md:grid-cols-3">
 				<Background
@@ -150,6 +258,19 @@
 				<Background
 					shape="flow"
 					texture={['liquid-metal', { type: 'halftone', scale: 0.6 }]}
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background
+					shape="wave"
+					texture={['pixel', 'wireframe']}
+					{paused}
+					class="h-64 rounded-xl"
+				/>
+				<Background shape="slope" texture={['halftone', 'silk']} {paused} class="h-64 rounded-xl" />
+				<Background
+					shape="wave"
+					texture={['hatching', 'wireframe']}
 					{paused}
 					class="h-64 rounded-xl"
 				/>

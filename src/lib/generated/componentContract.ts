@@ -4838,6 +4838,7 @@ export const componentInventory = [
 			'BackgroundColor',
 			'BackgroundEntrance',
 			'BackgroundEntranceOptions',
+			'BackgroundImageOptions',
 			'BackgroundInteractiveOptions',
 			'BackgroundProps',
 			'BackgroundShape',

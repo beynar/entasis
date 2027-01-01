@@ -1,13 +1,20 @@
 // The fragment shader of a Background, assembled for the textures it wears. Every pixel goes
 // through the same stages:
 //
-// 1. the textures that bend the plane (`ribbed-glass`, `smoke`, `silk`, `liquid-metal`, `pixel`)
-//    move the point that is looked up, and may leave some light or shade behind;
+// 1. the textures that bend the plane (`ribbed-glass`, `smoke`, `silk`, `liquid-metal`, `pixel`,
+//    `mosaic`, `low-poly`) move the point that is looked up, and may leave some light or shade
+//    behind;
 // 2. the shape says where that point is across the band of colors: 0 on the edge it leads with,
-//    1 on the edge it trails;
+//    1 on the edge it trails; a picture in its place says it by its tones;
 // 3. the palette turns that place into a color, blended in OKLab;
-// 4. the textures that print (`grain`, `dither`, `halftone`, `thread`) decide how two neighbour
-//    colors share the space between them, or draw over the result.
+// 4. the textures that print decide how two neighbour colors share the space between them (`grain`,
+//    `dither`, `halftone`), lay them down as marks on the bare base (`hatching`, `chalk`, `linocut`,
+//    `pointillism`, `wireframe`), or draw over the result (`thread`).
+//
+// Each texture goes over the one before it, and all of them show. So a point is looked up from the
+// last bend to the first; a print is itself seen through the bends that come after it; pieces cut
+// each other up; marks over marks keep what both cover; and a net over anything else is cast on it
+// in the base, as it would leave nothing of it on the bare base.
 //
 // Lengths are CSS pixels, from the top left of the box, so a texture keeps its size on any screen.
 // A shader only holds the code of its own textures: each set is compiled once per page.
@@ -114,6 +121,21 @@ float g_line = 0.0;
 float g_end = 1.0;
 // How much of that base is there whatever the place says: what is left of it under weak metal.
 float g_over = 0.0;
+// The bare joint between two stones, and the color of one that comes from elsewhere: 0 for none.
+float g_joint = 0.0;
+float g_stray = 0.0;
+// A texture lies over those before it, and seen through those after it: a print looks up what is
+// under it. That is every texture below this place in the list.
+int g_below = 99;
+// Whether the plane is cut into its pieces: threads run on under them.
+bool g_cut = true;
+// Where this point is on the liquid metal.
+vec2 g_metal = vec2(0.0);
+// The point being drawn; how much finer the plane is there than on the screen, where a print is seen
+// through something that bends it; and how much ink the last print laid there.
+vec2 g_px = vec2(0.0);
+float g_soft = 1.0;
+float g_ink = 0.0;
 // How far this point is on its way in, and how much of a texture shows on the base there.
 float g_here = 1.0;
 float g_shown = 1.0;
@@ -215,8 +237,21 @@ float opened(float s) {
   return 0.5 + (s - 0.5) / max(g_here, 0.001);
 }
 
-// Where a point is across the band: 0 on its leading edge, 1 on its trailing one, and past them
-// outside of it. \`tail\` lets the trailing side run longer than the leading one.
+`;
+
+/** Where a point is across the band of a shape. */
+const SHAPE_FIELD = `
+// How far a texture may carry what it bends.
+const float CARRY = 1.0;
+vec4 dyed(vec4 ink) {
+  return ink;
+}
+bool owned() {
+  return false;
+}
+
+// 0 on the leading edge of the band, 1 on its trailing one, and past them outside of it. \`tail\`
+// lets the trailing side run longer than the leading one.
 float field(vec2 px) {
   vec2 v = px - u_place * u_size;
   float side = measure();
@@ -325,7 +360,105 @@ float field(vec2 px) {
   }
   return s;
 }
+`;
 
+/**
+ * The same for a picture, that takes the place of the shape: its tones say where the colors go, the
+ * base where it is as light or as dark as that, the last color at the other end. As an orb, it is
+ * filled. A mark takes the tone, and the color, of all it covers: \`BLUR\` is how wide that is.
+ */
+const PICTURE_FIELD = `
+// Carried as far as the colors of a shape are, a picture could not be told any more.
+const float CARRY = 0.35;
+uniform sampler2D u_picture;
+// Its darkest tone and its lightest, the same for a silhouette; whether the base is a light one;
+// and whether it keeps its own colors.
+uniform vec4 u_tones;
+// Whether it is shown whole instead of covering the box, and whether some of it is cut out.
+uniform vec2 u_cut;
+// The color of the picture at the last point looked up, and how much of it there is.
+vec4 g_own = vec4(0.0);
+float g_seen = 0.0;
+
+bool owned() {
+  return u_tones.w > 0.5;
+}
+vec4 dyed(vec4 ink) {
+  return owned() ? g_own : ink;
+}
+vec3 toLab(vec3 c) {
+  c = mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, step(c, vec3(0.04045)));
+  vec3 lms = pow(vec3(
+    dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
+    dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
+    dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005))
+  ), vec3(1.0 / 3.0));
+  return vec3(
+    dot(lms, vec3(0.2104542553, 0.793617785, -0.0040720468)),
+    dot(lms, vec3(1.9779984951, -2.428592205, 0.4505937099)),
+    dot(lms, vec3(0.0259040371, 0.7827717662, -0.808675766))
+  );
+}
+
+float field(vec2 px) {
+  vec2 of = vec2(textureSize(u_picture, 0));
+  // The box as the picture sees it once turned.
+  vec2 box = vec2(
+    abs(u_turn.x) * u_size.x + abs(u_turn.y) * u_size.y,
+    abs(u_turn.y) * u_size.x + abs(u_turn.x) * u_size.y
+  );
+  vec2 ways = box / of;
+  float fit = (u_cut.x > 0.5 ? min(ways.x, ways.y) : max(ways.x, ways.y)) * u_scale;
+  vec2 v = rotate(px - 0.5 * u_size, u_turn);
+  if (u_warp > 0.0) {
+    float side = min(u_size.x, u_size.y);
+    vec2 w = v / (side * 0.55) + u_seed;
+    v += u_warp * 0.07 * side * vec2(noise(w, u_time * 0.5), noise(w + 31.7, u_time * 0.5));
+  }
+  // Placed as \`object-position\` does.
+  vec2 left = box - of * fit;
+  vec2 at = v + 0.5 * box - left * u_place;
+  vec2 uv = at / (of * fit);
+  float detail = log2(max(BLUR / fit, 1.0));
+  vec4 c = textureLod(u_picture, uv, detail);
+  float solid = c.a;
+  c.rgb /= max(c.a, 0.001);
+  // A side it does not reach shows the base past its end.
+  vec2 inside = clamp(min(at, of * fit - at) * u_ratio + 0.5, 0.0, 1.0);
+  if (left.x > 0.5) solid *= inside.x;
+  if (left.y > 0.5) solid *= inside.y;
+  g_own = vec4(toLab(clamp(c.rgb, 0.0, 1.0)), 1.0);
+
+  float tone = 1.0;
+  float span = u_tones.y - u_tones.x;
+  if (span > 0.0) {
+    tone = clamp((g_own.x - u_tones.x) / span, 0.0, 1.0);
+    if (u_tones.z > 0.5) tone = 1.0 - tone;
+    // \`amplitude\` is its contrast, and below 0 its negative.
+    tone = pow(clamp(0.5 + (tone - 0.5) * 2.0 * u_amplitude, 0.0, 1.0), 0.6 / u_breadth);
+    // What is cut out shows even where it is as pale as the base.
+    tone = mix(0.14 * u_cut.y, 1.0, tone);
+  }
+  tone *= solid;
+
+  g_here = 1.0;
+  if (u_entrance == 1) g_here = drawn(0.5 + v.x / box.x, false);
+  if (u_entrance == 2) g_here = clamp(u_entered, 0.0, 1.0);
+  g_seen = solid * clamp(tone + 2.0 * g_here - 1.0, 0.0, 1.0);
+  // Around one that is cut out there is less and less to mark.
+  float near = u_cut.y > 0.5 ? textureLod(u_picture, uv, detail + 3.0).a : 1.0;
+  g_line = near < 0.98 && solid < 0.5 ? 2.0 * (near - 1.0) : tone;
+  if (u_entrance > 0) {
+    if (u_entrance == 3) g_fade = max(g_fade, 1.0 - clamp(u_entered, 0.0, 1.0));
+    g_fade = max(g_fade, 1.0 - smoothstep(0.0, 0.25, g_here));
+    g_shown = u_entrance == 1 ? g_here : smoothstep(0.0, 0.6, u_entered);
+  }
+  // It comes in as a print develops, its strongest tones first.
+  return tone - (1.0 - g_here);
+}
+`;
+
+const PALETTE = `
 // An orb is filled: it stops at its last color instead of going back to the base.
 float topLevel() {
   return float(u_count - (u_shape == 4 ? 2 : 1));
@@ -357,6 +490,46 @@ vec4 palette(float level, float fine) {
 
 `;
 
+/** A plane of triangles whose corners float up and down: `low-poly` lights it, `wireframe` nets it. */
+const MESH = `
+vec3 corner(vec2 id, float salt) {
+  vec2 h = hash(id + 71.0 + salt);
+  vec2 at = id * vec2(1.0, 0.866) + vec2(0.5 * mod(id.y, 2.0), 0.0) + (h - 0.5) * 0.5;
+  float t = u_time * 0.12;
+  float height = 0.27 * (sin(1.25 * at.x + 0.6 * at.y + u_seed.x + salt + t) + sin(1.15 * at.y - 0.8 * at.x + u_seed.y * 2.0 - t * 0.8))
+    + 0.2 * (hash(id + salt + 5.0).x - 0.5);
+  // Seen from a little above: what stands high is seen higher up.
+  return vec3(at - vec2(0.0, 0.32 * height), height);
+}
+// The triangle a point is in, and how far that point is from its nearest side.
+float facet(vec2 q, float salt, out vec2 corners[3], out vec3 heights) {
+  vec2 from = vec2(0.0, floor(q.y / 0.866));
+  from.x = floor(q.x - 0.5 * mod(from.y, 2.0));
+  vec3 at[16];
+  for (int k = 0; k < 16; k++) at[k] = corner(from + vec2(float(k % 4) - 1.0, float(k / 4) - 1.0), salt);
+  float best = -9.0;
+  for (int k = 0; k < 18; k++) {
+    int c = (k / 2) % 3 + (k / 6) * 4;
+    // Every other row is half a step ahead, so its triangles lean the other way.
+    bool ahead = mod(from.y + float(k / 6) - 1.0, 2.0) > 0.5;
+    ivec3 v = (k & 1) == 0
+      ? ivec3(c, c + 1, ahead ? c + 5 : c + 4)
+      : ivec3(ahead ? c : c + 1, c + 5, c + 4);
+    vec2 a = at[v.x].xy, b = at[v.y].xy, d = at[v.z].xy;
+    vec2 ab = b - a, bd = d - b, da = a - d;
+    float inside = min(min(
+      (ab.x * (q.y - a.y) - ab.y * (q.x - a.x)) / length(ab),
+      (bd.x * (q.y - b.y) - bd.y * (q.x - b.x)) / length(bd)),
+      (da.x * (q.y - d.y) - da.y * (q.x - d.x)) / length(da));
+    if (inside <= best) continue;
+    best = inside;
+    corners[0] = a; corners[1] = b; corners[2] = d;
+    heights = vec3(at[v.x].z, at[v.y].z, at[v.z].z);
+  }
+  return best;
+}
+`;
+
 /** Textures that move the point looked up. \`layer\` is scale, strength and the turn's cos and sin. */
 const BENDS: Partial<Record<BackgroundTexture, string>> = {
 	'ribbed-glass': `
@@ -366,7 +539,7 @@ vec2 ribbedGlass(vec2 px, vec4 layer) {
   float u = fract(q.x / width);
   // A rib is a lens: what is behind it slides along it from one side to the other, and starts
   // over at the seam.
-  float throw = min(width * 8.0, 0.9 * min(u_size.x, u_size.y));
+  float throw = min(width * 8.0, 0.9 * min(u_size.x, u_size.y)) * CARRY;
   float slide = (u - 0.5 + 0.12 * sin(TAU * u)) * layer.y * throw;
   // The glass is in front of the base too.
   g_sheen += layer.y * 0.75 * exp(-u * width * 0.6);
@@ -385,6 +558,59 @@ vec2 pixel(vec2 px, vec4 layer) {
   return mix(px, center, min(layer.y * 2.0, 1.0));
 }
 `,
+	mosaic: `
+// Stones laid in rows and pushed about, each cut to fit its neighbours.
+vec2 stone(vec2 id) {
+  return id + vec2(0.5 * mod(id.y, 2.0), 0.0) + (hash(id + 3.0) - 0.5) * vec2(0.42, 0.36);
+}
+vec2 mosaic(vec2 px, vec4 layer) {
+  vec2 size = 21.0 * layer.x * vec2(1.0, 0.9);
+  vec2 q = px / size;
+  vec2 own = vec2(0.0);
+  vec2 center = vec2(0.0);
+  float near = 9.0;
+  vec2 from = floor(q);
+  for (int k = 0; k < 15; k++) {
+    vec2 id = from + vec2(float(k % 5) - 2.0, float(k / 5) - 1.0);
+    vec2 at = stone(id);
+    float d = dot(at - q, at - q);
+    if (d < near) { near = d; own = id; center = at; }
+  }
+  // How far its edge is, its corners worn round.
+  float sum = 0.0;
+  for (int k = 0; k < 15; k++) {
+    vec2 id = own + vec2(float(k % 5) - 2.0, float(k / 5) - 1.0);
+    if (id == own) continue;
+    vec2 at = stone(id);
+    sum += exp(-26.0 * dot(0.5 * (at + center) - q, normalize(at - center)));
+  }
+  float edge = -log(sum) / 26.0 * size.y;
+  float gap = size.y * mix(0.02, 0.1, layer.y);
+  g_joint = max(g_joint, (1.0 - smoothstep(gap - 0.5, gap + 0.5, edge)) * smoothstep(0.0, 0.15, layer.y));
+  // No two stones are quite the same, and one here and there comes from another heap.
+  vec2 h = hash(own + 19.0);
+  g_shade.x += (h.x - 0.45) * 0.9 * layer.y;
+  if (h.y < 0.16 * layer.y) g_stray = 1.0 + floor(hash(own + 41.0).x * 0.999 * float(u_count - 2));
+  return mix(px, center * size, min(layer.y * 4.0, 1.0));
+}
+`,
+	'low-poly': `
+vec2 lowPoly(vec2 px, vec4 layer) {
+  vec2 corners[3];
+  vec3 heights;
+  float unit = 84.0 * room() * layer.x;
+  facet(px / unit, 0.0, corners, heights);
+  // Each one is lit by the way it leans.
+  vec3 up = normalize(cross(
+    vec3(corners[1] - corners[0], heights.y - heights.x),
+    vec3(corners[2] - corners[0], heights.z - heights.x)
+  ));
+  float light = dot(up, vec3(-0.46, -0.6, 0.65)) - 0.65;
+  g_shade += layer.y * max(-light, 0.0) * vec2(3.6, 0.4);
+  g_sheen += layer.y * max(light, 0.0) * vec2(2.2, 0.2);
+  return mix(px, (corners[0] + corners[1] + corners[2]) / 3.0 * unit, min(layer.y * 4.0, 1.0));
+}
+`,
 	smoke: `
 vec2 smoke(vec2 px, vec4 layer) {
   float unit = 340.0 * room() * layer.x;
@@ -399,7 +625,7 @@ vec2 smoke(vec2 px, vec4 layer) {
   g_shade.x += layer.y * (2.7 * smoothstep(-0.2, 0.6, thick) + 0.9 * smoothstep(-0.05, 0.6, wisp) - 0.6 * second.y);
   // However large the clouds, they never carry the band out of the box.
   float carry = min(unit, 1.2 * min(u_size.x, u_size.y));
-  return px + (second * 1.3 + first * 0.6) * layer.y * carry * 1.25;
+  return px + (second * 1.3 + first * 0.6) * layer.y * carry * 1.25 * CARRY;
 }
 `,
 	silk: `
@@ -444,7 +670,7 @@ vec2 liquid(vec2 px, vec4 layer) {
     p.x += 0.45 / k * sin(k * 1.2 * p.y + t + k * 1.7 + u_seed.y);
     p.y += 0.7 / k * cos(k * 1.35 * p.x - t * 0.8 + k * 2.3);
   }
-  return px + (p - from) * layer.y * min(unit * 1.5, min(u_size.x, u_size.y));
+  return px + (p - from) * layer.y * min(unit * 1.5, min(u_size.x, u_size.y)) * CARRY;
 }
 `
 };
@@ -511,7 +737,225 @@ float coverage(float strength) {
   return max(pow(strength, 0.45) * mix(0.1, 1.0, u_softness), 0.02);
 }
 `;
+/** What the textures made of strokes and dots share. */
+const INK = `
+// Ink is laid down or it is not: a mark never thins it, there are fewer or finer ones. So a place
+// across the band has an ink of its own, never mixed with the base, and a tone: how much of the
+// paper the marks cover. \`melt\` is how far the inks run into each other.
+vec4 inkOf(float level, float melt) {
+  float last = topLevel() - (u_shape == 4 ? 0.0 : 1.0);
+  float reach = max(u_softness * melt, 0.03);
+  vec4 ink = u_stops[1];
+  for (int k = 2; k <= int(last); k++) {
+    float middle = float(k) - 0.5;
+    ink += (u_stops[k] - u_stops[k - 1]) * smoothstep(max(middle - reach, 1.0), min(middle + reach, last), level);
+  }
+  return dyed(ink);
+}
+float toneOf(float level) {
+  float laid = u_shape == 4 ? level : min(level, topLevel() - level);
+  laid = clamp((min(laid, 1.0) - 0.5) / mix(0.15, 1.0, u_softness) + 0.5, 0.0, 1.0);
+  // The tones of a picture say it all.
+  if (owned()) return laid * (1.0 - clamp(g_fade, 0.0, 1.0));
+  // An ink close to the paper reads as a light tone.
+  float most = 0.001;
+  for (int k = 1; k < u_count - 1; k++) most = max(most, distance(u_stops[k], u_stops[0]));
+  return laid * mix(0.45, 1.0, distance(inkOf(level, 0.74), u_stops[0]) / most) * (1.0 - clamp(g_fade, 0.0, 1.0));
+}
+// The light falls unevenly, or every tone would be a flat one.
+float relief(vec2 px) {
+  return noise(px / (120.0 * room()) + u_seed + 3.0, u_time * 0.2);
+}
+// How close the last point looked up is to the band: what is left around it goes no farther.
+float beside(float reach) {
+  return (1.0 - smoothstep(0.0, reach, max(-g_line, g_line - 1.0) * u_breadth)) * g_shown;
+}
+`;
+/** The prints made of marks on the bare base; the others color all of the band. */
+const INKED = new Set<BackgroundTexture>([
+	'hatching',
+	'chalk',
+	'linocut',
+	'pointillism',
+	'wireframe'
+]);
 const PRINTS: Partial<Record<BackgroundTexture, string>> = {
+	hatching: `
+vec4 hatching(vec2 px, vec4 layer) {
+  float level = sprayed(levelAt(px), 0.7);
+  float tone = toneOf(level) * (0.86 + 0.42 * relief(px));
+  float around = beside(0.3);
+  float pitch = 7.0 * layer.x;
+  float edge = 0.6 * g_soft / (pitch * u_ratio);
+  vec4 color = u_stops[0];
+  g_ink = 0.0;
+  // One set of strokes for the light tones, crossed by another each time it gets darker.
+  for (int k = 0; k < 4; k++) {
+    float set = float(k);
+    float turn = k == 0 ? -0.62 : k == 1 ? 0.45 : k == 2 ? -1.5 : -0.1;
+    vec2 q = rotate(px, rotate(vec2(cos(turn), sin(turn)), vec2(layer.z, -layer.w))) / pitch;
+    // The hand follows the form a little.
+    q.y += 1.6 * noise(q * 0.035 + set * 7.0, 0.0);
+    float index = floor(q.y);
+    vec2 own = hash(vec2(index, set * 57.0)) - 0.5;
+    // It presses harder in the dark, and lifts the pen where the tone ends, never at the same place.
+    float lift = 0.13 * own.x + 0.1 * noise(vec2(q.x * 0.11, index * 1.7 + set * 31.0), 0.0);
+    float press = tone + lift * around - 0.03 - 0.22 * set;
+    float width = smoothstep(0.0, 0.5, press) * mix(0.07, 0.33, layer.y);
+    float line = 1.0 - smoothstep(width - edge, width + edge, abs(q.y - index - 0.5));
+    // Where two inks meet, strokes of one go in between those of the other.
+    line *= smoothstep(0.0, 0.03, press);
+    color = mix(color, inkOf(level + own.y * 0.9, 0.35), line);
+    g_ink = max(g_ink, line);
+  }
+  return color;
+}
+`,
+	chalk: `
+vec4 chalk(vec2 px, vec4 layer) {
+  float level = sprayed(levelAt(px), 0.7);
+  float tone = toneOf(level) * (0.9 + 0.35 * relief(px));
+  vec2 turn = rotate(vec2(0.848, 0.53), vec2(layer.z, -layer.w));
+  vec2 q = rotate(px, turn) / layer.x;
+  // The tooth of the paper, dragged along the stroke, and the strokes themselves.
+  float tooth = 0.75 * noise(q / vec2(7.5, 3.4), 0.0) + 0.5 * noise(q / vec2(3.4, 2.0) + 9.0, 0.0);
+  float stroke = noise(q / vec2(90.0, 5.5) + 4.0, 0.0) + 0.6 * noise(q / vec2(46.0, 11.0) + 31.0, 0.0);
+  float height = 0.5 + 0.52 * tooth + 0.26 * stroke;
+  float press = mix(0.04, 0.94, min(tone, 1.0)) * mix(0.74, 1.16, layer.y);
+  float edge = 0.09 * g_soft / u_ratio + 0.02;
+  float cover = smoothstep(height - edge, height + edge, press) * smoothstep(0.0, 0.08, tone);
+  // What does not catch keeps its dust, and what does is a little worn.
+  float worn = 0.2 * smoothstep(0.12, 0.5, noise(q / vec2(15.0, 2.6) + 57.0, 0.0));
+  // One chalk goes over another in strokes, not in a blend.
+  vec4 ink = inkOf(level + 0.55 * stroke + 0.35 * tooth, 0.3);
+  g_ink = max(cover * (0.98 - worn), 0.16 * tone * tone);
+  return mix(u_stops[0], ink, g_ink);
+}
+`,
+	linocut: `
+vec4 linocut(vec2 px, vec4 layer) {
+  // The block is turned under the gouge: each face of the form is cut in a direction of its own.
+  float size = 150.0 * room() * layer.x;
+  vec2 q = px / size + 0.12 * vec2(noise(px / size * 1.6, 0.0), noise(px / size * 1.6 + 7.0, 0.0));
+  vec2 from = floor(q);
+  vec2 face = vec2(0.0);
+  float near = 9.0;
+  for (int k = 0; k < 9; k++) {
+    vec2 id = from + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+    vec2 at = id + 0.5 + (hash(id + 13.0) - 0.5) * 0.8;
+    float d = dot(at - q, at - q);
+    if (d < near) { near = d; face = id; }
+  }
+  float angle = (hash(face + 29.0).x - 0.5) * 2.6 + 0.3;
+  vec2 turn = rotate(vec2(cos(angle), sin(angle)), vec2(layer.z, -layer.w));
+  float pitch = 8.0 * layer.x;
+  vec2 p = rotate(px, turn) / pitch;
+  // No hand goes quite straight.
+  p.y += 1.3 * noise(p * vec2(0.09, 0.05) + face, 0.0) + 0.14 * noise(p * vec2(0.3, 0.9), 0.0);
+  float row = floor(p.y);
+  vec2 own = hash(vec2(row, 7.0) + face * 13.0);
+  // Cuts follow one another along a row, each as long as a push of the hand.
+  float along = p.x / mix(8.0, 17.0, own.x) + own.y;
+  float cut = floor(along);
+  vec2 h = hash(vec2(cut, row) + face * 31.0) - 0.5;
+  float level = sprayed(levelAt(px), 0.7);
+  float laid = toneOf(level);
+  float tone = laid * (0.9 + 0.5 * relief(px)) + h.x * 0.26 * smoothstep(0.0, 0.2, laid);
+  float edge = 0.6 * g_soft / (pitch * u_ratio);
+  // Thin where the blade goes in and comes out, and wider the lighter the tone, until what is left
+  // between two cuts is gone.
+  float v = 2.0 * (along - cut) - 1.0 + h.y * 0.5;
+  float blade = pow(max(1.0 - v * v, 0.0), 0.55);
+  float light = clamp((0.9 - tone) / 0.78, 0.0, 1.2);
+  float deep = (0.56 * light * mix(0.65, 1.25, layer.y) + 0.8 * smoothstep(0.8, 1.1, light)) * blade + 1.2 * smoothstep(0.95, 1.12, light);
+  float side = abs(p.y - row - 0.5);
+  float cover = light <= 0.0 ? 1.0 : smoothstep(deep - edge, deep + edge, side);
+  // Around the form all is cut away, but for a few ridges the gouge jumped over.
+  float jumped = 0.17 * smoothstep(0.24, 0.5, noise(px / (56.0 * layer.x) + 17.0, 0.0)) * beside(0.9);
+  float ridge = smoothstep(0.01, 0.04, jumped) * smoothstep(0.5 - jumped - edge, 0.5 - jumped + edge, side - 0.04 * blade);
+  // The roller misses a spot here and there.
+  float missed = smoothstep(0.62, 0.78, noise(px / (2.6 * layer.x), 0.0) + 0.25 * noise(px / 19.0 + 3.0, 0.0));
+  vec4 ink = inkOf(level + 0.75 * noise(p * vec2(0.09, 0.8) + 41.0, 0.0), 0.1);
+  g_ink = max(cover, ridge) * (1.0 - 0.55 * missed);
+  return mix(u_stops[0], ink, g_ink);
+}
+`,
+	pointillism: `
+vec4 pointillism(vec2 px, vec4 layer) {
+  float pitch = 6.2 * layer.x;
+  float edge = 0.6 * g_soft / (pitch * u_ratio);
+  vec4 color = u_stops[0];
+  g_ink = 0.0;
+  // Two coats of dots, each laid over what is there.
+  for (int k = 0; k < 18; k++) {
+    bool second = k > 8;
+    vec2 turn = second ? vec2(0.809, -0.588) : vec2(0.951, 0.309);
+    vec2 q = rotate(px, turn) / pitch;
+    vec2 id = floor(q) + vec2(float(k % 3) - 1.0, float(k / 3 % 3) - 1.0);
+    vec2 salt = id + (second ? 211.0 : 23.0);
+    vec2 at = id + 0.5 + (hash(salt) - 0.5) * 0.9;
+    vec2 h = hash(salt + 57.0);
+    float radius = mix(0.4, 0.62, h.x);
+    float away = length(q - at);
+    if (away > radius) continue;
+    vec2 g = hash(salt + 91.0) - 0.5;
+    float level = sprayed(levelAt(rotate(at * pitch, vec2(turn.x, -turn.y))), 0.7);
+    // Fewer and smaller ones where the color ends.
+    radius *= smoothstep(0.0, 0.22, toneOf(level) * 1.25 - h.y * 0.95);
+    if (radius < edge) continue;
+    // Pure colors side by side, for the eye to mix: each dot is a little off its place.
+    vec4 ink = inkOf(level + g.x * 2.4 * layer.y, 0.5);
+    float hue = g.y * 1.8 * layer.y;
+    ink.yz = mat2(cos(hue), sin(hue), -sin(hue), cos(hue)) * ink.yz;
+    ink.x += (hash(salt + 131.0).x - 0.5) * 0.16 * layer.y * ink.a;
+    float dot_ = 1.0 - smoothstep(radius - edge, radius + edge, away);
+    color = mix(color, ink, dot_);
+    g_ink = max(g_ink, dot_);
+  }
+  return color;
+}
+`,
+	wireframe: `
+// How much of a net there is at a point, and behind it, fainter, the far side of what it is cast
+// over. \`more\` widens its lines, in pixels.
+float net(vec2 px, vec4 layer, float more) {
+  float unit = 84.0 * room() * layer.x;
+  float half_ = 0.5 * g_soft;
+  float cover = 0.0;
+  for (int k = 0; k < 2; k++) {
+    vec2 corners[3];
+    vec3 heights;
+    vec2 q = px / unit + float(k) * 0.37;
+    float side = facet(q, float(k) * 101.0, corners, heights) * unit;
+    float width = mix(0.4, 1.15, layer.y) * (k == 0 ? 1.0 : 0.6) + more;
+    float line = 1.0 - smoothstep(width - half_, width + half_, side);
+    if (k == 0) for (int c = 0; c < 3; c++) {
+      float knot = length(q - corners[c]) * unit;
+      float size = mix(1.8, 3.8, layer.y) + more;
+      line = max(line, 1.0 - smoothstep(size - half_, size + half_, knot));
+    }
+    cover = max(cover, line * (k == 0 ? 1.0 : 0.25));
+  }
+  return cover;
+}
+vec4 wireframe(vec2 px, vec4 layer) {
+  float level = sprayed(levelAt(px), 0.7);
+  g_ink = net(px, layer, 0.0) * smoothstep(0.0, 0.5, toneOf(level));
+  return mix(u_stops[0], inkOf(level, 0.74), g_ink);
+}
+// Cast over the colors it is a line of the base, as a thread is. It ends with the shape.
+vec4 laced(vec4 color, vec2 px, vec4 layer) {
+  float within = smoothstep(0.0, 0.25, toneOf(levelAt(px)));
+  return mix(color, u_stops[0], net(px, layer, 0.3) * mix(0.75, 1.0, layer.y) * within);
+}
+// Over marks that leave the base bare it is of ink, in a thin line of the base to tell it from them.
+vec4 inlay(vec4 color, vec2 px, vec4 layer) {
+  float level = levelAt(px);
+  float tone = toneOf(level);
+  color = mix(color, u_stops[0], net(px, layer, 1.6) * smoothstep(0.0, 0.25, tone));
+  return mix(color, inkOf(level, 0.74), net(px, layer, 0.2) * smoothstep(0.0, 0.5, tone));
+}
+`,
 	dither: `
 float bayer(vec2 cell) {
   ivec2 p = ivec2(mod(cell, 4.0));
@@ -526,7 +970,7 @@ float bayer(vec2 cell) {
 vec4 dither(vec2 px, vec4 layer) {
   float size = max(round(5.0 * layer.x * u_ratio), 1.0) / u_ratio;
   vec2 cell = floor(px / size);
-  float at = levelAt((cell + 0.5) * size);
+  float at = sprayed(levelAt((cell + 0.5) * size), 0.7);
   float index = floor(at);
   float share = at - index;
   float spread = coverage(layer.y);
@@ -534,6 +978,7 @@ vec4 dither(vec2 px, vec4 layer) {
   float order = bayer(cell);
   // What fades into the base is printed too: squares of the base, more and more of them.
   if (g_fade > 1.0 - order) return u_stops[0];
+  if (owned()) return mix(u_stops[0], dyed(vec4(0.0)), step(order, clamp((at - 0.5) / spread + 0.5, 0.0, 1.0)));
   return mix(stop_(index), stop_(index + 1.0), step(order, ink));
 }
 `,
@@ -549,23 +994,27 @@ vec4 halftone(vec2 px, vec4 layer) {
   float fades[4];
   float ends[4];
   float overs[4];
+  vec4 inks[4];
   float last = topLevel();
   float high = 0.0;
   for (int k = 0; k < 4; k++) {
     vec2 center = base + vec2(float(k & 1), float(k >> 1));
-    levels[k] = levelAt(rotate(center * pitch, vec2(turn.x, -turn.y)));
+    levels[k] = sprayed(levelAt(rotate(center * pitch, vec2(turn.x, -turn.y))), 0.25);
     reach[k] = length(q - center);
     fades[k] = g_fade;
     ends[k] = g_end;
     overs[k] = g_over;
+    inks[k] = dyed(vec4(0.0));
     high = max(high, g_over > 0.0 ? last : floor(levels[k]));
   }
-  float edge = 0.6 / (pitch * u_ratio);
+  float edge = 0.6 * g_soft / (pitch * u_ratio);
   float spread = coverage(layer.y);
   vec4 color = u_stops[0];
   // Each color is printed over the one before, in dots that grow until they close.
   for (float ink = 0.0; ink <= min(high, last - 1.0); ink++) {
     float cover = 0.0;
+    float nearest = 9.0;
+    vec4 tint = stop_(ink + 1.0);
     for (int k = 0; k < 4; k++) {
       float share = clamp((levels[k] - ink - 0.5) / spread + 0.5, 0.0, 1.0);
       // One that is all under the next color is left out, or its outline would show round it.
@@ -577,8 +1026,13 @@ vec4 halftone(vec2 px, vec4 layer) {
         : share * (1.0 - clamp(fades[k], 0.0, 1.0));
       float radius = share <= 0.0 ? -1.0 : 0.74 * sqrt(share);
       cover = max(cover, (1.0 - smoothstep(radius - edge, radius + edge, reach[k])) * (1.0 - smoothstep(0.9, 1.0, next)));
+      // Where the dots of a picture meet, each keeps its own side.
+      if (owned() && radius > 0.0 && reach[k] - radius < nearest) {
+        nearest = reach[k] - radius;
+        tint = inks[k];
+      }
     }
-    color = mix(color, stop_(ink + 1.0), cover);
+    color = mix(color, tint, cover);
   }
   return color;
 }
@@ -609,16 +1063,11 @@ vec4 thread(vec4 color, vec2 px, vec4 layer) {
   float distance_ = abs(n - index * every) * pitch / slope;
   float width = pitch * mix(0.08, 0.26, layer.y);
   float line = left * (1.0 - smoothstep(width - 0.55, width + 0.55, distance_));
-  // Base-colored on the band; on the base itself, a faint thread of the first color.
+  // Lines of the base, which end with the shape: on the bare background there is nothing to weave.
   float within = smoothstep(-0.02, 0.16, s) * (u_shape == 4 ? 1.0 : 1.0 - smoothstep(0.8, 1.02, s));
   within *= 1.0 - clamp(g_fade, 0.0, 1.0);
-  vec4 base = u_stops[0];
-  // It thins out as it goes away from the band.
-  float away = max(-g_line, g_line - 1.0) * u_breadth;
-  float ink = 0.32 * mix(1.0, 0.25, smoothstep(0.05, 0.45, away));
-  vec4 faint = mix(base, mix(stop_(1.0), stop_(2.0), 0.35), ink);
   float present = smoothstep(0.0, 0.15, layer.y) * mix(0.6, 1.0, layer.y) * mix(0.9, 0.82, within);
-  return mix(color, mix(faint, base, within), line * present);
+  return mix(color, u_stops[0], line * present * within);
 }
 `
 };
@@ -655,42 +1104,127 @@ export interface ShaderLayer {
 	angle: number;
 }
 
-/** What tells two shaders apart: their textures, in order. */
-export const shaderKey = (layers: ShaderLayer[]) => layers.map(({ type }) => type).join('+');
+/** What tells two shaders apart: their textures, in order, and what they lie over. */
+export const shaderKey = (layers: ShaderLayer[], picture = false) =>
+	(picture ? '@' : '') + layers.map(({ type }) => type).join('+');
 
 const CALLS: Record<string, string> = {
 	'ribbed-glass': 'ribbedGlass',
 	pixel: 'pixel',
+	mosaic: 'mosaic',
+	'low-poly': 'lowPoly',
 	smoke: 'smoke',
 	silk: 'silk',
 	'liquid-metal': 'liquid'
 };
 
-/** The fragment shader for a set of textures. */
-export function fragmentShader(layers: ShaderLayer[]): string {
+/** Those that cut the plane into pieces of one color each. */
+const PIECES = new Set<BackgroundTexture>(['pixel', 'mosaic', 'low-poly']);
+
+/** How wide a mark of each texture is, in pixels at its natural size: a picture is blurred as much. */
+const MARKS: Partial<Record<BackgroundTexture, string>> = {
+	dither: '4.0',
+	halftone: '8.0',
+	thread: '18.0',
+	pixel: '13.0',
+	hatching: '5.0',
+	chalk: '3.0',
+	linocut: '5.0',
+	pointillism: '5.0',
+	mosaic: '14.0',
+	'low-poly': '38.0 * room()',
+	wireframe: '22.0 * room()'
+};
+
+/** The fragment shader for a set of textures, over a shape or over a picture. */
+export function fragmentShader(layers: ShaderLayer[], picture = false): string {
 	const types = layers.map(({ type }) => type);
 	const unique = [...new Set(types)];
 	const code = (from: Partial<Record<BackgroundTexture, string>>) =>
 		unique.map((type) => from[type] ?? '').join('');
-	const each = (
-		of: BackgroundTexture[],
-		line: (index: number, type: BackgroundTexture) => string
-	) => types.map((type, index) => (of.includes(type) ? line(index, type) : '')).join('');
-	const bends = Object.keys(BENDS) as BackgroundTexture[];
 	const at = (is: (type: BackgroundTexture) => boolean) =>
 		types.flatMap((type, index) => (is(type) ? [index] : []));
+	const bends = at((type) => type in BENDS);
+	const pieces = at((type) => PIECES.has(type));
 	const grains = at((type) => type === 'grain');
-	const prints = at((type) => type in PRINTS);
-	// Glass and squares keep their form: a pointer only pulls what is behind the last of them.
-	const rigid = at((type) => type === 'ribbed-glass' || type === 'pixel').at(-1) ?? -1;
+	const nets = at((type) => type === 'wireframe');
+	const prints = at((type) => type in PRINTS && type !== 'wireframe');
+	// Glass and pieces keep their form: a pointer only pulls what is behind the last of them.
+	const rigid = at((type) => type === 'ribbed-glass' || PIECES.has(type))[0] ?? -1;
 	const metal = at((type) => type === 'liquid-metal')
 		.map((index) => `u_layers[${index}]`)
 		.reduce((all, layer) => (all ? `alloy(${all}, ${layer})` : layer), '');
-	const present = (index: number) => `smoothstep(0.0, 0.3, u_layers[${index}].y)`;
+	// All of it is there from the first notch: half a print over the colors it is made of is a haze.
+	const present = (index: number) => `smoothstep(0.0, 0.05, u_layers[${index}].y)`;
+	const bend = (index: number) =>
+		`${types[index] === 'liquid-metal' ? 'g_metal = at; ' : ''}at = ${CALLS[types[index]]}(at, u_layers[${index}]);`;
+	/** What bends the plane, from the top down; pieces cut over pieces go together. */
+	const bent = bends.toReversed().reduce<number[][]>((runs, index) => {
+		const run = runs.at(-1);
+		if (run && [index, run[0]].every((one) => pieces.includes(one))) run.push(index);
+		else runs.push([index]);
+		return runs;
+	}, []);
+	const looked = (run: number[]) => {
+		const [index] = run;
+		const pull = run.includes(rigid) ? ' at = pulled(at);' : '';
+		if (!pieces.includes(index)) return `  if (g_below > ${index}) { ${bend(index)}${pull} }\n`;
+		// Where two cuts cross, what is between them is a piece too.
+		const cuts = run.map((one) => `${CALLS[types[one]]}(at, u_layers[${one}])`);
+		return `  if (g_cut) at = (${cuts.join(' + ')}) / ${run.length}.0;\n${pull}\n`;
+	};
+	/** Where a print is looked up: seen through what bends the plane over it. */
+	const through = (index: number) => {
+		// Pieces are cut to one color each: a print goes on them, or some would be bare.
+		const over = bends.filter((other) => other > index && !pieces.includes(other)).reverse();
+		return [
+			`  g_below = ${index};\n  at = px;\n`,
+			over.map((other) => `  ${bend(other)}\n`).join(''),
+			over.length
+				? '  g_soft = clamp(max(length(dFdx(at)), length(dFdy(at))) * u_ratio, 1.0, 4.0);\n'
+				: '  g_soft = 1.0;\n'
+		].join('');
+	};
+	/** Each print over the last: where one leaves the base bare, the other has nothing to go on. */
+	const printed = prints.map((index, order) => {
+		const before = prints.slice(0, order).map((other) => types[other]);
+		const marks = INKED.has(types[index]);
+		const filled = before.some((type) => !INKED.has(type));
+		const print = !before.length
+			? 'ink'
+			: !filled
+				? 'mix(u_stops[0], ink, mask)'
+				: marks
+					? 'mix(u_stops[0], color, g_ink)'
+					: 'mix(color, ink, 0.5)';
+		return [
+			through(index),
+			`  ink = ${types[index]}(at, u_layers[${index}]);\n`,
+			`  color = mix(color, ${print}, ${present(index)});\n`,
+			marks ? `  mask *= mix(1.0, g_ink, ${present(index)});\n` : ''
+		].join('');
+	});
+	/** A net is cast over what is there; with nothing else than itself, it is drawn on the base. */
+	const netted = nets.map((index, order) => {
+		const others = types.some((type) => type !== 'wireframe');
+		const bare = types.some((type) => INKED.has(type) && type !== 'wireframe') || order > 0;
+		const call = bare ? 'inlay' : others ? 'laced' : '';
+		const net = call
+			? `${call}(color, at, u_layers[${index}])`
+			: `wireframe(at, u_layers[${index}])`;
+		return `${through(index)}  color = mix(color, ${net}, ${present(index)}${call ? ' * shown' : ''});\n`;
+	});
+	const blur = types.reduce((widest, type, index) => {
+		const mark = MARKS[type];
+		return mark ? `max(${widest}, ${mark} * u_layers[${index}].x * ${present(index)})` : widest;
+	}, '1.0 / u_ratio');
 
 	return [
 		HEAD,
 		layers.length ? `uniform vec4 u_layers[${layers.length}];\n` : '',
+		picture ? PICTURE_FIELD.replace('BLUR', blur) : SHAPE_FIELD,
+		PALETTE,
+		types.includes('low-poly') || types.includes('wireframe') ? MESH : '',
 		code(BENDS),
 		code(FOLDS),
 		`
@@ -699,15 +1233,10 @@ float placeAt(vec2 px) {
   g_fade = 0.0;
   g_end = 1.0;
   g_over = 0.0;
+  g_joint = g_stray = 0.0;
   vec2 at = px;
-${rigid < 0 ? '  at = pulled(at);\n' : ''}
-${each(
-	bends,
-	(index, type) =>
-		`  at = ${CALLS[type]}(at, u_layers[${index}]);\n${index === rigid ? '  at = pulled(at);\n' : ''}`
-)}
-  float s = field(at);
-${metal ? `  s = mirror(s, px, ${metal});\n` : ''}
+${rigid < 0 ? '  at = pulled(at);\n' : pieces.includes(rigid) ? '' : `  if (g_below <= ${rigid}) at = pulled(at);\n`}${bent.map(looked).join('')}  float s = field(at);
+${metal ? `  s = mirror(s, g_metal, ${metal});\n` : ''}
   g_place = s;
   return s;
 }
@@ -729,14 +1258,30 @@ float speck(vec2 px, float size, float salt) {
   return 1.35 * mix(mix(value.x, value.y, f.x), mix(value.z, value.w, f.x), f.y);
 }
 `,
-		prints.length ? COVERAGE + code(PRINTS) : '',
+		`
+// Grain is sprayed on what a print is made of, and thins out with it: \`much\` is how far it
+// can go before it eats the marks.
+float sprayed(float level, float much) {
+${
+	grains.length
+		? `  float laid = u_shape == 4 ? level : min(level, topLevel() - level);
+  float near = smoothstep(0.0, 0.3, laid);
+${grains.map((index) => `  level += speck(g_px, u_layers[${index}].x, 11.0) * u_layers[${index}].y * much * near;\n`).join('')}`
+		: ''
+}  return level;
+}
+`,
+		prints.length ? COVERAGE : '',
+		types.some((type) => INKED.has(type)) ? INK : '',
+		code(PRINTS),
 		code(DRAWS),
 		TAILS,
 		`
 void main() {
   vec2 px = vec2(gl_FragCoord.x, u_size.y * u_ratio - gl_FragCoord.y) / u_ratio;
+  g_px = px;
   float level = levelAt(px);
-  float fine = fwidth(level)${at((type) => type === 'pixel')
+  float fine = fwidth(level)${pieces
 		.map((index) => ` * max(1.0 - 2.0 * u_layers[${index}].y, 0.0)`)
 		.join('')};
   float place = g_place;
@@ -745,29 +1290,38 @@ void main() {
   float shown = g_shown;
   vec2 shade = g_shade * shown;
   vec2 sheen = g_sheen * shown;
+  float joint = g_joint;
+  float stray = g_stray;
   level = across(place) * topLevel();
 ${grains
 	.map(
 		(index) => `  level += speck(px, u_layers[${index}].x, 11.0) * u_layers[${index}].y * 0.5;\n`
 	)
-	.join('')}  vec4 color = palette(clamp(level, 0.0, topLevel()), fine);
+	.join(
+		''
+	)}  vec4 color = ${picture ? 'owned() ? mix(u_stops[0], g_own, g_seen) : ' : ''}palette(clamp(level, 0.0, topLevel()), fine);
+  if (stray > 0.0) color = mix(color, dyed(stop_(stray)), smoothstep(0.35, 0.95, u_shape == 4 ? level : min(level, topLevel() - level)));
   color = mix(color, u_stops[0], clamp(g_fade, 0.0, 1.0));
-${prints
-	.map((index, order) => {
-		// Two prints cannot share one point: the last one wins, unless it is barely there.
-		const seen = prints.slice(order + 1).map((later) => ` && ${present(later)} < 1.0`);
-		return `  if (${present(index)} > 0.0${seen.join('')}) color = mix(color, ${types[index]}(px, u_layers[${index}]), ${present(index)});\n`;
-	})
-	.join('')}  g_place = place;
+${prints.length || nets.length ? '  vec4 ink;\n  vec2 at;\n  float mask = 1.0;\n' : ''}${printed.join('')}${nets.length ? netted.join('') : ''}  g_place = place;
   g_line = line;
   g_fade = fade;
+  color = mix(color, u_stops[0], joint);
+  shade *= 1.0 - joint;
   // On the base itself a texture is only a hint: a white page must not look stained.
   float within = smoothstep(0.02, 0.3, distance(color, u_stops[0]));
   // In the shade a dye gets deeper and a pale color dirty, so it takes less of it.
   float dye = smoothstep(0.02, 0.15, length(color.yz) / max(color.a, 0.01));
   float dark = mix(shade.y, shade.x * mix(0.35, 1.0, dye), within);
   float shine = mix(sheen.y, sheen.x, within);
-${each(['thread'], (index) => `  color = mix(color, thread(color, px, u_layers[${index}]), shown);\n`)}
+${at((type) => type === 'thread')
+	.map((index, order) =>
+		[
+			// Threads run on under the pieces.
+			pieces.length && !order ? '  g_below = 99;\n  g_cut = false;\n  placeAt(px);\n' : '',
+			`  color = mix(color, thread(color, px, u_layers[${index}]), shown);\n`
+		].join('')
+	)
+	.join('')}
   float alpha = color.a;
   vec3 rgb = toLinear(alpha > 0.0 ? color.rgb / alpha : vec3(0.0));
   // Laid on the ground as a page lays one color over another.

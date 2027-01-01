@@ -3,6 +3,7 @@ import { render } from 'svelte/server';
 import { describe, expect, test } from 'vitest';
 import type { ThemeColorTokens } from '../Theme/theme.colorTokens.js';
 import Background from './Background.svelte';
+import type { BackgroundProps } from './background.props.js';
 import { SHAPES } from './background.shader.js';
 import { stillPicture, type StillSettings } from './background.still.js';
 
@@ -34,6 +35,24 @@ describe('Background server rendering', () => {
 		expect(body).not.toContain('<svg');
 		for (const props of [{ entrance: false }, { paused: true }])
 			expect(render(Background, { props }).body).toContain('<svg');
+	});
+
+	test('an image is sent where it keeps its own colors and is there at once', () => {
+		const src = '/a photo.jpg"><script>';
+		const sent = (props: BackgroundProps) => render(Background, { props }).body;
+		const own = sent({ image: { src, ownColors: true, fit: 'contain' }, x: 0.2, entrance: false });
+
+		expect(own).toContain('data-shape="image"');
+		expect(own).toMatch(/<img src="\/a photo\.jpg&quot;>?[^"]*" alt=""/);
+		expect(own).toContain('object-position: 20% 50%');
+		expect(own).toContain('object-fit: contain');
+		expect(own).not.toContain('"><script');
+		// In other colors, or before it comes in, the server has nothing to show.
+		for (const props of [
+			{ image: src, entrance: false },
+			{ image: { src, ownColors: true } }
+		] satisfies BackgroundProps[])
+			expect(sent(props)).not.toMatch(/<img|<svg/);
 	});
 
 	test('a color is taken as it is, and cannot leave its place', () => {

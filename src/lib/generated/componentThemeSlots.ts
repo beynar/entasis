@@ -280,7 +280,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 	],
 	avatar: ['avatarImage', 'avatarInitials', 'avatarPrefix', 'avatarSuffix', 'root'],
 	'avatar-group': ['avatarGroupCount', 'root'],
-	background: ['canvas', 'root', 'still'],
+	background: ['canvas', 'image', 'root', 'still'],
 	'before-after': ['grip', 'handle', 'image', 'label', 'line', 'rail', 'root', 'side'],
 	borderBeam: ['beam', 'bloom', 'inner', 'stroke'],
 	breadcrumbs: ['ellipsis', 'icon', 'item', 'link', 'root', 'separator'],

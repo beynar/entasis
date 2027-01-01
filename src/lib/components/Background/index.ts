@@ -3,6 +3,7 @@ export type {
 	BackgroundColor,
 	BackgroundEntrance,
 	BackgroundEntranceOptions,
+	BackgroundImageOptions,
 	BackgroundInteractiveOptions,
 	BackgroundProps,
 	BackgroundShape,

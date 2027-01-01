@@ -2159,6 +2159,7 @@ const exportedSymbols: Record<string, ExportedSymbols> = {
 		'BackgroundColor',
 		'BackgroundEntrance',
 		'BackgroundEntranceOptions',
+		'BackgroundImageOptions',
 		'BackgroundInteractiveOptions',
 		'BackgroundProps',
 		'BackgroundShape',

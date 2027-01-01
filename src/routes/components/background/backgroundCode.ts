@@ -24,9 +24,18 @@ export type EntranceSettings = Required<Omit<BackgroundEntranceOptions, 'type' |
 /** Whether the background follows the pointer, how far around it, and how strongly. */
 export type PointerSettings = { on: boolean; scale: number; strength: number };
 
+/** A picture in place of the shape. `path` is what the code says for it. */
+export type PictureSettings = {
+	src: string;
+	path: string;
+	fit: 'cover' | 'contain';
+	ownColors: boolean;
+};
+
 /** Everything the generator sets. `colors` is `null` while the theme's own are used. */
 export type BackgroundSettings = {
 	shape: BackgroundShape;
+	picture: PictureSettings | null;
 	scale: number;
 	amplitude: number;
 	breadth: number;
@@ -50,6 +59,7 @@ const CLEAN: TextureSettings = { type: 'none', scale: 1, strength: 0.5, angle: 0
 /** The defaults of a Background. */
 export const DEFAULTS: BackgroundSettings = {
 	shape: 'wave',
+	picture: null,
 	scale: 1,
 	amplitude: 0.5,
 	breadth: 0.6,
@@ -76,6 +86,20 @@ export const INITIAL: BackgroundSettings = {
 
 export const SHAPES: BackgroundShape[] = ['wave', 'arch', 'slope', 'ring', 'orb', 'spiral', 'flow'];
 
+const photo = (id: string) =>
+	`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=80`;
+/** The pictures of the examples. */
+export const PHOTOS = {
+	hills: photo('1500534314209-a25ddb2bd429'),
+	lake: photo('1477322524744-0eece9e79640'),
+	stone: '/examples/rock.webp'
+};
+export const PICTURES: Array<{ label: string; src: string; fit: PictureSettings['fit'] }> = [
+	{ label: 'Hills', src: PHOTOS.hills, fit: 'cover' },
+	{ label: 'Lake', src: PHOTOS.lake, fit: 'cover' },
+	{ label: 'Stone', src: PHOTOS.stone, fit: 'contain' }
+];
+
 export const TEXTURES: Array<{ value: BackgroundTexture | 'none'; label: string }> = [
 	{ value: 'none', label: 'Clean' },
 	{ value: 'grain', label: 'Grain' },
@@ -86,7 +110,14 @@ export const TEXTURES: Array<{ value: BackgroundTexture | 'none'; label: string 
 	{ value: 'silk', label: 'Silk' },
 	{ value: 'pixel', label: 'Pixel' },
 	{ value: 'liquid-metal', label: 'Liquid metal' },
-	{ value: 'thread', label: 'Thread' }
+	{ value: 'thread', label: 'Thread' },
+	{ value: 'hatching', label: 'Hatching' },
+	{ value: 'chalk', label: 'Chalk' },
+	{ value: 'linocut', label: 'Linocut' },
+	{ value: 'pointillism', label: 'Pointillism' },
+	{ value: 'mosaic', label: 'Mosaic' },
+	{ value: 'low-poly', label: 'Low poly' },
+	{ value: 'wireframe', label: 'Wireframe' }
 ];
 
 export const ENTRANCES: Array<{ value: EntranceSettings['type']; label: string }> = [
@@ -109,11 +140,18 @@ export const EASINGS: Array<{ value: EntranceSettings['easing']; label: string }
 ];
 
 /** Whether it is drawn along its shape, and so starts somewhere. */
-export const isDrawn = ({ entrance, shape }: BackgroundSettings) =>
-	(entrance.type === 'auto' ? SUITED[shape] : entrance.type) === 'draw';
+export const isDrawn = ({ entrance, shape, picture }: BackgroundSettings) =>
+	(entrance.type === 'auto' ? (picture ? 'grow' : SUITED[shape]) : entrance.type) === 'draw';
 
 /** The textures whose pattern has a direction. */
-export const ANGLED: string[] = ['ribbed-glass', 'halftone', 'silk'];
+export const ANGLED: string[] = [
+	'ribbed-glass',
+	'halftone',
+	'silk',
+	'hatching',
+	'chalk',
+	'linocut'
+];
 
 /** How far the dials of a shape go: past that it leaves the box, or nothing changes. */
 export const limits = (shape: BackgroundShape) => ({
@@ -127,10 +165,22 @@ export function withShape(from: BackgroundSettings, shape: BackgroundShape): Bac
 	return {
 		...from,
 		shape,
+		picture: null,
 		scale: Math.min(from.scale, scale),
 		breadth: Math.min(from.breadth, breadth)
 	};
 }
+
+/** The settings with a picture in place of the shape, laid out as it is. */
+export const withPicture = (
+	from: BackgroundSettings,
+	picture: PictureSettings
+): BackgroundSettings => {
+	const { scale, amplitude, breadth, softness, warp, angle, x, y } = DEFAULTS;
+	const own = { ...picture, ownColors: from.picture?.ownColors ?? picture.ownColors };
+	const place = from.picture ? {} : { amplitude, breadth, softness, warp, angle, x, y };
+	return { ...from, ...place, scale: picture.fit === 'contain' ? 0.9 : scale, picture: own };
+};
 
 const NUMBERS = [
 	'scale',
@@ -147,10 +197,20 @@ const NUMBERS = [
 ] as const;
 
 /** The settings as the props of a Background. */
-export function toProps({ textures, colors, entrance, pointer, ...rest }: BackgroundSettings) {
+export function toProps({
+	textures,
+	colors,
+	entrance,
+	pointer,
+	picture,
+	...rest
+}: BackgroundSettings) {
 	const { type, ...times } = entrance;
 	return {
 		...rest,
+		image: picture
+			? { src: picture.src, fit: picture.fit, ownColors: picture.ownColors }
+			: undefined,
 		entrance: type !== 'none' && { ...times, type: type === 'auto' ? undefined : type },
 		interactive: pointer.on && { scale: pointer.scale, strength: pointer.strength },
 		colors: colors ?? undefined,
@@ -162,9 +222,18 @@ export function toProps({ textures, colors, entrance, pointer, ...rest }: Backgr
 export function toCode(settings: BackgroundSettings): string {
 	const quote = (value: string) => `'${value}'`;
 	const lines: string[] = [];
-	if (settings.shape !== DEFAULTS.shape) lines.push(`shape="${settings.shape}"`);
+	const { picture } = settings;
+	if (picture) {
+		const own = [
+			`src: ${quote(picture.path)}`,
+			picture.fit !== 'cover' && `fit: ${quote(picture.fit)}`,
+			picture.ownColors && 'ownColors: true'
+		].filter(Boolean);
+		lines.push(own.length > 1 ? `image={{ ${own.join(', ')} }}` : `image="${picture.path}"`);
+	} else if (settings.shape !== DEFAULTS.shape) lines.push(`shape="${settings.shape}"`);
 	for (const name of NUMBERS)
-		if (settings[name] !== DEFAULTS[name]) lines.push(`${name}={${settings[name]}}`);
+		if (settings[name] !== DEFAULTS[name] && !(picture && name === 'tail'))
+			lines.push(`${name}={${settings[name]}}`);
 	if (settings.colors) lines.push(`colors={[${settings.colors.map(quote).join(', ')}]}`);
 	if (settings.base !== DEFAULTS.base) lines.push(`base="${settings.base}"`);
 	const layers = toProps(settings).texture.map(({ type, scale, strength, angle }) => {
@@ -231,10 +300,25 @@ const LOOKS: Record<BackgroundTexture, { scale: Range; strength: Range }> = {
 	'ribbed-glass': { scale: [0.6, 1.6], strength: [0.35, 0.8] },
 	smoke: { scale: [0.8, 1.5], strength: [0.4, 0.8] },
 	silk: { scale: [0.8, 1.6], strength: [0.4, 0.8] },
-	'liquid-metal': { scale: [0.8, 1.5], strength: [0.4, 0.75] }
+	'liquid-metal': { scale: [0.8, 1.5], strength: [0.4, 0.75] },
+	hatching: { scale: [0.8, 1.4], strength: [0.4, 0.8] },
+	chalk: { scale: [0.8, 1.6], strength: [0.4, 0.8] },
+	linocut: { scale: [0.7, 1.4], strength: [0.35, 0.7] },
+	pointillism: { scale: [0.7, 1.5], strength: [0.4, 0.8] },
+	mosaic: { scale: [0.7, 1.5], strength: [0.4, 0.8] },
+	'low-poly': { scale: [0.7, 1.5], strength: [0.4, 0.8] },
+	wireframe: { scale: [0.7, 1.4], strength: [0.4, 0.9] }
 };
 // What goes well over another texture.
-const OVER: BackgroundTexture[] = ['grain', 'grain', 'dither', 'halftone', 'ribbed-glass'];
+const OVER: BackgroundTexture[] = [
+	'grain',
+	'grain',
+	'thread',
+	'halftone',
+	'ribbed-glass',
+	'silk',
+	'wireframe'
+];
 
 const shuffled = (type: BackgroundTexture | 'none'): TextureSettings =>
 	type === 'none'
@@ -253,8 +337,18 @@ export function shuffle(from: BackgroundSettings): BackgroundSettings {
 	const first = pick(TEXTURES).value;
 	const second = pick(OVER);
 	const stacked = first !== 'none' && first !== second && Math.random() < 0.3;
+	const dressed = {
+		seed: Math.ceil(Math.random() * 999),
+		textures: [shuffled(first), stacked ? shuffled(second) : CLEAN] as [
+			TextureSettings,
+			TextureSettings
+		]
+	};
+	// A picture is already composed: only what it is made of changes.
+	if (from.picture) return { ...from, ...dressed };
 	return {
 		...from,
+		...dressed,
 		shape,
 		scale: between(SCALES[shape]),
 		amplitude: between([0.2, 0.8]) * (shape !== 'flow' && Math.random() < 0.4 ? -1 : 1),
@@ -264,8 +358,6 @@ export function shuffle(from: BackgroundSettings): BackgroundSettings {
 		warp: between([0, 0.5]),
 		angle: centered ? 0 : pick([0, 0, -30, 30, 180, 90, -60]),
 		x: between([0.3, 0.7]),
-		y: between([0.35, 0.7]),
-		seed: Math.ceil(Math.random() * 999),
-		textures: [shuffled(first), stacked ? shuffled(second) : CLEAN]
+		y: between([0.35, 0.7])
 	};
 }

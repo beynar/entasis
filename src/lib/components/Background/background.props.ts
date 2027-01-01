@@ -32,6 +32,13 @@ export type BackgroundShape = 'wave' | 'arch' | 'slope' | 'ring' | 'orb' | 'spir
  * - `smoke`: torn and carried like a cloud.
  * - `silk`: laid on folded satin.
  * - `liquid-metal`: poured, and reflected again and again.
+ * - `hatching`: pen strokes that cross where it gets darker.
+ * - `chalk`: rubbed over the tooth of the paper.
+ * - `linocut`: cut with a gouge and printed.
+ * - `pointillism`: dabs of pure color side by side.
+ * - `mosaic`: small stones, each cut to fit.
+ * - `low-poly`: folded into facets that catch the light.
+ * - `wireframe`: a net of fine lines.
  */
 export type BackgroundTexture =
 	| 'grain'
@@ -42,7 +49,24 @@ export type BackgroundTexture =
 	| 'ribbed-glass'
 	| 'smoke'
 	| 'silk'
-	| 'liquid-metal';
+	| 'liquid-metal'
+	| 'hatching'
+	| 'chalk'
+	| 'linocut'
+	| 'pointillism'
+	| 'mosaic'
+	| 'low-poly'
+	| 'wireframe';
+
+/** A picture that takes the place of the shape, and its settings. */
+export interface BackgroundImageOptions {
+	/** Its address. One from another site can only be drawn if that site allows it (CORS). */
+	src: string;
+	/** Whether it covers the box, or all of it is shown on the base. Default `cover`. */
+	fit?: 'cover' | 'contain';
+	/** Keeps the colors of the picture instead of those of the background. Default `false`. */
+	ownColors?: boolean;
+}
 
 /** A texture and its own settings. */
 export interface BackgroundTextureLayer {
@@ -52,8 +76,8 @@ export interface BackgroundTextureLayer {
 	/** How present it is, from 0 (nothing changes) to 1. Default 0.5. */
 	strength?: number;
 	/**
-	 * Turns the pattern, in degrees, for those that have a direction: `ribbed-glass`, `halftone`
-	 * and `silk`. Default 0.
+	 * Turns the pattern, in degrees, for those that have a direction: `ribbed-glass`, `silk`,
+	 * `halftone`, `hatching`, `chalk` and `linocut`. Default 0.
 	 */
 	angle?: number;
 }
@@ -65,6 +89,9 @@ export interface BackgroundTextureLayer {
  * - `grow`: everywhere at once. A band opens from a line and takes its curve, a ring and an orb
  *   spread from their center, a spiral does so turning, free forms swell out of the base.
  * - `fade`: out of the base, in place.
+ *
+ * An `image` develops as a print does, its strongest tones first: from one side to the other with
+ * `draw`, everywhere at once with `grow`.
  */
 export type BackgroundEntrance = 'draw' | 'grow' | 'fade';
 
@@ -80,7 +107,7 @@ export interface BackgroundInteractiveOptions {
 export interface BackgroundEntranceOptions {
 	/**
 	 * Default: the one that suits the shape. `draw` for `wave`, `slope`, `ring` and `spiral`, `grow`
-	 * for `arch`, `orb` and `flow`.
+	 * for `arch`, `orb`, `flow` and an `image`.
 	 */
 	type?: BackgroundEntrance;
 	/** A Theme duration token (`fast`, `slow`…) or milliseconds. Default 2000. */
@@ -116,6 +143,15 @@ export type BackgroundProps = WithAttachments<
 		base?: BackgroundColor;
 		/** The line the colors follow. Default `wave`. */
 		shape?: BackgroundShape;
+		/**
+		 * A picture in place of the shape: its address, or one with its settings. Its tones say where
+		 * the colors go, from the base for those as light (or as dark) as it is to the last color at
+		 * the other end, and the textures print it. By default the theme's colors are put in order of
+		 * lightness. `scale` is its size, `x` and `y` place it as `object-position` does, `amplitude`
+		 * is its contrast (below 0, its negative), `breadth` how much of it is colored; `tail` does
+		 * nothing. Where it cannot be drawn, the picture itself is shown.
+		 */
+		image?: string | BackgroundImageOptions;
 		/** How large the shape is: the length of a wave, the size of a ring. Default 1. */
 		scale?: number;
 		/**
@@ -143,9 +179,9 @@ export type BackgroundProps = WithAttachments<
 		/** Another number, another background: the same settings always start from the same one. Default 1. */
 		seed?: number;
 		/**
-		 * What the colors are made of. One texture, one with its settings, or several: those that
-		 * bend the colors apply in order, those that print or draw go over them. `dither` and
-		 * `halftone` both print the colors, so the last of the two wins.
+		 * What the colors are made of. One texture, one with its settings, or several: each goes
+		 * over the one before it, and all of them show. A net is cast over pixels, the silk over a
+		 * halftone creases its dots, chalk over strokes leaves what both cover.
 		 */
 		texture?:
 			| BackgroundTexture
@@ -155,7 +191,8 @@ export type BackgroundProps = WithAttachments<
 		 * How it comes in, once, when it is first in view: `true` for the entrance that suits its
 		 * shape, a kind of entrance, or one with its settings. Until then only the base shows. There
 		 * is none under reduced motion, nor while `paused`. Wrap it in `{#key}` to play it again.
-		 * With `false` it is there at once: the server sends a picture of it, without its textures.
+		 * With `false` it is there at once: the server sends a picture of it, without its textures (of
+		 * an `image`, only if it keeps its own colors).
 		 * Default `true`.
 		 */
 		entrance?: boolean | BackgroundEntrance | BackgroundEntranceOptions;

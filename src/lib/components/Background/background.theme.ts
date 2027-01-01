@@ -40,6 +40,9 @@ const defaultStill = cva({
 	].join(' ')
 });
 
+// A picture as it is, where it cannot be drawn or has to be there at once.
+const defaultImage = cva({ base: 'size-full object-cover' });
+
 const defaultCanvas = cva({
 	base: 'pointer-events-none absolute inset-0 -z-10 block size-full rounded-[inherit] transition-opacity duration-slow ease-standard',
 	variants: {
@@ -63,6 +66,7 @@ const defaultCanvas = cva({
 export const backgroundTheme = {
 	root: defaultRoot,
 	still: defaultStill,
+	image: defaultImage,
 	canvas: defaultCanvas
 };
 

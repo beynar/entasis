@@ -5,6 +5,7 @@
 import { easingFunctions } from '$lib/transitions/easingFunctions.js';
 import type { Rgba } from '$lib/utils/cssColor.js';
 import type { Stop } from './background.color.js';
+import type { BackgroundPicture } from './background.picture.js';
 import {
 	followPointer,
 	type BackgroundPointer,
@@ -52,6 +53,16 @@ export interface BackgroundFrame {
 	/** The base as the page has it, where any of these lets it through. */
 	ground?: Rgba;
 	layers: ShaderLayer[];
+	/** The picture that takes the place of the shape, if there is one. */
+	picture?: {
+		image: BackgroundPicture;
+		/** Whether the base stands for its light tones instead of its dark ones. */
+		light: boolean;
+		/** Whether it keeps its own colors. */
+		own: boolean;
+		/** Whether all of it is shown instead of covering the box. */
+		whole: boolean;
+	};
 	/** Where it is on its way in; nothing once it is there. */
 	entering?: { type: BackgroundEntrance; from: Origin; progress: number };
 	/** What a pointer does to it: how far around it, in pixels, and how strongly, from 0 to 1. */
@@ -79,6 +90,8 @@ export type BackgroundInputs = Omit<
 	pointer?: { scale: number; strength: number } | null;
 	/** Whether its clock is held. */
 	still: boolean;
+	/** Whether its picture is still on its way: there is nothing to draw until then. */
+	waiting?: boolean;
 	onPaint: (painted: boolean) => void;
 };
 
@@ -92,7 +105,7 @@ export interface BackgroundEngine {
 const LENS = 0.6;
 /** The most device pixels drawn a frame: past them a box is drawn a little less sharp. */
 const MAX_PIXELS = 3_200_000;
-/** The same for halftone over a texture that bends, which looks around each point four times. */
+/** The same for dots over a texture that bends, which look around each point several times. */
 const MAX_HEAVY_PIXELS = 1_600_000;
 
 const UNIFORMS = [
@@ -117,7 +130,10 @@ const UNIFORMS = [
 	'entered',
 	'origin',
 	'pull',
-	'drag'
+	'drag',
+	'picture',
+	'tones',
+	'cut'
 ] as const;
 
 interface Program {
@@ -132,6 +148,8 @@ interface Shared {
 	 * One per set of textures, the last one used at the end; `null` for one that would not compile.
 	 */
 	programs: Map<string, Program | null>;
+	/** The pictures it holds, until they are let go. */
+	pictures: Map<BackgroundPicture, WebGLTexture>;
 	vertex: WebGLShader | null;
 }
 
@@ -170,20 +188,57 @@ function createShared(): Shared | null {
 	const canvas = document.createElement('canvas');
 	const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true });
 	if (!gl) return null;
-	const created: Shared = { canvas, gl, vertex: setUp(gl), programs: new Map() };
+	const created: Shared = {
+		canvas,
+		gl,
+		vertex: setUp(gl),
+		programs: new Map(),
+		pictures: new Map()
+	};
 	// A browser gives a lost context back only when it is asked to. Until then each background keeps
 	// its last picture.
 	canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
 	canvas.addEventListener('webglcontextrestored', () => {
 		created.programs.clear();
+		created.pictures.clear();
 		created.vertex = setUp(gl);
 		for (const engine of engines) engine.sync();
 	});
 	return created;
 }
 
-function createProgram({ gl, vertex }: Shared, layers: ShaderLayer[]): Program | null {
-	const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader(layers));
+/** Puts a picture where the shader reads it, sent once to the graphics card. */
+function bindPicture({ gl, pictures }: Shared, image: BackgroundPicture) {
+	gl.activeTexture(gl.TEXTURE0);
+	const known = pictures.get(image);
+	gl.bindTexture(gl.TEXTURE_2D, known ?? null);
+	if (known) return;
+	const texture = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image.canvas);
+	gl.generateMipmap(gl.TEXTURE_2D);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+	// A texture that bends looks past the edges: it finds the picture again there.
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+	pictures.set(image, texture);
+}
+
+/** Lets go of a picture no background shows any more. */
+export function forgetPicture(image: BackgroundPicture) {
+	const texture = shared?.pictures.get(image);
+	if (!texture) return;
+	shared?.gl.deleteTexture(texture);
+	shared?.pictures.delete(image);
+}
+
+function createProgram(
+	{ gl, vertex }: Shared,
+	layers: ShaderLayer[],
+	picture: boolean
+): Program | null {
+	const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader(layers, picture));
 	const program = fragment && gl.createProgram();
 	if (!vertex || !fragment || !program) return null;
 	gl.attachShader(program, vertex);
@@ -198,10 +253,10 @@ function createProgram({ gl, vertex }: Shared, layers: ShaderLayer[]): Program |
 	return { program, at };
 }
 
-function programOf(from: Shared, layers: ShaderLayer[]): Program | null {
+function programOf(from: Shared, layers: ShaderLayer[], picture: boolean): Program | null {
 	const { gl, programs } = from;
-	const key = shaderKey(layers);
-	const program = programs.has(key) ? programs.get(key)! : createProgram(from, layers);
+	const key = shaderKey(layers, picture);
+	const program = programs.has(key) ? programs.get(key)! : createProgram(from, layers, picture);
 	// What did not compile because the context was lost will once it is back.
 	if (gl.isContextLost()) return null;
 	programs.delete(key);
@@ -232,7 +287,8 @@ export function paintBackground(target: CanvasRenderingContext2D, frame: Backgro
 	if (shared === undefined) shared = createShared();
 	if (!shared) return false;
 	const { canvas, gl } = shared;
-	const entry = programOf(shared, frame.layers);
+	const { picture } = frame;
+	const entry = programOf(shared, frame.layers, !!picture);
 	if (!entry) return false;
 	const width = Math.max(1, Math.round(frame.width * frame.ratio));
 	const height = Math.max(1, Math.round(frame.height * frame.ratio));
@@ -241,12 +297,16 @@ export function paintBackground(target: CanvasRenderingContext2D, frame: Backgro
 	gl.viewport(0, 0, width, height);
 	const { program, at } = entry;
 	gl.useProgram(program);
-	const stops = frame.stops.slice(0, MAX_STOPS);
+	// In its own colors a picture is one ink on the base.
+	const stops = picture?.own
+		? [frame.stops[0], frame.stops[1], frame.stops[0]]
+		: frame.stops.slice(0, MAX_STOPS);
 	gl.uniform2f(at.size, width / frame.ratio, height / frame.ratio);
 	gl.uniform1f(at.ratio, frame.ratio);
 	gl.uniform1f(at.time, frame.time);
 	gl.uniform2f(at.seed, ...scatter(frame.seed));
-	gl.uniform1i(at.shape, Math.max(0, SHAPES.indexOf(frame.shape)));
+	// A picture is filled, as an orb is: it stops at its last color.
+	gl.uniform1i(at.shape, Math.max(0, SHAPES.indexOf(picture ? 'orb' : frame.shape)));
 	gl.uniform1f(at.scale, Math.max(0.05, frame.scale));
 	gl.uniform1f(at.amplitude, frame.amplitude);
 	gl.uniform1f(at.breadth, Math.max(0.01, frame.breadth));
@@ -254,7 +314,7 @@ export function paintBackground(target: CanvasRenderingContext2D, frame: Backgro
 	gl.uniform2f(at.place, frame.x, frame.y);
 	gl.uniform2f(at.turn, Math.cos(frame.angle), Math.sin(frame.angle));
 	gl.uniform1f(at.softness, frame.softness);
-	gl.uniform1f(at.tail, frame.tail);
+	gl.uniform1f(at.tail, picture ? 0 : frame.tail);
 	gl.uniform1i(at.count, stops.length);
 	gl.uniform4fv(at.stops, stops.flat());
 	const [red, green, blue, alpha] = frame.ground ?? [0, 0, 0, 0];
@@ -266,6 +326,13 @@ export function paintBackground(target: CanvasRenderingContext2D, frame: Backgro
 	const { pull } = frame;
 	gl.uniform4f(at.pull, pull?.x ?? 0, pull?.y ?? 0, pull?.radius ?? 1, pull?.amount ?? 0);
 	gl.uniform3f(at.drag, pull?.dragX ?? 0, pull?.dragY ?? 0, LENS * (pull?.strength ?? 0));
+	if (picture) {
+		const { image, light, own, whole } = picture;
+		bindPicture(shared, image);
+		gl.uniform1i(at.picture, 0);
+		gl.uniform4f(at.tones, image.darkest, image.lightest, light ? 1 : 0, own ? 1 : 0);
+		gl.uniform2f(at.cut, whole ? 1 : 0, image.cut ? 1 : 0);
+	}
 	if (frame.layers.length)
 		gl.uniform4fv(
 			at.layers,
@@ -292,17 +359,34 @@ const RISE_MS = 1200;
 /** The longest side a drawing buffer has on any device. */
 const MAX_SIDE = 4096;
 /** Textures drawn to the pixel; the others are soft, and one pixel per CSS pixel is enough. */
-const SHARP = new Set(['grain', 'dither', 'halftone', 'thread', 'pixel', 'ribbed-glass']);
+const SHARP = new Set([
+	'grain',
+	'dither',
+	'halftone',
+	'thread',
+	'pixel',
+	'ribbed-glass',
+	'hatching',
+	'chalk',
+	'linocut',
+	'pointillism',
+	'mosaic',
+	'low-poly',
+	'wireframe'
+]);
 
 /** Textures that look a point up through noise, the costly part of a drawing. */
 const HEAVY = new Set(['smoke', 'silk', 'liquid-metal']);
+/** Those that look several points up for each one they draw. */
+const MANY = new Set(['halftone', 'pointillism']);
 
 /** How many device pixels to draw for each CSS pixel. */
 function ratioOf(width: number, height: number, layers: ShaderLayer[], screen: number) {
 	const has = (types: Set<string>) => layers.some(({ type }) => types.has(type));
-	const heavy = has(HEAVY) && layers.some(({ type }) => type === 'halftone');
+	const heavy = has(HEAVY) && has(MANY);
 	return Math.min(
-		screen,
+		// Facets meet on a slant: drawn twice as fine, the browser smooths the steps out.
+		layers.some(({ type }) => type === 'low-poly') ? Math.max(screen, 2) : screen,
 		has(SHARP) ? 2 : 1.25,
 		Math.sqrt((heavy ? MAX_HEAVY_PIXELS : MAX_PIXELS) / (width * height)),
 		MAX_SIDE / Math.max(width, height)
@@ -418,7 +502,8 @@ export function createBackgroundEngine(
 	};
 
 	const moving = () => {
-		const { still, speed } = read();
+		const { still, speed, waiting } = read();
+		if (waiting) return false;
 		const moves = there ? speed !== 0 || pointer?.busy() : seen;
 		return visible && !still && moves && page.visibilityState !== 'hidden';
 	};
@@ -458,7 +543,8 @@ export function createBackgroundEngine(
 		const run = moving();
 		// The next frame would come too late for one that has just been paused.
 		if (!run) stop();
-		if (!visible || request) return;
+		// Until its picture is there it keeps what it has.
+		if (!visible || request || read().waiting) return;
 		if (!paint()) {
 			// What is on the canvas is no longer what was asked for: the picture under it is.
 			read().onPaint(false);
