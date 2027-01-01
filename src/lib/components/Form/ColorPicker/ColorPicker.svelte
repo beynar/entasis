@@ -38,6 +38,9 @@
 		i18n,
 		...attachments
 	}: ColorPickerProps = $props();
+	// The default is written to `value` at once: whether anyone chose it is kept apart.
+	const startsEmpty = value === undefined;
+	let chosen = false;
 	const valueState = createBindableValue(
 		() => value,
 		(nextValue) => {
@@ -47,10 +50,14 @@
 	);
 
 	const picker = new ColorPickerState({
+		get empty() {
+			return value === undefined || (startsEmpty && !chosen);
+		},
 		get value() {
 			return valueState.value;
 		},
 		set value(v) {
+			chosen = true;
 			valueState.value = v;
 		},
 		get format() {
@@ -102,15 +109,13 @@
 	let textDraft = $state('');
 	const textValue = $derived(editingText ? textDraft : picker.formatted);
 
-	const onColorFocus = () => {
-		editingText = true;
-		textDraft = picker.formatted;
-	};
 	const onColorInput = (event: Event & { currentTarget: HTMLInputElement }) => {
 		editingText = true;
 		textDraft = event.currentTarget.value;
 	};
 	const commitColorText = () => {
+		// Text nobody typed is not a choice, and may be older than one just made in the square.
+		if (!editingText) return;
 		picker.commitText(textDraft);
 		// Whether or not it parsed, leave edit mode so the input snaps back to the canonical formatted value.
 		editingText = false;
@@ -235,7 +240,6 @@
 			autocapitalize="off"
 			aria-label={`${t.color} ${t.value}`}
 			{@attach colorMask({ format: () => format })}
-			onfocus={onColorFocus}
 			oninput={onColorInput}
 			onblur={commitColorText}
 			onkeydown={onColorKeydown}

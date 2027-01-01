@@ -135,7 +135,8 @@
 				if (streamStartedAt === null) {
 					streamStartedAt = Date.now();
 					now = streamStartedAt;
-					hasAutoClosed = false;
+					// Open already: by the reader, it stays so.
+					hasAutoClosed &&= openState.value;
 				}
 				if (!didAutoOpen && autoOpen) {
 					setOpen(true);
@@ -252,7 +253,11 @@
 <Collapsible
 	bind:ref
 	bind:open={openState.value}
-	onOpenChange={(nextOpen) => onOpenChange?.(nextOpen)}
+	onOpenChange={(nextOpen) => {
+		// The reader decided: what they open stays open.
+		hasAutoClosed = true;
+		onOpenChange?.(nextOpen);
+	}}
 	icon={triggerSlot === undefined ? undefined : 'none'}
 	{size}
 	class={classes.root({ className })}

@@ -16,7 +16,6 @@
 	import { useToastTheme } from './toast.theme.js';
 	let {
 		theme,
-		collapseHorizontalAxis = { xs: false, sm: true, md: false },
 		expand = false,
 		visibleToasts = 4,
 		gap = 10,
@@ -35,15 +34,13 @@
 		prefix,
 		suffix,
 		closeIcon,
-		transition
+		transition,
+		i18n
 	}: ToasterProps = $props();
 
-	const t = $derived(useScopedI18n(I18N));
+	const t = $derived(useScopedI18n(I18N, i18n));
 
 	const toaster = new ToasterState({
-		get collapseHorizontalAxis() {
-			return collapseHorizontalAxis;
-		},
 		get expand() {
 			return expand;
 		},

@@ -20,6 +20,7 @@ import {
 import { createEventCalendarResourceModel, setResIds } from './eventCalendar.resources.js';
 import type { EventCalendarTheme } from './eventCalendar.theme.js';
 import type * as C from './eventCalendar.types.js';
+import { cloneRange } from '$lib/utils/cloneRange.js';
 
 type DateOnly = C.EventCalendarDateOnly;
 type Item<T extends object> = C.EventCalendarItem<T>;
@@ -399,8 +400,8 @@ export class EventCalendarState<
 	next = () => this.nav(1);
 	previous = () => this.nav(-1);
 	clearSelection = () => this.select(EMPTY_EVENT_CALENDAR_SELECTION);
-	getVisibleRange = () => cloneRng(this.dateProfile.renderRange);
-	getActiveRange = () => cloneRng(this.dateProfile.activeRange);
+	getVisibleRange = () => cloneRange(this.dateProfile.renderRange);
+	getActiveRange = () => cloneRange(this.dateProfile.activeRange);
 	getVisibleDays = (): readonly DateOnly[] => [...this.dateProfile.visibleDays];
 	getOccurrence = (k: string) => this.itemIndex.getOccurrence(k);
 	scrollToTime = (d: Date | number) =>
@@ -525,10 +526,10 @@ export class EventCalendarState<
 		adj: C.EventCalendarUpdateAdjustment,
 		opts?: { scope?: 'occurrence' | 'series' }
 	) => {
-		if (this.blockDis()) return;
+		if (this.blockDis()) return false;
 		const b = this.modelBoundary;
 		const occ = this.getOccurrence(key) ?? this.missing('occurrence', key);
-		this.commitProposal(
+		return this.commitProposal(
 			{
 				kind: 'update',
 				source: 'api',
@@ -597,7 +598,7 @@ export class EventCalendarState<
 				leafIds.some((id) => this.resourceModel.isReadOnly(id)))
 		)
 			return 'read-only';
-		const pr = this.valPlace(it);
+		const pr = this.valPlace(it, p.occurrence ?? p.previousItem);
 		if (pr) return pr;
 		if (
 			it.display !== 'background' &&
@@ -605,7 +606,9 @@ export class EventCalendarState<
 				schedRng(it, this.timeZone),
 				leafIds,
 				(o) =>
-					o.key !== p.occurrence?.key && It.seriesIdOf(o) !== ignoredSeries && o.item.id !== it.id,
+					o.key !== p.occurrence?.key &&
+					(!ignoredSeries || It.seriesIdOf(o) !== ignoredSeries) &&
+					o.item.id !== it.id,
 				(o) => ({ kind: 'item', proposal: p, conflictingOccurrence: o })
 			)
 		)
@@ -826,7 +829,7 @@ export class EventCalendarState<
 		for (const occ of occs) {
 			if (It.seriesIdOf(occ) !== sid) continue;
 			const item = this.getOccurrencePlacementItem(occ);
-			const pr = this.valPlace(item);
+			const pr = this.valPlace(item, mut.previousSeriesItem);
 			if (pr) return pr;
 			const prop: Prop<T> = { ...mut.proposal, occurrence: occ, item };
 			if (
@@ -844,12 +847,13 @@ export class EventCalendarState<
 		return this.canUpdateItem?.(mut.proposal) === false ? 'custom-policy' : null;
 	}
 
-	private valPlace(it: Sched): Reason | null {
+	/** An event shorter than the snap step stays as short as it was; none is made shorter. */
+	private valPlace(it: Sched, was?: Sched): Reason | null {
+		const min = Math.min(this.snapDuration * 60_000, was ? timedLength(was) : Infinity);
 		if (
 			!(it.allDay === true
 				? it.start < it.end
-				: Number.isFinite((it.start as Date).getTime()) &&
-					(it.end as Date).getTime() - (it.start as Date).getTime() >= this.snapDuration * 60_000)
+				: Number.isFinite((it.start as Date).getTime()) && timedLength(it) >= min)
 		)
 			return 'invalid-target';
 		if (this.validRange) {
@@ -1028,8 +1032,15 @@ export class EventCalendarState<
 		a: readonly string[] | null,
 		keep: (o: Occ<T>) => boolean,
 		mkInfo: (o: Occ<T>) => Parameters<Exclude<typeof this.allowOverlap, boolean>>[0],
-		occs = this.itemIndex.occurrences
+		occs?: readonly Occ<T>[]
 	) {
+		if (this.allowOverlap === true) return false;
+		// The screen holds its own period only: what is proposed beyond it is looked up there.
+		const shown = this.dateProfile.activeRange;
+		occs ??=
+			r.start >= shown.start && r.end <= shown.end
+				? this.itemIndex.occurrences
+				: this.getCandidateOccurrences(this.items, r);
 		for (const o of occs) {
 			if (o.item.display === 'background' || !keep(o)) continue;
 			if (a !== null) {
@@ -1039,7 +1050,7 @@ export class EventCalendarState<
 			}
 			if (
 				D.rangesIntersect(r, { start: o.start, end: o.end }) &&
-				!(typeof this.allowOverlap === 'boolean' ? this.allowOverlap : this.allowOverlap(mkInfo(o)))
+				!(this.allowOverlap && this.allowOverlap(mkInfo(o)))
 			)
 				return true;
 		}
@@ -1145,10 +1156,10 @@ export class EventCalendarState<
 			view: p.view,
 			date: new Date(p.date),
 			timeZone: p.timeZone,
-			currentRange: cloneRng(p.currentRange),
-			renderRange: cloneRng(p.renderRange),
-			activeRange: cloneRng(p.activeRange),
-			fetchRange: cloneRng(p.fetchRange),
+			currentRange: cloneRange(p.currentRange),
+			renderRange: cloneRange(p.renderRange),
+			activeRange: cloneRange(p.activeRange),
+			fetchRange: cloneRange(p.fetchRange),
 			visibleDays: [...p.visibleDays]
 		});
 	}
@@ -1175,7 +1186,8 @@ const intIn = (v: number, lo: number, hi = Infinity) => Number.isInteger(v) && v
 const ok = (c: unknown, m = 'Invalid option.') => {
 	if (!c) invProp(m);
 };
-const cloneRng = (r: Range): Range => ({ start: new Date(r.start), end: new Date(r.end) });
+const timedLength = (s: Sched) =>
+	s.allDay === true ? Infinity : (s.end as Date).getTime() - (s.start as Date).getTime();
 const schedRng = (s: Sched, tz: string) =>
 	s.allDay === true
 		? {
@@ -1230,7 +1242,7 @@ function validateConfig<T extends object, R extends object>(s: EventCalendarStat
 	ok(sc >= sh && sc < eh, 'timeGrid.scrollToHour must fall inside displayed hours.');
 	ok(s.maxItemsPerCell === 'auto' || intIn(s.maxItemsPerCell, 0));
 	const a = s.createActivation;
-	ok([a.distancePx, a.touchDelayMs, a.touchTolerancePx].every((n) => Number.isFinite(n) && n > 0));
+	ok([a.distancePx, a.touchDelayMs, a.touchTolerancePx].every((n) => Number.isFinite(n) && n! > 0));
 	void s.businessHours;
 	const off = s.offDays;
 	if (typeof off !== 'boolean') {

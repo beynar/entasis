@@ -2,8 +2,9 @@
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import ColorPicker from './ColorPicker.svelte';
 	import type { ColorPickerInputProps } from './colorPicker.props.js';
 
@@ -12,14 +13,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		theme,
 		format,
 		size,
@@ -32,79 +25,32 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 
-	const field = createFieldState<'color'>({
-		id,
-		get value() {
-			return value;
+	const field = createInputField<'color'>(
+		() => rest,
+		{
+			id,
+			type: 'color'
 		},
-		set value(v: string | null | undefined) {
-			value = v ?? null;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return 'color' as const;
+		{
+			value: [() => value, (v: string | null | undefined) => (value = v ?? null)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 </script>
 
 <Field as="fieldset" {field} {size} theme={theme?.field} {...rest}>
-	<!-- display:contents wrapper: zero layout impact, catches bubbled focus so
-	     bind:focused works like on the text inputs. -->
-	<div
-		class="contents"
-		onfocusin={() => (field.focused = true)}
-		onfocusout={(e) => {
-			if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
-				field.focused = false;
-			}
+	<FieldHiddenInputs {field} value={field.value} />
+	<ColorPicker
+		value={field.value ?? undefined}
+		onValueChange={(v) => {
+			field.value = v;
 		}}
-	>
-		<ColorPicker
-			value={field.value ?? undefined}
-			onValueChange={(v) => {
-				field.value = v;
-			}}
-			{format}
-			{size}
-			{i18n}
-			disabled={field.disabled}
-			readOnly={field.readOnly}
-			theme={theme?.picker}
-		/>
-	</div>
+		{format}
+		{size}
+		{i18n}
+		disabled={field.disabled}
+		readOnly={field.readOnly}
+		theme={theme?.picker}
+	/>
 </Field>

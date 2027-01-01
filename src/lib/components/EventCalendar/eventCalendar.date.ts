@@ -6,6 +6,7 @@ import { getDateTimeFormat } from '$lib/utils/intl.js';
 import { EventCalendarError, fail } from './eventCalendar.error.js';
 import type { EventCalendarState } from './eventCalendar.state.svelte.js';
 import type * as C from './eventCalendar.types.js';
+import { cloneRange } from '$lib/utils/cloneRange.js';
 
 type DateOnly = C.EventCalendarDateOnly;
 type Weekday = C.EventCalendarWeekday;
@@ -31,7 +32,6 @@ const wkCache = new Map<string, Weekday>();
 function invProp(m: string, d?: Record<string, unknown>): never {
 	fail('invalid-prop', m, d);
 }
-const cloneRng = (r: Range): Range => ({ start: new Date(r.start), end: new Date(r.end) });
 function domainErr(): never {
 	invProp('Date exceeds domain.', { reason: DOMAIN_REASON });
 }
@@ -366,7 +366,7 @@ export function createDateProfile<T extends object, R extends object>(
 	const src =
 		view === 'month' && (s.monthOptions?.showOutsideDays ?? true) ? renderRange : currentRange;
 	if (s.validRange) assertValidRange(s.validRange, 'validRange');
-	const activeRange = s.validRange ? intersectScheduleRanges(src, s.validRange) : cloneRng(src);
+	const activeRange = s.validRange ? intersectScheduleRanges(src, s.validRange) : cloneRange(src);
 	const visibleDays = collectVisible(
 		pd.vS ?? pd.cS,
 		hidden,
@@ -399,7 +399,7 @@ export function createDateProfile<T extends object, R extends object>(
 		currentRange,
 		renderRange,
 		activeRange,
-		fetchRange: cloneRng(activeRange),
+		fetchRange: cloneRange(activeRange),
 		visibleDays,
 		title
 	};

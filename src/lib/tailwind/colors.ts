@@ -342,9 +342,6 @@ export type ColorTheme = {
 };
 
 export type TailwindColor = keyof typeof tailwindColors;
-export type TailwindColorShades =
-	`${keyof typeof tailwindColors}-${keyof (typeof tailwindColors)[TailwindColor]}`;
-
 type LowerFirstLetter<T extends string> = T extends `${infer First}${infer Rest}`
 	? `${Lowercase<First>}${Rest}`
 	: T;
@@ -554,15 +551,15 @@ export const generateColorPalette = (opts: ColorPaletteOptions) => {
 		const baseColor = adjustColor(color.DEFAULT as string);
 		const muted = color.muted || mutedOn(baseColor, surface);
 		return {
-			DEFAULT: color.DEFAULT,
+			DEFAULT: baseColor,
 			dark: color.dark || darken(baseColor, 15),
 			light: color.light || lighten(baseColor, 15),
 			lighter: color.lighter || lighten(baseColor, 25),
 			muted,
 			contrast:
 				color.contrast || (readableColorIsBlack(baseColor) ? baseBlackColor : baseWhiteColor),
-			readable: readableOn(color.DEFAULT as string, baseSurface),
-			'muted-readable': readableOn(color.DEFAULT as string, muted)
+			readable: readableOn(baseColor, baseSurface),
+			'muted-readable': readableOn(baseColor, muted)
 		};
 	};
 

@@ -17,7 +17,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import Popover from '../../Popover/Popover.svelte';
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import type { ColorInputProps } from './colorInput.props.js';
@@ -29,16 +29,8 @@
 		errors = $bindable([]),
 		focused = $bindable(false),
 		format = $bindable('hex'),
-		required = false,
 		placeholder = '',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		i18n,
 		id: idProp,
 		...rest
@@ -49,50 +41,18 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	let isPickerOpen = $state(false);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			type: 'color'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'color'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useColorInputTheme(theme));
@@ -193,6 +153,7 @@
 			bind:format
 			size={rest.size}
 			disabled={field.disabled}
+			readOnly={field.readOnly}
 			{i18n}
 			onValueChange={(hex) => {
 				field.value = hex;

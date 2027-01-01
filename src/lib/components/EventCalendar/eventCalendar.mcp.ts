@@ -143,7 +143,7 @@ EventCalendar does not own create/edit dialogs. Compose 'onSlotClick'/'onSelect'
 - navigation: next, previous, today, goTo, setView
 - scrolling/ranges: scrollToTime, getVisibleRange, getActiveRange, getVisibleDays
 - queries: getOccurrence, getOccurrences, getOccurrencesForDay
-- immutable mutations: addItem, updateItem, updateOccurrence, removeItem
+- immutable mutations: addItem, updateItem, updateOccurrence (returns whether the change was accepted), removeItem
 - clipboard/history: copySelection, paste, undo, redo, canUndo, canRedo
 - selection/interaction: select, clearSelection, cancelInteraction
 

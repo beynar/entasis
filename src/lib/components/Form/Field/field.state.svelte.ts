@@ -30,6 +30,7 @@ import {
 	type FieldMessageOverrides,
 	type FieldMessages
 } from './field.messages.js';
+import { toMessages } from './field.messages.js';
 
 export type FieldValidationResult = string | string[] | boolean | null | undefined;
 
@@ -140,11 +141,6 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
 	(typeof value === 'object' || typeof value === 'function') &&
 	typeof (value as { then?: unknown }).then === 'function';
 
-const toMessages = (messages: string | string[] | null | undefined): string[] =>
-	(Array.isArray(messages) ? messages : messages ? [messages] : []).filter(
-		(message) => typeof message === 'string' && message !== ''
-	);
-
 const containsNode = (container: Node, node: Node) =>
 	container === node || container.contains(node);
 
@@ -192,9 +188,12 @@ class FieldInternal<T extends FieldType> {
 	hasBaseline = $state(false);
 	externalErrors = $state.raw<string[]>([]);
 	validating = $state(false);
-	fieldMode = $state<ValidationMode | undefined>(undefined);
-	fieldDebounce = $state<number | undefined>(undefined);
+	/** Read each time: a Field passes its live props. */
+	timing = $state.raw<{ mode?: ValidationMode; debounce?: number }>({});
 	readLayout = $state.raw<(() => FieldLayout) | null>(null);
+	/** What is set on the field holds until the prop is passed again. */
+	disabled = $derived.by(() => this.options.disabled);
+	readOnly = $derived.by(() => this.options.readOnly);
 
 	constructor(
 		options: FieldOptions<T>,
@@ -323,7 +322,7 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 						// The first settled value (after a Form or parent applied its own) is the
 						// baseline `dirty` compares against.
 						int.mounted = true;
-						int.initialValue = newValue;
+						int.initialValue = this.form ? this.form.baselineOf(this.name, newValue) : newValue;
 						int.hasBaseline = true;
 					} else {
 						const wasRestored = int.restored !== null && Object.is(int.restored.value, newValue);
@@ -428,18 +427,18 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 	// a fieldset Field).
 	get disabled(): boolean {
 		const int = internalOf(this);
-		return Boolean(int.options.disabled || int.group?.disabled);
+		return Boolean(int.disabled || int.group?.disabled);
 	}
 	set disabled(disabled: boolean | undefined) {
-		internalOf(this).options.disabled = disabled;
+		internalOf(this).disabled = disabled;
 	}
 
 	get readOnly(): boolean {
 		const int = internalOf(this);
-		return Boolean(int.options.readOnly || int.group?.readOnly);
+		return Boolean(int.readOnly || int.group?.readOnly);
 	}
 	set readOnly(readOnly: boolean | undefined) {
-		internalOf(this).options.readOnly = readOnly;
+		internalOf(this).readOnly = readOnly;
 	}
 
 	get messages(): FieldMessages {
@@ -507,22 +506,20 @@ class FieldStateImpl<T extends FieldType> extends FieldOptionsBase<T> {
 	/** When this field validates by itself: its own mode, else its Field's, else the Form's. */
 	get activeValidationMode(): ValidationMode {
 		const int = internalOf(this);
-		return int.options.validationMode ?? int.fieldMode ?? this.form?.validationMode ?? 'submit';
+		return int.options.validationMode ?? int.timing.mode ?? this.form?.validationMode ?? 'submit';
 	}
 
 	/** Milliseconds a change waits before the validation it triggers. */
 	get activeValidationDebounce(): number {
 		const int = internalOf(this);
 		return (
-			int.options.validationDebounce ?? int.fieldDebounce ?? this.form?.validationDebounce ?? 0
+			int.options.validationDebounce ?? int.timing.debounce ?? this.form?.validationDebounce ?? 0
 		);
 	}
 
 	/** @internal Field forwards the validation timing its props declare. */
 	configureValidation(timing: { mode?: ValidationMode; debounce?: number }) {
-		const int = internalOf(this);
-		int.fieldMode = timing.mode;
-		int.fieldDebounce = timing.debounce;
+		internalOf(this).timing = timing;
 	}
 
 	/** The value the field started with, the baseline for `dirty`; reset re-captures it. */

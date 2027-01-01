@@ -4,6 +4,7 @@
 
 	const I18N = {
 		allValues: en.allValues,
+		dataTableActions: en.dataTableActions,
 		dataTableClearFilter: en.dataTableClearFilter,
 		dataTableColumnOptions: en.dataTableColumnOptions,
 		dataTableColumnOptionsFiltered: en.dataTableColumnOptionsFiltered,
@@ -82,26 +83,14 @@
 	const sortIndex = $derived(model.state.sorting.findIndex((entry) => entry.id === column.id));
 	const isPrimarySort = $derived(model.state.sorting[0]?.id === column.id);
 	const filtered = $derived(model.state.columnFilters.some((entry) => entry.id === column.id));
-	const pinning = $derived.by(() => {
-		void [revision, model.state.columnPinning];
-		return model.getColumnPinning(column);
-	});
-	const leftPinned = $derived.by(() => {
-		void [revision, model.state.columnPinning, model.state.columnVisibility];
-		return model.startPinnedColumns;
-	});
-	const rightPinned = $derived.by(() => {
-		void [revision, model.state.columnPinning, model.state.columnVisibility];
-		return model.endPinnedColumns;
-	});
-	const boundary = $derived.by(() => {
-		if (pinning === 'left' && leftPinned.at(-1)?.id === column.id) return 'left';
-		if (pinning === 'right' && rightPinned[0]?.id === column.id) return 'right';
-		return 'none';
-	});
-	const pinnedOffset = $derived.by(() => {
-		void [revision, model.state.columnPinning, model.state.columnSizing];
-		return model.getColumnPinnedOffset(column);
+	const pinned = $derived.by(() => {
+		void [
+			revision,
+			model.state.columnPinning,
+			model.state.columnSizing,
+			model.state.columnVisibility
+		];
+		return model.getColumnPinnedLayout(column);
 	});
 	const columnSize = $derived.by(() => {
 		void [revision, model.state.columnSizing];
@@ -257,7 +246,7 @@
 				menu: [
 					{
 						type: 'radio-group',
-						value: pinning || 'none',
+						value: pinned.side || 'none',
 						onValueChange: (next) =>
 							column.pin(next === 'left' ? 'start' : next === 'right' ? 'end' : false),
 						items: [
@@ -308,7 +297,7 @@
 	});
 
 	const sortLabel = $derived.by(() => {
-		const name = typeof config?.header === 'string' ? config.header : column.id;
+		const name = model.getColumnTitle(column.id);
 		if (!sorted) return t.dataTableSort(name);
 		const sortedLabel =
 			sorted === 'asc' ? t.dataTableSortedAscending(name) : t.dataTableSortedDescending(name);
@@ -393,19 +382,19 @@
 	aria-colindex={columnIndex + 1}
 	aria-sort={ariaSort}
 	data-column-id={column.id}
-	data-pinned={pinning || undefined}
+	data-pinned={pinned.side || undefined}
 	class={classes.headerCell({
 		density,
 		align: config?.align ?? 'start',
-		pinned: !!pinning,
-		class: [config?.headerClass, classes.pinnedBoundary({ side: boundary })]
+		pinned: !!pinned.side,
+		class: [config?.headerClass, classes.pinnedBoundary({ side: pinned.boundary })]
 			.filter(Boolean)
 			.join(' ')
 	})}
 	style:grid-column={gridColumn}
-	style:position={pinning ? 'sticky' : undefined}
-	style:inset-inline-start={pinning === 'left' ? `${pinnedOffset}px` : undefined}
-	style:inset-inline-end={pinning === 'right' ? `${pinnedOffset}px` : undefined}
+	style:position={pinned.side ? 'sticky' : undefined}
+	style:inset-inline-start={pinned.side === 'left' ? `${pinned.offset}px` : undefined}
+	style:inset-inline-end={pinned.side === 'right' ? `${pinned.offset}px` : undefined}
 >
 	{#if config && config.reorderable !== false}
 		<button
@@ -413,9 +402,7 @@
 			data-dnd-handle
 			disabled={model.props.disabled}
 			class={classes.dragHandle()}
-			aria-label={t.dataTableReorderColumn(
-				typeof config.header === 'string' ? config.header : column.id
-			)}
+			aria-label={t.dataTableReorderColumn(model.getColumnTitle(column.id))}
 			onkeydown={reorderWithKeyboard}
 		>
 			<Hitbox size="small" />
@@ -441,10 +428,8 @@
 			</button>
 		{:else if config}
 			{@render renderHeader()}
-		{:else if column.id === '__selection'}
-			<span class="sr-only">Select</span>
 		{:else}
-			<span class="sr-only">Actions</span>
+			<span class="sr-only">{t.dataTableActions}</span>
 		{/if}
 	</div>
 
@@ -463,12 +448,8 @@
 					<Button
 						type="button"
 						label={filtered
-							? t.dataTableColumnOptionsFiltered(
-									typeof config?.header === 'string' ? config.header : column.id
-								)
-							: t.dataTableColumnOptions(
-									typeof config?.header === 'string' ? config.header : column.id
-								)}
+							? t.dataTableColumnOptionsFiltered(model.getColumnTitle(column.id))
+							: t.dataTableColumnOptions(model.getColumnTitle(column.id))}
 						prefix={dotsThreeVerticalIcon}
 						variant="ghost"
 						color={filtered ? 'primary' : 'neutral'}
@@ -489,7 +470,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<span
 			role="separator"
-			aria-label={`${t.resize} ${typeof config?.header === 'string' ? config.header : column.id}`}
+			aria-label={`${t.resize} ${model.getColumnTitle(column.id)}`}
 			aria-orientation="vertical"
 			aria-valuemin={column.columnDef.minSize ?? 80}
 			aria-valuemax={column.columnDef.maxSize ?? 640}

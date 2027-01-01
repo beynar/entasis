@@ -27,16 +27,14 @@ export function getRichTextInputSuggestionTitle(
 	trigger: string | undefined,
 	triggers: RichTextInputTriggers
 ) {
-	if (!trigger) return 'Suggestions';
-	return triggers[trigger]?.title ?? 'Suggestions';
+	return trigger ? triggers[trigger]?.title : undefined;
 }
 
 export function getRichTextInputSuggestionEmpty(
 	trigger: string | undefined,
 	triggers: RichTextInputTriggers
 ) {
-	if (!trigger) return 'No results found.';
-	return triggers[trigger]?.empty ?? 'No results found.';
+	return trigger ? triggers[trigger]?.empty : undefined;
 }
 
 export function buildRichTextInputGroups(
@@ -62,27 +60,6 @@ export function buildRichTextInputGroups(
 		groups.set(heading, groupItems);
 	}
 	return [...groups].map(([heading, groupItems]) => ({ heading, items: groupItems }));
-}
-
-export function resolveRichTextInputSuggestion(
-	value: string,
-	triggers: RichTextInputTriggers,
-	itemsByTrigger: Map<string, RichTextInputItem[]>
-): RichTextInputResolvedSuggestion | null {
-	const separatorIndex = value.indexOf(':');
-	if (separatorIndex === -1) return null;
-	const trigger = value.slice(0, separatorIndex);
-	const id = value.slice(separatorIndex + 1);
-	const config = triggers[trigger];
-	if (!config) return null;
-	const item = itemsByTrigger.get(trigger)?.find((candidate) => candidate.id === id);
-	if (!item) return null;
-	return {
-		trigger,
-		item,
-		config,
-		token: toRichTextInputToken(item, config, { trigger, query: '' })
-	};
 }
 
 export function toRichTextInputToken(

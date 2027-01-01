@@ -21,3 +21,10 @@ test('warn about unknown components and slots, including ones not yet mounted', 
 		warn.mockRestore();
 	}
 });
+
+test.each(['toggle-button', 'toggleButton'])('themes a component named %s', (name) => {
+	const { container } = render(Harness, {
+		props: { components: { [name]: { root: { base: 'tracking-widest' } } }, toggle: true }
+	});
+	expect(container.querySelector('button')).toHaveClass('tracking-widest');
+});

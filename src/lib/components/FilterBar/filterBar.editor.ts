@@ -2,6 +2,7 @@ import { isCivilDateOnly } from '$lib/scheduling/civilDate.js';
 import type { Messages } from '$lib/i18n/en.js';
 import * as en from '$lib/i18n/en.messages.js';
 import { formatDateCached } from '$lib/utils/intl.js';
+import { parseLocalDate } from '$lib/utils/localDate.js';
 import type { FilterField, FilterOperator, FilterRule } from './filterBar.props.js';
 
 /** The English words this module shows; a component spreads them into its own. */
@@ -44,7 +45,7 @@ export const operatorLabels = (t: FilterRuleMessages): Record<FilterOperator, st
 });
 
 export const readDay = (value: FilterRule['value']) =>
-	isCivilDateOnly(value) ? new Date(value + 'T00:00:00') : null;
+	isCivilDateOnly(value) ? parseLocalDate(value) : null;
 
 export function displayValue(
 	field: FilterField | undefined,

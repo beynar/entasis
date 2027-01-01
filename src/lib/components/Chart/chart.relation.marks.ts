@@ -1,13 +1,48 @@
 import { dot, link, text } from '@tanstack/charts';
 import { compileColor } from './chart.channels.js';
 import type { CompiledMark } from './chart.cartesian.js';
-import type { ChartNetworkRelationMark, ChartTreeRelationMark } from './chart.props.js';
+import type {
+	ChartNetworkRelationMark,
+	ChartSankeyRelationMark,
+	ChartTreeRelationMark
+} from './chart.props.js';
 import { withoutTooltipPoints } from './chart.mark.js';
 import type {
 	RelationLabelConfiguration,
 	RelationLinkDatum,
 	RelationNodeDatum
 } from './chart.relation.data.js';
+
+type RelationMark<TRow extends object> =
+	ChartTreeRelationMark<TRow> | ChartNetworkRelationMark<TRow> | ChartSankeyRelationMark<TRow>;
+
+export const relationNodeStyle = <TRow extends object>({ nodes }: RelationMark<TRow>) => ({
+	fill: nodes?.fill ? compileColor(nodes.fill) : undefined,
+	fillOpacity: nodes?.fillOpacity,
+	stroke: nodes?.stroke ? compileColor(nodes.stroke) : undefined,
+	strokeWidth: nodes?.strokeWidth
+});
+
+export const relationLabelMark = <TRow extends object>(
+	nodes: readonly RelationNodeDatum<TRow>[],
+	mark: RelationMark<TRow>,
+	labels: RelationLabelConfiguration<TRow>,
+	path: string
+): CompiledMark =>
+	withoutTooltipPoints(
+		text(nodes, {
+			id: `${mark.id ?? path}:labels`,
+			x: 'labelX',
+			y: 'labelY',
+			text: 'label',
+			color: 'group',
+			key: 'identity',
+			anchor: (node) => node.labelAnchor ?? 'middle',
+			fill: labels.color ? compileColor(labels.color) : undefined,
+			fontSize: labels.fontSize,
+			fontWeight: labels.fontWeight
+		})
+	);
 
 export function compileRelationPointMarks<TRow extends object>(
 	nodes: readonly RelationNodeDatum<TRow>[],
@@ -35,23 +70,8 @@ export function compileRelationPointMarks<TRow extends object>(
 		color: 'group',
 		key: 'identity',
 		r: mark.nodeRadius ?? 5,
-		fill: mark.nodes?.fill ? compileColor(mark.nodes.fill) : undefined,
-		fillOpacity: mark.nodes?.fillOpacity,
-		stroke: mark.nodes?.stroke ? compileColor(mark.nodes.stroke) : undefined,
-		strokeWidth: mark.nodes?.strokeWidth
+		...relationNodeStyle(mark)
 	});
 	if (!labels.enabled) return [linkMark, nodeMark];
-	const labelMark = text(nodes, {
-		id: `${mark.id ?? path}:labels`,
-		x: 'labelX',
-		y: 'labelY',
-		text: 'label',
-		color: 'group',
-		key: 'identity',
-		anchor: (node) => node.labelAnchor ?? 'middle',
-		fill: labels.color ? compileColor(labels.color) : undefined,
-		fontSize: labels.fontSize,
-		fontWeight: labels.fontWeight
-	});
-	return [linkMark, nodeMark, withoutTooltipPoints(labelMark)];
+	return [linkMark, nodeMark, relationLabelMark(nodes, mark, labels, path)];
 }

@@ -13,6 +13,7 @@
 	import { flip } from 'svelte/animate';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
+	import { getFileKey } from './aiComposerFileController.svelte.js';
 
 	let {
 		files,
@@ -39,10 +40,6 @@
 	function getAttachment(file: File): AIComposerAttachment | undefined {
 		const key = getFileKey(file);
 		return attachments.find((attachment) => getFileKey(attachment.file) === key);
-	}
-
-	function getFileKey(file: Pick<File, 'name' | 'size' | 'type' | 'lastModified'>): string {
-		return `${file.name}:${file.size}:${file.type}:${file.lastModified}`;
 	}
 </script>
 

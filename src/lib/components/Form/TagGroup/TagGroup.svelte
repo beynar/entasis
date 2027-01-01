@@ -4,7 +4,7 @@
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { TagGroupOption, TagGroupProps, TagGroupValue } from './tagGroup.props.js';
 	import { useTagGroupTheme } from './tagGroup.theme.js';
 	import { useDefaultColor } from '../../Theme/theme.state.svelte.js';
@@ -15,7 +15,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		items,
 		multiple = false,
 		color,
@@ -25,14 +24,7 @@
 		size = 'normal',
 		theme,
 		chipTheme,
-		disabled,
-		readOnly,
-		messages,
-		name,
 		label,
-		onValidate,
-		onValueChange,
-		visible,
 		fieldAttrs,
 		class: className,
 		id: idProp,
@@ -64,50 +56,22 @@
 	const selectedValues = $derived(toValues(normalizedValue));
 	const classes = $derived(useTagGroupTheme(theme));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return normalizedValue;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (nextValue) => {
+				rest.onValueChange?.(normalizeValue(nextValue));
+			},
+			onValidate: (nextValue) => rest.onValidate?.(normalizeValue(nextValue)) || false,
+			type: 'tag-group'
 		},
-		set value(nextValue) {
-			valueState.value = normalizeValue(nextValue);
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(nextErrors: string[] | boolean) {
-			errors = nextErrors;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(nextFocused: boolean) {
-			focused = nextFocused;
-		},
-		onValueChange: (nextValue) => {
-			onValueChange?.(normalizeValue(nextValue));
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		onValidate: (nextValue) => onValidate?.(normalizeValue(nextValue)) || false,
-		get name() {
-			return name;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'tag-group'
-	});
+		{
+			value: [() => normalizedValue, (nextValue) => (valueState.value = normalizeValue(nextValue))],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const isSelected = (optionValue: string) => selectedValues.includes(optionValue);
 

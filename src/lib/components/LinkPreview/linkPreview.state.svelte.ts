@@ -5,6 +5,7 @@ import type {
 	LinkPreviewMetadataEndpoint,
 	LinkPreviewStatus
 } from './linkPreview.props.js';
+import { isRecord } from '$lib/utils/values.js';
 
 export const DEFAULT_LINK_PREVIEW_METADATA_ENDPOINT = '/api/link-metadata';
 
@@ -156,10 +157,6 @@ function normalizeMetadata(nextMetadata: LinkPreviewMetadata, href: string): Lin
 		...nextMetadata,
 		url: nextMetadata.url ?? href
 	};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readString(record: Record<string, unknown>, key: keyof LinkPreviewMetadata) {

@@ -152,7 +152,7 @@ export type SpinnerTextTheme = typeof spinnerTextTheme;
 export type SpinnerTextThemeProps = InferComponentTheme<SpinnerTextTheme>;
 export const setSpinnerTextTheme = setComponentTheme<SpinnerTextTheme>('spinner-text');
 export const useSpinnerTextTheme = useComponentTheme<SpinnerTextTheme>(
-	'spinnerText',
+	'spinner-text',
 	spinnerTextTheme
 );
 export const useSpinnerTextMotion = () =>

@@ -183,8 +183,6 @@ export const createItemRanker = (options: ListFilterOptions = {}) => {
 	return { literal, near };
 };
 
-export type ItemRanker = ReturnType<typeof createItemRanker>;
-
 const joinRanges = (ranges: TextRange[]): TextRange[] => {
 	const joined: TextRange[] = [];
 	for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {

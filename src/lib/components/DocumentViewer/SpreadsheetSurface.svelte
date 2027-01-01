@@ -76,6 +76,9 @@
 			estimateSize: columnSize,
 			overscan: 3
 		});
+		// Sizes are remembered per index: another sheet or another zoom has its own.
+		get(rowVirtualizer).measure();
+		get(columnVirtualizer).measure();
 	});
 
 	const fallbackItems = (count: number, size: (index: number) => number): VirtualItem[] => {

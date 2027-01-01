@@ -44,6 +44,6 @@ export type AvatarGroupTheme = typeof avatarGroupTheme;
 export type AvatarGroupThemeProps = InferComponentTheme<AvatarGroupTheme>;
 export const setAvatarGroupTheme = setComponentTheme<AvatarGroupTheme>('avatar-group');
 export const useAvatarGroupTheme = useComponentTheme<AvatarGroupTheme>(
-	'avatarGroup',
+	'avatar-group',
 	avatarGroupTheme
 );

@@ -124,7 +124,6 @@ export type DeriveAIThreadRenderItemsOptions<TMessage extends AIThreadItem> = {
 
 type PendingToolGroup<TMessage extends AIThreadItem> = {
 	firstKey: string;
-	lastKey: string;
 	message: TMessage;
 	messageIndex: number;
 	tools: AIToolCall[];
@@ -150,7 +149,7 @@ export function deriveAIThreadRenderItems<TMessage extends AIThreadItem>(
 		if (!pendingTools) return;
 		items.push({
 			kind: 'tool-group',
-			key: `tools:${pendingTools.firstKey}:${pendingTools.lastKey}:${pendingTools.tools.length}`,
+			key: `tools:${pendingTools.firstKey}`,
 			message: pendingTools.message,
 			messageIndex: pendingTools.messageIndex,
 			tools: pendingTools.tools
@@ -226,12 +225,10 @@ export function deriveAIThreadRenderItems<TMessage extends AIThreadItem>(
 			question?.state === 'discarded' ? { ...normalizedTool, status: 'cancelled' } : normalizedTool;
 		pendingTools ??= {
 			firstKey: `${messageKey}:${toolIndex}`,
-			lastKey: `${messageKey}:${toolIndex}`,
 			message,
 			messageIndex,
 			tools: []
 		};
-		pendingTools.lastKey = `${messageKey}:${toolIndex}`;
 		pendingTools.tools.push(groupedTool);
 	}
 
@@ -349,7 +346,6 @@ export function deriveAIThreadRenderItems<TMessage extends AIThreadItem>(
 
 		const tools = collectAIThreadMessageTools(
 			message,
-			messageIndex,
 			messageKey,
 			options.splitMessageParts !== false
 		);

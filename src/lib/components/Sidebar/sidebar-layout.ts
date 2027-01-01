@@ -46,16 +46,16 @@ export function getSidebarContainerClass(
 		// would show through that gutter.
 		side === 'left'
 			? cx(
-					'left-[var(--sidebar-activity-offset,0px)]',
+					'start-[var(--sidebar-activity-offset,0px)]',
 					panelOwnsShadow
-						? 'group-data-[collapsible=offcanvas]:-left-[var(--sidebar-width)]'
-						: 'group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-activity-offset,0px)-var(--sidebar-width))]'
+						? 'group-data-[collapsible=offcanvas]:-start-[var(--sidebar-width)]'
+						: 'group-data-[collapsible=offcanvas]:start-[calc(var(--sidebar-activity-offset,0px)-var(--sidebar-width))]'
 				)
 			: cx(
-					'right-[var(--sidebar-activity-offset,0px)]',
+					'end-[var(--sidebar-activity-offset,0px)]',
 					panelOwnsShadow
-						? 'group-data-[collapsible=offcanvas]:-right-[var(--sidebar-width)]'
-						: 'group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-activity-offset,0px)-var(--sidebar-width))]'
+						? 'group-data-[collapsible=offcanvas]:-end-[var(--sidebar-width)]'
+						: 'group-data-[collapsible=offcanvas]:end-[calc(var(--sidebar-activity-offset,0px)-var(--sidebar-width))]'
 				),
 		getContainerGeometryClass(variant),
 		// Hover peek: full width over the page, lifted so it reads as a temporary drawer. The
@@ -68,8 +68,8 @@ export function getSidebarContainerClass(
 		// edge reveal overlays the page instead, so the peek runs the full height like any other
 		// temporary drawer rather than floating a gutter short of the top and bottom edges.
 		isEdgeRevealed && variant === 'inset' && '!py-0',
-		side === 'left' && isEdgeRevealed && '!left-[var(--sidebar-activity-offset,0px)]',
-		side === 'right' && isEdgeRevealed && '!right-[var(--sidebar-activity-offset,0px)]'
+		side === 'left' && isEdgeRevealed && '!start-[var(--sidebar-activity-offset,0px)]',
+		side === 'right' && isEdgeRevealed && '!end-[var(--sidebar-activity-offset,0px)]'
 	);
 }
 
@@ -100,9 +100,9 @@ export function getSidebarActivityBarContainerClass(
 	return cx(
 		'inset-y-0 z-[45] hidden w-[var(--sidebar-activity-offset,3rem)] md:flex',
 		frame === 'viewport' ? 'fixed h-window' : 'absolute h-full',
-		side === 'left' ? 'left-0' : 'right-0',
+		side === 'left' ? 'start-0' : 'end-0',
 		variant === 'inset' && 'py-md',
 		(variant === 'floating' || variant === 'split') &&
-			(side === 'left' ? 'py-md pl-md' : 'py-md pr-md')
+			(side === 'left' ? 'py-md ps-md' : 'py-md pe-md')
 	);
 }

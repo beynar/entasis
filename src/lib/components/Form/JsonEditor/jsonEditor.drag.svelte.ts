@@ -37,7 +37,8 @@ export class JsonRowDrag {
 	readonly order = $derived.by(() => {
 		const ids = this.#options.ids();
 		const { id } = this;
-		if (id === null) return ids;
+		// The list may have changed meanwhile, and the row be gone from it.
+		if (id === null || !ids.includes(id)) return ids;
 		const others = ids.filter((other) => other !== id);
 		return [...others.slice(0, this.#to), id, ...others.slice(this.#to)];
 	});
@@ -59,6 +60,7 @@ export class JsonRowDrag {
 		// A list inside a row has grips of its own.
 		canStart: ({ target, currentTarget }) =>
 			(target as Element).closest('[data-dnd-handle]')?.closest('ul') === currentTarget,
+		pressed: ({ target }) => (target as Element).closest('li')!,
 		shouldActivate: ({ deltaX, deltaY }) => Math.hypot(deltaX, deltaY) > 4,
 		onStart: ({ node, startTarget, startY, y }) => {
 			const row = (startTarget as Element).closest('li');
@@ -71,7 +73,7 @@ export class JsonRowDrag {
 			this.#place();
 			this.id = id;
 			this.#stop = dragSession({
-				element: row,
+				element: () => row,
 				pointer: () => [null, this.#pointer],
 				onScroll: this.#place
 			});
@@ -81,8 +83,9 @@ export class JsonRowDrag {
 			this.#place();
 		},
 		onEnd: () => {
-			const from = this.#options.ids().indexOf(this.id!);
-			const to = this.#to;
+			const ids = this.#options.ids();
+			const from = ids.indexOf(this.id!);
+			const to = Math.min(this.#to, ids.length - 1);
 			this.#release();
 			if (from >= 0) this.#options.move(from, to);
 		},

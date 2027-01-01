@@ -65,14 +65,6 @@ export interface PDFJSModule {
 	setLayerDimensions(element: HTMLElement, viewport: { width: number; height: number }): void;
 }
 
-export interface PDFLink {
-	url: string;
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-}
-
 /** A single search hit: the page it lives on and its character range in that page's text. */
 export interface SearchMatch {
 	page: number;
@@ -125,6 +117,8 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 	query = $state('');
 	matches = $state<SearchMatch[]>([]);
 	activeMatch = $state(-1);
+	/** The match last brought into view: a page drawn again does not pull the reader back to it. */
+	revealedMatch: SearchMatch | null = null;
 
 	// Internals
 	private mounted = false;
@@ -631,7 +625,7 @@ export class PDFViewerState extends createBindableStateClass<PDFViewerOptions>()
 				ranges.push({ start: m.start, end: m.end, active: i === this.activeMatch });
 			}
 		}
-		return { ranges, activeOnPage: active?.page === pageNumber };
+		return { ranges, active: active?.page === pageNumber ? active : null };
 	}
 
 	// --- Print ----------------------------------------------------------------

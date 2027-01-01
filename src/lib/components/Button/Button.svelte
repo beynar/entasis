@@ -23,6 +23,7 @@
 		onclick = null,
 		onpointerenter = null,
 		onpointerleave = null,
+		onclickcapture = null,
 		href,
 		squared,
 		class: className,
@@ -110,7 +111,8 @@
 	// router listening on <html>, which runs before them for content portaled outside the app
 	// root. Cancelling it also stops a submit button from submitting and an anchor from
 	// navigating. The listener is registered once and reads its state on each click.
-	const refuseInactiveActivation = (event: MouseEvent) => {
+	const refuseInactiveActivation: NonNullable<ButtonInternalProps['onclickcapture']> = (event) => {
+		onclickcapture?.(event);
 		if (!view.inactive && !working) return;
 		event.preventDefault();
 		event.stopImmediatePropagation();

@@ -10,8 +10,8 @@
 
 <script lang="ts" generics="TMessage extends AIThreadItem = AIThreadItem">
 	import Alert from '../Alert/Alert.svelte';
-	import type { WithAttachments } from '$lib/types/props.js';
 	import type { AIComposerQueuedMessage } from '../AIComposer/aiComposer.props.js';
+	import type { AIConversationProps } from '../AIConversation/aiConversation.props.js';
 	import type { AIConversationState } from '../AIConversation/aiConversation.state.svelte.js';
 	import type { AIThreadItem } from '../AIThread/aiThread.props.js';
 	import Slot from '../Slot/Slot.svelte';
@@ -19,81 +19,13 @@
 	import type { AIChatProps } from './aiChat.props.js';
 	import { useAIChatTheme } from './aiChat.theme.js';
 	import AIChatThreadSurface from './AIChatThreadSurface.svelte';
+	import { getErrorMessage } from '$lib/utils/errorMessage.js';
 
-	type Props<TMessage extends AIThreadItem> = WithAttachments<
-		Pick<
-			AIChatProps<TMessage>,
-			| 'ref'
-			| 'queue'
-			| 'models'
-			| 'modelGroups'
-			| 'maxTokens'
-			| 'showContext'
-			| 'showModelSelector'
-			| 'showToc'
-			| 'tocSide'
-			| 'density'
-			| 'messageSize'
-			| 'messageVariant'
-			| 'messageColor'
-			| 'contentWidth'
-			| 'showFollowUps'
-			| 'messageActions'
-			| 'messageActionsVisibility'
-			| 'messageCopyable'
-			| 'messageEditable'
-			| 'messageRetryable'
-			| 'onMessageCopy'
-			| 'onMessageEdit'
-			| 'onMessageRetry'
-			| 'disabled'
-			| 'queueWhileBusy'
-			| 'fileDropzone'
-			| 'fileMultiple'
-			| 'accept'
-			| 'maxFiles'
-			| 'maxFileSize'
-			| 'commands'
-			| 'mentions'
-			| 'references'
-			| 'skills'
-			| 'onSelect'
-			| 'onFilesRejected'
-			| 'onFileReject'
-			| 'onAttachmentAdd'
-			| 'onAttachmentRetry'
-			| 'onAttachmentRemove'
-			| 'onQueueChange'
-			| 'onQueuedMessageAdd'
-			| 'onQueuedMessageCancel'
-			| 'onQueuedMessageEditStart'
-			| 'onQueuedMessageEditCommit'
-			| 'onQueuedMessageEditCancel'
-			| 'onQueuedMessageReorder'
-			| 'onSteer'
-			| 'submitShortcut'
-			| 'toolbar'
-			| 'header'
-			| 'beforeThread'
-			| 'controls'
-			| 'context'
-			| 'modelSelector'
-			| 'children'
-			| 'thread'
-			| 'afterThread'
-			| 'errorRegion'
-			| 'empty'
-			| 'message'
-			| 'tool'
-			| 'marker'
-			| 'suggestionsRegion'
-			| 'toc'
-			| 'composer'
-			| 'footer'
-			| 'class'
-			| 'theme'
-		> & { conversation: AIConversationState<TMessage> }
-	>;
+	/** Everything the chat takes, but for what its conversation keeps. */
+	type Props<TMessage extends AIThreadItem> = Omit<
+		AIChatProps<TMessage>,
+		Exclude<keyof AIConversationProps<TMessage>, 'children'>
+	> & { conversation: AIConversationState<TMessage> };
 
 	let {
 		ref = $bindable(),
@@ -178,12 +110,6 @@
 	// The default thread shows the error as a row where the reply failed, with a Retry button. An
 	// `errorRegion` replacement, or a replaced thread, keeps the error above the transcript.
 	const errorInThread = $derived(!errorRegion && !thread);
-
-	function displayError(value: unknown): string {
-		if (value instanceof Error && value.message) return value.message;
-		if (typeof value === 'string' && value) return value;
-		return t.aiChatErrorDescription;
-	}
 </script>
 
 {#if children}
@@ -211,7 +137,7 @@
 						color="danger"
 						variant="soft"
 						title={t.aiChatErrorTitle}
-						description={displayError(conversation.error)}
+						description={getErrorMessage(conversation.error, t.aiChatErrorDescription)}
 					/>
 				{/if}
 			</div>

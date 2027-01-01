@@ -1,5 +1,5 @@
 <script>
-	import Colors from '$lib/components/DesignSystem/Colors.svelte';
+	import Colors from './Colors.svelte';
 </script>
 
 <Colors />

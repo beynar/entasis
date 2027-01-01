@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { setContext } from 'svelte';
 import { render } from '@testing-library/svelte';
 import { cva } from './engine.js';
-import { setComponentTheme, useComponentTheme, bindTheme } from './theme.js';
+import { setComponentTheme, useComponentTheme } from './theme.js';
+import type { BoundTheme, SharedThemeProps } from './theme.js';
 import Harness from './CvaHarness.test.svelte';
 
 // Runs `fn` inside a live component so getContext/setContext work.
@@ -216,7 +217,7 @@ describe('useComponentTheme', () => {
 	});
 });
 
-describe('bindTheme', () => {
+describe('shared props', () => {
 	const makeSlots = () => ({
 		root: cva({
 			base: 'rounded px-4',
@@ -226,22 +227,30 @@ describe('bindTheme', () => {
 		icon: cva({ base: 'shrink-0', variants: { size: { sm: 'size-4', lg: 'size-5' } } }),
 		motion: (() => ({})) as never
 	});
+	type Slots = ReturnType<typeof makeSlots>;
+	const bind = (shared: SharedThemeProps<Slots>) => {
+		let slots!: BoundTheme<Slots>;
+		inComponent(() => {
+			slots = useComponentTheme('btnShare', makeSlots())(undefined, shared);
+		});
+		return slots;
+	};
 
 	it('hands the shared props to every class slot', () => {
-		const slots = bindTheme(makeSlots(), { size: 'lg', tone: 'loud' });
+		const slots = bind({ size: 'lg', tone: 'loud' });
 		expect(slots.root()).toBe('rounded px-4 text-lg font-bold');
 		// `icon` declares no `tone`; it takes `size` and ignores the rest, as cva always has.
 		expect(slots.icon()).toBe('shrink-0 size-5');
 	});
 
 	it('lets a slot override a shared prop and lands its class last', () => {
-		const slots = bindTheme(makeSlots(), { size: 'lg' });
+		const slots = bind({ size: 'lg' });
 		expect(slots.root({ size: 'sm', className: 'px-8' })).toBe('rounded text-sm px-8');
 		expect(slots.icon({ class: 'size-6' })).toBe('shrink-0 size-6');
 	});
 
 	it('skips the reserved motion slot', () => {
-		const slots = bindTheme(makeSlots(), {});
+		const slots = bind({});
 		expect('motion' in slots).toBe(false);
 		expect(Object.keys(slots)).toEqual(['root', 'icon']);
 	});

@@ -28,6 +28,8 @@ export const de: Messages = {
 	transferMoved: (count: number, label: string) => `${count} nach ${label} verschoben`,
 	transferHint:
 		'Leertaste zum Auswählen. Eingabe oder die Pfeiltaste zur anderen Liste verschiebt die Auswahl.',
+	suggestions: 'Vorschläge',
+	suggestionsLoadFailed: 'Vorschläge konnten nicht geladen werden.',
 	cropLabel: 'Bild zuschneiden',
 	cropMove: 'Ausschnitt verschieben',
 	cropKeys:
@@ -247,6 +249,7 @@ export const de: Messages = {
 		endItem: string | number,
 		totalItems: string | number
 	) => `${startItem}–${endItem} von ${totalItems}`,
+	pageOf: (page: string | number, count: string | number) => `Seite ${page} von ${count}`,
 	currentPage: (page: string | number) => `Seite ${page}, aktuelle Seite`,
 	goToPage: (page: string | number) => `Gehe zu Seite ${page}`,
 	expandPanel: (index: string | number) => `Bereich ${index} erweitern`,
@@ -607,6 +610,19 @@ export const de: Messages = {
 	chartInterval: 'Intervall',
 	chartLegend: 'Diagrammlegende',
 	chartSeriesVisibility: 'Sichtbarkeit der Serien',
+	chartResetZoom: 'Zoom zurücksetzen',
+	chartZoomed: 'Diagramm auf der x-Achse gezoomt.',
+	chartZoomRange: 'Zoombereich des Diagramms',
+	chartZoomStart: 'Anfang des Zoombereichs',
+	chartZoomEnd: 'Ende des Zoombereichs',
+	chartWeek: 'Woche',
+	chartDay: 'Tag',
+	chartIntervalUnavailable: 'Intervall nicht verfügbar',
+	chartObservations: (count: number) => `${count} ${count === 1 ? 'Beobachtung' : 'Beobachtungen'}`,
+	chartStandardDeviations: (count: number) =>
+		`${count} ${count === 1 ? 'Standardabweichung' : 'Standardabweichungen'}`,
+	chartStandardErrors: (count: number) => `${count} Standardfehler`,
+	chartConfidenceInterval: (level: string) => `${level}-Konfidenzintervall (Normalverteilung)`,
 	// Datentabelle
 	dataTableSearchRows: 'Zeilen durchsuchen',
 	dataTableChooseColumns: 'Sichtbare Spalten auswählen',
@@ -639,6 +655,8 @@ export const de: Messages = {
 	dataTableCollapseGroup: 'Gruppe einklappen',
 	dataTableExpandRow: 'Zeile ausklappen',
 	dataTableCollapseRow: 'Zeile einklappen',
+	dataTableActions: 'Aktionen',
+	dataTableSelection: 'Auswahl',
 	dataTableSelectPage: 'Aktuelle Seite auswählen',
 	dataTableSelectRow: (index: string | number) => `Zeile ${index} auswählen`,
 	dataTableMoveRow: (index: string | number) =>

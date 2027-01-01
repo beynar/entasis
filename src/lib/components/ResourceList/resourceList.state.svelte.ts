@@ -44,7 +44,6 @@ export type VisibleRowEntry<T extends ResourceListItem> = {
 	readonly section: NormalizedSection<T>;
 	readonly sectionId: string | undefined;
 	readonly indexInSection: number;
-	readonly flatIndex: number;
 	readonly disabled: boolean;
 };
 
@@ -115,6 +114,14 @@ export const isNestedInteractiveTarget = (
 	if (!(target instanceof Element) || !boundary) return false;
 	const hit = target.closest(NESTED_INTERACTIVE_SELECTOR);
 	return hit !== null && hit !== boundary && boundary.contains(hit);
+};
+
+/** A row that moved registers its new node before the old one goes: only its own is taken out. */
+const register = (nodes: Map<string, HTMLElement>) => (id: string, node: HTMLElement) => {
+	nodes.set(id, node);
+	return () => {
+		if (nodes.get(id) === node) nodes.delete(id);
+	};
 };
 
 export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
@@ -191,53 +198,30 @@ export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
 		return count;
 	});
 
-	readonly #visibleRows = $derived.by((): readonly VisibleRowEntry<T>[] => {
-		if (this.#opts.getLoading()) return [];
-		const listDisabled = this.#opts.getDisabled();
-		const hasSections = this.#hasSections;
-		const rows: VisibleRowEntry<T>[] = [];
-		let flatIndex = 0;
-		for (const section of this.#sections) {
-			if (this.isSectionCollapsed(section)) continue;
-			for (let i = 0; i < section.items.length; i++) {
-				const item = section.items[i]!;
-				rows.push({
-					item,
-					section,
-					sectionId: hasSections ? section.id : undefined,
-					indexInSection: i,
-					flatIndex: flatIndex++,
-					disabled: listDisabled || Boolean(item.disabled)
-				});
-			}
-		}
-		return rows;
-	});
-
 	readonly #allRowsBySection = $derived.by(
 		(): ReadonlyMap<string, readonly VisibleRowEntry<T>[]> => {
 			if (this.#opts.getLoading()) return new Map();
 			const listDisabled = this.#opts.getDisabled();
 			const hasSections = this.#hasSections;
-			const map = new Map<string, VisibleRowEntry<T>[]>();
-			let flatIndex = 0;
-			for (const section of this.#sections) {
-				const bucket: VisibleRowEntry<T>[] = [];
-				for (let i = 0; i < section.items.length; i++) {
-					const item = section.items[i]!;
-					bucket.push({
+			return new Map(
+				this.#sections.map((section) => [
+					section.id,
+					section.items.map((item, indexInSection) => ({
 						item,
 						section,
 						sectionId: hasSections ? section.id : undefined,
-						indexInSection: i,
-						flatIndex: flatIndex++,
+						indexInSection,
 						disabled: listDisabled || Boolean(item.disabled)
-					});
-				}
-				map.set(section.id, bucket);
-			}
-			return map;
+					}))
+				])
+			);
 		}
+	);
+
+	readonly #visibleRows = $derived.by((): readonly VisibleRowEntry<T>[] =>
+		this.#sections.flatMap((section) =>
+			this.isSectionCollapsed(section) ? [] : (this.#allRowsBySection.get(section.id) ?? [])
+		)
 	);
 
 	readonly #visibleRowsBySection = $derived.by(
@@ -356,10 +340,6 @@ export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
 		return this.#sections;
 	}
 
-	get allItems(): readonly T[] {
-		return this.#allItems;
-	}
-
 	get totalItemCount(): number {
 		return this.#totalItemCount;
 	}
@@ -407,10 +387,6 @@ export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
 		return this.#selectedIds;
 	}
 
-	get selectedSet(): ReadonlySet<string> {
-		return this.#selectedSet;
-	}
-
 	/** Selected IDs that exist in the current items/sections (1-to-1 with `selectedItems`). */
 	get existingSelectedIds(): string[] {
 		return this.#existingSelectedIds;
@@ -432,10 +408,6 @@ export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
 		if (this.#modality !== next) this.#modality = next;
 	}
 
-	get highlightedKey(): string | null {
-		return this.#highlightedKey;
-	}
-
 	/** Single roving tab stop key (`sec:<id>` or `row:<id>`) across the grid (Law 7). */
 	get tabStopKey(): string | null {
 		return this.#tabStopKey;
@@ -446,32 +418,13 @@ export class ResourceListState<T extends ResourceListItem = ResourceListItem> {
 		if (modality) this.#modality = modality;
 	}
 
-	registerOption(id: string, node: HTMLElement | null): void {
-		if (node) this.#optionNodes.set(id, node);
-		else this.#optionNodes.delete(id);
-	}
-
-	registerRow(id: string, node: HTMLElement | null): void {
-		if (node) this.#rowNodes.set(id, node);
-		else this.#rowNodes.delete(id);
-	}
-
-	registerSectionHeader(sectionId: string, node: HTMLElement | null): void {
-		if (node) this.#sectionHeaderNodes.set(sectionId, node);
-		else this.#sectionHeaderNodes.delete(sectionId);
-	}
-
-	registerSectionPrimary(sectionId: string, node: HTMLElement | null): void {
-		if (node) this.#sectionPrimaryNodes.set(sectionId, node);
-		else this.#sectionPrimaryNodes.delete(sectionId);
-	}
+	readonly registerOption = register(this.#optionNodes);
+	readonly registerRow = register(this.#rowNodes);
+	readonly registerSectionHeader = register(this.#sectionHeaderNodes);
+	readonly registerSectionPrimary = register(this.#sectionPrimaryNodes);
 
 	getOptionNode(id: string): HTMLElement | undefined {
 		return this.#optionNodes.get(id);
-	}
-
-	getRowNode(id: string): HTMLElement | undefined {
-		return this.#rowNodes.get(id);
 	}
 
 	getSectionHeaderNode(sectionId: string): HTMLElement | undefined {

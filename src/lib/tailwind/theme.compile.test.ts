@@ -19,6 +19,7 @@ const themeCss = `
 }
 @plugin './theme' {
 	name: dark;
+	prefersDark: true;
 	colorscheme: dark;
 	surface: #09090b;
 	neutral: #fafafa;
@@ -52,6 +53,13 @@ describe('theme plugin CSS', () => {
 			(line, index) => /^\s*[a-z-]+: [^{}]+;$/.test(line) && /\}\s*$/.test(lines[index - 1] ?? '')
 		);
 		expect(bare).toEqual([]);
+	});
+
+	it('follows the system only where Theme has not said which theme is on', async () => {
+		const css = await compileThemeCss();
+		expect(css).toMatch(
+			/@media \(prefers-color-scheme: dark\) \{\s*html:not\(\[data-theme\]\) \{\s*--/
+		);
 	});
 
 	it('lifts without a border and stays on the elevation ramp', async () => {

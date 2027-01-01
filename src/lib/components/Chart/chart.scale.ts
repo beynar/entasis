@@ -33,6 +33,7 @@ import type {
 	ChartScatterSizeScale,
 	ChartValue
 } from './chart.props.js';
+import { unsupportedDiscriminant } from './chart.errors.js';
 
 type CompiledScale = Exclude<ChartAxisOptions['scale'], ChartScale>;
 
@@ -329,15 +330,9 @@ function validateFinitePair(
 }
 
 function unsupportedScale(definition: never, path: string): never {
-	throw new TypeError(
-		`[Chart] ${path}.type "${String(readDiscriminant(definition))}" is not supported.`
-	);
+	unsupportedDiscriminant(definition, `${path}.type`);
 }
 
 function unsupportedCurve(curve: never, path: string): never {
 	throw new TypeError(`[Chart] ${path} "${String(curve)}" is not supported.`);
-}
-
-function readDiscriminant(value: unknown): unknown {
-	return typeof value === 'object' && value !== null && 'type' in value ? value.type : value;
 }

@@ -1,4 +1,6 @@
+import { onDirectionFlip } from '$lib/utils/directionFlip.js';
 import { onResize } from '$lib/utils/onResize.js';
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
@@ -35,6 +37,7 @@ import type {
 	ResizablePanelPayload,
 	ResizablePanelItem
 } from './resizable.props.js';
+import { plainMap, plainSet } from '$lib/utils/plain.js';
 
 type ResizableStateOptions = {
 	id: string;
@@ -65,8 +68,6 @@ const DEFAULT_KEYBOARD_STEP = 10;
 // Internal bookkeeping collections are rebuilt wholesale and published through `$state` fields, so
 // they stay plain Map/Set; these factories keep that intent explicit instead of reaching for the
 // per-entry reactive wrappers in `svelte/reactivity`.
-const plainMap = <K, V>(entries?: Iterable<readonly [K, V]>): Map<K, V> => new Map(entries);
-const plainSet = <T>(values?: Iterable<T>): Set<T> => new Set(values);
 
 export class ResizableState extends withOptions<ResizableStateOptions>() {
 	groupNode = $state<HTMLElement | null>(null);
@@ -118,6 +119,9 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		this.offResize?.();
 		this.groupNode = node;
 		this.syncDirection(node, this.dir);
+		const offDirection = onDirectionFlip(node.ownerDocument, () =>
+			this.syncDirection(node, this.dir)
+		);
 		queueMicrotask(() => this.groupNode === node && this.syncLayout());
 		let resizeFrame = 0;
 		let lastAxisSize = -1;
@@ -137,6 +141,7 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		);
 		return () => {
 			if (resizeFrame) cancelAnimationFrame(resizeFrame);
+			offDirection();
 			this.offResize?.();
 			this.animation.destroy();
 			this.offResize = null;
@@ -274,7 +279,7 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 	}
 
 	handleKeydown(event: KeyboardEvent, index: number) {
-		if (this.isHandleDisabled(index)) return;
+		if (this.isHandleDisabled(index) || hasShortcutModifier(event)) return;
 
 		const horizontal = this.orientation === 'horizontal';
 		const growKey = horizontal ? 'ArrowRight' : 'ArrowDown';
@@ -553,6 +558,10 @@ export class ResizableState extends withOptions<ResizableStateOptions>() {
 		const panelIds = this.layoutPanels.map((_, index) => this.panelId(index));
 		if (!storedLayout || !areStringArraysEqual(storedLayout.panelIds, panelIds)) return;
 
+		// A stored layout says which panels are collapsed: their defaults no longer apply.
+		this.layoutPanels.forEach((panel, index) => {
+			if (panel.defaultCollapsed) this.defaultCollapsedPanelIds.add(this.panelId(index));
+		});
 		this.sizes = storedLayout.sizes;
 		this.collapsedPanels = getAllowedCollapsedPanelIds(
 			this.layoutPanels,

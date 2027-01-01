@@ -13,6 +13,8 @@ type Hsva = { h: number; s: number; v: number; a: number | null };
 
 type ColorPickerStateOptions = {
 	value?: string;
+	/** No value is set: `value` is the default the picker shows. */
+	empty?: boolean;
 	format?: ColorFormat;
 	disabled?: boolean;
 	readOnly?: boolean;
@@ -70,6 +72,7 @@ const rgbToHsv = (
 
 export class ColorPickerState extends createBindableStateClass<ColorPickerStateOptions>() {
 	declare value?: string;
+	declare empty?: boolean;
 	declare format?: ColorFormat;
 	declare disabled?: boolean;
 	declare readOnly?: boolean;
@@ -192,7 +195,8 @@ export class ColorPickerState extends createBindableStateClass<ColorPickerStateO
 	// Push the current HSVA out as hex: records it, writes the bound value, fires onValueChange.
 	private emit() {
 		const hex = this.hex;
-		if (hex === this.value) return;
+		// Without a value the picker shows its default, which can still be chosen.
+		if (hex === this.value && !this.empty) return;
 		this.lastEmitted = hex;
 		this.value = hex;
 		this.onValueChange?.(hex);
@@ -271,62 +275,43 @@ export class ColorPickerState extends createBindableStateClass<ColorPickerStateO
 	};
 
 	onHueKeydown = (event: KeyboardEvent) => {
-		if (this.locked) return;
-		const step = event.shiftKey ? 10 : 1;
-		let next = this.h;
-		let handled = true;
-		switch (event.key) {
-			case 'ArrowRight':
-			case 'ArrowUp':
-				next = this.h + step;
-				break;
-			case 'ArrowLeft':
-			case 'ArrowDown':
-				next = this.h - step;
-				break;
-			case 'Home':
-				next = 0;
-				break;
-			case 'End':
-				next = 360;
-				break;
-			default:
-				handled = false;
-		}
-		if (handled) {
-			event.preventDefault();
-			this.h = clampHue(next);
-			this.emit();
-		}
+		const next = this.sliderKey(event, this.h, 1, 360);
+		if (next === null) return;
+		this.h = clampHue(next);
+		this.emit();
 	};
 
 	onAlphaKeydown = (event: KeyboardEvent) => {
-		if (this.locked) return;
-		const step = event.shiftKey ? 0.1 : 0.01;
-		let next = this.a;
-		let handled = true;
+		const next = this.sliderKey(event, this.a, 0.01, 1);
+		if (next === null) return;
+		this.a = clamp01(next);
+		this.emit();
+	};
+
+	/** Where a key takes the hue or the alpha slider, or null when the key is not for it. */
+	private sliderKey(event: KeyboardEvent, value: number, unit: number, max: number) {
+		if (this.locked) return null;
+		const step = event.shiftKey ? unit * 10 : unit;
+		let next: number;
 		switch (event.key) {
 			case 'ArrowRight':
 			case 'ArrowUp':
-				next = this.a + step;
+				next = value + step;
 				break;
 			case 'ArrowLeft':
 			case 'ArrowDown':
-				next = this.a - step;
+				next = value - step;
 				break;
 			case 'Home':
 				next = 0;
 				break;
 			case 'End':
-				next = 1;
+				next = max;
 				break;
 			default:
-				handled = false;
+				return null;
 		}
-		if (handled) {
-			event.preventDefault();
-			this.a = clamp01(next);
-			this.emit();
-		}
-	};
+		event.preventDefault();
+		return next;
+	}
 }

@@ -671,8 +671,6 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		this.focusedDate = normalizedDate;
 	};
 
-	cleanDate = normalizeCalendarDate;
-
 	private getEnabledDate(targetDate: Date, direction: number) {
 		let date = normalizeCalendarDate(targetDate);
 		for (let attempts = 0; attempts < 3660; attempts += 1) {
@@ -705,10 +703,16 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		if (!this.isOnPeriodPage(enabled)) {
 			this.date = createCalendarDate(enabled.getFullYear(), enabled.getMonth(), 1);
 		}
+		this.focusCell(node, enabled);
+	}
+
+	/** Focuses the cell of a date once drawn; a page sliding out, inert, may hold the same date. */
+	private focusCell(node: HTMLElement, date: Date) {
 		requestAnimationFrame(() => {
-			node
-				.querySelector<HTMLButtonElement>(`[data-date="${getCalendarDateKey(enabled)}"]`)
-				?.focus();
+			const cells = node.querySelectorAll<HTMLButtonElement>(
+				`[data-date="${getCalendarDateKey(date)}"]`
+			);
+			[...cells].find((cell) => !cell.closest('[inert]'))?.focus();
 		});
 	}
 
@@ -765,12 +769,7 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 		if (!this.isInVisibleMonths(enabledDate)) {
 			this.date = createCalendarDate(enabledDate.getFullYear(), enabledDate.getMonth(), 1);
 		}
-
-		requestAnimationFrame(() => {
-			node
-				.querySelector<HTMLButtonElement>(`[data-date="${getCalendarDateKey(enabledDate)}"]`)
-				?.focus();
-		});
+		this.focusCell(node, enabledDate);
 	}
 
 	calendar = (node: HTMLElement) =>
@@ -821,13 +820,13 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 						targetDate = addCalendarDays(currentDate, 7);
 						break;
 					case 'Home': {
-						direction = -1;
 						const weekStart = this.resolvedWeekStartsOn;
 						const offset = (currentDate.getDay() - weekStart + 7) % 7;
 						targetDate = addCalendarDays(currentDate, -offset);
 						break;
 					}
 					case 'End': {
+						direction = -1;
 						const weekStart = this.resolvedWeekStartsOn;
 						const offset = (currentDate.getDay() - weekStart + 7) % 7;
 						targetDate = addCalendarDays(currentDate, 6 - offset);
@@ -844,6 +843,13 @@ export class CalendarState<E extends Event = Event, T extends CalendarType = 'ca
 
 				if (!targetDate) return;
 				event.preventDefault();
+				// A jump past the first or the last day stops there.
+				if (!event.key.startsWith('Arrow')) {
+					const min = this.minDate && normalizeCalendarDate(this.minDate);
+					const max = this.maxDate && normalizeCalendarDate(this.maxDate);
+					if (min && targetDate < min) [targetDate, direction] = [min, 1];
+					if (max && targetDate > max) [targetDate, direction] = [max, -1];
+				}
 				this.moveFocus(node, targetDate, direction);
 			};
 

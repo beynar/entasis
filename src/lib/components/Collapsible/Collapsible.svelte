@@ -167,7 +167,7 @@
 		</div>
 	{:else if icon === 'plus-minus'}
 		<div style:transform="rotate({isOpen ? '180' : '0'}deg)" class={classes.icon({ size })}>
-			{@render (collapsibleState === 'open' ? plusIcon : minusIcon)({ size: 16 })}
+			{@render (isOpen ? minusIcon : plusIcon)({ size: 16 })}
 		</div>
 	{:else if icon !== 'none'}
 		<Slot render={icon} class={classes.icon({ size })} payload={{ open: isOpen }} />

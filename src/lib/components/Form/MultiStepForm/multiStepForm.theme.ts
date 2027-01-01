@@ -87,6 +87,6 @@ export type MultiStepFormTheme = typeof multiStepFormTheme;
 export type MultiStepFormThemeProps = InferComponentTheme<MultiStepFormTheme>;
 export const setMultiStepFormTheme = setComponentTheme<MultiStepFormTheme>('multi-step-form');
 export const useMultiStepFormTheme = useComponentTheme<MultiStepFormTheme>(
-	'multiStepForm',
+	'multi-step-form',
 	multiStepFormTheme
 );

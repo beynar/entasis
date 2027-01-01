@@ -103,10 +103,15 @@
 			onerror={state.handleError}
 		>
 			{#if src}
-				<source {src} type={srcType} />
+				<source {src} type={srcType} onerror={state.handleSourceError} />
 			{/if}
 			{#each sources as source (source.src)}
-				<source src={source.src} type={source.type} media={source.media} />
+				<source
+					src={source.src}
+					type={source.type}
+					media={source.media}
+					onerror={state.handleSourceError}
+				/>
 			{/each}
 			{#each tracks as track (track.src)}
 				<track

@@ -133,7 +133,7 @@
 			faded = lanes()[index] ?? [];
 			for (const cell of faded) cell.style.opacity = '0.45';
 			stop = dragSession({
-				element: (column && faded[0]) || tableEl!,
+				element: () => (column && faded[0]) || tableEl!,
 				pointer: () => (column ? [pointer.x, null] : [null, pointer.y]),
 				onScroll: aim
 			});
@@ -224,8 +224,11 @@
 		{@render (column ? dotsSixIcon : dotsSixVerticalIcon)({ size: '0.875rem' })}
 	</button>
 	{#if line}
+		<!-- In the top layer, where `fixed` means the window even inside what is transformed. -->
 		<div
-			class="pointer-events-none fixed z-50 rounded-sm"
+			popover="manual"
+			{@attach (node) => node.showPopover()}
+			class="pointer-events-none fixed inset-auto m-0 rounded-sm border-0 p-0"
 			style="background:var(--edytor-table-drop-color);{line}"
 			data-edytor-table-drop-line={kind}
 		></div>

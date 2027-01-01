@@ -388,6 +388,12 @@ export class JsonEditorState {
 		return false;
 	};
 
+	/** The button that adds a key to an object, when its own row holds it. */
+	addButtonOf = (path: JsonPath) =>
+		this.root?.querySelector<HTMLElement>(
+			`[data-json-path="${CSS.escape(jsonPathKey(path))}"] [data-json-add]`
+		);
+
 	/** The first control of a row, after the next render. */
 	focusRow = async (rowId: string): Promise<boolean> => {
 		await tick();
@@ -414,7 +420,7 @@ export const focusFirstControl = (row: HTMLElement | null | undefined): boolean 
 	const target =
 		scope?.querySelector<HTMLElement>(FIRST_FIELD) ??
 		scope?.querySelector<HTMLElement>(FIRST_CONTROL) ??
-		row.querySelector<HTMLElement>('[data-json-toggle]');
+		row.querySelector<HTMLElement>('[data-json-toggle], [data-json-value] button');
 	target?.focus();
 	return Boolean(target);
 };

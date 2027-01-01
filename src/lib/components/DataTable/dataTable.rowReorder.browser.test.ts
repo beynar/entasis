@@ -245,7 +245,7 @@ describe('DataTable row reordering', () => {
 	test('no line shows over the place the row already has', async () => {
 		await mount();
 		const drop = await holdRow('p2', 'p1', 'bottom');
-		expect(document.querySelector<HTMLElement>('[data-dnd-indicator]')!.style.display).toBe('none');
+		expect(document.querySelector('[data-dnd-indicator]')).toBeNull();
 		drop();
 	});
 });

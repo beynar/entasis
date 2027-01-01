@@ -9,8 +9,8 @@ import {
 	type Marks,
 	type Selection
 } from 'edytor/core';
-import type { AnchoredReference } from '../anchored-reference.js';
 import type { RichTextInputFormat } from '../richTextInput.props.js';
+import { linkHrefOf } from './markdown.js';
 
 export type AIComposerSelectionFormat = 'bold' | 'italic' | 'code' | 'strikethrough' | 'highlight';
 export type AIComposerSelectionListType = 'bullet' | 'number';
@@ -23,7 +23,6 @@ export type AIComposerSelectionFormats = Record<AIComposerSelectionFormat, boole
 type SavedSelection = Selection;
 
 export type AIComposerSelectionState = {
-	anchor: AnchoredReference | null;
 	selection: SavedSelection;
 	signature: string;
 	linkUrl: string;
@@ -34,7 +33,6 @@ export type AIComposerSelectionState = {
 
 type ReadSelectionOptions = {
 	requireText?: boolean;
-	requireAnchor?: boolean;
 };
 
 export const AI_COMPOSER_DEFAULT_RICH_TEXT_FORMATS: RichTextInputFormat[] = [
@@ -76,15 +74,6 @@ const LIST_TYPES: Record<AIComposerSelectionListType, string> = {
 };
 
 const isSet = (value: unknown) => value !== undefined && value !== null && value !== false;
-
-function linkHrefOf(value: unknown): string {
-	if (typeof value === 'string') return value;
-	if (value && typeof value === 'object' && 'href' in value) {
-		const href = (value as { href?: unknown }).href;
-		return typeof href === 'string' ? href : '';
-	}
-	return '';
-}
 
 function blockTypeOf(editor: Editor, blockId: string): AIComposerSelectionBlockType {
 	const block = editor.doc.block(blockId);
@@ -174,16 +163,12 @@ export function readAIComposerSelectionState(
 	// A range over a token formats nothing the token shows: no toolbar for it.
 	if (!selected.collapsed && selected.hasAtom) return null;
 
-	const anchor = createSelectedTextAnchor(rootElement);
-	if (!anchor && options.requireAnchor !== false) return null;
-
 	// At a caret, the marks the next character takes (a toolbar press stages them there).
 	const marks: Marks = selected.collapsed
 		? (sel.marks ?? editor.doc.marksAt(range.start))
 		: editor.doc.marksAt({ block: range.start.block, offset: range.start.offset + 1 });
 
 	return {
-		anchor,
 		selection: sel,
 		signature: [
 			range.start.block,
@@ -274,43 +259,4 @@ export function applyAIComposerSelectionLink(
 	if (!restoreSelection(editor, selection)) return;
 	const href = url?.trim();
 	setMark(editor, 'link', href || null);
-}
-
-function createSelectedTextAnchor(rootElement: HTMLElement): AnchoredReference | null {
-	const domSelection = window.getSelection();
-	if (!domSelection || domSelection.rangeCount === 0) return null;
-	if (!domSelection.anchorNode || !domSelection.focusNode) return null;
-	if (
-		!rootElement.contains(domSelection.anchorNode) ||
-		!rootElement.contains(domSelection.focusNode)
-	) {
-		return null;
-	}
-
-	const range = domSelection.getRangeAt(0).cloneRange();
-	if (range.collapsed) return null;
-
-	return {
-		contextElement: rootElement,
-		getBoundingClientRect: () => getRangeRect(range, rootElement),
-		getClientRects: () => {
-			const rects = Array.from(range.getClientRects()).filter(hasRectSize);
-			return rects.length > 0 ? rects : [rootElement.getBoundingClientRect()];
-		}
-	};
-}
-
-function getRangeRect(range: Range, rootElement: HTMLElement) {
-	const rects = Array.from(range.getClientRects()).filter(hasRectSize);
-	if (rects.length === 0) return rootElement.getBoundingClientRect();
-
-	const left = Math.min(...rects.map((rect) => rect.left));
-	const top = Math.min(...rects.map((rect) => rect.top));
-	const right = Math.max(...rects.map((rect) => rect.right));
-	const bottom = Math.max(...rects.map((rect) => rect.bottom));
-	return new DOMRect(left, top, right - left, bottom - top);
-}
-
-function hasRectSize(rect: DOMRect) {
-	return rect.width > 0 || rect.height > 0;
 }

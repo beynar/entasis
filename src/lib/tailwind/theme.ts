@@ -82,9 +82,8 @@ export default plugin.withOptions<ThemeOptions>(
 
 			if (theme.prefersDark) {
 				addBase({
-					'@media (prefers-color-scheme: dark)': {
-						rootBase
-					}
+					// Theme says which theme is on; without it, the system does.
+					'@media (prefers-color-scheme: dark)': { 'html:not([data-theme])': cssVariables }
 				});
 			}
 

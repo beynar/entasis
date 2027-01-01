@@ -291,3 +291,55 @@ test('explicit cancellation releases capture, ignores pointerup and permits the 
 	expect(onEnd).toHaveBeenCalledOnce();
 	detach?.();
 });
+
+describe('a press that may become a drag', () => {
+	const activation = () => ({ distancePx: 4, touchTolerancePx: 8 });
+
+	test('is followed off its node by a quick pointer', async () => {
+		const onStart = vi.fn();
+		const onMove = vi.fn();
+		const { node, unmount } = await mount({ capture: 'on-activate', activation, onStart, onMove });
+		pointerAt(node, 'pointerdown');
+		await tick();
+		pointerAt(document.body, 'pointermove', { x: 60 });
+		expect(onStart).toHaveBeenCalledOnce();
+		expect(onMove).toHaveBeenCalledOnce();
+		pointerAt(document.body, 'pointerup', { x: 60 });
+		await tick();
+		pointerAt(document.body, 'pointermove', { x: 90 });
+		expect(onMove).toHaveBeenCalledOnce();
+		unmount();
+	});
+
+	test('starts by distance under a finger when no rest is asked', async () => {
+		const onStart = vi.fn();
+		const { node, unmount } = await mount({ capture: 'on-activate', activation, onStart });
+		pointerAt(node, 'pointerdown', { pointerType: 'touch' });
+		pointerAt(node, 'pointermove', { x: 3, pointerType: 'touch' });
+		expect(onStart).not.toHaveBeenCalled();
+		pointerAt(node, 'pointermove', { x: 12, pointerType: 'touch' });
+		expect(onStart).toHaveBeenCalledOnce();
+		pointerAt(node, 'pointerup', { x: 12, pointerType: 'touch' });
+		unmount();
+	});
+
+	test('selects no text and opens no menu under a finger, until it ends', async () => {
+		const { node, unmount } = await mount({
+			capture: 'on-activate',
+			activation,
+			pressed: (event) => event.currentTarget as HTMLElement
+		});
+		const allowed = (type: string) =>
+			node.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+		pointerAt(node, 'pointerdown', { pointerType: 'touch' });
+		await tick();
+		expect(node.style.userSelect).toBe('none');
+		expect(allowed('selectstart')).toBe(false);
+		expect(allowed('contextmenu')).toBe(false);
+		pointerAt(node, 'pointerup', { pointerType: 'touch' });
+		expect(node.style.userSelect).toBe('');
+		expect(allowed('selectstart')).toBe(true);
+		expect(allowed('contextmenu')).toBe(true);
+		unmount();
+	});
+});

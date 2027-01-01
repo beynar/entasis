@@ -1,7 +1,7 @@
 import { resolveResponsive, responsiveVariables } from '../Theme/responsive.js';
 import type { Breakpoint, ResponsiveProps } from '../Theme/theme.js';
 import type { LayoutSpacing } from '../Layout/layoutSpacing.js';
-import { layoutSpacingCssValues, toLayoutSpacingKey } from '../Layout/layoutSpacing.js';
+import { layoutSpacingCssValues } from '../Layout/layoutSpacing.js';
 import type { GridColumns } from './grid.props.js';
 import type { GridSpanColumns } from './gridSpan.props.js';
 
@@ -19,7 +19,7 @@ const cappedTemplate = (
 	repeatMode: 'auto-fill' | 'auto-fit',
 	columnGap: LayoutSpacing
 ) => {
-	const gap = layoutSpacingCssValues[toLayoutSpacingKey(columnGap)];
+	const gap = layoutSpacingCssValues[columnGap];
 	const availableWidth =
 		columnGap === 'none'
 			? `calc(100% / ${maxColumns})`

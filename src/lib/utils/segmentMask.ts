@@ -174,13 +174,19 @@ export function segmentMask(segments: readonly Segment[], period = false): Maski
 					const [date, ...rest] = data.split(' ');
 					const pasted = date.split(/\D/).filter(Boolean);
 					if (pasted.length === dates.length) {
-						if (pasted.length > 1) selection = [0, 0];
+						// A year that comes last may still be short: `26` waits for its other digits.
+						const written = pasted.map((digits, index) =>
+							index < dates.length - 1 || dates[index].unit !== 'year'
+								? digits.padStart(dates[index].length, '0')
+								: digits
+						);
+						if (pasted.length > 1) {
+							selection = [0, 0];
+							// Nothing of the date that was there fills the place left.
+							if (written.at(-1)!.length < dates.at(-1)!.length) value = '';
+						}
 						data = [
-							pasted
-								.map((digits, index) =>
-									index < dates.length - 1 ? digits.padStart(dates[index].length, '0') : digits
-								)
-								.join(separator),
+							written.join(separator),
 							...rest.map((part) => part.replace(/\b\d\b/g, '0$&'))
 						].join(' ');
 					}

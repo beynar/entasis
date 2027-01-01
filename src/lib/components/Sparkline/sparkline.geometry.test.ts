@@ -38,6 +38,13 @@ describe('where values sit', () => {
 		expect(sparklineYs([0, 5, 10], [0, 10])).toEqual([100, 50, 0]);
 	});
 
+	test('bars that are all zero stay on their baseline', () => {
+		const domain = sparklineDomain([0, 0], 'bar');
+		expect(sparklineYs([0, 0], domain, sparklineBaseline(domain))).toEqual(
+			[0, 0].map(() => sparklineBaseline(domain))
+		);
+	});
+
 	test('a flat series sits in the middle, and a value off a fixed scale at its edge', () => {
 		expect(sparklineYs([4, 4], [4, 4])).toEqual([50, 50]);
 		expect(sparklineYs([-5, 15], [0, 10])).toEqual([100, 0]);

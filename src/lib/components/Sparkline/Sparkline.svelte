@@ -96,7 +96,10 @@
 
 	const domain = $derived(sparklineDomain(data, variant, min, max));
 	// Where zero sits, then where each value sits: one array, so a change moves them together.
-	const target = $derived([sparklineBaseline(domain), ...sparklineYs(data, domain)]);
+	const target = $derived.by(() => {
+		const baseline = sparklineBaseline(domain);
+		return [baseline, ...sparklineYs(data, domain, variant === 'bar' ? baseline : undefined)];
+	});
 	// Durations and easings are Theme tokens, or plain milliseconds and easing names.
 	const tokens = $derived(themeState?.motion ?? defaultMotionTokens);
 	const easingName = $derived(

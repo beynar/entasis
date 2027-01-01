@@ -21,7 +21,8 @@
 	import Slot from '$lib/components/Slot/Slot.svelte';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState, type FieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
+	import { type FieldState } from '../Field/field.state.svelte.js';
 	import SliderTrack from './SliderTrack.svelte';
 	import SliderValueLabels from './SliderValueLabels.svelte';
 	import type { SliderProps } from './slider.props.js';
@@ -38,15 +39,7 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
-		onValueChange,
 		onValueCommit,
 		color,
 		marks = [],
@@ -150,50 +143,21 @@
 	// the numbers are unchanged: a Form that writes the value back as a new proxy is not a change.
 	const hasValue = $derived(value !== undefined);
 
-	const field: FieldState<'slider' | 'slider-range'> = createFieldState<'slider' | 'slider-range'>({
-		id,
-		get value() {
-			return hasValue ? slider.fieldValue : undefined;
+	const field: FieldState<'slider' | 'slider-range'> = createInputField<'slider' | 'slider-range'>(
+		() => rest,
+		{
+			id,
+			onValidate: (val) => slider.validate(val, rest.onValidate),
+			get type() {
+				return slider.fieldType;
+			}
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		onValidate: (val) => slider.validate(val, onValidate),
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return slider.fieldType;
+		{
+			value: [() => (hasValue ? slider.fieldValue : undefined), (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 
 	const classes = $derived(useSliderTheme(theme));
 	const groupLabel = $derived(

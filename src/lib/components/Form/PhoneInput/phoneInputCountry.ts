@@ -1,3 +1,4 @@
+import { countryName } from '$lib/utils/countryName.js';
 import { createListFilter } from '$lib/utils/listFilter.js';
 import type { PhoneCountry } from './phoneInput-cdn.js';
 
@@ -8,18 +9,6 @@ export type PhoneCountryOption = {
 	flag: string;
 };
 
-const getDisplayNames = (locale: string) => {
-	if (typeof Intl === 'undefined' || typeof Intl.DisplayNames !== 'function') {
-		return null;
-	}
-
-	try {
-		return new Intl.DisplayNames(locale, { type: 'region' });
-	} catch {
-		return null;
-	}
-};
-
 const getCollator = (locale: string) => {
 	try {
 		return new Intl.Collator(locale);
@@ -27,9 +16,6 @@ const getCollator = (locale: string) => {
 		return new Intl.Collator();
 	}
 };
-
-const getCountryName = (iso2: string, displayNames: Intl.DisplayNames | null) =>
-	displayNames?.of(iso2.toUpperCase()) || iso2.toUpperCase();
 
 const getCountryFlag = (iso2: string) =>
 	iso2.toUpperCase().replace(/./g, (letter) => String.fromCodePoint(127397 + letter.charCodeAt(0)));
@@ -41,13 +27,12 @@ export const createPhoneCountryOptions = (
 	countries: PhoneCountry[],
 	locale = 'en'
 ): PhoneCountryOption[] => {
-	const displayNames = getDisplayNames(locale);
 	const collator = getCollator(locale);
 
 	return countries
 		.map((country) => ({
 			iso2: country.iso2,
-			name: getCountryName(country.iso2, displayNames),
+			name: countryName(country.iso2, locale),
 			dialCode: country.dialCode,
 			flag: getCountryFlag(country.iso2)
 		}))

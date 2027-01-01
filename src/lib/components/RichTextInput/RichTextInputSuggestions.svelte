@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = {
+		noResults: en.noResults,
+		documentEditorSearching: en.documentEditorSearching,
+		suggestions: en.suggestions,
+		suggestionsLoadFailed: en.suggestionsLoadFailed
+	};
+</script>
+
 <script lang="ts">
 	import type { AnchoredReference } from './anchored-reference.js';
 	import Popover from '../Popover/Popover.svelte';
@@ -18,7 +30,7 @@
 		anchor: AnchoredReference | null;
 		items: CommandGroup<string>[];
 		query: string;
-		title: string;
+		title?: string;
 		status?: 'idle' | 'loading' | 'error';
 		error?: unknown | null;
 		empty?: string;
@@ -38,13 +50,14 @@
 		title,
 		status = 'idle',
 		error = null,
-		empty = 'No results found.',
+		empty,
 		onSelect,
 		onDismiss,
 		onHighlightChange,
 		class: className
 	}: Props = $props();
 
+	const t = $derived(useScopedI18n(I18N));
 	let list: RichTextInputSuggestionList | undefined = $state();
 	let popoverOpen = $derived(open && anchor !== null);
 
@@ -56,10 +69,11 @@
 		list?.move(delta);
 	}
 
+	/** Returns `false` when there is nothing to pick, now or in a moment. */
 	export function selectHighlighted() {
 		if (list?.selectHighlighted()) return true;
 		const firstItem = visibleItems.flatMap((group) => group.items).find((item) => !item.disabled);
-		if (!firstItem) return false;
+		if (!firstItem) return status === 'loading';
 		onSelect(firstItem.value);
 		return true;
 	}
@@ -72,7 +86,7 @@
 			? error.message
 			: typeof error === 'string'
 				? error
-				: 'Could not load suggestions.'
+				: t.suggestionsLoadFailed
 	);
 
 	function handlePopoverClose() {
@@ -82,13 +96,15 @@
 
 {#snippet emptyState()}
 	{#if status === 'loading'}
-		<span data-slot="ai-composer-suggestions-loading" aria-live="polite"> Searching... </span>
+		<span data-slot="ai-composer-suggestions-loading" aria-live="polite">
+			{t.documentEditorSearching}
+		</span>
 	{:else if status === 'error'}
 		<span data-slot="ai-composer-suggestions-error" class={classes.suggestionsError()}>
 			{errorLabel}
 		</span>
 	{:else}
-		{empty}
+		{empty ?? t.noResults}
 	{/if}
 {/snippet}
 
@@ -99,7 +115,7 @@
 		aria-live="polite"
 	>
 		{#if status === 'loading'}
-			Searching...
+			{t.documentEditorSearching}
 		{:else if status === 'error'}
 			{errorLabel}
 		{/if}
@@ -122,7 +138,7 @@
 	<RichTextInputSuggestionList
 		bind:this={list}
 		{size}
-		label={title}
+		label={title ?? t.suggestions}
 		items={visibleItems}
 		{query}
 		empty={emptyState}

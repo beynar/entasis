@@ -273,7 +273,6 @@
 			"ssr": "todo"
 		},
 		"qr-code": {
-			"browser": "todo",
 			"ssr": "todo"
 		},
 		"hitbox": {

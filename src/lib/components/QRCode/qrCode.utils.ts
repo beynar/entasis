@@ -1228,7 +1228,6 @@ export const downloadRaster = ({
 	fileFormat,
 	imageSettings,
 	calculatedImageSettings,
-	size,
 	numCells,
 	margin
 }: {
@@ -1238,7 +1237,6 @@ export const downloadRaster = ({
 	fileFormat: DownloadFileFormat;
 	imageSettings: ImageSettings | undefined;
 	calculatedImageSettings: CalculatedImageSettings | null;
-	size: number;
 	numCells: number;
 	margin: number;
 }) => {
@@ -1263,6 +1261,11 @@ export const downloadRaster = ({
 	qrImg.src = svgUrl;
 
 	qrImg.onload = () => {
+		if (fileFormat === 'jpeg') {
+			// JPEG has no transparency: what is not painted turns black.
+			ctx.fillStyle = '#fff';
+			ctx.fillRect(0, 0, fileSize, fileSize);
+		}
 		ctx.drawImage(qrImg, 0, 0, fileSize, fileSize);
 		URL.revokeObjectURL(svgUrl);
 
@@ -1272,17 +1275,17 @@ export const downloadRaster = ({
 			logoImg.src = imageSettings.src;
 
 			logoImg.onload = () => {
-				const ratio = fileSize / size;
-				const scale = numCells / fileSize;
-
-				const logoSize = imageSettings.width * ratio;
-				const logoX = imageSettings.x
-					? (calculatedImageSettings.x + margin) / scale
-					: (fileSize - logoSize) / 2;
-				const logoY = imageSettings.y
-					? (calculatedImageSettings.y + margin) / scale
-					: (fileSize - logoSize) / 2;
-				ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
+				// The settings are in cells, margin aside, like the logo the SVG draws.
+				const pixels = fileSize / numCells;
+				const { x, y, w, h, opacity } = calculatedImageSettings;
+				ctx.globalAlpha = opacity;
+				ctx.drawImage(
+					logoImg,
+					(x + margin) * pixels,
+					(y + margin) * pixels,
+					w * pixels,
+					h * pixels
+				);
 				download();
 			};
 			logoImg.onerror = (err) => console.error('Error loading logo:', err);

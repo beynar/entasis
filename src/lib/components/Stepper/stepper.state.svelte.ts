@@ -1,4 +1,5 @@
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
+import { onDirectionFlip } from '$lib/utils/directionFlip.js';
 import { nextFrame } from '$lib/utils/layoutPhase.js';
 import { easingBezierStrings } from '$lib/transitions/easingFunctions.js';
 import type { StepperFit, StepperProps } from './stepper.props.js';
@@ -160,9 +161,11 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 		const readOffsets = () => {
 			const steps = this.getSteps();
 			const width = node.clientWidth;
+			// The track always starts at the left edge, so right to left its first panel comes last.
+			const rtl = getComputedStyle(node).direction === 'rtl';
 			const heights = steps.map((step) => step.clientHeight || 0);
 			return () => {
-				this.offsets = steps.map((_, index) => index * width);
+				this.offsets = steps.map((_, index) => (rtl ? steps.length - 1 - index : index) * width);
 				if (heights.some((height, index) => height !== this.stepHeights[index])) {
 					this.stepHeights = heights;
 				}
@@ -181,12 +184,14 @@ export class StepperState<Item> extends createBindableStateClass<StepperStateBin
 		resizeObserver.observe(node);
 		const mutationObserver = new MutationObserver(setOffsets);
 		mutationObserver.observe(node, { childList: true, subtree: true });
+		const offDirection = onDirectionFlip(node.ownerDocument, setOffsets);
 		setOffsets();
 
 		return () => {
 			node.removeEventListener('scroll', preventScroll);
 			resizeObserver.disconnect();
 			mutationObserver.disconnect();
+			offDirection();
 			cancelRead?.();
 			this.cancelAnimations();
 		};

@@ -3,6 +3,10 @@
  * country, and the provider contract an address search plugs into.
  */
 
+import { countryName } from '$lib/utils/countryName.js';
+
+export { countryName };
+
 /** A part of an address a field can show and edit. */
 export type AddressField = 'line1' | 'line2' | 'postalCode' | 'city' | 'region' | 'country';
 
@@ -183,41 +187,7 @@ export const COUNTRY_CODES: readonly string[] = (
 	'ZM ZW'
 ).split(' ');
 
-const displayNames = new Map<string, Intl.DisplayNames | null>();
-const countryNameCache = new Map<string, Map<string, string>>();
 const sortedCountryItemsCache = new Map<string, { value: string; label: string }[]>();
-
-/** The name of the country `code` in `locale`, or the code itself when Intl cannot name it. */
-export function countryName(code: string, locale?: string): string {
-	const key = locale ?? '';
-	const upper = code.toUpperCase();
-	let byCode = countryNameCache.get(key);
-	if (!byCode) {
-		byCode = new Map();
-		countryNameCache.set(key, byCode);
-	}
-	const hit = byCode.get(upper);
-	if (hit !== undefined) return hit;
-
-	if (!displayNames.has(key)) {
-		try {
-			displayNames.set(
-				key,
-				new Intl.DisplayNames(locale ? [locale] : undefined, { type: 'region' })
-			);
-		} catch {
-			displayNames.set(key, null);
-		}
-	}
-	let name: string;
-	try {
-		name = displayNames.get(key)?.of(upper) ?? upper;
-	} catch {
-		name = upper;
-	}
-	byCode.set(upper, name);
-	return name;
-}
 
 /** Sorted `{ value, label }` entries for all `COUNTRY_CODES` in `locale`, cached per locale. */
 export function getSortedCountryItems(locale?: string): { value: string; label: string }[] {

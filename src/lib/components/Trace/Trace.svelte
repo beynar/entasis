@@ -139,7 +139,6 @@
 		orientation: () => 'vertical',
 		enableHoverFocus: false,
 		focusableContainer: false,
-		preventKeyboardDefault: false,
 		defaultFocusedIndex: () => {
 			const index = model.rows.findIndex(({ item }) => item.id === selected.value);
 			return index < 0 ? null : index;

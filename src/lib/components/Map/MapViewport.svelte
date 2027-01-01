@@ -60,6 +60,9 @@
 
 		didFitMarkersOnMount = true;
 		applyBounds(markerBounds);
+		// The markers set this view: `center` and `zoom` move the map again when they change.
+		appliedCenter = [...center];
+		appliedZoom = zoom;
 	}
 
 	function centerChanged(nextCenter: [number, number]): boolean {
@@ -104,7 +107,9 @@
 			map.setZoom(zoom);
 			appliedZoom = zoom;
 		}
+	});
 
+	$effect(() => {
 		if (minZoom !== appliedMinZoom) {
 			map.setMinZoom(minZoom ?? null);
 			appliedMinZoom = minZoom;

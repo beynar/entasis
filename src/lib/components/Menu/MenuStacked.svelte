@@ -12,57 +12,48 @@
 
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { useDirection } from '$lib/utils/useDirection.svelte.js';
 	import { useNavigation } from '$lib/utils/useNavigation.svelte.js';
-	import Button from '../Button/Button.svelte';
-	import { caretRightIcon } from '../Icons/caretRight.js';
 	import MenuOption from '../MenuOption/MenuOption.svelte';
 	import { usePopoverContext } from '../Popover/popover.state.svelte.js';
 	import Separator from '../Separator/Separator.svelte';
 	import Slot from '../Slot/Slot.svelte';
 	import Stepper from '../Stepper/Stepper.svelte';
-	import MenuCheckboxItem from './MenuCheckboxItem.svelte';
-	import MenuMirroredIcon from './MenuMirroredIcon.svelte';
-	import MenuRadioGroup from './MenuRadioGroup.svelte';
+	import MenuRows from './MenuRows.svelte';
 	import MenuSearchField from './MenuSearchField.svelte';
 	import MenuStackedBackHeader from './MenuStackedBackHeader.svelte';
 	import {
-		HIGHLIGHT_VALUE_ATTRIBUTE,
 		createSearchKeys,
 		rowValue,
 		useMenuSearch,
 		watchHighlight
 	} from './menu.filter.svelte.js';
 	import type { MenuFilterOptions, MenuItem, MenuProps } from './menu.props.js';
+	import {
+		focusMenuOnMount,
+		omitKeys,
+		submenuFields,
+		useMenuDirection,
+		type SubmenuItem,
+		type SubmenuRow
+	} from './menu.shared.svelte.js';
 	import { useMenuTheme } from './menu.theme.js';
 	import {
-		createMenuKeys,
 		filterMenuItems,
+		findSubmenu,
 		getMenuMaxDepth,
 		hasMenuRows,
-		menuItemKeys,
-		menuItemValue
+		submenuKey
 	} from './menuTree.js';
 
-	type SubmenuItem = Extract<MenuItem, { type: 'submenu' }>;
-	type SubmenuItemWithPopoverClass = SubmenuItem & { popoverClass?: string };
-
 	type MenuPathEntry = {
+		/** The row as it was when the level opened. */
 		item: SubmenuItem;
+		/** Finds the row again among the current items. */
+		key: string | undefined;
 		/** The row that opened the level, which takes focus back when the level closes. */
 		trigger: HTMLElement | null;
-	};
-
-	/** Copy without the listed keys, so spread props exclude them without unused destructured bindings. */
-	const omitKeys = <T extends object, K extends string>(
-		source: T,
-		keys: readonly K[]
-	): Omit<T, K> => {
-		const result = { ...source } as Record<string, unknown>;
-		for (const key of keys) delete result[key];
-		return result as Omit<T, K>;
 	};
 
 	let {
@@ -93,22 +84,19 @@
 	const maxDepth = $derived(getMenuMaxDepth(items));
 	const panels = $derived(Array.from({ length: maxDepth + 1 }, (_, depth) => depth));
 
-	// The sheet is portaled out of the trigger's subtree, so it does not inherit a `dir` set there:
-	// a menu opened from a right-to-left subtree carries that direction itself, which keeps the
-	// carets, the back arrow and the arrow keys reading the way the trigger does.
-	const anchorElement = () => {
-		const reference = parentPopover?.referenceElement;
-		return reference instanceof HTMLElement ? reference : null;
-	};
-	const getDirection = useDirection(anchorElement);
-	const panelDir = $derived.by(() => {
-		if (!parentPopover || typeof document === 'undefined') return undefined;
-		const direction = getDirection();
-		const inherited = getComputedStyle(document.body).direction === 'rtl' ? 'rtl' : 'ltr';
-		return direction === inherited ? undefined : direction;
-	});
+	const direction = useMenuDirection(parentPopover);
 
-	let path = $state<MenuPathEntry[]>([]);
+	let opened = $state<MenuPathEntry[]>([]);
+	// The open levels as `items` gives them now: a parent that rebuilds its items (a checkbox it
+	// flips) is what an open level shows, not the row it was opened from.
+	const path = $derived.by(() => {
+		let level = items;
+		return opened.map((entry) => {
+			const item = findSubmenu(level, entry.key) ?? entry.item;
+			level = item.menu ?? [];
+			return { ...entry, item };
+		});
+	});
 	const activeStep = $derived(path.length);
 	let listElement: HTMLElement | null = null;
 
@@ -145,32 +133,20 @@
 		loop: true,
 		id,
 		enableHoverFocus: true,
-		defaultFocusedIndex: () => navigation.lastFocusedIndex ?? 0,
-		preventKeyboardDefault: false
+		defaultFocusedIndex: () => navigation.lastFocusedIndex ?? 0
 	});
 
 	$effect(() => {
-		if (path.length <= maxDepth) return;
-		path = path.slice(0, maxDepth);
+		if (opened.length > maxDepth) opened = opened.slice(0, maxDepth);
 	});
 
 	let searchField = $state<HTMLInputElement | null>(null);
 
-	onMount(() => {
-		void (async () => {
-			await tick();
-			if (activeFilter) {
-				// A hover open (`false`) leaves focus where it was, even when the field could take it.
-				if (focusOnMount === false) return;
-				searchField?.focus({ preventScroll: true });
-				if (focusOnMount === 'last') navigation.focusLast();
-				else if (focusOnMount === true) navigation.focusFirst();
-				return;
-			}
-			if (focusOnMount === 'container') navigation.focusContainer();
-			else if (focusOnMount === 'last') navigation.focusLast();
-			else if (focusOnMount) navigation.focusFirst();
-		})();
+	focusMenuOnMount({
+		focusOnMount: () => focusOnMount,
+		navigation,
+		searchable: () => activeFilter !== null,
+		searchField: () => searchField
 	});
 
 	const getPanelItems = (depth: number): MenuItem[] => {
@@ -201,7 +177,8 @@
 
 	const openSubmenu = async (depth: number, trigger: HTMLElement, item: SubmenuItem) => {
 		levelSearches = levelSearches.slice(0, depth + 1);
-		path = [...path.slice(0, depth), { item, trigger }];
+		const level = depth === 0 ? items : (path[depth - 1]?.item.menu ?? []);
+		opened = [...opened.slice(0, depth), { item, key: submenuKey(level, item), trigger }];
 		await tick();
 		focusFirstRowOf(depth + 1);
 	};
@@ -210,7 +187,7 @@
 		const currentEntry = path.at(-1);
 		if (!currentEntry) return;
 		levelSearches = levelSearches.slice(0, path.length);
-		path = path.slice(0, -1);
+		opened = opened.slice(0, -1);
 		await tick();
 		if (searchField) searchField.focus({ preventScroll: true });
 		else if (currentEntry.trigger?.isConnected) currentEntry.trigger.focus();
@@ -250,17 +227,6 @@
 			report?.(rowValue(row));
 		});
 
-	const valueAttrs = (item: MenuItem) => {
-		const value = trackHighlight ? menuItemValue(item) : undefined;
-		return value === undefined ? {} : { [HIGHLIGHT_VALUE_ATTRIBUTE]: value };
-	};
-	const withValue = <T extends { attrs?: Record<string, unknown> }>(
-		attrs: Record<string, unknown>,
-		row: T
-	): T => (trackHighlight ? { ...row, attrs: { ...row.attrs, ...attrs } } : row);
-	const radioValueAttrs = (radio: { value: string }) =>
-		trackHighlight ? { [HIGHLIGHT_VALUE_ATTRIBUTE]: radio.value } : {};
-
 	// A press on a row keeps focus in the search field.
 	const keepFocusInField = (event: MouseEvent) => {
 		if (activeFilter) event.preventDefault();
@@ -287,7 +253,7 @@
 		Object.assign(node, { onPrevious: leaveSubmenu });
 	};
 
-	/** Registers a row (checkbox, radio) of the active level with this menu's navigation. */
+	/** Registers a row of the active level with this menu's navigation. */
 	const rowAttach = (isActivePanel: boolean): Attachment<HTMLElement> => {
 		const register = attachItemReference(isActivePanel);
 		return (node) => {
@@ -296,154 +262,14 @@
 			return off;
 		};
 	};
-
-	const keepOpen = (closeOnClick: boolean | undefined) =>
-		closeOnClick === false ? { 'data-menu-keep-open': 'true' } : {};
-
-	// The root level's keys follow a row whose text changes; the levels below it are lists that
-	// come and go as the path changes, so they keep the plain keys.
-	const trackRootKeys = createMenuKeys();
-	const rootKeys = $derived(trackRootKeys(getPanelItems(0)));
 </script>
-
-{#snippet caret()}
-	<MenuMirroredIcon icon={caretRightIcon} />
-{/snippet}
-
-{#snippet rows(list: MenuItem[], depth: number, isActivePanel: boolean, scope: string)}
-	{@const keys = scope === '' && depth === 0 ? rootKeys : menuItemKeys(list)}
-	{#each list as item, index (keys[index])}
-		{@const rowPath = `${depth}-${scope}${index}`}
-		{#if item.type === 'button'}
-			{@const buttonProps = omitKeys(item, ['type', 'key', 'value', 'closeOnClick'])}
-			<Button
-				type="button"
-				role="menuitem"
-				{...buttonProps}
-				{...keepOpen(item.closeOnClick)}
-				{...valueAttrs(item)}
-				data-disabled={item.disabled ? '' : undefined}
-				theme={theme?.button}
-				{@attach attachItemReference(isActivePanel)}
-				{@attach attachPrevious}
-			/>
-		{:else if item.type === 'option'}
-			{@const optionProps = omitKeys(item, ['type', 'key', 'value'])}
-			<MenuOption
-				role={optionProps.selected !== undefined ? 'menuitemradio' : 'menuitem'}
-				{density}
-				{size}
-				{...color ? { color } : {}}
-				{...optionProps}
-				attrs={{ ...optionProps.attrs, ...valueAttrs(item) }}
-				theme={theme?.option}
-				{@attach attachItemReference(isActivePanel)}
-				{@attach attachPrevious}
-			/>
-		{:else if item.type === 'checkbox'}
-			<MenuCheckboxItem
-				item={withValue(valueAttrs(item), item)}
-				{density}
-				{size}
-				{color}
-				{theme}
-				rowAttach={rowAttach(isActivePanel)}
-			/>
-		{:else if item.type === 'radio-group'}
-			<MenuRadioGroup
-				item={trackHighlight
-					? { ...item, items: item.items.map((radio) => withValue(radioValueAttrs(radio), radio)) }
-					: item}
-				id={`${id}-group-${rowPath}`}
-				{density}
-				{size}
-				{color}
-				{theme}
-				rowAttach={rowAttach(isActivePanel)}
-			/>
-		{:else if item.type === 'group'}
-			<div
-				role="group"
-				aria-labelledby={item.label ? `${id}-group-${rowPath}` : undefined}
-				class={classes.group({ density })}
-			>
-				{#if item.label}
-					<div
-						id={`${id}-group-${rowPath}`}
-						aria-hidden="true"
-						class={classes.groupLabel({ density })}
-					>
-						<Slot render={item.label} />
-					</div>
-				{/if}
-				{@render rows(item.items, depth, isActivePanel, `${scope}${keys[index]}/`)}
-			</div>
-		{:else if item.type === 'separator'}
-			{@const separatorProps = omitKeys(item, ['key'])}
-			<Separator {...separatorProps} theme={theme?.separator} />
-		{:else if item.type === 'submenu'}
-			{@const submenuItem = item as SubmenuItemWithPopoverClass}
-			{@const itemProps = omitKeys(submenuItem, [
-				'type',
-				'key',
-				'value',
-				'menu',
-				'openOnHover',
-				'openOnClick',
-				'delay',
-				'closeOnMouseLeave',
-				'debugSafeArea',
-				'filter',
-				'onHighlightChange',
-				'popoverClass',
-				'closeOnClick',
-				'onclick',
-				'suffix',
-				'attrs'
-			])}
-			{@const openOnClick = submenuItem.openOnClick ?? true}
-			{@const itemOnClick = submenuItem.onclick}
-			{@const suffix = submenuItem.suffix}
-			{@const attrs = submenuItem.attrs}
-			<MenuOption
-				role="menuitem"
-				{density}
-				{size}
-				{...color ? { color } : {}}
-				{...itemProps}
-				suffix={suffix ?? caret}
-				theme={theme?.submenu}
-				attrs={{
-					...attrs,
-					...valueAttrs(item),
-					'aria-haspopup': 'menu',
-					'aria-expanded': 'false',
-					'data-menu-keep-open': 'true'
-				}}
-				onclick={(event) => {
-					itemOnClick?.(event);
-					if (openOnClick) void openSubmenu(depth, event.currentTarget as HTMLElement, item);
-				}}
-				{@attach attachItemReference(isActivePanel)}
-				{@attach (node) => {
-					Object.assign(node, {
-						onNext: () => {
-							void openSubmenu(depth, node, item);
-						},
-						onPrevious: leaveSubmenu
-					});
-				}}
-			/>
-		{/if}
-	{/each}
-{/snippet}
 
 <div
 	class={classes.root({ density, className })}
 	data-size={size}
 	data-density={density}
 	data-color={color}
-	{...panelDir ? { dir: panelDir } : {}}
+	{...direction.panel ? { dir: direction.panel } : {}}
 	{...attachments}
 >
 	{#if activeStep === 0}
@@ -516,7 +342,49 @@
 							<Separator theme={theme?.separator} />
 						{/if}
 
-						{@render rows(panelItems, depth, isActivePanel, '')}
+						{#snippet submenu(item: SubmenuItem, { caret, attrs }: SubmenuRow)}
+							<MenuOption
+								role="menuitem"
+								{density}
+								{size}
+								{...color ? { color } : {}}
+								{...omitKeys(item, submenuFields)}
+								suffix={item.suffix ?? caret}
+								theme={theme?.submenu}
+								attrs={{
+									...item.attrs,
+									...attrs,
+									'aria-haspopup': 'menu',
+									'aria-expanded': 'false',
+									'data-menu-keep-open': 'true'
+								}}
+								onclick={(event) => {
+									item.onclick?.(event);
+									if (item.openOnClick ?? true)
+										void openSubmenu(depth, event.currentTarget as HTMLElement, item);
+								}}
+								{@attach attachItemReference(isActivePanel)}
+								{@attach (node) => {
+									Object.assign(node, {
+										onNext: () => {
+											void openSubmenu(depth, node, item);
+										},
+										onPrevious: leaveSubmenu
+									});
+								}}
+							/>
+						{/snippet}
+						<MenuRows
+							items={panelItems}
+							id={`${id}-${depth}`}
+							{density}
+							{size}
+							{color}
+							{theme}
+							{trackHighlight}
+							rowAttach={rowAttach(isActivePanel)}
+							{submenu}
+						/>
 					</div>
 				{/if}
 			{/snippet}

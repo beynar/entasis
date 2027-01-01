@@ -1,11 +1,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-	holdWhileWindowInactive,
-	Timer,
-	watchWindowActivity,
-	WINDOW_INACTIVE_REASON
-} from './timer.svelte.js';
+import { Timer, watchWindowActivity } from './timer.svelte.js';
 
 // A frame clock the test drives by hand: `frame(ms)` advances `performance.now()` and runs the
 // frames requested so far, `jump(ms)` advances the clock without a frame (a hidden tab).
@@ -304,23 +299,5 @@ describe('window activity', () => {
 		const stop = watchWindowActivity(onChange);
 		expect(onChange.mock.calls).toEqual([[true]]);
 		stop();
-	});
-
-	test('holdWhileWindowInactive holds the timer for the inactive spell only', () => {
-		const callback = vi.fn();
-		const timer = new Timer(callback, 1000);
-		const stop = holdWhileWindowInactive(timer);
-		run(400);
-		setVisibility('hidden');
-		expect(timer.isHeldBy(WINDOW_INACTIVE_REASON)).toBe(true);
-		jump(60_000);
-		setVisibility('visible');
-		frame();
-		expect(callback).not.toHaveBeenCalled();
-		expect(timer.elapsed).toBe(416);
-		window.dispatchEvent(new FocusEvent('blur'));
-		expect(timer.paused).toBe(true);
-		stop();
-		expect(timer.paused).toBe(false);
 	});
 });

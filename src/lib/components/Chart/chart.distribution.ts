@@ -1,3 +1,4 @@
+import { CHART_I18N, type ChartMessages } from './chart.messages.js';
 import { deviation, mean, quantileSorted } from 'd3-array';
 import type { CompiledMark } from './chart.cartesian.js';
 import { chartKeyIdentity, type CompiledChartChannel } from './chart.channels.js';
@@ -52,6 +53,7 @@ type CompileDistributionInput<TRow extends object> = {
 	readonly value: DistributionAccessor<TRow, number>;
 	readonly color?: string;
 	readonly domain?: readonly [number, number];
+	readonly messages?: ChartMessages;
 };
 
 const CONFIDENCE_MULTIPLIERS = {
@@ -67,11 +69,12 @@ export function compileDistribution<TRow extends object>({
 	group,
 	value,
 	color,
-	domain
+	domain,
+	messages = CHART_I18N
 }: CompileDistributionInput<TRow>): CompiledDistribution {
 	const variant = normalizeVariant(mark, path);
 	const direction = mark.direction ?? 'vertical';
-	const summaries = summarizeDistribution(data, group, value, variant, direction);
+	const summaries = summarizeDistribution(data, group, value, variant, direction, messages);
 	const marks = isEmpiricalDistributionVariant(variant)
 		? compileEmpiricalDistribution({
 				summaries,
@@ -192,7 +195,8 @@ function summarizeDistribution<TRow extends object>(
 	groupAccessor: DistributionAccessor<TRow, ChartKey>,
 	valueAccessor: DistributionAccessor<TRow, number>,
 	variant: NormalizedDistributionVariant,
-	direction: 'vertical' | 'horizontal'
+	direction: 'vertical' | 'horizontal',
+	messages: ChartMessages
 ): readonly DistributionSummary[] {
 	const groups = new Map<string, { group: ChartKey; values: number[]; rows: TRow[] }>();
 	data.forEach((row, index) => {
@@ -217,7 +221,7 @@ function summarizeDistribution<TRow extends object>(
 		if (q1 === undefined || median === undefined || q3 === undefined || average === undefined) {
 			throw new Error('[Chart] Distribution summary received an empty internal group.');
 		}
-		const range = distributionRange(values, q1, q3, average, variant);
+		const range = distributionRange(values, q1, q3, average, variant, messages);
 		return {
 			__entasisDistribution: true,
 			__entasisSourceRows: entry.rows,
@@ -241,7 +245,8 @@ function distributionRange(
 	q1: number,
 	q3: number,
 	average: number,
-	variant: NormalizedDistributionVariant
+	variant: NormalizedDistributionVariant,
+	messages: ChartMessages
 ): { low: number; high: number; intervalLabel?: string } {
 	if (variant.type === 'box') {
 		if (variant.whiskers === 'min-max') {
@@ -260,14 +265,14 @@ function distributionRange(
 	}
 	const sampleDeviation = deviation(values);
 	if (sampleDeviation === undefined) {
-		return { low: average, high: average, intervalLabel: 'Interval unavailable' };
+		return { low: average, high: average, intervalLabel: messages.chartIntervalUnavailable };
 	}
 	if (variant.interval.type === 'standard-deviation') {
 		const multiplier = variant.interval.multiplier ?? 1;
 		return {
 			low: average - sampleDeviation * multiplier,
 			high: average + sampleDeviation * multiplier,
-			intervalLabel: `${multiplier} standard deviation${multiplier === 1 ? '' : 's'}`
+			intervalLabel: messages.chartStandardDeviations(multiplier)
 		};
 	}
 	const standardError = sampleDeviation / Math.sqrt(values.length);
@@ -276,7 +281,7 @@ function distributionRange(
 		return {
 			low: average - standardError * multiplier,
 			high: average + standardError * multiplier,
-			intervalLabel: `${multiplier} standard error${multiplier === 1 ? '' : 's'}`
+			intervalLabel: messages.chartStandardErrors(multiplier)
 		};
 	}
 	const level = variant.interval.level ?? 0.95;
@@ -284,6 +289,8 @@ function distributionRange(
 	return {
 		low: average - margin,
 		high: average + margin,
-		intervalLabel: `${Math.round(level * 100)}% normal confidence interval`
+		intervalLabel: messages.chartConfidenceInterval(
+			new Intl.NumberFormat(messages.locale, { style: 'percent' }).format(level)
+		)
 	};
 }

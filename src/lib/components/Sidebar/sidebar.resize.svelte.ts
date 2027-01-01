@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import { rubberBand } from '$lib/utils/rubberBand.js';
+import { hasShortcutModifier } from '$lib/utils/useKeyDown.svelte.js';
 import { withOptions } from '$lib/utils/state.svelte.js';
 import type {
 	SidebarCollapsible,
@@ -166,12 +167,13 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	}
 
 	handleKeydown(event: KeyboardEvent) {
-		if (!this.enabled) return;
+		if (!this.enabled || hasShortcutModifier(event)) return;
 
 		const step = this.keyboardStep;
-		const rightDelta = this.side === 'left' ? step : -step;
-		const leftDelta = this.side === 'left' ? -step : step;
-		const expandKey = this.side === 'left' ? 'ArrowRight' : 'ArrowLeft';
+		const towardRight = this.onLeft(event.currentTarget);
+		const rightDelta = towardRight ? step : -step;
+		const leftDelta = -rightDelta;
+		const expandKey = towardRight ? 'ArrowRight' : 'ArrowLeft';
 		let nextWidth: number | null = null;
 
 		if (this.displayState === 'collapsed' && event.key === expandKey) {
@@ -233,9 +235,10 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	 */
 	contentAttachment: Attachment<HTMLElement> = (panel) => {
 		$effect(() => {
+			const onLeft = this.onLeft(panel);
 			const stretchInset = this.overdrag > 0 ? this.overdrag * CONTENT_STRETCH_FOLLOW : 0;
 			const collapseShift =
-				this.overdrag < 0 ? this.overdrag * CONTENT_FOLLOW * (this.side === 'left' ? 1 : -1) : 0;
+				this.overdrag < 0 ? this.overdrag * CONTENT_FOLLOW * (onLeft ? 1 : -1) : 0;
 			const noTransition = this.isDragging && !this.isStateTransitioning;
 			const settling = this.isSettling || this.isStateTransitioning;
 			const panelTransition = noTransition
@@ -249,10 +252,8 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 					? 'translate var(--duration-normal) var(--ease-enter)'
 					: '';
 
-			panel.style.paddingLeft =
-				stretchInset && this.side === 'left' ? `${stretchInset.toFixed(1)}px` : '';
-			panel.style.paddingRight =
-				stretchInset && this.side === 'right' ? `${stretchInset.toFixed(1)}px` : '';
+			panel.style.paddingLeft = stretchInset && onLeft ? `${stretchInset.toFixed(1)}px` : '';
+			panel.style.paddingRight = stretchInset && !onLeft ? `${stretchInset.toFixed(1)}px` : '';
 			panel.style.transition = panelTransition;
 
 			for (const child of panel.children) {
@@ -262,6 +263,15 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 			}
 		});
 	};
+
+	/**
+	 * Whether the panel stands on the left of the page, so that it grows to the right: `side` is an
+	 * edge of the reading direction, `left` being the start.
+	 */
+	private onLeft(node: EventTarget | null) {
+		const rtl = node instanceof Element && getComputedStyle(node).direction === 'rtl';
+		return (this.side === 'left') !== rtl;
+	}
 
 	private resolvePanelNode(handleNode: HTMLElement) {
 		if (this.panelNode) return this.panelNode;
@@ -278,7 +288,7 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 		if (!this.didDrag && Math.abs(deltaX) < 3) return;
 
 		this.didDrag = true;
-		const delta = this.side === 'left' ? deltaX : -deltaX;
+		const delta = this.onLeft(this.panelNode) ? deltaX : -deltaX;
 		const requestedWidth = this.startWidth + delta;
 
 		if (this.displayState === 'collapsed' && this.startedAtIcons) {

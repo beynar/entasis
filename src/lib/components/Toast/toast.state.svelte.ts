@@ -128,7 +128,7 @@ export type ToasterProps = Pick<
 	theme?: ToastThemeProps;
 	/** Per-instance i18n overrides, merged over the global catalog. */
 	i18n?: Partial<import('$lib/i18n/en.js').Messages>;
-	/** Collapses the toast stack horizontally at the selected breakpoints. */
+	/** @deprecated Has no effect: the stack never collapses horizontally. */
 	collapseHorizontalAxis?: ResponsiveProps<boolean>;
 	/** Keeps the toast stack expanded. */
 	expand?: boolean;
@@ -174,14 +174,7 @@ export type ToastPromiseOptions<Result = unknown> = {
 type ToasterOptions = Omit<
 	MakeRequired<
 		ToasterProps,
-		| 'collapseHorizontalAxis'
-		| 'expand'
-		| 'visibleToasts'
-		| 'gap'
-		| 'offset'
-		| 'direction'
-		| 'position'
-		| 'perspectiveAmount'
+		'expand' | 'visibleToasts' | 'gap' | 'offset' | 'direction' | 'position' | 'perspectiveAmount'
 	>,
 	'theme'
 > & {
@@ -213,7 +206,6 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 	focusedToast = $state<Toast | null>(null);
 	/** Focus rests on the notification region itself, where F6 puts it; every stack is held. */
 	regionFocused = $state(false);
-	polygon = $state<[number, number, number, number]>([0, 0, 0, 0]);
 	isOpen = $state(false);
 	theme = useTheme();
 	// Persistent polite and assertive regions that announce toasts: they exist before the first
@@ -247,12 +239,6 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 			},
 			{} as Record<ToastPosition, Toast[]>
 		)
-	);
-
-	shouldCollapseHorizontally = $derived.by(() =>
-		typeof this.collapseHorizontalAxis === 'boolean'
-			? this.collapseHorizontalAxis
-			: this.theme.resolveResponsiveProps(this.collapseHorizontalAxis, true)
 	);
 
 	constructor(opts: ToasterProps & Pick<ToasterOptions, 'motion'>) {
@@ -410,7 +396,10 @@ export class Toaster extends createBindableStateClass<ToasterOptions>() {
 		duration: opts.duration ?? this.duration,
 		richColors: opts.richColors ?? this.richColors,
 		showCloseIcon: opts.showCloseIcon ?? this.showCloseIcon ?? true,
-		progress: opts.progress ?? this.progress ?? false
+		progress: opts.progress ?? this.progress ?? false,
+		prefix: opts.prefix ?? this.prefix,
+		suffix: opts.suffix ?? this.suffix,
+		closeIcon: opts.closeIcon ?? this.closeIcon
 	});
 
 	addToast = (opts: Omit<ToastOptions, 'id'> & { id?: string }) =>
@@ -1016,6 +1005,8 @@ const stageUpdate = (stage: string | ToastUpdate): ToastUpdate => {
 
 const promiseToast = <Result>(promise: Promise<Result>, options: ToastPromiseOptions<Result>) => {
 	const handle = createToast('primary', {
+		// Two pending actions with the same text are two toasts: each has its own result to show.
+		dedupe: false,
 		...stageUpdate(options.loading),
 		id: options.id,
 		loading: true,

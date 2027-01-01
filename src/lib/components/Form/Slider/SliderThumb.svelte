@@ -3,6 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import type { SliderVariant } from './slider.props.js';
 	import type { SliderOrientation, SliderValuePayload } from './slider.state.svelte.js';
+	import { THICK_EDGE_INSET, THUMB_HALF_SIZE } from './slider.geometry.js';
 	import type { useSliderTheme } from './slider.theme.js';
 
 	type SliderClasses = ReturnType<typeof useSliderTheme>;
@@ -19,7 +20,7 @@
 		name,
 		variant,
 		color,
-		size,
+		size = 'normal',
 		classes,
 		onRef,
 		attachment,
@@ -47,38 +48,13 @@
 		hitboxAttachment: Attachment<HTMLElement>;
 	} = $props();
 
-	const getThumbHalfSize = () => {
-		if (variant === 'thick') {
-			if (size === 'small') return '10px';
-			if (size === 'large') return '18px';
-			return '14px';
-		}
-		if (variant === 'contained') {
-			if (size === 'small') return '2px';
-			if (size === 'large') return '4px';
-			return '3px';
-		}
-		if (size === 'small') return '7px';
-		if (size === 'large') return '10px';
-		return '8px';
-	};
-
-	const getThickEdgeInset = () => '2px';
-	const getThumbMinPosition = () => {
-		const thumbHalfSize = getThumbHalfSize();
-		if (variant === 'contained') return `calc(${thumbHalfSize} + 4px)`;
-		if (variant !== 'thick') return thumbHalfSize;
-		return `calc(${thumbHalfSize} + ${getThickEdgeInset()})`;
-	};
-	const getThumbMaxPosition = () => {
-		const thumbHalfSize = getThumbHalfSize();
-		if (variant === 'contained') return `calc(100% - ${thumbHalfSize} - 4px)`;
-		if (variant !== 'thick') return `calc(100% - ${thumbHalfSize})`;
-		return `calc(100% - ${thumbHalfSize} - ${getThickEdgeInset()})`;
-	};
-
+	// How close to an end of the track the middle of the thumb gets, in px.
+	const inset = $derived(
+		THUMB_HALF_SIZE[variant === 'thick' || variant === 'contained' ? variant : 'default'][size] +
+			(variant === 'thick' ? THICK_EDGE_INSET : variant === 'contained' ? 4 : 0)
+	);
 	const thumbPositionStyle = $derived.by(() => {
-		const containedPosition = `clamp(${getThumbMinPosition()}, ${payload.percentage}%, ${getThumbMaxPosition()})`;
+		const containedPosition = `clamp(${inset}px, ${payload.percentage}%, calc(100% - ${inset}px))`;
 		// inset-inline-start mirrors a horizontal track in RTL, matching the mirrored arrow keys.
 		return orientation === 'vertical'
 			? `bottom: ${containedPosition};`

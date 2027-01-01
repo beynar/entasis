@@ -18,7 +18,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import { calendarBlankIcon } from '../../Icons/calendarBlank.js';
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import type { DateInputProps } from './dateInput.props.js';
@@ -55,16 +55,8 @@
 		calendarView = 'single',
 		mobileSheet = false,
 		closeOnSelect = false,
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
 		onSelect,
-		visible,
 		type = 'date',
 		granularity = 'day',
 		weekStartsOnMonday = true,
@@ -94,54 +86,20 @@
 	const keepsTime = $derived(type === 'datetime' && granularity === 'day');
 	let isCalendarOpen = $state(false);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			get type() {
+				return type;
+			}
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return type;
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 
 	const classes = $derived(useDateInputTheme(theme));
 
@@ -255,6 +213,7 @@
 	{closeOnSelect}
 	{locale}
 	disabled={field.disabled}
+	readOnly={field.readOnly}
 	calendarLabel={`${t.choose} ${t.date}`}
 	onValueChange={handleCalendarChange}
 	class={classes.popover({ class: theme?.popover?.base })}

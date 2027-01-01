@@ -59,7 +59,8 @@ export function deriveProposal<T extends object, R extends object>(
 	try {
 		if (init === 'move') {
 			if (t.kind === 'date' && !occ.allDay) {
-				const start = resolveZonedMinutes(t.date, wallMins(occ.start, tz), tz);
+				const day = addCivilDays(t.date, -g.offDays);
+				const start = resolveZonedMinutes(day, wallMins(occ.start, tz), tz);
 				item = replaceSched(base, {
 					allDay: false,
 					start,

@@ -35,7 +35,7 @@ const defaultItem = cva({
 		},
 		handle: {
 			true: '',
-			false: 'cursor-grab touch-none select-none active:cursor-grabbing'
+			false: 'cursor-grab select-none active:cursor-grabbing'
 		},
 		dragging: {
 			true: 'opacity-40',
@@ -94,7 +94,5 @@ export const sortableListTheme = {
 
 export type SortableListTheme = typeof sortableListTheme;
 export type SortableListThemeProps = InferComponentTheme<SortableListTheme>;
-/** The resolved per-part class builders returned by `useSortableListTheme`. */
-export type SortableListClasses = ReturnType<typeof useSortableListTheme>;
 export const setSortableListTheme = setComponentTheme<SortableListTheme>('sortable-list');
 export const useSortableListTheme = useComponentTheme('sortable-list', sortableListTheme);

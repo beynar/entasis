@@ -1,7 +1,7 @@
 export const sortableListDescription = `
 # SortableList Component
 
-A vertical list whose items are reordered by drag and drop. Its default live preview places the dragged row at the prospective slot while neighboring rows move with FLIP; \`indicator\` keeps rows fixed and draws an insertion line instead. Built on the \`useDndList\` attachment utility (Pragmatic drag and drop), the same engine as Kanban. Generic over the item type \`T\`.
+A vertical list whose items are reordered by drag and drop. Its default live preview places the dragged row at the prospective slot while neighboring rows move with FLIP; \`indicator\` keeps rows fixed and draws an insertion line instead. Built on the \`useDndList\` attachment utility, the same engine as Kanban. Generic over the item type \`T\`.
 
 ## Basic Usage
 
@@ -108,7 +108,8 @@ A \`<ul>\` (\`root\`) holding one \`<li>\` (\`item\`) per entry. In full-row mod
 ## Accessibility
 
 - Renders a real \`<ul>\` / \`<li>\` list; the default grip handle is a real \`<button>\` with a localized \`aria-label\`.
-- Drag and drop is pointer-driven (native HTML5 drag); there is no keyboard sorting. Offer explicit move buttons or an alternate flow where keyboard reordering is a requirement.
+- In handle mode the default grip sorts from the keyboard: Space or Enter picks the row up, the arrow keys, Home and End aim, Space or Enter drops, Escape puts it back, and every step is announced. A list without handles has no keyboard sorting: offer explicit move buttons where it is a requirement.
+- On a touch screen, a finger that rests on a row picks it up and one that moves first scrolls; a grip starts at once.
 
 ## Notes
 - State changes and \`onReorder\` fire once, at drop. Both feedback modes resolve from the same hover state as the final drop.

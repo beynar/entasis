@@ -7,13 +7,14 @@
 
 <script lang="ts" generics="TData = unknown">
 	import type { Snippet } from 'svelte';
-	import { fromAction, type Attachment } from 'svelte/attachments';
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import { cx as cn } from '$lib/utils/cva/index.js';
-	import { resetMarkerRootAccessibility } from './map-marker-accessibility.js';
+	import { mapElement } from './map-marker-attachment.js';
 	import { removeMapClusterHull, syncMapClusterHull } from './map-cluster-hull.js';
 	import { toMapError } from './map-errors.js';
 	import type { MapClusterSnippetArg } from './map-types.js';
-	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
+	import type { MapLibreMap, MapLibreMarkerConstructor } from './maplibre-types.js';
 
 	type Props<TData = unknown> = {
 		map: MapLibreMap;
@@ -23,12 +24,6 @@
 		zoomOnClick: boolean;
 		onClusterClick?: (cluster: MapClusterSnippetArg<TData>) => void;
 		onError?: (error: Error) => void;
-	};
-
-	type ClusterMarkerAttachmentParams = {
-		map: MapLibreMap;
-		Marker: MapLibreMarkerConstructor;
-		lngLat: [number, number];
 	};
 
 	let { map, Marker, cluster, content, zoomOnClick, onClusterClick, onError }: Props<TData> =
@@ -75,61 +70,24 @@
 		}
 	}
 
-	function createClusterMarker(
-		node: HTMLDivElement,
-		params: ClusterMarkerAttachmentParams
-	): MapLibreMarker {
-		const markerInstance = new params.Marker({ element: node, anchor: 'center' })
-			.setLngLat(params.lngLat)
-			.addTo(params.map);
-		resetMarkerRootAccessibility(node);
-		return markerInstance;
-	}
-
-	function attachClusterMarkerAction(node: HTMLDivElement, params: ClusterMarkerAttachmentParams) {
-		let currentParams = params;
-		let markerInstance = createClusterMarker(node, currentParams);
-
-		node.addEventListener('click', handleClusterClick);
-		node.addEventListener('mouseenter', handleClusterMouseEnter);
-		node.addEventListener('mouseleave', handleClusterMouseLeave);
-
-		return {
-			update(nextParams: ClusterMarkerAttachmentParams) {
-				const shouldRecreateMarker =
-					nextParams.map !== currentParams.map || nextParams.Marker !== currentParams.Marker;
-
-				if (shouldRecreateMarker) {
-					markerInstance.remove();
-					markerInstance = createClusterMarker(node, nextParams);
-				} else {
-					markerInstance.setLngLat(nextParams.lngLat);
-				}
-
-				currentParams = nextParams;
-			},
-			destroy() {
-				node.removeEventListener('click', handleClusterClick);
-				node.removeEventListener('mouseenter', handleClusterMouseEnter);
-				node.removeEventListener('mouseleave', handleClusterMouseLeave);
-				handleClusterMouseLeave();
-				markerInstance.remove();
-			}
+	const attachMarker = mapElement('center', () => ({ map, Marker, lngLat }));
+	// On the node itself, below the map: the map must not take the press for its own.
+	const attachEvents: Attachment<HTMLDivElement> = (node) => {
+		const offClick = on(node, 'click', handleClusterClick);
+		const offEnter = on(node, 'mouseenter', handleClusterMouseEnter);
+		const offLeave = on(node, 'mouseleave', handleClusterMouseLeave);
+		return () => {
+			offClick();
+			offEnter();
+			offLeave();
+			handleClusterMouseLeave();
 		};
-	}
-
-	const attachClusterMarker: Attachment<HTMLDivElement> = fromAction(
-		attachClusterMarkerAction,
-		() => ({
-			map,
-			Marker,
-			lngLat
-		})
-	);
+	};
 </script>
 
 <div
-	{@attach attachClusterMarker}
+	{@attach attachMarker}
+	{@attach attachEvents}
 	data-slot="map-cluster-marker"
 	class="flex items-center justify-center"
 >

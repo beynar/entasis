@@ -22,6 +22,7 @@ import {
 	type AIComposerTokenData,
 	type Marks
 } from './markdown.js';
+import { textSegmentBefore } from './trigger.js';
 
 export type AIComposerSuggestionHandle = {
 	moveHighlight: (delta: number) => void;
@@ -175,32 +176,13 @@ const TOKEN_TAG_END_RE = /<(?:File|Reference|Mention|Skill|Command)\s+[^>]*?\/>$
 const INLINE_CODE_END_RE = /(?<!`)`([^`\n]+)`$/;
 const INLINE_LINK_END_RE = /\[([^\]\n]+)\]\(([^)\s]+)\)$/;
 
-/** Text between the last inline atom (or block start) and `offset`, plus its starting offset. */
-function plainSegmentBefore(editor: Editor, blockId: string, offset: number) {
-	let position = 0;
-	let start = 0;
-	let text = '';
-	for (const part of editor.doc.block(blockId)?.runs ?? []) {
-		if (position >= offset) break;
-		if ('atom' in part) {
-			position += 1;
-			start = position;
-			text = '';
-		} else {
-			text += part.text.slice(0, offset - position);
-			position += part.text.length;
-		}
-	}
-	return { text, start };
-}
-
 function matchBlockRule(editor: Editor, allows: Allows): BlockRuleMatch | null {
 	const sel = editor.selection;
 	if (!sel || sel.kind !== 'range' || !isCollapsed(sel)) return null;
 	const { block: blockId, offset } = sel.anchor;
 	const block = editor.doc.block(blockId);
 	if (!block || block.type !== 'paragraph' || offset === 0) return null;
-	const { text, start } = plainSegmentBefore(editor, blockId, offset);
+	const { text, start } = textSegmentBefore(editor, blockId, offset);
 	if (start !== 0) return null;
 	for (const pattern of BLOCK_PATTERNS) {
 		const result = pattern.find.exec(text);
@@ -221,7 +203,7 @@ function matchInlineRule(
 	if (!sel || sel.kind !== 'range' || !isCollapsed(sel)) return null;
 	const { block: blockId, offset } = sel.anchor;
 	if (offset === 0) return null;
-	const { text } = plainSegmentBefore(editor, blockId, offset);
+	const { text } = textSegmentBefore(editor, blockId, offset);
 	if (!text) return null;
 
 	const tokenMatch = TOKEN_TAG_END_RE.exec(text);
@@ -275,11 +257,8 @@ export function createRichTextInputPlugin(options: RichTextInputPluginOptions): 
 	return (editor) => {
 		const allows: Allows = (format) => options.getFormats().includes(format);
 
-		const pick = () => {
-			if (!options.getMenuOpen()) return false;
-			options.getSuggestions()?.selectHighlighted();
-			return true;
-		};
+		const pick = () =>
+			options.getMenuOpen() && (options.getSuggestions()?.selectHighlighted() ?? false);
 		const submit = (shortcut: RichTextInputSubmitShortcut, event: KeyboardEvent) => {
 			const onSubmit = options.getOnSubmitShortcut();
 			if (!onSubmit || options.getSubmitShortcut() !== shortcut || event.altKey) return false;

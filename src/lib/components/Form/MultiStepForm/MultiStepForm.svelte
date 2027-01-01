@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { next: en.next, previous: en.previous, submit: en.submit };
+</script>
+
 <script lang="ts" generics="I extends MultiStepFormItems">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { stepFormTool } from './multiStepForm.webmcp.js';
@@ -28,9 +35,9 @@
 		showMeter = true,
 		progress,
 		meterColor,
-		nextText = 'Next',
-		previousText = 'Previous',
-		submitText = 'Submit',
+		nextText,
+		previousText,
+		submitText,
 		class: className,
 		variant = 'plain',
 		theme,
@@ -46,6 +53,7 @@
 		validationDebounce
 	}: MultiStepFormProps<I> = $props();
 
+	const t = $derived(useScopedI18n(I18N));
 	const density = $derived(useDefaultDensity());
 	const id = $props.id();
 	const progressView = $derived(progress ?? (showMeter ? 'meter' : 'none'));
@@ -213,7 +221,7 @@
 			loading={form.loading || previousButton.loading}
 			onclick={(event) => goBack(form.activeStep - 1, event)}
 		>
-			{previousText}
+			{previousText ?? t.previous}
 		</Button>
 		<Button
 			type="button"
@@ -224,7 +232,7 @@
 			loading={form.loading || activeButton.loading}
 			onclick={submitCurrentStep}
 		>
-			{form.isLastStep ? submitText : nextText}
+			{form.isLastStep ? (submitText ?? t.submit) : (nextText ?? t.next)}
 		</Button>
 	</Slot>
 </div>

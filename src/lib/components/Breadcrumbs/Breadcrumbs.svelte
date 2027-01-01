@@ -2,7 +2,7 @@
 	import * as en from '$lib/i18n/en.messages.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 
-	const I18N = { breadcrumbs: en.breadcrumbs };
+	const I18N = { breadcrumbs: en.breadcrumbs, more: en.more };
 </script>
 
 <script lang="ts" generics="Items extends BreadcrumbItem[] = BreadcrumbItem[]">
@@ -130,6 +130,7 @@
 							{#snippet trigger(popover)}
 								<button
 									type="button"
+									aria-label={typeof item.label === 'string' ? item.label : t.more}
 									disabled={item.disabled || item.active}
 									tabindex={navigation.tabIndexAt(navigationIndex(item))}
 									class={classes.link()}
@@ -145,13 +146,8 @@
 										as="span"
 										render={item.label}
 										class={classes.ellipsis()}
-										attrs={{
-											role: 'presentation',
-											'aria-hidden': true
-										}}
-									>
-										<span class="sr-only">More</span>
-									</Slot>
+										attrs={{ role: 'presentation', 'aria-hidden': true }}
+									/>
 								</button>
 							{/snippet}
 						</PopupMenu>

@@ -15,6 +15,7 @@ import {
 	type TableOfContentsActiveRange,
 	type TableOfContentsRailGeometry
 } from './tableOfContents.rail.js';
+import { plainMap, plainSet } from '$lib/utils/plain.js';
 
 type TableOfContentsStateOptions = {
 	target: TableOfContentsTarget | undefined;
@@ -44,8 +45,6 @@ const SCROLL_MARGIN_PROPERTY = 'scroll-margin-block-start';
 // Internal bookkeeping collections are rebuilt wholesale and published through `$state` fields, so
 // they stay plain Map/Set; these factories keep that intent explicit instead of reaching for the
 // per-entry reactive wrappers in `svelte/reactivity`.
-const plainMap = <K, V>(entries?: Iterable<readonly [K, V]>): Map<K, V> => new Map(entries);
-const plainSet = <T>(values?: Iterable<T>): Set<T> => new Set(values);
 
 export class TableOfContentsState extends withOptions<TableOfContentsStateOptions>() {
 	items = $state<TableOfContentsItem[]>([]);
@@ -159,6 +158,8 @@ export class TableOfContentsState extends withOptions<TableOfContentsStateOption
 		const targetElement = resolveTarget(target);
 		if (targetElement === this.targetElement && signature === this.sourceSignature) return;
 
+		// New content may hold the heading of the hash; the same content already answered it.
+		if (targetElement !== this.targetElement) this.restoredHash = '';
 		this.disconnectTarget();
 		this.targetElement = targetElement;
 		this.resolvedLevels = levels;
@@ -177,7 +178,7 @@ export class TableOfContentsState extends withOptions<TableOfContentsStateOption
 		}
 		window.addEventListener('scroll', this.scheduleVisibilitySync, { passive: true });
 		window.addEventListener('resize', this.scheduleVisibilitySync, { passive: true });
-		window.addEventListener('hashchange', this.scheduleVisibilitySync);
+		window.addEventListener('hashchange', this.followHash);
 
 		if (targetElement && typeof MutationObserver !== 'undefined') {
 			this.targetMutationObserver = new MutationObserver(this.scheduleHeadingSync);
@@ -211,12 +212,11 @@ export class TableOfContentsState extends withOptions<TableOfContentsStateOption
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('scroll', this.scheduleVisibilitySync);
 			window.removeEventListener('resize', this.scheduleVisibilitySync);
-			window.removeEventListener('hashchange', this.scheduleVisibilitySync);
+			window.removeEventListener('hashchange', this.followHash);
 		}
 		cancelFrame(this.visibilityFrame);
 		this.visibilityFrame = 0;
 		this.targetElement = null;
-		this.restoredHash = '';
 	}
 
 	private scheduleHeadingSync = () => {
@@ -450,6 +450,12 @@ export class TableOfContentsState extends withOptions<TableOfContentsStateOption
 		else if (linkRect.bottom > scrollRect.bottom)
 			scrollElement.scrollTop += linkRect.bottom - scrollRect.bottom;
 	}
+
+	// The browser scrolls to a hash that changes; only the one the page opened with is restored.
+	private followHash = (): void => {
+		this.restoredHash = location.hash;
+		this.scheduleVisibilitySync();
+	};
 
 	private restoreHashTarget(): void {
 		if (typeof location === 'undefined' || !location.hash) return;

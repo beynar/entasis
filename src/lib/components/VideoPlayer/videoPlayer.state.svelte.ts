@@ -36,8 +36,6 @@ type VideoPlayerStateOptions = MediaPlayerStateOptions<
 	activeTextTrack: string | null;
 };
 
-const isFiniteNumber = (value: number) => Number.isFinite(value);
-
 export interface VideoPlayerState extends VideoPlayerStateOptions {}
 
 export class VideoPlayerState extends MediaPlayerState<
@@ -60,6 +58,7 @@ export class VideoPlayerState extends MediaPlayerState<
 
 	protected readonly nouns: MediaPlayerNouns = { media: 'media', player: 'Video' };
 
+	// The base class takes the options of any player: this one narrows them to the video's own.
 	constructor(options: VideoPlayerStateOptions) {
 		super(options);
 	}
@@ -140,7 +139,7 @@ export class VideoPlayerState extends MediaPlayerState<
 
 	setPlaybackRate(playbackRate: number) {
 		this.requireEnabled();
-		if (!isFiniteNumber(playbackRate) || playbackRate <= 0) {
+		if (!Number.isFinite(playbackRate) || playbackRate <= 0) {
 			throw new RangeError('Playback rate must be a positive finite number.');
 		}
 		this.requireMediaElement().playbackRate = playbackRate;

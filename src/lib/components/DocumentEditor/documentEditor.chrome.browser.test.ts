@@ -167,13 +167,17 @@ describe('a table', () => {
 
 		move(at);
 		await expect.poll(line).not.toBeNull();
+		// Also inside what is transformed, as a drawer on its way in.
+		shown('[data-edytor]')!.parentElement!.style.transform = 'translate(40px, 30px)';
+		move({ x: at.x + 40, y: at.y + 30 });
+		await frames();
 		const shownAt = line()!.getBoundingClientRect();
 		const box = shown('[data-edytor-type="table"]')!.getBoundingClientRect();
 		if (kind === 'row') {
-			expect(Math.abs(shownAt.top + 2 - last.bottom)).toBeLessThan(1);
+			expect(Math.abs(shownAt.top + 2 - last.bottom - 30)).toBeLessThan(1);
 			expect(Math.abs(shownAt.width - box.width)).toBeLessThan(1);
 		} else {
-			expect(Math.abs(shownAt.left + 2 - end)).toBeLessThan(1);
+			expect(Math.abs(shownAt.left + 2 - end - 40)).toBeLessThan(1);
 			expect(Math.abs(shownAt.height - box.height)).toBeLessThan(1);
 		}
 
@@ -265,8 +269,11 @@ describe('a code block', () => {
 		const list = shown('[data-edytor-code-language-list]')!;
 		expect(field.getAttribute('aria-controls')).toBe(list.id);
 		const options = all('[data-edytor-code-language-option]');
-		await expect.poll(() => activeOf(field)).toBe(options[0]);
-		await userEvent.keyboard('{ArrowUp}');
+		const current = options.findIndex(
+			({ dataset }) => dataset.edytorCodeLanguageOption === 'javascript'
+		);
+		await expect.poll(() => activeOf(field)).toBe(options[current]);
+		await userEvent.keyboard('{ArrowUp}'.repeat(current + 1));
 		await expect.poll(() => activeOf(field)).toBe(options.at(-1));
 		expect(options.at(-1)!.getAttribute('aria-selected')).toBe('true');
 		await expect.poll(() => inView(options.at(-1)!, list)).toBe(true);
@@ -276,6 +283,7 @@ describe('a code block', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => shown('[data-edytor-code-language-menu]')).toBeNull();
 		expect(api.getJSON()!.children[0]!.data).toMatchObject({ language: 'python' });
+		await expect.poll(() => shown('[data-edytor]')!.contains(document.activeElement)).toBe(true);
 
 		// A press elsewhere closes them.
 		await userEvent.click(shown('[data-testid="code-language"]')!);
@@ -344,6 +352,14 @@ describe('a pasted link', () => {
 		await expect.poll(() => shown('[data-edytor-url-paste-menu]')).toBeNull();
 		expect(editor.hasAttribute('aria-activedescendant')).toBe(false);
 		expect(editor.hasAttribute('aria-controls')).toBe(false);
+	});
+
+	test('typing on closes its choices, and Enter is a new line again', async () => {
+		const api = await paste();
+		await userEvent.keyboard(' and');
+		await expect.poll(() => shown('[data-edytor-url-paste-menu]')).toBeNull();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => api.getJSON()!.children.length).toBe(2);
 	});
 
 	test('a press elsewhere closes its choices and keeps the link', async () => {

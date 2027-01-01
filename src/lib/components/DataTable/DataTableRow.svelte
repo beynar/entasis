@@ -60,10 +60,7 @@
 		allColumns: DataTableColumnInstance<TData>[];
 		columnIndexMap: Map<string, number>;
 		firstDataColumnId: string | undefined;
-		pinnedCellLayouts: Map<
-			string,
-			{ side: 'left' | 'right' | false; boundary: 'left' | 'right' | 'none'; offset: number }
-		>;
+		pinnedCellLayouts: Map<string, ReturnType<typeof model.getColumnPinnedLayout>>;
 		t: TableRowMessages;
 		gridTemplate: string;
 		model: DataTableModel<TData>;

@@ -23,7 +23,7 @@
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { FieldValue } from '../Field/field.js';
 	import { FileDropzone } from './fileDropzone.svelte.js';
 	import type { FileInputProps, FileInputType, FileInputValue } from './fileInput.props.js';
@@ -46,7 +46,6 @@
 		variant = 'dropzone',
 		button,
 		showFiles,
-		onValueChange,
 		onReject,
 		types = ['image/*'],
 		maxFiles = 1,
@@ -59,14 +58,7 @@
 		placeholder,
 		placeholderClass,
 		placeholderIcon,
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
 		id: idProp,
 		...rest
 	}: FileInputProps<Mode> = $props();
@@ -81,54 +73,26 @@
 	);
 	const icon = $derived(placeholderIcon ?? (isButton ? paperclipIcon : fileIcon));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value as FieldValue<FileInputType<Mode>> | null;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => {
+				rest.onValueChange?.(v as FileInputValue<Mode>);
+			},
+			get type() {
+				return (mode === 'single' ? 'file' : 'files') as FileInputType<Mode>;
+			}
 		},
-		set value(v) {
-			value = v as FileInputValue<Mode>;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v as FileInputValue<Mode>);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return (mode === 'single' ? 'file' : 'files') as FileInputType<Mode>;
+		{
+			value: [
+				() => value as FieldValue<FileInputType<Mode>> | null,
+				(v) => (value = v as FileInputValue<Mode>)
+			],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 
 	const classes = $derived(useFileInputTheme(theme));
 	// Revealed content shares one timing across the library (see `defaultRevealMotion`).

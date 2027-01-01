@@ -87,7 +87,7 @@ export type NetworkIndicatorThemeProps = InferComponentTheme<NetworkIndicatorThe
 export const setNetworkIndicatorTheme =
 	setComponentTheme<NetworkIndicatorTheme>('network-indicator');
 export const useNetworkIndicatorTheme = useComponentTheme<NetworkIndicatorTheme>(
-	'networkIndicator',
+	'network-indicator',
 	networkIndicatorTheme
 );
 export const useNetworkIndicatorMotion = () =>

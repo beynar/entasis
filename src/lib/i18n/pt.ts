@@ -27,6 +27,8 @@ export const pt: Messages = {
 	transferInto: (label: string) => `Mover para ${label}`,
 	transferMoved: (count: number, label: string) => `${count} movidos para ${label}`,
 	transferHint: 'Espaço para selecionar. Enter ou a seta para a outra lista para mover a seleção.',
+	suggestions: 'Sugestões',
+	suggestionsLoadFailed: 'Não foi possível carregar as sugestões.',
 	cropLabel: 'Recortar imagem',
 	cropMove: 'Mover recorte',
 	cropKeys:
@@ -245,6 +247,7 @@ export const pt: Messages = {
 		endItem: string | number,
 		totalItems: string | number
 	) => `${startItem}–${endItem} de ${totalItems}`,
+	pageOf: (page: string | number, count: string | number) => `Página ${page} de ${count}`,
 	currentPage: (page: string | number) => `Página ${page}, página atual`,
 	goToPage: (page: string | number) => `Ir para a página ${page}`,
 	expandPanel: (index: string | number) => `Expandir painel ${index}`,
@@ -604,6 +607,20 @@ export const pt: Messages = {
 	chartInterval: 'Intervalo',
 	chartLegend: 'Legenda do gráfico',
 	chartSeriesVisibility: 'Visibilidade das séries',
+	chartResetZoom: 'Redefinir o zoom',
+	chartZoomed: 'Gráfico ampliado no eixo horizontal.',
+	chartZoomRange: 'Intervalo de zoom do gráfico',
+	chartZoomStart: 'Início do intervalo de zoom',
+	chartZoomEnd: 'Fim do intervalo de zoom',
+	chartWeek: 'Semana',
+	chartDay: 'Dia',
+	chartIntervalUnavailable: 'Intervalo indisponível',
+	chartObservations: (count: number) => `${count} ${count === 1 ? 'observação' : 'observações'}`,
+	chartStandardDeviations: (count: number) =>
+		`${count} ${count === 1 ? 'desvio padrão' : 'desvios padrão'}`,
+	chartStandardErrors: (count: number) =>
+		`${count} ${count === 1 ? 'erro padrão' : 'erros padrão'}`,
+	chartConfidenceInterval: (level: string) => `Intervalo de confiança normal de ${level}`,
 	// Tabela de dados
 	dataTableSearchRows: 'Pesquisar linhas',
 	dataTableChooseColumns: 'Escolher colunas visíveis',
@@ -636,6 +653,8 @@ export const pt: Messages = {
 	dataTableCollapseGroup: 'Recolher grupo',
 	dataTableExpandRow: 'Expandir linha',
 	dataTableCollapseRow: 'Recolher linha',
+	dataTableActions: 'Ações',
+	dataTableSelection: 'Seleção',
 	dataTableSelectPage: 'Selecionar a página atual',
 	dataTableSelectRow: (index: string | number) => `Selecionar a linha ${index}`,
 	dataTableMoveRow: (index: string | number) =>

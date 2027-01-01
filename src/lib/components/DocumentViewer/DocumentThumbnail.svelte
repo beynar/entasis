@@ -2,7 +2,12 @@
 	import * as en from '$lib/i18n/en.messages.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 
-	const I18N = { goTo: en.goTo, page: en.page, slide: en.slide };
+	const I18N = {
+		goTo: en.goTo,
+		page: en.page,
+		linkPreviewUnavailable: en.linkPreviewUnavailable,
+		slide: en.slide
+	};
 </script>
 
 <script lang="ts">
@@ -113,7 +118,7 @@
 					{legacyUnit.text}
 				</div>
 			{:else if renderError}
-				<span class="text-danger-readable m-auto text-center">Preview unavailable</span>
+				<span class="text-danger-readable m-auto text-center">{t.linkPreviewUnavailable}</span>
 			{:else}
 				<canvas bind:this={canvas} class={classes.thumbnailCanvas()} aria-hidden="true"></canvas>
 			{/if}

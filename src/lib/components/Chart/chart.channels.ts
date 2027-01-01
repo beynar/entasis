@@ -11,7 +11,6 @@ import type {
 	ChartKey,
 	ChartPalette,
 	ChartRequiredChannel,
-	ChartValue,
 	ChartVisual
 } from './chart.props.js';
 
@@ -172,12 +171,6 @@ export function compileNumberOrChannel<TRow extends object>(
 ): number | ReturnType<typeof compileChannel<TRow, number>> | undefined {
 	if (value === undefined || typeof value === 'number') return value;
 	return compileChannel<TRow, number>(value);
-}
-
-export function compileNumberOrValueChannel<TRow extends object>(
-	value: number | ChartChannel<TRow, ChartValue>
-): number | ReturnType<typeof compileChannel<TRow, ChartValue>> {
-	return typeof value === 'number' ? value : compileChannel(value);
 }
 
 export function compileKeyChannel<TRow extends object>(

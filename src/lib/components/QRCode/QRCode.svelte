@@ -94,7 +94,6 @@
 				fileFormat: format,
 				imageSettings,
 				calculatedImageSettings,
-				size: QR_PIXEL_SIZES[size],
 				numCells,
 				margin
 			});

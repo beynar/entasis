@@ -15,7 +15,7 @@
 	import Popover from '../../Popover/Popover.svelte';
 	import TimeInputPicker from './TimeInputPicker.svelte';
 	import TimeInputTrigger from './TimeInputTrigger.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { TimeInputProps } from './timeInput.props.js';
 	import { useTimeInputTheme } from './timeInput.theme.js';
 	import {
@@ -43,15 +43,7 @@
 		maxValues,
 		minValues,
 		placeholder = format,
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
-		onValueChange,
 		id: idProp,
 		...rest
 	}: TimeInputProps = $props();
@@ -61,52 +53,18 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	let pickerOpen = $state(false);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			type: 'time'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'time'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const normalizedValue = $derived(
 		value === null || value === undefined ? null : normalizeTimeValue(value, as)

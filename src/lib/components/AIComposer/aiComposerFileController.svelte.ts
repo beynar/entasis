@@ -328,7 +328,7 @@ function createAttachment(file: File): AIComposerAttachment {
 	};
 }
 
-function getFileKey(file: Pick<File, 'name' | 'size' | 'type' | 'lastModified'>): string {
+export function getFileKey(file: Pick<File, 'name' | 'size' | 'type' | 'lastModified'>): string {
 	return `${file.name}:${file.size}:${file.type}:${file.lastModified}`;
 }
 

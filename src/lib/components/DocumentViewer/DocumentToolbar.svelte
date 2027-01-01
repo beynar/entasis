@@ -90,14 +90,6 @@
 	});
 	const t = $derived(useScopedI18n(I18N));
 	const unitLabel = $derived(t[viewer.unit ?? 'page']);
-
-	const runViewerTask = (task: Promise<void>) => {
-		void task.catch((taskError: unknown) => {
-			viewer.reportSurfaceError(
-				taskError instanceof Error ? taskError : new Error(String(taskError))
-			);
-		});
-	};
 </script>
 
 {#if controls !== false && controls.length}
@@ -220,7 +212,7 @@
 				{...buttonProps}
 				label={t.print}
 				disabled={!viewer.isReady}
-				onclick={() => runViewerTask(viewer.print())}
+				onclick={() => viewer.run(viewer.print())}
 				prefix={printerIcon}
 			/>
 		{/if}

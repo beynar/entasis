@@ -223,16 +223,40 @@ describe('DataTableModel row-model pipeline', () => {
 		expect(seen.map((row) => row.id)).toEqual(['a', 'b', 'c', 'd']);
 	});
 
-	test('exposes faceted unique values and min/max bounds', () => {
-		const harness = createPeopleHarness();
-		const dept = harness.model.table.getColumn('dept')!;
-		const salary = harness.model.table.getColumn('salary')!;
+	test('an empty cell is not a zero for a number filter', () => {
+		const rows = [
+			{ id: 'zero', amount: 0 },
+			{ id: 'null', amount: null },
+			{ id: 'blank', amount: '' },
+			{ id: 'spaces', amount: '  ' },
+			{ id: 'no', amount: false },
+			{ id: 'five', amount: 5 }
+		];
+		const harness = createHarness({
+			items: rows,
+			columns: [{ id: 'amount', accessor: 'amount', header: 'Amount', filter: { type: 'number' } }],
+			getRowId: (row) => row.id
+		});
 
-		expect([...dept.getFacetedUniqueValues().entries()].sort()).toEqual([
-			['Design', 2],
-			['Eng', 2]
-		]);
-		expect(salary.getFacetedMinMaxValues()).toEqual([100, 400]);
+		harness.act(() => harness.model.setColumnFilter('amount', { max: 3 }));
+		expect(harness.ids()).toEqual(['zero']);
+	});
+
+	test('a date filter reads a bare day as that day', () => {
+		const harness = createHarness({
+			items: [
+				{ id: 'before', day: '2026-11-02' },
+				{ id: 'on', day: '2026-11-03' },
+				{ id: 'after', day: '2026-11-04' }
+			],
+			columns: [{ id: 'day', accessor: 'day', header: 'Day', filter: { type: 'date' } }],
+			getRowId: (row) => row.id
+		});
+		// A calendar gives noon: both ends are whole days.
+		const day = new Date(2026, 10, 3, 12);
+
+		harness.act(() => harness.model.setColumnFilter('day', { start: day, end: day }));
+		expect(harness.ids()).toEqual(['on']);
 	});
 
 	test('paginates with a one-based public page', () => {
@@ -477,8 +501,31 @@ describe('DataTableModel column pinning, ordering, and sizing', () => {
 			'active'
 		]);
 
+		// One step goes past the next column that shows.
 		harness.act(() => harness.model.moveColumn('name', 1));
-		expect(harness.state.columnOrder).toEqual(['dept', 'name', 'salary', 'active']);
+		expect(table.getVisibleLeafColumns().map((column) => column.id)).toEqual([
+			'salary',
+			'name',
+			'active'
+		]);
+	});
+
+	test('pinned columns move within their own side', () => {
+		const harness = createPeopleHarness({
+			initialState: { columnPinning: { left: ['name', 'dept'], right: [] } }
+		});
+		const shown = () => [
+			...harness.model.table.getStartVisibleLeafColumns().map((column) => column.id),
+			...harness.model.table.getCenterVisibleLeafColumns().map((column) => column.id)
+		];
+
+		harness.act(() => harness.model.moveColumn('name', 1));
+		expect(shown()).toEqual(['dept', 'name', 'salary', 'active']);
+		harness.act(() => harness.model.reorderColumns(['name', 'dept']));
+		expect(shown()).toEqual(['name', 'dept', 'salary', 'active']);
+		// The last of its side has nowhere to go.
+		harness.act(() => harness.model.moveColumn('dept', 1));
+		expect(shown()).toEqual(['name', 'dept', 'salary', 'active']);
 	});
 });
 

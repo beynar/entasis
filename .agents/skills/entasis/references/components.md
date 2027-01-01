@@ -111,7 +111,7 @@ Each link is that entry's full documentation as Markdown (props, data model, the
 - [Funnel](https://entasis.beynar.workers.dev/components/funnel.md) `entasis/funnel` — Compare stage counts and conversion rates across a sequence.
 - [Gantt chart](https://entasis.beynar.workers.dev/components/gantt-chart.md) `entasis/gantt-chart` — GanttChart is Entasis's typed project-scheduling surface for Svelte 5.
 - [Heat map](https://entasis.beynar.workers.dev/components/heat-map.md) `entasis/heat-map` — Compare values across rows and columns by color intensity.
-- [Kanban](https://entasis.beynar.workers.dev/components/kanban.md) `entasis/kanban` — A column board with drag-and-drop cards, built on the `useDndList` attachment utility (Pragmatic drag and drop).
+- [Kanban](https://entasis.beynar.workers.dev/components/kanban.md) `entasis/kanban` — A column board with drag-and-drop cards, built on the `useDndList` attachment utility.
 - [Kbd](https://entasis.beynar.workers.dev/components/kbd.md) `entasis/kbd` — The Kbd component displays keyboard keys and shortcuts.
 - [Metadata list](https://entasis.beynar.workers.dev/components/metadata-list.md) `entasis/metadata-list` — A read-only key/value metadata list, like Notion's page-properties panel.
 - [Mini calendar](https://entasis.beynar.workers.dev/components/mini-calendar.md) `entasis/mini-calendar` — A compact horizontal date strip showing N consecutive days (default 5) with a previous/next chevron on each side that shifts the visible range by N days.

@@ -18,11 +18,7 @@ export function findActiveAskUserQuestion<TMessage extends AIThreadItem>(
 	for (let messageIndex = messages.length - 1; messageIndex >= 0; messageIndex -= 1) {
 		const message = messages[messageIndex];
 		if (!message) continue;
-		const tools = collectAIThreadMessageTools(
-			message,
-			messageIndex,
-			getMessageKey(message, messageIndex)
-		);
+		const tools = collectAIThreadMessageTools(message, getMessageKey(message, messageIndex));
 		for (let toolIndex = tools.length - 1; toolIndex >= 0; toolIndex -= 1) {
 			const tool = tools[toolIndex];
 			if (!tool || !isAskUserQuestionTool(tool)) continue;

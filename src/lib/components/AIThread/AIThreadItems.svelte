@@ -33,6 +33,7 @@
 	import type { AIThreadItem, AIThreadProps, AIThreadRole } from './aiThread.props.js';
 	import { useAIThreadTheme } from './aiThread.theme.js';
 	import type { AIThreadRenderItem, AIThreadUnitActions } from './threadRenderItems.js';
+	import { getErrorMessage } from '$lib/utils/errorMessage.js';
 
 	type MessageRenderItem<TMessage extends AIThreadItem> = Extract<
 		AIThreadRenderItem<TMessage>,
@@ -206,12 +207,6 @@
 		}
 		return item.message.name;
 	}
-
-	function displayError(value: unknown): string {
-		if (value instanceof Error && value.message) return value.message;
-		if (typeof value === 'string' && value) return value;
-		return t.aiChatErrorDescription;
-	}
 </script>
 
 {#snippet pendingLabel()}
@@ -222,7 +217,7 @@
 
 {#snippet errorDescription()}
 	<span class={classes.errorBody()}>
-		<span>{displayError(error)}</span>
+		<span>{getErrorMessage(error, t.aiChatErrorDescription)}</span>
 		{#if errorRetry}
 			<Button
 				type="button"

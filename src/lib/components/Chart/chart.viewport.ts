@@ -77,7 +77,7 @@ function resolveAnimation(
 	};
 }
 
-function sameValue(left: ChartValue, right: TanStackValue | undefined): boolean {
+export function sameValue(left: ChartValue, right: TanStackValue | undefined): boolean {
 	if (left instanceof Date || right instanceof Date) {
 		return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
 	}

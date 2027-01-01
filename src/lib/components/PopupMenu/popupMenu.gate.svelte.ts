@@ -91,7 +91,14 @@ export class PopupMenuGate {
 		if (run)
 			void tick()
 				.then(tick)
-				.then(() => run(handle));
+				.then(() => {
+					if (this.#handle === handle) run(handle);
+				});
+	};
+
+	/** The trigger is gone: nothing opens any more. */
+	destroy = () => {
+		this.#queued = this.#handle = null;
 	};
 
 	#request(run: (menu: PopupMenuHandle) => void) {

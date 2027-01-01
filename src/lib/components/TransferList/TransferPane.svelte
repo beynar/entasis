@@ -110,8 +110,6 @@
 		focusableContainer: false,
 		enableHoverFocus: false,
 		enterActivates: false,
-		// Only intercept Escape during a drag. A surrounding Dialog owns it otherwise.
-		preventKeyboardDefault: false,
 		renderedItems: () => ({
 			count: visible.length,
 			isUnfocusable: (index) => !!visible[index]?.disabled

@@ -1,4 +1,5 @@
 import {
+	chartKeyIdentity,
 	compileChannel,
 	compileKeyChannel,
 	compileOptionalChannel,
@@ -90,7 +91,7 @@ export function compileRelationData<TRow extends object>(
 		const context = { index, data };
 		const id = nodeId(datum, context);
 		validateKey(id, `${path}.nodeId`, index);
-		const identity = relationKeyIdentity(id);
+		const identity = chartKeyIdentity(id);
 		if (nodeByIdentity.has(identity)) {
 			throw new TypeError(`[Chart] ${path}.nodeId returned duplicate value ${String(id)}.`);
 		}
@@ -130,7 +131,7 @@ export function compileRelationEdges<TRow extends object>(
 		}
 		return outgoing.map((relation, relationIndex) => {
 			validateKey(relation.target, `${path}.relations.target`, source.index);
-			const target = compiled.nodeByIdentity.get(relationKeyIdentity(relation.target));
+			const target = compiled.nodeByIdentity.get(chartKeyIdentity(relation.target));
 			if (!target) {
 				throw new TypeError(
 					`[Chart] ${path}.relations references missing target ${String(relation.target)}.`
@@ -162,10 +163,6 @@ export function compileRelationEdges<TRow extends object>(
 export function isRelationDatum(value: unknown): value is RelationDatum {
 	if (typeof value !== 'object' || value === null || !('kind' in value)) return false;
 	return value.kind === 'relation-node' || value.kind === 'relation-link';
-}
-
-export function relationKeyIdentity(value: ChartKey): string {
-	return `${typeof value}:${String(value)}`;
 }
 
 function compileLabelConfiguration<TRow extends object>(

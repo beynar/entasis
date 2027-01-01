@@ -20,9 +20,7 @@ type NavigationOptions = {
 	onChange?: (index: number | null) => void;
 	onKeyboardMove?: (index: number) => void;
 	defaultFocusedIndex?: () => number | null;
-	preventKeyboardDefault?: boolean;
 	virtualFocus?: boolean;
-	rtl?: boolean;
 	typeahead?: boolean | { getText: (item: HTMLElement) => string };
 	focusableContainer?: boolean;
 	disabledItemsFocusable?: boolean;
@@ -464,7 +462,7 @@ export const useNavigation = (opts: NavigationOptions) => {
 	};
 
 	const resolveKey = (key: string) =>
-		(opts.rtl ?? true) && getDirection() === 'rtl'
+		getDirection() === 'rtl'
 			? key === 'ArrowLeft'
 				? 'ArrowRight'
 				: key === 'ArrowRight'
@@ -478,14 +476,25 @@ export const useNavigation = (opts: NavigationOptions) => {
 		return true;
 	};
 
+	const levelHandler = (item: Element | null | undefined, key: string) => {
+		const { onNext, onPrevious } = (item ?? {}) as LevelHandlers;
+		return key === 'ArrowRight' ? onNext : onPrevious;
+	};
+
+	/** An arrow across the list moves nothing in it: it still scrolls the page. */
+	const crossesList = (key: string, item: Element | null | undefined) => {
+		const orientation = getOrientation();
+		if (key === 'ArrowUp' || key === 'ArrowDown') return orientation === 'horizontal';
+		if (key !== 'ArrowLeft' && key !== 'ArrowRight') return false;
+		return orientation === 'vertical' && typeof levelHandler(item, key) !== 'function';
+	};
+
 	const navigate = (key: string, from: number | null): boolean => {
 		const orientation = getOrientation();
 		if (key === 'ArrowLeft' || key === 'ArrowRight') {
-			const dir: 1 | -1 = key === 'ArrowRight' ? 1 : -1;
-			if (orientation !== 'vertical') return step(from, dir);
-			const item =
-				from === null ? undefined : (ordered()[from] as (HTMLElement & LevelHandlers) | undefined);
-			const handler = dir === 1 ? item?.onNext : item?.onPrevious;
+			if (orientation !== 'vertical') return step(from, key === 'ArrowRight' ? 1 : -1);
+			const item = from === null ? undefined : ordered()[from];
+			const handler = levelHandler(item, key);
 			return typeof handler === 'function' && handler.call(item) !== false;
 		}
 		if (key === 'ArrowUp' || key === 'ArrowDown') {
@@ -556,9 +565,11 @@ export const useNavigation = (opts: NavigationOptions) => {
 			return;
 		}
 		if (isTextEntry(target) && key !== 'Escape' && !fieldReleases(event, key)) return;
-		if (opts.preventKeyboardDefault !== false) event.preventDefault();
-		if (!isEnabled()) return;
-		if (event.key !== 'Escape') event.preventDefault();
+		if (!isEnabled() || crossesList(key, targetItem ?? focusedItem)) return;
+		// Inside a type-ahead a space is a letter ("new f"), not a press.
+		if (key === ' ' && typeahead?.isTyping) return;
+		// Escape belongs to the layer holding the widget, a Dialog say.
+		if (key !== 'Escape') event.preventDefault();
 		if (targetItem && targetItem !== focusedItem) {
 			setFocused(targetItem, 'keyboard');
 			sync();

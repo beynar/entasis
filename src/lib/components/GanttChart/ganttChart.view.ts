@@ -167,7 +167,13 @@ export type VirtualRow = {
 	end: number;
 	size: number;
 };
-export type DropTarget = { taskId: string; targetTaskId: string; position: 'before' | 'after' };
+export type DropTarget = {
+	taskId: string;
+	targetTaskId: string;
+	position: 'before' | 'after';
+	/** `false` goes past a summary, where `after` otherwise means its first child. */
+	nest?: boolean;
+};
 export type DropProposal = NonNullable<ReturnType<typeof resolveDrop>>;
 
 const mod = (v: number, d: number) => ((v % d) + d) % d;
@@ -301,7 +307,9 @@ export function resolveDrop<T extends object>(
 	)
 		if (cur.taskId === src.taskId) return null;
 	const parentId =
-		dst.type === 'summary' && target.position === 'after' ? dst.taskId : dst.parentId;
+		dst.type === 'summary' && target.position === 'after' && target.nest !== false
+			? dst.taskId
+			: dst.parentId;
 	const parent = parentId ? byId.get(parentId) : null;
 	if (parentId && (!parent || parent.task.readOnly)) return null;
 	const depth = parent ? parent.depth + 1 : 0;

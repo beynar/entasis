@@ -81,12 +81,11 @@
 			(column) => model.state.columnVisibility[column.id] !== false
 		).length;
 		return hideableColumns.map((column): MenuItem => {
-			const header = model.getColumnConfig(column.id)?.header;
 			const visible = model.state.columnVisibility[column.id] !== false;
 			return {
 				type: 'checkbox',
 				key: column.id,
-				title: typeof header === 'string' ? header : column.id,
+				title: model.getColumnTitle(column.id),
 				value: visible,
 				disabled: model.props.disabled || (visibleCount <= 1 && visible),
 				onValueChange: (next) => column.toggleVisibility(next)

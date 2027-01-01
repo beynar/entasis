@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { microphoneIcon } from '$lib/components/Icons/microphone.js';
 	import { pauseIcon } from '$lib/components/Icons/pause.js';
 	import { playIcon } from '$lib/components/Icons/play.js';
@@ -33,9 +33,10 @@
 	import { tooltip } from '$lib/components/Tooltip/tooltip.attachment.svelte.js';
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import VoiceInputContent from './VoiceInputContent.svelte';
 	import type { VoiceInputProps } from './voiceInput.props.js';
 	import { VoiceInputState } from './voiceInput.state.svelte.js';
@@ -53,18 +54,10 @@
 		maxDuration,
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
-		disabled = false,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
 		onStart,
 		onStop,
 		onError,
 		inlineError = true,
-		visible,
 		color,
 		size = 'normal',
 		variant = 'default',
@@ -96,59 +89,27 @@
 	const resolvedClearLabel = $derived(clearLabel ?? t.voiceInputClear);
 	const normalizedMinDuration = $derived(normalizeVoiceInputDuration(minDuration) ?? 0);
 	const normalizedMaxDuration = $derived(normalizeVoiceInputDuration(maxDuration));
-	const field = createFieldState({
-		id,
-		get value() {
-			return valueState.value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValidate: (currentValue) => {
+				if (duration < normalizedMinDuration) {
+					return [t.voiceInputMinDuration(normalizedMinDuration)];
+				}
+				if (normalizedMaxDuration !== null && duration > normalizedMaxDuration) {
+					return [t.voiceInputMaxDuration(normalizedMaxDuration)];
+				}
+				return rest.onValidate?.(currentValue) || false;
+			},
+			type: 'voice'
 		},
-		set value(nextValue) {
-			valueState.value = nextValue;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(nextErrors) {
-			errors = nextErrors;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(nextFocused) {
-			focused = nextFocused;
-		},
-		get required() {
-			return required;
-		},
-		get disabled() {
-			return disabled;
-		},
-		set disabled(nextDisabled) {
-			disabled = nextDisabled ?? false;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get name() {
-			return name;
-		},
-		onValidate: (currentValue) => {
-			if (duration < normalizedMinDuration) {
-				return [t.voiceInputMinDuration(normalizedMinDuration)];
-			}
-			if (normalizedMaxDuration !== null && duration > normalizedMaxDuration) {
-				return [t.voiceInputMaxDuration(normalizedMaxDuration)];
-			}
-			return onValidate?.(currentValue) || false;
-		},
-		get visible() {
-			return visible;
-		},
-		onValueChange: (nextValue) => onValueChange?.(nextValue),
-		type: 'voice'
-	});
+		{
+			value: [() => valueState.value, (nextValue) => (valueState.value = nextValue)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const recorder = new VoiceInputState({
 		getDisabled: () => !!field.disabled,
@@ -223,9 +184,22 @@
 		return t.voiceInputStatusIdle;
 	});
 
-	function clearRecording() {
+	// A native form takes files: the recording is given a name and the extension of its type.
+	const recordingFiles = $derived.by(() => {
+		const recording = field.value;
+		if (!recording) return [];
+		if (recording instanceof File) return [recording];
+		const extension = /^audio\/([\w-]+)/.exec(recording.type)?.[1] ?? 'webm';
+		return [new File([recording], `recording.${extension}`, { type: recording.type })];
+	});
+
+	async function clearRecording(event: MouseEvent & { currentTarget: HTMLElement }) {
+		// The button leaves with the recording: the focus goes to the one that records again.
+		const held = event.currentTarget.matches(':focus');
 		recorder.clear();
 		field.errors = [];
+		await tick();
+		if (held) field.focusControl();
 	}
 
 	$effect(() => {
@@ -249,6 +223,7 @@
 	}}
 	{...rest}
 >
+	<FieldHiddenInputs {field} files={recordingFiles} />
 	{#if hasPlayback}
 		<FieldActionButton
 			tabbable

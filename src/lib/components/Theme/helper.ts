@@ -190,6 +190,3 @@ export const compileViewportScript = () => /* js */ `
 	setKeyboardInset();
 })();
 `;
-
-export const colorSchemes = ['light', 'dark'] as const;
-export type ColorScheme = (typeof colorSchemes)[number];

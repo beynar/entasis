@@ -1,4 +1,4 @@
-import { d3Curve, link, rect, text } from '@tanstack/charts';
+import { d3Curve, link, rect } from '@tanstack/charts';
 import {
 	sankey,
 	sankeyCenter,
@@ -27,7 +27,7 @@ import {
 	fitAxis,
 	LABEL_LINE_BOX
 } from './chart.fit.js';
-import { withoutTooltipPoints } from './chart.mark.js';
+import { relationLabelMark, relationNodeStyle } from './chart.relation.marks.js';
 
 type SankeySourceNode<TRow> = RelationSourceNode<TRow>;
 
@@ -163,26 +163,11 @@ function compileSankeyMarks<TRow extends object>(
 		z: 'group',
 		color: 'group',
 		key: 'identity',
-		fill: mark.nodes?.fill ? compileColor(mark.nodes.fill) : undefined,
-		fillOpacity: mark.nodes?.fillOpacity,
-		stroke: mark.nodes?.stroke ? compileColor(mark.nodes.stroke) : undefined,
-		strokeWidth: mark.nodes?.strokeWidth,
+		...relationNodeStyle(mark),
 		radius: mark.nodeRadius
 	});
 	if (!labels.enabled) return [linkMark, nodeMark];
-	const labelMark = text(nodes, {
-		id: `${mark.id ?? path}:labels`,
-		x: 'labelX',
-		y: 'labelY',
-		text: 'label',
-		color: 'group',
-		key: 'identity',
-		anchor: (node) => node.labelAnchor ?? 'middle',
-		fill: labels.color ? compileColor(labels.color) : undefined,
-		fontSize: labels.fontSize,
-		fontWeight: labels.fontWeight
-	});
-	return [linkMark, nodeMark, withoutTooltipPoints(labelMark)];
+	return [linkMark, nodeMark, relationLabelMark(nodes, mark, labels, path)];
 }
 
 function compileNode<TRow>(

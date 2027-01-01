@@ -13,9 +13,6 @@ type Timer = ReturnType<typeof setTimeout>;
 export type PressAndHoldOptions = {
 	onStep: (event: Event) => boolean | void;
 	disabled?: () => boolean;
-	delay?: number;
-	interval?: number;
-	scrollDistance?: number;
 	onStop?: () => void;
 };
 
@@ -60,15 +57,14 @@ export const usePressAndHold = (options: PressAndHoldOptions) => {
 		if (isDisabled()) return;
 		offContextMenu = on(window, 'contextmenu', (e) => e.preventDefault());
 		if (options.onStep(event) === false) return stopRepeating();
-		const interval = options.interval ?? PRESS_AND_HOLD_INTERVAL;
 		const repeat = () => {
 			stepTimer = null;
 			if (isDisabled() || options.onStep(event) === false) return stopRepeating();
-			stepTimer = setTimeout(repeat, interval);
+			stepTimer = setTimeout(repeat, PRESS_AND_HOLD_INTERVAL);
 		};
 		stepTimer = setTimeout(
-			() => (stepTimer = setTimeout(repeat, interval)),
-			options.delay ?? PRESS_AND_HOLD_DELAY
+			() => (stepTimer = setTimeout(repeat, PRESS_AND_HOLD_INTERVAL)),
+			PRESS_AND_HOLD_DELAY
 		);
 	};
 
@@ -109,10 +105,7 @@ export const usePressAndHold = (options: PressAndHoldOptions) => {
 	const move = (event: PointerEvent) => {
 		if (!pressed || !isTouch(event.pointerType)) return;
 		touchMoves++;
-		if (
-			Math.hypot(event.clientX - downX, event.clientY - downY) >
-			(options.scrollDistance ?? SCROLL_DISTANCE)
-		) {
+		if (Math.hypot(event.clientX - downX, event.clientY - downY) > SCROLL_DISTANCE) {
 			clearIntent();
 			stopRepeating();
 		}

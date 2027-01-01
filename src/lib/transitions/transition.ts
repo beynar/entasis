@@ -43,14 +43,6 @@ export type FSOParams = BaseTransitionParams & {
 /** @deprecated `axis` now lives on {@link FSOParams}; this is the same type. */
 export type SlideTransitionParams = FSOParams;
 
-export type SlideTransitionProps =
-	| SlideTransitionParams
-	| {
-			in?: Partial<SlideTransitionParams>;
-			out?: Partial<SlideTransitionParams>;
-	  }
-	| undefined;
-
 export type FSOProps =
 	| FSOParams
 	| {
@@ -198,20 +190,3 @@ export const slide = () => {
 		};
 	};
 };
-
-export const defaultBaseTransitionParams = {
-	delay: 0,
-	duration: 200,
-	easing: 'cubicInOut'
-} satisfies BaseTransitionParams;
-
-export const defaultFsoParams = Object.assign({}, defaultBaseTransitionParams, {
-	x: 0,
-	y: 0,
-	scale: 1,
-	opacity: 1
-}) satisfies FSOParams;
-
-export const defaultSlideTransitionParams = Object.assign(defaultFsoParams, {
-	axis: 'y' as const
-}) satisfies SlideTransitionParams;

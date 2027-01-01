@@ -3,7 +3,18 @@
 	import type { DndGridProps, DndGridResponsiveValue } from './dndGrid.props.js';
 	import * as en from '$lib/i18n/en.messages.js';
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
-	import { DND_GRID_I18N } from './dndGrid.interact.js';
+	import { createInteraction, DND_GRID_I18N } from './dndGrid.interact.js';
+	import {
+		allow,
+		byId,
+		DIRS,
+		engineOptions,
+		ITEM_A,
+		itemElOf,
+		maxRowsOf,
+		rectOf,
+		rk
+	} from './dndGrid.shared.js';
 
 	const I18N = {
 		...DND_GRID_I18N,
@@ -16,15 +27,8 @@
 	const { max, min, round, floor, abs } = Math;
 	const fin = Number.isFinite;
 	const DROP_ID = '\0dnd-grid-drop';
-	const ITEM_A = 'data-dnd-grid-item';
 	const GAP = { compact: 8, normal: 12, comfortable: 16 } as const;
 	const HYST = 8;
-	const DIRS: Record<string, [number, number]> = {
-		ArrowUp: [0, -1],
-		ArrowDown: [0, 1],
-		ArrowLeft: [-1, 0],
-		ArrowRight: [1, 0]
-	};
 	const EVTS = [
 		'keydown',
 		'focusin',
@@ -32,10 +36,11 @@
 		'dragenter',
 		'dragover',
 		'dragleave',
-		'dragstart'
+		'dragstart',
+		'pointerdown'
 	] as const;
 	const OWN = new Set<string | symbol>([
-		...'onpointerdown defaultValue onValueChange onItemChange columns rowHeight gap density maxRows compact collision constraints derive resizeHandles draggable resizable readOnly handle variant color guides guideVariant animated autoScroll label group accepts acceptDrop onDrop onDragStart onDrag onDragEnd onResizeStart onResize onResizeEnd onColumnsChange item placeholder resizeHandle empty tool class theme style'.split(
+		...'defaultValue onValueChange onItemChange columns rowHeight gap density maxRows compact collision constraints derive resizeHandles draggable resizable readOnly handle variant color guides guideVariant animated autoScroll label group accepts acceptDrop onDrop onDragStart onDrag onDragEnd onResizeStart onResize onResizeEnd onColumnsChange item placeholder resizeHandle empty tool class theme style'.split(
 			' '
 		),
 		...EVTS.map((e) => 'on' + e)
@@ -69,19 +74,8 @@
 		return valAtBp(parsed, w, fallback);
 	};
 
-	const rectOf = ({ x, y, w, h }: DndGridRect): DndGridRect => ({ x, y, w, h });
-	const rk = ({ x, y, w, h }: DndGridRect) => `${x},${y},${w},${h}`;
-	const byId = <I extends DndGridItem>(l: readonly I[], id: string | null | undefined) =>
-		id == null ? undefined : l.find((e) => e.id === id);
 	const posCss = (s: string, t: number, w: string, h: number) =>
 		`inset-inline-start: ${s}; top: ${t}px; width: ${w}; height: ${h}px`;
-	const allow = (p: DndGridProps<DndGridItem>, i: DndGridItem, k: 'draggable' | 'resizable') =>
-		!p.readOnly && !i.static && (i[k] ?? p[k] ?? true);
-	const itemElOf = (root: HTMLElement | null, target: EventTarget | null): HTMLElement | null => {
-		if (!root || !(target instanceof Element)) return null;
-		const el = target.closest<HTMLElement>(`[${ITEM_A}]`);
-		return el && el.closest('[data-dnd-grid]') === root ? el : null;
-	};
 	const elOf = (root: HTMLElement | null, id: string) =>
 		root?.querySelector<HTMLElement>(`[${ITEM_A}="${CSS.escape(id)}"]`) ?? null;
 </script>
@@ -161,9 +155,6 @@
 
 	let grp: GroupHandle | null = null;
 	let syncCb: (() => void) | null = null;
-	let interact: ReturnType<typeof import('./dndGrid.interact.js').createInteraction<I>> | null =
-		null;
-	let interactLoad: Promise<typeof import('./dndGrid.interact.js')> | null = null;
 
 	const pd = () => props as unknown as DndGridProps<DndGridItem>;
 	const density = $derived(useDefaultDensity(props.density));
@@ -175,18 +166,9 @@
 		typeof colParsed !== 'number' || typeof rhParsed !== 'number' || typeof gapParsed !== 'number'
 	);
 	const gap = (w = width) => valAtWidth(gapParsed, w, defaultGap());
-	const rowH = () => valAtWidth(rhParsed, width, 64);
-	const maxRows = () =>
-		props.maxRows !== undefined && props.maxRows > 0 ? floor(props.maxRows) : Infinity;
-	const eOpts = (c = cols) => {
-		const collision = props.collision ?? 'push';
-		return {
-			columns: c,
-			collision,
-			compact: collision === 'overlap' ? ('none' as const) : (props.compact ?? 'vertical'),
-			maxRows: maxRows()
-		};
-	};
+	const rowH = (w = width) => valAtWidth(rhParsed, w, 64);
+	const maxRows = () => maxRowsOf(pd());
+	const eOpts = (c = cols) => engineOptions(pd(), c);
 
 	const baseCols = () =>
 		typeof colParsed === 'number'
@@ -631,6 +613,7 @@
 				c: () => current,
 				cols: () => cols,
 				gap,
+				row: rowH,
 				get: () => (session && (session.k === 3 || session.k === 4) ? session : null),
 				set: () => {
 					session = null;
@@ -658,37 +641,6 @@
 	});
 
 	const attach: Attachment<HTMLElement> = (node) => {
-		let dead = false,
-			ptrReady = false,
-			replaying = false,
-			buf: [EventTarget | null, PointerEvent, PointerEvent?, PointerEvent?] | null = null;
-
-		const loadInteract = (withPtr = false) =>
-			(interactLoad ??= import('./dndGrid.interact.js')).then((mod) => {
-				if (dead) return null;
-				const ctrl = (interact ??= mod.createInteraction(node, host));
-				if (withPtr && !ptrReady && !props.readOnly) {
-					ptrReady = true;
-					ctrl.ensurePointer();
-					// Svelte 5's `on()` defers pointer listener registration by one microtask.
-					queueMicrotask(() => {
-						if (dead || !buf) return;
-						const [tgt, d, m, u] = buf;
-						buf = null;
-						if (u && !m) return;
-						replaying = true;
-						try {
-							(tgt ?? node).dispatchEvent(new PointerEvent(d.type, d));
-							if (m) node.dispatchEvent(new PointerEvent(m.type, m));
-							if (u) node.dispatchEvent(new PointerEvent(u.type, u));
-						} finally {
-							replaying = false;
-						}
-					});
-				}
-				return ctrl;
-			});
-
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
 			const el = itemElOf(ref, e.target);
@@ -727,54 +679,25 @@
 					return;
 				}
 			}
-			if (interact) return interact.onKey(e, el);
-			if (e.key === ' ' || e.key === 'Enter') {
-				e.preventDefault();
-				void loadInteract().then((c) => c?.onKey(e, el));
-			}
+			gestures.onKey(e, el);
 		};
 
 		const onFocusIn = (e: FocusEvent) => {
 			const el = itemElOf(ref, e.target);
-			if (el && el === e.target) {
-				focusId = el.getAttribute(ITEM_A);
-				void loadInteract();
-			}
+			if (el && el === e.target) focusId = el.getAttribute(ITEM_A);
 		};
 
 		const handlers: readonly ((e: Event) => void)[] = [
 			onKeyDown as (e: Event) => void,
 			onFocusIn as (e: Event) => void,
-			(e: Event) => interact?.onFocusOut(e as FocusEvent),
+			(e: Event) => gestures.onFocusOut(e as FocusEvent),
 			onDragOver as (e: Event) => void,
 			onDragOver as (e: Event) => void,
 			onDragLeave as (e: Event) => void,
 			onDragStart as (e: Event) => void
 		];
 
-		const offs: (() => void)[] = [
-			on(node, 'pointerdown', (e) => {
-				if (!replaying) {
-					(props.onpointerdown as ((ev: PointerEvent) => void) | null | undefined)?.call(node, e);
-				}
-				if (!ptrReady && !e.defaultPrevented && !props.readOnly && e.button === 0) {
-					buf = [e.target, e];
-					void loadInteract(true);
-				}
-			}),
-			on(node, 'pointerenter', () => {
-				if (!ptrReady && !props.readOnly) void loadInteract(true);
-			}),
-			on(node, 'pointermove', (e) => {
-				if (buf && e.pointerId === buf[1].pointerId) buf[2] = e;
-			}),
-			on(node, 'pointerup', (e) => {
-				if (buf && e.pointerId === buf[1].pointerId) buf[3] = e;
-			}),
-			on(node, 'pointercancel', () => {
-				buf = null;
-			})
-		];
+		const offs: (() => void)[] = [];
 
 		EVTS.forEach((ev, i) =>
 			offs.push(
@@ -782,11 +705,13 @@
 					(
 						(props as Record<string, unknown>)['on' + ev] as ((ev: Event) => void) | undefined
 					)?.call(node, e);
-					if (!e.defaultPrevented) handlers[i](e);
+					if (!e.defaultPrevented) handlers[i]?.(e);
 				})
 			)
 		);
 		offs.push(on(node, 'drop', onDrop));
+		// After the consumer's own handlers, so that a press they refuse starts nothing.
+		const gestures = untrack(() => createInteraction(node, host));
 
 		const applyWidth = (nextW: number, initial = false) => {
 			measuredW = nextW;
@@ -820,10 +745,8 @@
 			() => cancelAnimationFrame(f)
 		);
 		return () => {
-			dead = true;
 			clearTimeout(animTimer);
-			interact?.stop();
-			interact = null;
+			gestures.stop();
 			for (const off of offs) off();
 		};
 	};

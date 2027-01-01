@@ -1,61 +1,25 @@
-// Kanban pointer drags in real engines (Chromium and WebKit), through synthetic native drag events
-// as the element adapter reads them: a card drop, a multiple selection carried along with the
+// Kanban pointer drags in real engines (Chromium and WebKit): a card drop, a multiple selection carried along with the
 // dragged card, swimlanes (a drop into another lane rewrites `laneId`, `onCardMove` reports the
 // lanes), the WIP limit counted across lanes, and lane collapse through the disclosure contract.
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { nextFrame } from '$lib/testing/browser.test-helper.js';
+import { middleOf, pickUp } from '$lib/testing/drag.test-helper.js';
 import KanbanHarness from './KanbanHarness.test.svelte';
 import type { KanbanCardMove, KanbanColumnData, KanbanLane } from './kanban.props.js';
 
 type Card = { id: string; title: string; laneId?: string };
 
-const frames = async (count: number) => {
-	for (let index = 0; index < count; index += 1) await nextFrame();
-};
-
-const fire = (type: string, target: Element, x: number, y: number, dataTransfer: DataTransfer) =>
-	target.dispatchEvent(
-		new DragEvent(type, {
-			bubbles: true,
-			cancelable: true,
-			composed: true,
-			clientX: x,
-			clientY: y,
-			dataTransfer
-		})
-	);
-
 /** Drags `source` (a card) and drops it over the point `at` returns, read once the drag runs. */
 const drag = async (source: HTMLElement, at: () => { x: number; y: number }) => {
-	const draggable = source.closest<HTMLElement>('[draggable="true"]')!;
-	const dataTransfer = new DataTransfer();
-	const rect = source.getBoundingClientRect();
-	const x = rect.left + rect.width / 2;
-	const y = rect.top + rect.height / 2;
-	source.dispatchEvent(
-		new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, isPrimary: true })
-	);
-	fire('dragstart', draggable, x, y, dataTransfer);
-	await frames(2);
-	let point = at();
-	for (let index = 0; index < 4; index += 1) {
-		point = at();
-		const target = document.elementFromPoint(point.x, point.y) ?? document.body;
-		fire('dragenter', target, point.x, point.y, dataTransfer);
-		fire('dragover', target, point.x, point.y, dataTransfer);
-		await nextFrame();
-	}
+	const held = await pickUp(source);
+	await held.over(at);
 	const during = {
 		carried: [...document.querySelectorAll('[data-dnd-item]')]
 			.filter((element) => element.className.includes('opacity-40'))
 			.map((element) => element.getAttribute('data-dnd-item'))
 	};
-	const target = document.elementFromPoint(point.x, point.y) ?? document.body;
-	fire('drop', target, point.x, point.y, dataTransfer);
-	fire('dragend', draggable, point.x, point.y, dataTransfer);
-	await frames(2);
+	await held.drop();
 	return during;
 };
 
@@ -65,10 +29,7 @@ const bottomOf = (element: Element) => () => {
 	return { x: rect.left + rect.width / 2, y: rect.bottom - 4 };
 };
 /** The upper half of a card: a drop there lands before it. */
-const topOf = (element: Element) => () => {
-	const rect = element.getBoundingClientRect();
-	return { x: rect.left + rect.width / 2, y: rect.top + 3 };
-};
+const topOf = (element: Element) => () => middleOf(element, 3);
 
 // Card rows sit inside a column shell; column rows wrap it.
 const cardItem = (id: string) =>
@@ -112,6 +73,21 @@ describe('Kanban pointer drags', () => {
 		expect(move.from).toEqual({ columnId: 'todo', index: 0 });
 		expect(move.to).toEqual({ columnId: 'doing', index: 0 });
 		expect(move.cards).toHaveLength(1);
+	});
+
+	test('the title of a column aims at its start, a refused column puts the card back', async () => {
+		await mount({ accepts: ({ to }: { to: { id: string } }) => to.id !== 'done' });
+		const title = (id: string) => () =>
+			middleOf(document.querySelector(`[data-kanban-column="${id}"]`)!, 8);
+		await drag(cardItem('a'), title('doing'));
+		expect(cardsOf('doing')).toEqual(['a', 'd']);
+		// On the way it passed over a column that takes it: that is not where it was let go.
+		const held = await pickUp(cardItem('b'));
+		await held.over(topOf(cardItem('d')));
+		await held.over(title('done'));
+		await held.drop();
+		expect(cardsOf('todo')).toEqual(['b', 'c']);
+		expect(cardsOf('doing')).toEqual(['a', 'd']);
 	});
 
 	test('dragging a selected card carries the whole selection along', async () => {

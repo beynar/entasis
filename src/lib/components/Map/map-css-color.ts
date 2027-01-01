@@ -18,3 +18,15 @@ export function toMapLibreColor(color: string): string | null {
 		? color
 		: null;
 }
+
+/** The theme's primary color, in a form MapLibre can paint with. */
+export function readMapPrimaryColor(): string {
+	const probe = document.createElement('span');
+	probe.style.color = 'color-mix(in srgb, var(--color-primary) 100%, transparent)';
+	document.body.append(probe);
+
+	const color = toMapLibreColor(getComputedStyle(probe).color);
+	probe.remove();
+
+	return color ?? '#0f172a';
+}

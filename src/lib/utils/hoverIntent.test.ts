@@ -19,10 +19,8 @@ describe('HoverIntentGroup', () => {
 	test('is cold until a popup opens, and warm while one is open', () => {
 		const group = new HoverIntentGroup();
 		expect(group.isWarm()).toBe(false);
-		expect(group.resolveDelay(300)).toBe(300);
 		const leave = group.join();
 		expect(group.isWarm()).toBe(true);
-		expect(group.resolveDelay(300)).toBe(0);
 		leave();
 		expect(group.lastClosedAt).toBe(10_000);
 	});

@@ -404,152 +404,69 @@
 		initial-value: 96px;
 	}
 
+	/* Set by the axis of the viewport, for its own mask only. */
+	@property --_scroll-area-fade-to {
+		syntax: '*';
+		inherits: false;
+	}
+	@property --_scroll-area-fade-start-size {
+		syntax: '*';
+		inherits: false;
+	}
+	@property --_scroll-area-fade-end-size {
+		syntax: '*';
+		inherits: false;
+	}
+	@property --_scroll-area-mask {
+		syntax: '*';
+		inherits: false;
+	}
+
 	[data-scroll-area-viewport][data-scroll-fade-axis] {
 		--_scroll-area-fade-reveal: var(--scroll-fade-reveal, calc(var(--spacing, 0.25rem) * 24));
 		-webkit-mask-repeat: no-repeat;
 		mask-repeat: no-repeat;
+		--_scroll-area-mask: linear-gradient(
+			var(--_scroll-area-fade-to),
+			transparent 0,
+			#000
+				calc(
+					var(
+							--_scroll-area-fade-start-size,
+							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
+						) *
+						var(--scroll-area-fade-start)
+				),
+			#000
+				calc(
+					100% -
+						var(
+							--_scroll-area-fade-end-size,
+							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
+						) *
+						var(--scroll-area-fade-end)
+				),
+			transparent 100%
+		);
+		-webkit-mask-image: var(--_scroll-area-mask);
+		mask-image: var(--_scroll-area-mask);
 	}
 
 	[data-scroll-area-viewport][data-scroll-fade-axis='y'] {
-		-webkit-mask-image: linear-gradient(
-			to bottom,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-t-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-b-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
-		mask-image: linear-gradient(
-			to bottom,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-t-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-b-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
+		--_scroll-area-fade-to: to bottom;
+		--_scroll-area-fade-start-size: var(--scroll-fade-t-size);
+		--_scroll-area-fade-end-size: var(--scroll-fade-b-size);
 	}
 
 	[data-scroll-area-viewport][data-scroll-fade-axis='x'] {
-		-webkit-mask-image: linear-gradient(
-			to right,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-s-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-e-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
-		mask-image: linear-gradient(
-			to right,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-s-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-e-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
+		--_scroll-area-fade-to: to right;
+		--_scroll-area-fade-start-size: var(--scroll-fade-s-size);
+		--_scroll-area-fade-end-size: var(--scroll-fade-e-size);
 	}
 
 	/* Start and end are logical: in RTL the start edge is the right one. */
 	[data-scroll-area-viewport][data-scroll-fade-axis='x']:dir(rtl) {
-		-webkit-mask-image: linear-gradient(
-			to left,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-s-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-e-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
-		mask-image: linear-gradient(
-			to left,
-			transparent 0,
-			#000
-				calc(
-					var(
-							--scroll-fade-s-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-start)
-				),
-			#000
-				calc(
-					100% -
-						var(
-							--scroll-fade-e-size,
-							var(--scroll-fade-size, min(12%, calc(var(--spacing, 0.25rem) * 10)))
-						) *
-						var(--scroll-area-fade-end)
-				),
-			transparent 100%
-		);
+		--_scroll-area-fade-to: to left;
 	}
 
 	/* Hide native scrollbars cross-browser; custom thumbs overlay the real scroll container.

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { nextFrame } from '$lib/testing/browser.test-helper.js';
+import { pickUp } from '$lib/testing/drag.test-helper.js';
 import Kanban from './Kanban.svelte';
 
 const columns = ['a', 'b', 'c', 'd'].map((id) => ({
@@ -10,11 +11,11 @@ const columns = ['a', 'b', 'c', 'd'].map((id) => ({
 }));
 
 const root = () => document.querySelector<HTMLElement>('[data-kanban]')!;
+// A dragged column has a copy under the pointer, which is inert.
 const visibleColumns = () =>
-	Array.from(
-		root().querySelectorAll<HTMLElement>('[data-kanban-column]'),
-		(el) => el.dataset.kanbanColumn
-	);
+	[...root().querySelectorAll<HTMLElement>('[data-kanban-column]')]
+		.filter((el) => !el.closest('[inert]'))
+		.map((el) => el.dataset.kanbanColumn);
 
 test('switches between a full board and a single column without replacing the board', async () => {
 	const { rerender } = await render(Kanban, { props: { columns, sortableColumns: false } });
@@ -49,32 +50,17 @@ test('changing columns while dragging cannot leave the removed column on screen'
 	const { rerender } = await render(Kanban, { props: { columns } });
 	await nextFrame();
 	const handle = root().querySelector<HTMLElement>('[data-dnd-handle]')!;
-	const source = handle.closest<HTMLElement>('[draggable="true"]')!;
-	const transfer = new DataTransfer();
-	const start = handle.getBoundingClientRect();
-	const options = {
-		bubbles: true,
-		cancelable: true,
-		clientX: start.left + 10,
-		clientY: start.top + 10,
-		dataTransfer: transfer
-	};
-	handle.dispatchEvent(new PointerEvent('pointerdown', { ...options, isPrimary: true }));
-	source.dispatchEvent(new DragEvent('dragstart', options));
-	await nextFrame();
+	const drag = await pickUp(handle);
 	const target = root().querySelector<HTMLElement>('[data-kanban-column="b"]')!;
 	const rect = target.getBoundingClientRect();
-	const move = { ...options, clientX: rect.right - 10, clientY: rect.top + 10 };
-	target.dispatchEvent(new DragEvent('dragenter', move));
-	target.dispatchEvent(new DragEvent('dragover', move));
-	await nextFrame();
+	await drag.over({ x: rect.right - 10, y: rect.top + 10 }, 1);
 	try {
 		expect(visibleColumns()).toEqual(['b', 'a', 'c', 'd']);
 		await rerender({ columns: [columns[1]] });
 		await nextFrame();
 		expect(visibleColumns()).toEqual(['b']);
 	} finally {
-		source.dispatchEvent(new DragEvent('dragend', move));
+		await drag.cancel();
 	}
 });
 

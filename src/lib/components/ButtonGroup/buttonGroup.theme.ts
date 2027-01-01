@@ -16,6 +16,6 @@ export type ButtonGroupTheme = typeof buttonGroupTheme;
 export type ButtonGroupThemeProps = InferComponentTheme<ButtonGroupTheme>;
 export const setButtonGroupTheme = setComponentTheme<ButtonGroupTheme>('button-group');
 export const useButtonGroupTheme = useComponentTheme<ButtonGroupTheme>(
-	'buttonGroup',
+	'button-group',
 	buttonGroupTheme
 );

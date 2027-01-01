@@ -180,4 +180,6 @@ export type ButtonProps = ButtonPrimitiveProps;
 export type ButtonInternalProps = ButtonPrimitiveProps & {
 	/** DOM id of the surface this button controls while it is open; rendered as `aria-controls`. */
 	controls?: string;
+	/** Heard before the guard that refuses the clicks of a disabled or loading button. */
+	onclickcapture?: HTMLButtonAttributes['onclickcapture'];
 };

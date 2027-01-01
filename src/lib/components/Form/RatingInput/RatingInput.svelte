@@ -11,8 +11,9 @@
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Rating from '../../Rating/Rating.svelte';
 	import Field from '../Field/Field.svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { RatingInputProps } from './ratingInput.props.js';
 
 	let {
@@ -20,15 +21,7 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		max = 5,
 		halfSteps = false,
 		readonly,
@@ -46,51 +39,22 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			// `readonly` is the deprecated spelling, still honoured for one minor.
+			get readOnly() {
+				return rest.readOnly ?? readonly;
+			},
+			type: 'rating'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v),
-		get disabled() {
-			return disabled;
-		},
-		// `readonly` is the deprecated spelling, still honoured for one minor.
-		get readOnly() {
-			return readOnly ?? readonly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'rating'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const t = $derived(useScopedI18n(I18N, i18n));
 
@@ -190,6 +154,7 @@
 </script>
 
 <Field {field} size={rest.size} {theme} {label} labelFor={false} {...rest}>
+	<FieldHiddenInputs {field} value={field.value} />
 	<!-- The Rating display renders the stars; the slider role/aria/keyboard spread here overrides
 	     its read-only defaults, turning it into the form control. -->
 	<Rating

@@ -13,7 +13,7 @@
 	import type { ProgressCircleProps } from './progressCircle.props.js';
 	import { useProgressCircleTheme } from './progressCircle.theme.js';
 	import { useSelectedColor } from '../Theme/theme.state.svelte.js';
-	import { clampRange, rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
+	import { rangeAriaAttributes, resolveRangeValue } from '$lib/utils/range.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 
 	let {
@@ -53,15 +53,7 @@
 		format,
 		locale,
 		indeterminateText: t.progressIndeterminate,
-		getAriaValueText:
-			getAriaValueText &&
-			((formattedValue: string, rawValue: number | null) =>
-				getAriaValueText({
-					value: rawValue === null ? null : clampRange(rawValue, min, max),
-					formattedValue,
-					min,
-					max
-				}))
+		getAriaValueText
 	});
 	const range = $derived(resolveRangeValue(rangeOptions));
 	const aria = $derived(rangeAriaAttributes(rangeOptions));

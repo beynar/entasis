@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
-	import { CHART_I18N } from './chart.tooltip.js';
+	import { CHART_I18N } from './chart.messages.js';
 </script>
 
 <script lang="ts" generics="TRow extends object">
@@ -181,7 +181,7 @@
 				class="bg-surface-floating text-neutral hover:bg-neutral-muted focus-visible:ring-focus/50 raised-1 absolute top-2 right-2 z-20 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
 				onclick={chart.viewportState.reset}
 			>
-				Reset zoom
+				{t.chartResetZoom}
 			</button>
 		{/if}
 	</div>

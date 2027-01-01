@@ -1,11 +1,8 @@
 import { isCollapsed, type Editor } from 'edytor/core';
 import type { AnchoredReference } from '../anchored-reference.js';
 
-export type TriggerKind = 'command' | 'mention' | 'skill' | (string & {});
-
 /** An open trigger: its character and query, in block offsets (an inline atom counts 1). */
 export type TriggerState = {
-	kind: TriggerKind;
 	trigger: string;
 	query: string;
 	blockId: string;
@@ -31,7 +28,7 @@ export function createCaretAnchor(rootElement: HTMLElement | null): AnchoredRefe
 }
 
 /** The text between the last inline atom (or the block's start) and `offset`, and where it starts. */
-function textSegmentBefore(editor: Editor, blockId: string, offset: number) {
+export function textSegmentBefore(editor: Editor, blockId: string, offset: number) {
 	let position = 0;
 	let segmentStart = 0;
 	let text = '';
@@ -65,7 +62,6 @@ export function readTriggerState(
 	const leading = match[1] ?? '';
 	const trigger = match[2];
 	return {
-		kind: getTriggerKind(trigger),
 		trigger,
 		query: match[3] ?? '',
 		blockId: point.block,
@@ -80,20 +76,12 @@ export function isSameTriggerState(
 ) {
 	if (!currentMenu || !nextMenu) return currentMenu === nextMenu;
 	return (
-		currentMenu.kind === nextMenu.kind &&
 		currentMenu.trigger === nextMenu.trigger &&
 		currentMenu.query === nextMenu.query &&
 		currentMenu.blockId === nextMenu.blockId &&
 		currentMenu.startOffset === nextMenu.startOffset &&
 		currentMenu.endOffset === nextMenu.endOffset
 	);
-}
-
-function getTriggerKind(trigger: string): TriggerKind {
-	if (trigger === '/') return 'command';
-	if (trigger === '$') return 'skill';
-	if (trigger === '@') return 'mention';
-	return trigger;
 }
 
 function normalizeTriggerCharacters(triggerCharacters: string[]) {

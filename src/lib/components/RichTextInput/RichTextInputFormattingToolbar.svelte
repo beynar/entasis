@@ -303,7 +303,10 @@
 			// Read as given: no browser global may be touched while rendering (server rendering).
 			shiftBoundary: selectionTarget ?? null
 		}}
-		onAfterClose={() => onSelectionClose?.()}
+		onAfterClose={() => {
+			if (isEditingLink) closeLinkEdit();
+			onSelectionClose?.();
+		}}
 		children={isEditingLink ? linkEditor : undefined}
 		{@attach restoreSelectionFocusOnEscape}
 	/>

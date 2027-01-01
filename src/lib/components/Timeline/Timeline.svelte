@@ -77,7 +77,6 @@
 		enableHoverFocus: false,
 		focusableContainer: false,
 		// Escape stays with whatever contains the timeline (a dialog closes on it).
-		preventKeyboardDefault: false,
 		defaultFocusedIndex: () => {
 			let index = resolvedItems.findIndex(
 				(entry) => entry.value === selectedValue && isSelectable(entry)

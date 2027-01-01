@@ -349,8 +349,7 @@ const viewportExceptions = new Map([
 	[
 		'src/lib/components/Form/DateSelector/',
 		'Lives inside a content-sized Popover; inline-size containment would collapse the panel it sizes'
-	],
-	['src/lib/components/DesignSystem/', 'Docs-only palette page, not a shipped component']
+	]
 ]);
 const usedViewportExceptions = new Set();
 
@@ -943,8 +942,8 @@ async function inspectSource(filename, source) {
 	};
 	const visit = (node) => {
 		// The layout rule applies to every string literal in the file, not just the ones hung off an
-		// exported theme: a class list assembled in a plain helper (`sidebar-layout.ts`, an
-		// `inputActionButton.ts`) reaches the DOM exactly like a theme part, and the `.theme.ts`-only
+		// exported theme: a class list assembled in a plain helper (`sidebar-layout.ts`)
+		// reaches the DOM exactly like a theme part, and the `.theme.ts`-only
 		// sweep below would never see it. String literals only — AST, not a regex over the source —
 		// so the `md:`/`lg:` that the root-recipe comments quote when they document what they replaced
 		// is prose, not a class.

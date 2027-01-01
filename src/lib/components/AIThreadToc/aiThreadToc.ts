@@ -1,6 +1,5 @@
 import type {
 	AIThreadItem,
-	AIThreadScrollBehavior,
 	AIThreadTocEntry,
 	AIThreadTocPin,
 	AIThreadTocState
@@ -25,8 +24,8 @@ type BuildAIThreadTocStateOptions = {
 	estimateSize: number;
 	getItemOffset: (index: number) => number | undefined;
 	getItemSize: (index: number) => number | undefined;
-	scrollToIndex: (index: number, behavior: AIThreadScrollBehavior) => void;
-	scrollToOffset: (offset: number, behavior: AIThreadScrollBehavior) => void;
+	scrollToIndex: (index: number) => void;
+	scrollToOffset: (offset: number) => void;
 };
 
 type CompactAIThreadTocOptions = {
@@ -67,11 +66,11 @@ export function buildAIThreadTocState<TMessage extends AIThreadItem>(
 		visibleEndOffset,
 		scrollToIndex(index) {
 			if (!Number.isFinite(index)) return;
-			options.scrollToIndex(Math.trunc(index), 'instant');
+			options.scrollToIndex(Math.trunc(index));
 		},
 		scrollToOffset(offset) {
 			if (!Number.isFinite(offset)) return;
-			options.scrollToOffset(clamp(offset, 0, totalSize), 'instant');
+			options.scrollToOffset(clamp(offset, 0, totalSize));
 		}
 	};
 }

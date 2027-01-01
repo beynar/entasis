@@ -31,6 +31,18 @@ export const setFieldFormAttribute = (field: object, read: () => string | undefi
 export const getFieldFormAttribute = (field: object): string | undefined =>
 	formAttributes.get(field)?.();
 
+/**
+ * The name a field submits under, if any. FieldState names an unnamed field `${type}-input-${id}`
+ * so Form wiring stays unique; only a name the app gave, directly or through Form, is submitted, as
+ * for a native control.
+ */
+export const getSubmittedName = (field: {
+	name: string;
+	type: string;
+	id: string;
+}): string | undefined =>
+	field.name === `${field.type}-input-${field.id}` ? undefined : field.name;
+
 // Inputs, selects and textareas, plus the buttons that submit or reset on their own say-so. A
 // button without a `type` is left alone: with a `form` attribute it would turn into a submit
 // button of that form, and a button needs none to work as `type="button"`.

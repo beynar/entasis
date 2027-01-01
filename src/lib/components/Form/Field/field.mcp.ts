@@ -161,6 +161,9 @@ aria-required from Field; native inputs keep their required attribute. Button-ro
 
 Every Field control also works inside a plain <form>, such as a SvelteKit form action.
 
+- What each control sends: its value under the field's name. Dates go as ISO days or date-times,
+  a range as two of them, a KeyValueInput as JSON text, a VoiceInput as a file named
+  recording.<extension>.
 - form: the id of the native form a field submits with when it is rendered outside that form,
   like the HTML form attribute. Every input prop type accepts it; Field gives it to the field's
   native controls and hidden inputs.

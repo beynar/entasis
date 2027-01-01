@@ -24,7 +24,8 @@
 	import Field from '../Field/Field.svelte';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { createFieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
+	import { type FieldValidatorResult } from '../Field/field.state.svelte.js';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import type { FieldValue } from '../Field/field.js';
 	import type { SelectOption, SelectProps, SelectValue } from './select.props.js';
@@ -52,20 +53,12 @@
 		onAfterOpen,
 		onAfterClose,
 		mobileSheet = false,
-		required = false,
 		placeholder,
 		i18n,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
 		id: idProp,
 		size = 'normal',
 		density: densityProp,
-		onValidate,
-		onValueChange,
-		visible,
 		items,
 		item,
 		filter,
@@ -119,53 +112,28 @@
 	);
 
 	type Value = FieldValue<'select' | 'select-multiple'>;
-	const field = createFieldState<'select' | 'select-multiple'>({
-		id,
-		get value() {
-			return value as Value | null | undefined;
+	const field = createInputField<'select' | 'select-multiple'>(
+		() => rest,
+		{
+			id,
+			get onValueChange() {
+				return rest.onValueChange as ((value: Value | null) => void) | undefined;
+			},
+			get onValidate() {
+				return rest.onValidate as ((value: Value) => FieldValidatorResult) | undefined;
+			},
+			// Fixed for the life of the field: a Select does not change what it holds.
+			type: untrack(() => multiple) ? 'select-multiple' : 'select'
 		},
-		set value(v) {
-			value = v as SelectValue<Multiple> | undefined;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		get onValueChange() {
-			return onValueChange as ((value: Value | null) => void) | undefined;
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate as ((value: Value) => FieldValidatorResult) | undefined;
-		},
-		get visible() {
-			return visible;
-		},
-		// Fixed for the life of the field: a Select does not change what it holds.
-		type: untrack(() => multiple) ? 'select-multiple' : 'select'
-	});
+		{
+			value: [
+				() => value as Value | null | undefined,
+				(v) => (value = v as SelectValue<Multiple> | undefined)
+			],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const layout = useTheme();
 	const sheet = $derived(mobileSheet && layout.isMobile);
@@ -503,7 +471,7 @@
 				</span>
 				{@render caretDownIcon({ class: classes.triggerIcon({ size }) })}
 			</button>
-			{#if name || required || (autocomplete && !multiple)}
+			{#if rest.name || rest.required || (autocomplete && !multiple)}
 				<!-- Beside the trigger, not in it: what a native form submits (one input per value), what a
 				     browser autofills, and the stand-in that blocks a native submit while a required Select
 				     is empty. -->

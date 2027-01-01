@@ -7,14 +7,13 @@
 
 <script lang="ts" generics="TData = unknown">
 	import { untrack, type Snippet } from 'svelte';
-	import { fromAction, type Attachment } from 'svelte/attachments';
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import MapMarkerDefault from './MapMarkerDefault.svelte';
 	import MapMarkerPopup from './MapMarkerPopup.svelte';
 	import MapMarkerTooltip from './MapMarkerTooltip.svelte';
-	import {
-		applyMapMarkerTriggerAccessibility,
-		resetMarkerRootAccessibility
-	} from './map-marker-accessibility.js';
+	import { applyMapMarkerTriggerAccessibility } from './map-marker-accessibility.js';
+	import { mapElement } from './map-marker-attachment.js';
 	import { getPlainHtmlText } from './map-html.js';
 	import type { MapMarker } from './map-data.js';
 	import type {
@@ -22,7 +21,7 @@
 		MapMarkerSnippetArg,
 		MapMarkerTooltipContentArg
 	} from './map-types.js';
-	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
+	import type { MapLibreMap, MapLibreMarkerConstructor } from './maplibre-types.js';
 
 	type Props<TData = unknown> = {
 		map: MapLibreMap;
@@ -32,12 +31,6 @@
 		popup?: boolean | Snippet<[MapMarkerPopupContentArg<TData>]>;
 		tooltip?: boolean | Snippet<[MapMarkerTooltipContentArg<TData>]>;
 		onMarkerClick?: (marker: MapMarker<TData>) => void;
-	};
-
-	type MarkerAttachmentParams = {
-		map: MapLibreMap;
-		Marker: MapLibreMarkerConstructor;
-		lngLat: [number, number];
 	};
 
 	let { map, Marker, marker, content, popup, tooltip, onMarkerClick }: Props<TData> = $props();
@@ -120,46 +113,9 @@
 		};
 	}
 
-	function createMarker(node: HTMLDivElement, params: MarkerAttachmentParams): MapLibreMarker {
-		const markerInstance = new params.Marker({ element: node, anchor: 'bottom' })
-			.setLngLat(params.lngLat)
-			.addTo(params.map);
-		resetMarkerRootAccessibility(node);
-		return markerInstance;
-	}
-
-	function attachMarkerAction(node: HTMLDivElement, params: MarkerAttachmentParams) {
-		let currentParams = params;
-		let markerInstance = createMarker(node, currentParams);
-
-		node.addEventListener('click', handleContainerClick);
-
-		return {
-			update(nextParams: MarkerAttachmentParams) {
-				const shouldRecreateMarker =
-					nextParams.map !== currentParams.map || nextParams.Marker !== currentParams.Marker;
-
-				if (shouldRecreateMarker) {
-					markerInstance.remove();
-					markerInstance = createMarker(node, nextParams);
-				} else {
-					markerInstance.setLngLat(nextParams.lngLat);
-				}
-
-				currentParams = nextParams;
-			},
-			destroy() {
-				node.removeEventListener('click', handleContainerClick);
-				markerInstance.remove();
-			}
-		};
-	}
-
-	const attachMarker: Attachment<HTMLDivElement> = fromAction(attachMarkerAction, () => ({
-		map,
-		Marker,
-		lngLat
-	}));
+	const attachMarker = mapElement('bottom', () => ({ map, Marker, lngLat }));
+	// On the node itself, below the map: the map must not take the press for its own.
+	const attachClick: Attachment<HTMLDivElement> = (node) => on(node, 'click', handleContainerClick);
 </script>
 
 {#snippet markerVisual()}
@@ -205,7 +161,12 @@
 	{/if}
 {/snippet}
 
-<div {@attach attachMarker} data-slot="map-marker" class="flex flex-col items-center">
+<div
+	{@attach attachMarker}
+	{@attach attachClick}
+	data-slot="map-marker"
+	class="flex flex-col items-center"
+>
 	{#if hasPopup && popupContent}
 		<MapMarkerPopup args={snippetArg} content={popupContent} bind:open={popupOpen}>
 			{#snippet children(popupAttach)}

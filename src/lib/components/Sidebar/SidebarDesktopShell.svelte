@@ -454,8 +454,8 @@
 				className:
 					activityBar &&
 					(side === 'left'
-						? '!left-[var(--sidebar-activity-offset,3rem)]'
-						: '!right-[var(--sidebar-activity-offset,3rem)]')
+						? '!start-[var(--sidebar-activity-offset,3rem)]'
+						: '!end-[var(--sidebar-activity-offset,3rem)]')
 			})}
 			onpointerenter={() => {
 				if (!resize.isEdgeRevealSuppressed) edgeRevealed = true;

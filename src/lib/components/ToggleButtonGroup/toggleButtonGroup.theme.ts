@@ -44,6 +44,6 @@ export type ToggleButtonGroupThemeProps = InferComponentTheme<ToggleButtonGroupT
 export const setToggleButtonGroupTheme =
 	setComponentTheme<ToggleButtonGroupTheme>('toggle-button-group');
 export const useToggleButtonGroupTheme = useComponentTheme<ToggleButtonGroupTheme>(
-	'toggleButtonGroup',
+	'toggle-button-group',
 	toggleButtonGroupTheme
 );

@@ -65,7 +65,6 @@ const INTERACTIVE_KEYBOARD_OWNERS =
 	'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const isFiniteNumber = (value: number) => Number.isFinite(value);
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const shouldIgnoreMediaKeydown = (event: KeyboardEvent) => {
@@ -146,16 +145,12 @@ export abstract class MediaPlayerState<
 		const mediaElement = this.mediaElement;
 		if (!mediaElement) return;
 		if (!this.hasLoadedMetadata && mediaElement.readyState >= 1) {
-			this.hasLoadedMetadata = true;
-			this.isLoading = false;
-			this.error = null;
-			this.refreshMediaState();
-			this.callbacks.onDurationChange?.(this.snapshot);
+			this.handleLoadedMetadata();
 		}
 
 		mediaVolume.sync(mediaElement, { volume: this.volume, muted: this.muted });
 		if (mediaElement.loop !== this.loop) mediaElement.loop = this.loop;
-		if (this.hasLoadedMetadata && isFiniteNumber(this.currentTime)) {
+		if (this.hasLoadedMetadata && Number.isFinite(this.currentTime)) {
 			const nextTime = this.getClampedTime(this.currentTime);
 			if (Math.abs(mediaElement.currentTime - nextTime) > 0.35) mediaElement.currentTime = nextTime;
 		}
@@ -164,8 +159,9 @@ export abstract class MediaPlayerState<
 	refreshMediaState() {
 		const mediaElement = this.mediaElement;
 		if (!mediaElement) return;
-		this.currentTime = mediaElement.currentTime || 0;
-		this.duration = isFiniteNumber(mediaElement.duration) ? mediaElement.duration : 0;
+		// Until the file is there, the time asked for is the one to start from.
+		if (this.hasLoadedMetadata) this.currentTime = mediaElement.currentTime || 0;
+		this.duration = Number.isFinite(mediaElement.duration) ? mediaElement.duration : 0;
 		this.buffered = this.getBufferedEnd(mediaElement);
 		this.volume = mediaElement.volume;
 		this.muted = mediaElement.muted;
@@ -180,8 +176,8 @@ export abstract class MediaPlayerState<
 		const requestedTime = this.currentTime;
 		const mediaElement = this.requireMediaElement();
 		this.hasLoadedMetadata = true;
-		this.duration = isFiniteNumber(mediaElement.duration) ? mediaElement.duration : 0;
-		if (isFiniteNumber(requestedTime) && requestedTime > 0) {
+		this.duration = Number.isFinite(mediaElement.duration) ? mediaElement.duration : 0;
+		if (Number.isFinite(requestedTime) && requestedTime > 0) {
 			mediaElement.currentTime = this.getClampedTime(requestedTime);
 		}
 		this.isLoading = false;
@@ -256,6 +252,12 @@ export abstract class MediaPlayerState<
 		this.isLoading = false;
 	};
 
+	/** A failed `<source>` says so itself, and the element nothing once the last one has failed. */
+	handleSourceError = (event: Event) => {
+		const sources = this.mediaElement?.querySelectorAll('source');
+		if (sources?.[sources.length - 1] === event.currentTarget) this.handleError();
+	};
+
 	handleKeydown = (event: KeyboardEvent) => {
 		if (this.disabled || hasShortcutModifier(event) || shouldIgnoreMediaKeydown(event)) return;
 		const key = event.key.toLowerCase();
@@ -321,7 +323,8 @@ export abstract class MediaPlayerState<
 	seekTo(time: number) {
 		this.requireEnabled();
 		const mediaElement = this.requireMediaElement();
-		mediaElement.currentTime = this.getClampedTime(time);
+		this.currentTime = this.getClampedTime(time);
+		mediaElement.currentTime = this.currentTime;
 		this.refreshMediaState();
 	}
 

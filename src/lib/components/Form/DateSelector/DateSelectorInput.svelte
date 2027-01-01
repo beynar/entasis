@@ -2,8 +2,10 @@
 	import { untrack } from 'svelte';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
+	import { toFormDays } from '../Calendar/calendar.dates.js';
 	import Field from '../Field/Field.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
+	import { createInputField } from '../Field/inputField.js';
 	import type { FieldValue } from '../Field/field.js';
 	import DateSelector from './DateSelector.svelte';
 	import type {
@@ -24,14 +26,6 @@
 		onOpenChange,
 		mode = 'date' as Mode,
 		granularity,
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		theme,
 		closeOnSelect,
 		presets,
@@ -65,54 +59,26 @@
 	// The author's `id` names the selector popover, as on DateSelector; the field keeps its own.
 	const id = $props.id();
 
-	const field = createFieldState<FieldType>({
-		id,
-		get value() {
-			return value as unknown as FieldValue<FieldType> | null;
+	const field = createInputField<FieldType>(
+		() => rest,
+		{
+			id,
+			onValueChange: (nextValue) => {
+				rest.onValueChange?.(nextValue as Parameters<NonNullable<typeof rest.onValueChange>>[0]);
+			},
+			get type() {
+				return (mode === 'date' ? 'date' : 'calendar-range') as FieldType;
+			}
 		},
-		set value(nextValue) {
-			value = nextValue as typeof value;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(nextErrors: string[] | boolean) {
-			errors = nextErrors;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (nextValue) => {
-			onValueChange?.(nextValue as Parameters<NonNullable<typeof onValueChange>>[0]);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return (mode === 'date' ? 'date' : 'calendar-range') as FieldType;
+		{
+			value: [
+				() => value as unknown as FieldValue<FieldType> | null,
+				(nextValue) => (value = nextValue as typeof value)
+			],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 
 	// The selector panel is portaled, so focus moving into it looks like a focus
 	// loss from here. Treat "popover open" as focused alongside real focus-within.
@@ -123,6 +89,7 @@
 </script>
 
 <Field as="fieldset" {field} {size} theme={theme?.field} {...rest}>
+	<FieldHiddenInputs {field} value={toFormDays(field.value)} />
 	<!-- display:contents wrapper: zero layout impact, catches bubbled focus on the trigger. -->
 	<div
 		class="contents"

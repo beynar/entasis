@@ -507,7 +507,7 @@
 							{...targetBind(s.key)}
 							onclick={(e) => inter.clickSlot(s.dropTarget, view, e)}
 							{@attach regTarget(s.key)}
-							{@attach disabled ? null : inter.registerTarget(s.dropTarget)}
+							{@attach disabled ? null : inter.dropTarget(s.dropTarget)}
 						></button>
 					{/each}
 

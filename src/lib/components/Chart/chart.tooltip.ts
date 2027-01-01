@@ -19,25 +19,7 @@ import type {
 	ChartTooltipDefinition,
 	ChartTooltipField
 } from './chart.props.js';
-import type { Messages } from '$lib/i18n/en.js';
-import * as en from '$lib/i18n/en.messages.js';
-
-/** The English words of the tooltip and the legend; Chart spreads them into its own. */
-export const CHART_I18N = {
-	chartSeriesVisibility: en.chartSeriesVisibility,
-	chartLegend: en.chartLegend,
-	chartGroup: en.chartGroup,
-	chartInterval: en.chartInterval,
-	chartMean: en.chartMean,
-	chartMedian: en.chartMedian,
-	chartQuartiles: en.chartQuartiles,
-	chartSamples: en.chartSamples,
-	chartShare: en.chartShare,
-	chartWhiskers: en.chartWhiskers,
-	valueLabel: en.valueLabel
-};
-
-export type ChartMessages = Pick<Messages, keyof typeof CHART_I18N>;
+import { CHART_I18N, type ChartMessages } from './chart.messages.js';
 
 const GROUPED_TOOLTIP_PLACEMENTS = ['top', 'right', 'left', 'bottom'] as const;
 const PROPORTION_VALUE_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -123,7 +105,9 @@ export function compileChartTooltip<TRow extends object>(
 	if (specialization?.type === 'relation') {
 		content = (points, context) => compileRelationTooltip(points, context, messages);
 	}
-	if (specialization?.type === 'hexbin') content = compileHexbinTooltip;
+	if (specialization?.type === 'hexbin') {
+		content = (points, context) => compileHexbinTooltip(points, context, messages);
+	}
 
 	return {
 		focus,
@@ -295,7 +279,8 @@ function compileEmpiricalDistributionTooltip<TRow extends object>(
 
 function compileHexbinTooltip<TRow extends object>(
 	points: readonly ChartPoint<TRow>[],
-	context: ChartTooltipContentContext
+	context: ChartTooltipContentContext,
+	messages: ChartMessages
 ): ChartTooltipContent {
 	const point = points.find((candidate) => isHexbinDatum(candidate.datum));
 	if (!point || !isHexbinDatum(point.datum)) {
@@ -303,7 +288,7 @@ function compileHexbinTooltip<TRow extends object>(
 	}
 	const bin: ChartHexbinDatum = point.datum;
 	return {
-		title: `${bin.count} observation${bin.count === 1 ? '' : 's'}`,
+		title: messages.chartObservations(bin.count),
 		color: point.color,
 		rows: [
 			{ label: 'x', value: context.formatX(bin.x) },

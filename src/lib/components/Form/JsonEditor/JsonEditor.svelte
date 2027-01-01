@@ -26,11 +26,8 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import {
-		createFieldState,
-		type FieldState,
-		type FieldValidatorResult
-	} from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
+	import { type FieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
 	import JsonEditorNode from './JsonEditorNode.svelte';
 	import JsonEditorRaw from './JsonEditorRaw.svelte';
 	import type { JsonEditorControl, JsonEditorMode, JsonEditorProps } from './jsonEditor.props.js';
@@ -52,16 +49,8 @@
 
 		api = $bindable(),
 		schema,
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
 		onModeChange,
 		onIssuesChange,
-		visible,
 		validationMode,
 		size = 'small',
 		density: densityProp,
@@ -96,55 +85,27 @@
 		() => 'tree'
 	);
 
-	const field: FieldState<'json'> = createFieldState<'json'>({
-		id,
-		get value() {
-			return value;
+	const field: FieldState<'json'> = createInputField<'json'>(
+		() => rest,
+		{
+			id,
+			onValueChange: (next) => {
+				rest.onValueChange?.(next ?? null);
+			},
+			get onValidate() {
+				return checkValue;
+			},
+			get validationMode() {
+				return validationMode;
+			},
+			type: 'json'
 		},
-		set value(next) {
-			value = next;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(next: string[] | boolean) {
-			errors = next;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(next: boolean) {
-			focused = next;
-		},
-		onValueChange: (next) => {
-			onValueChange?.(next ?? null);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return checkValue;
-		},
-		get visible() {
-			return visible;
-		},
-		get validationMode() {
-			return validationMode;
-		},
-		type: 'json'
-	});
+		{
+			value: [() => value, (next) => (value = next)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	// The controls of the rows belong to this editor, not to a Form around it: only the whole value
 	// is a field of that Form.
@@ -250,7 +211,7 @@
 		editor.reveal();
 		const count: number = editor.issues.length;
 		if (count > 0) return t.jsonIssueCount(count);
-		return onValidate?.(next);
+		return rest.onValidate?.(next);
 	}
 
 	const validate = () => {

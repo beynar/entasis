@@ -141,3 +141,9 @@ export const describeFieldIssue = (
 		? messages.required
 		: messages.invalid;
 };
+
+/** The messages of one or several, without the empty ones. */
+export const toMessages = (messages: string | string[] | null | undefined): string[] =>
+	(Array.isArray(messages) ? messages : messages ? [messages] : []).filter(
+		(message) => typeof message === 'string' && message !== ''
+	);

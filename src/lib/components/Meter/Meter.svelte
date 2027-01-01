@@ -11,13 +11,9 @@
 	import { useMeterTheme } from './meter.theme.js';
 	import Slot from '../Slot/Slot.svelte';
 	import { useSpringState } from '$lib/utils/spring.svelte.js';
-	import {
-		clampRange,
-		formatRangeValue,
-		rangeAriaAttributes,
-		toPercent
-	} from '$lib/utils/range.js';
+	import { formatRangeValue, rangeAriaAttributes, toPercent } from '$lib/utils/range.js';
 	import { untrack } from 'svelte';
+	import type { Spring } from 'svelte/motion';
 
 	let {
 		value,
@@ -76,20 +72,15 @@
 	const finiteValue = (stepValue: number) => (Number.isFinite(stepValue) ? stepValue : min);
 	const percentOf = (stepValue: number) => toPercent(finiteValue(stepValue), min, max);
 
-	const createMeterSprings = (steps: MeterStep<T>[]) =>
-		steps.map((step) => ({ width: spring(percentOf(step.value)) }));
-
-	let springs = $state(untrack(() => createMeterSprings(meterSteps)));
+	// One per segment, made when the segment is first drawn.
+	const springs: Spring<number>[] = [];
+	const springOf = (index: number) =>
+		(springs[index] ??= untrack(() => spring(percentOf(meterSteps[index].value))));
 
 	$effect(() => {
-		const currentSteps = meterSteps;
-		if (springs.length !== currentSteps.length) {
-			springs = createMeterSprings(currentSteps);
-			return;
-		}
-		for (const [index, step] of currentSteps.entries()) {
-			springs[index].width.set(percentOf(step.value), { soft });
-		}
+		const widths = meterSteps.map((step) => percentOf(step.value));
+		springs.length = Math.min(springs.length, widths.length);
+		springs.forEach((width, index) => width.set(widths[index], { soft }));
 	});
 
 	const classes = $derived(useMeterTheme(theme));
@@ -109,18 +100,7 @@
 	});
 	const valueText = (step: MeterStep<T>) => formatRangeValue(rangeOptions(step.value));
 	const ariaValues = (step: MeterStep<T>) =>
-		rangeAriaAttributes({
-			...rangeOptions(step.value),
-			getAriaValueText:
-				getAriaValueText &&
-				((formattedValue, rawValue) =>
-					getAriaValueText({
-						value: clampRange(rawValue ?? min, min, max),
-						formattedValue,
-						min,
-						max
-					}))
-		});
+		rangeAriaAttributes({ ...rangeOptions(step.value), getAriaValueText });
 	const rootAria = $derived(stacked ? undefined : ariaValues(meterSteps[0]));
 	// A custom `header` replaces the rendered label, so a string label still names the meter
 	// directly. A single segment object can name it with its own label; the catalog name is the
@@ -147,18 +127,16 @@
 			? undefined
 			: labelsPositions.includes('top') && labelsPositions.includes('bottom')
 				? 'both'
-				: labelsPositions.includes('top')
-					? 'top'
-					: undefined
+				: labelsPositions[0]
 	);
 </script>
 
 {#snippet meter(index: number, meter: MeterStep<T>)}
-	{@const spring = springs[index]}
+	{@const width = springOf(index)}
 	{@const aria = stacked ? ariaValues(meter) : undefined}
 	<div
 		data-first={index === 0}
-		data-last={index === springs.length - 1}
+		data-last={index === meterSteps.length - 1}
 		data-color={meter.color ?? color}
 		role={stacked ? 'meter' : undefined}
 		aria-label={stacked ? meter.label || t.meterSegment(index + 1, meterSteps.length) : undefined}
@@ -166,8 +144,8 @@
 		aria-valuemax={aria?.['aria-valuemax']}
 		aria-valuenow={aria?.['aria-valuenow']}
 		aria-valuetext={aria?.['aria-valuetext']}
-		style:width="{spring.width.current}%"
-		class={classes.container({ first: index === 0, last: index === springs.length - 1 })}
+		style:width="{width.current}%"
+		class={classes.container({ first: index === 0, last: index === meterSteps.length - 1 })}
 	>
 		{#snippet indicatorContent()}
 			<TextFit>{valueText(meter)}</TextFit>

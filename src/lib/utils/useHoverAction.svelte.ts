@@ -10,6 +10,8 @@ type HoverActionHandlerOptions = {
 	delay?: number | (() => number | undefined);
 	ignorePointerTypes?: readonly string[];
 	skipDisabled?: boolean;
+	/** A mouse already over the element enters it as it moves: what opens may have come after it. */
+	joins?: boolean;
 	group?: () => HoverIntentGroup | null | undefined;
 	isOpen?: () => boolean;
 	contains?: (node: Node) => boolean;
@@ -154,6 +156,11 @@ export const useHoverAction = (props: HoverActionHandlerOptions) => {
 					on(ref, 'pointerenter', recordType),
 					on(ref, 'pointerdown', recordType),
 					on(ref, 'mouseenter', (e) => enter(ref, t, e)),
+					on(ref, 'pointermove', (e) => {
+						if (!props.joins || t.inside || e.pointerType !== 'mouse') return;
+						recordType(e);
+						enter(ref, t, e);
+					}),
 					on(ref, 'mouseleave', (e) => leave(t, e)),
 					on(ref, 'mouseout', (e) => {
 						if (!(e.relatedTarget instanceof Node && ref.contains(e.relatedTarget))) leave(t, e);

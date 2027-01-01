@@ -59,8 +59,6 @@ export const useRovingRegistry = <Key>(options: RovingRegistryOptions<Key>) => {
 	};
 };
 
-export type RovingRegistry<Key> = ReturnType<typeof useRovingRegistry<Key>>;
-
 export const clampRovingKey = <Key>(
 	previous: readonly Key[],
 	key: Key,

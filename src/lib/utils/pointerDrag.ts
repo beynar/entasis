@@ -18,15 +18,19 @@ export type PointerDragPayload<Node extends HTMLElement = HTMLElement> = {
 
 export type PointerDragActivation = Readonly<{
 	distancePx: number;
-	touchDelayMs: number;
+	/** How long a finger holds still first. Left out, a finger starts by distance, as a mouse does. */
+	touchDelayMs?: number;
 	touchTolerancePx: number;
 }>;
 
 export type PointerDragOptions<Node extends HTMLElement = HTMLElement> = {
 	disabled?: () => boolean;
 	canStart?: (event: PointerEvent) => boolean;
+	/** What a press is on: it selects no text until it ends, and a finger resting there opens no menu. */
+	pressed?: (event: PointerEvent) => HTMLElement;
 	moveTolerance?: number;
-	activation?: () => PointerDragActivation | undefined;
+	/** What turns this press into a drag; asked once, as it begins. */
+	activation?: (event: PointerEvent) => PointerDragActivation | undefined;
 	capture?: 'immediate' | 'on-activate';
 	shouldActivate?: (payload: PointerDragPayload<Node>) => boolean;
 	axis?: () => 'x' | 'y' | undefined;
@@ -51,14 +55,28 @@ type Session<Node extends HTMLElement> = {
 	startX: number;
 	startY: number;
 	startTarget: EventTarget | null;
+	pressedAt: number;
 	lastEvent: PointerEvent;
 	hasMoved: boolean;
 	isActive: boolean;
 	usesActivation: boolean;
+	act: PointerDragActivation | undefined;
 	activationTimer: number | null;
-	detachWindowEnd: (() => void) | null;
+	offs: (() => void)[];
 	attribution: 'pending' | 'attributed' | 'spent';
 };
+
+/** A pointer made by code cannot be captured, and needs not be. */
+const capture = (node: HTMLElement, pointerId: number) => {
+	try {
+		node.setPointerCapture(pointerId);
+	} catch {
+		// Not a pointer of the browser.
+	}
+};
+
+/** A finger let go this long after its press, in milliseconds, did not mean to tap. */
+const LONG_PRESS = 500;
 
 export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 	options: PointerDragOptions<Node>
@@ -119,8 +137,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 		clearTimer(s);
 		offEscape?.();
 		offEscape = null;
-		s.detachWindowEnd?.();
-		s.detachWindowEnd = null;
+		for (const off of s.offs.splice(0)) off();
 		if (session === s) session = null;
 		if (s.node.hasPointerCapture?.(s.pointerId)) s.node.releasePointerCapture(s.pointerId);
 	};
@@ -148,16 +165,41 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 				},
 				{ capture: true }
 			);
-		if (options.capture === 'on-activate') {
-			try {
-				s.node.setPointerCapture(s.pointerId);
-			} catch {
-				// Best-effort capture for synthetic events.
-			}
-		}
+		if (options.capture === 'on-activate') capture(s.node, s.pointerId);
 		if (options.stopPropagation) event.stopPropagation();
 		event.preventDefault();
 		return true;
+	};
+
+	const still = ({ style }: HTMLElement, { pointerType }: PointerEvent, s: Session<Node>) => {
+		const touch = pointerType === 'touch';
+		const { userSelect, webkitUserSelect } = style;
+		if (touch) {
+			style.userSelect = style.webkitUserSelect = 'none';
+			style.setProperty('-webkit-touch-callout', 'none');
+		}
+		return [
+			() => {
+				if (!touch) return;
+				Object.assign(style, { userSelect, webkitUserSelect });
+				style.removeProperty('-webkit-touch-callout');
+			},
+			on(s.node, 'selectstart', (event) => event.preventDefault()),
+			on(
+				s.node,
+				'contextmenu',
+				(event) => {
+					if (!touch) return cancel(s.lastEvent, s);
+					event.preventDefault();
+					if (s.isActive) event.stopPropagation();
+				},
+				{ capture: true }
+			)
+		];
+	};
+
+	const holdPage = (event: Event) => {
+		if (session?.isActive) event.preventDefault();
 	};
 
 	const promote = (event: PointerEvent, s: Session<Node>) => {
@@ -172,6 +214,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 		const s = session;
 		const payload = getPayload(event, s);
 		finish(s);
+		dragged ||= s.isActive && event.timeStamp - s.pressedAt > LONG_PRESS;
 		if (s.isActive) options.onEnd?.(payload);
 		else options.onCancel?.(payload);
 	};
@@ -199,33 +242,46 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 					startX: event.clientX,
 					startY: event.clientY,
 					startTarget: event.target,
+					pressedAt: event.timeStamp,
 					lastEvent: event,
 					hasMoved: false,
 					isActive: false,
 					usesActivation: false,
+					act: options.activation?.(event),
 					activationTimer: null,
-					detachWindowEnd: null,
+					offs: [],
 					attribution: 'pending'
 				};
 				const deferCapture = options.capture === 'on-activate';
-				if (!deferCapture) node.setPointerCapture(event.pointerId);
+				if (!deferCapture) capture(node, event.pointerId);
 				session = next;
-				if (deferCapture) {
-					const offUp = on(window, 'pointerup', end);
-					const offCancel = on(window, 'pointercancel', abort);
-					next.detachWindowEnd = () => {
-						offUp();
-						offCancel();
-					};
-				}
+				if (deferCapture)
+					next.offs.push(
+						on(window, 'pointerup', end),
+						on(window, 'pointercancel', abort),
+						// A quick pointer is off a small node before it has gone far enough to be a drag.
+						on(window, 'pointermove', (event) => {
+							if (!event.composedPath().includes(node)) move(event);
+						})
+					);
+				if (options.pressed) next.offs.push(...still(options.pressed(event), event, next));
 				options.onDown?.(getPayload(event, next));
-				const act = options.activation?.();
+				// What the finger is on may leave the page during the drag, and its touches with it.
+				if (
+					event.pointerType === 'touch' &&
+					options.preventTouchMove !== false &&
+					event.target !== node
+				)
+					next.offs.push(
+						on(event.target as HTMLElement, 'touchmove', holdPage, { passive: false })
+					);
+				const { act } = next;
 				if (!act && !options.shouldActivate) {
 					if (!activate(event, next)) cancel(event, next);
 					return;
 				}
 				next.usesActivation = true;
-				if (!act || event.pointerType !== 'touch') return;
+				if (act?.touchDelayMs === undefined || event.pointerType !== 'touch') return;
 				next.activationTimer = window.setTimeout(() => {
 					if (session === next) promote(next.lastEvent, next);
 				}, act.touchDelayMs);
@@ -258,7 +314,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 					if (options.shouldActivate(payload)) promote(event, s);
 					return;
 				}
-				const act = options.activation?.();
+				const { act } = s;
 				if (!act || s.isActive) {
 					event.preventDefault();
 					dragged = s.hasMoved;
@@ -266,7 +322,7 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 					return;
 				}
 				const dist = Math.hypot(payload.deltaX, payload.deltaY);
-				if (event.pointerType === 'touch') {
+				if (event.pointerType === 'touch' && act.touchDelayMs !== undefined) {
 					if (dist > act.touchTolerancePx) cancel(event, s);
 				} else if (dist >= act.distancePx) {
 					promote(event, s);
@@ -282,15 +338,13 @@ export const createPointerDrag = <Node extends HTMLElement = HTMLElement>(
 					if (e.target === node) abort(e);
 				}),
 				options.preventTouchMove !== false
-					? on(
-							node,
-							'touchmove',
-							(e) => {
-								if (session?.node === node && session.isActive) e.preventDefault();
-							},
-							{ passive: false }
-						)
+					? on(node, 'touchmove', holdPage, { passive: false })
 					: undefined,
+				// A link or an image has a drag of its own, which would end this one.
+				on(node, 'dragstart', (event) => {
+					if (session && !(event.target as Element).closest?.('[draggable="true"]'))
+						event.preventDefault();
+				}),
 				...(options.suppressClick
 					? [
 							on(node, 'pointerdown', () => (dragged &&= !!session), { capture: true }),

@@ -12,7 +12,7 @@ function createAnimationFrameScheduler(callback: () => void) {
 	let frame: number | null = null;
 	let timeout: ReturnType<typeof setTimeout> | null = null;
 
-	function clearScheduledWork(): void {
+	function cancel(): void {
 		if (frame !== null) {
 			cancelAnimationFrame(frame);
 			frame = null;
@@ -22,10 +22,6 @@ function createAnimationFrameScheduler(callback: () => void) {
 			clearTimeout(timeout);
 			timeout = null;
 		}
-	}
-
-	function cancel(): void {
-		clearScheduledWork();
 	}
 
 	function run(): void {

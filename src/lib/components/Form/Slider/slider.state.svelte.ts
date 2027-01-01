@@ -771,7 +771,10 @@ export class SliderState extends createBindableStateClass<SliderStateOptions>() 
 
 	private onDocumentPointerDown(event: PointerEvent) {
 		if (event.button !== 0 || this.dragState || this.isDisabled() || !this.trackNode) return;
-		if (event.target instanceof Node && this.trackNode.contains(event.target)) return;
+		// Only a press on what the slider sits in: anything else is over the thumb, such as a popup.
+		const target = event.composedPath()[0];
+		if (target === this.trackNode || !(target instanceof Node)) return;
+		if (!target.contains(this.trackNode)) return;
 
 		const hitboxIndex = this.getDocumentHitboxIndex(event);
 		if (hitboxIndex === null) return;

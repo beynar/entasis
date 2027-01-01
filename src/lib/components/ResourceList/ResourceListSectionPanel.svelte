@@ -1,28 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import {
-		disclosurePanel,
-		type DisclosurePanelMotion
-	} from '$lib/attachments/disclosurePanel.svelte.js';
+	import { disclosurePanel } from '$lib/attachments/disclosurePanel.svelte.js';
 
 	let {
 		id,
 		open,
 		class: className,
-		motion,
 		children
 	}: {
 		id: string;
 		open: boolean;
 		class?: string;
-		motion?: DisclosurePanelMotion;
 		children: Snippet;
 	} = $props();
 
-	const panel = disclosurePanel({
-		open: () => open,
-		motion: () => motion
-	});
+	const panel = disclosurePanel({ open: () => open });
 </script>
 
 {#if panel.rendered}

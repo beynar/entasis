@@ -6,6 +6,7 @@ import {
 	compileMarkChannels,
 	compileOptionalColor
 } from './chart.channels.js';
+import { CHART_I18N, type ChartMessages } from './chart.messages.js';
 import type { CompiledMarkResult } from './chart.cartesian.js';
 import type {
 	ChartChannel,
@@ -20,8 +21,8 @@ type QuantitativeMatrixMark<TRow> = ChartMatrixMark<TRow> & {
 
 type CalendarMatrixMark<TRow> = Extract<ChartMatrixMark<TRow>, { variant: 'calendar' }>;
 
-const CALENDAR_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const WEEK_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+const WEEK_MILLISECONDS = 7 * DAY_MILLISECONDS;
 
 export function isQuantitativeMatrixMark<TRow>(
 	mark: ChartMatrixMark<TRow>
@@ -39,14 +40,16 @@ export function compileMatrixMark<TRow extends object>(
 	data: readonly TRow[],
 	mark: ChartMatrixMark<TRow>,
 	path: string,
-	fallbackSeries?: ChartChannel<TRow, ChartKey>
+	fallbackSeries?: ChartChannel<TRow, ChartKey>,
+	messages: ChartMessages = CHART_I18N
 ): CompiledMarkResult {
 	const variant: unknown = Reflect.get(mark, 'variant');
 	if (variant !== undefined && variant !== 'grid' && variant !== 'calendar') {
 		throw new TypeError(`[Chart] ${path}.variant "${String(variant)}" is not supported.`);
 	}
 	validateMatrixChannels(mark, path);
-	if (isCalendarMatrixMark(mark)) return compileCalendarMatrixMark(data, mark, fallbackSeries);
+	if (isCalendarMatrixMark(mark))
+		return compileCalendarMatrixMark(data, mark, fallbackSeries, messages);
 	const matrix = cell(data, {
 		...compileMarkChannels(mark, fallbackSeries),
 		color: isQuantitativeMatrixMark(mark) ? compileChannel(mark.value) : undefined,
@@ -65,8 +68,14 @@ export function compileMatrixMark<TRow extends object>(
 function compileCalendarMatrixMark<TRow extends object>(
 	data: readonly TRow[],
 	mark: CalendarMatrixMark<TRow>,
-	fallbackSeries: ChartChannel<TRow, ChartKey> | undefined
+	fallbackSeries: ChartChannel<TRow, ChartKey> | undefined,
+	messages: ChartMessages
 ): CompiledMarkResult {
+	// The week starts on a Monday, as 5 January 1970 was.
+	const weekday = new Intl.DateTimeFormat(messages.locale, { weekday: 'short', timeZone: 'UTC' });
+	const weekdays = Array.from({ length: 7 }, (_, day) =>
+		weekday.format((4 + day) * DAY_MILLISECONDS)
+	);
 	const date = compileChannel(mark.date);
 	const dates = data.map((row, index) => date(row, { index, data }));
 	const validDates = dates.filter(isValidDate);
@@ -81,7 +90,7 @@ function compileCalendarMatrixMark<TRow extends object>(
 	const maximumWeek = Math.max(...weekIndexes.filter(isFiniteNumber), 0);
 	const weekLabels = Array.from(
 		{ length: validDates.length ? maximumWeek + 1 : 0 },
-		(_value, index) => `W${String(index + 1).padStart(2, '0')}`
+		(_value, index) => messages.calendarWeekShort(String(index + 1).padStart(2, '0'))
 	);
 	const matrix = cell(data, {
 		...compileMarkChannels(mark, fallbackSeries),
@@ -92,7 +101,7 @@ function compileCalendarMatrixMark<TRow extends object>(
 		},
 		y: (_row, { index }) => {
 			const value = dates[index];
-			return isValidDate(value) ? CALENDAR_WEEKDAYS[(value.getUTCDay() + 6) % 7] : undefined;
+			return isValidDate(value) ? weekdays[(value.getUTCDay() + 6) % 7] : undefined;
 		},
 		fillOpacity: mark.fillOpacity,
 		stroke: compileOptionalColor(mark.stroke),
@@ -103,11 +112,11 @@ function compileCalendarMatrixMark<TRow extends object>(
 	const implicitPositions: { x: ChartPositionDefinition; y: ChartPositionDefinition } = {
 		x: {
 			scale: { type: 'band', domain: weekLabels, padding: 0.08 },
-			axis: { label: 'Week', tickLabels: { thin: true } }
+			axis: { label: messages.chartWeek, tickLabels: { thin: true } }
 		},
 		y: {
-			scale: { type: 'band', domain: CALENDAR_WEEKDAYS, padding: 0.08 },
-			axis: { label: 'Day' }
+			scale: { type: 'band', domain: weekdays, padding: 0.08 },
+			axis: { label: messages.chartDay }
 		}
 	};
 	return {

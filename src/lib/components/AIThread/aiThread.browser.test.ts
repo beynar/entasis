@@ -174,6 +174,23 @@ describe('following a streaming reply', () => {
 		expect(scrollButton()).toBeNull();
 	});
 
+	test('a thread that fits on screen still follows after a wheel or a key up', async () => {
+		const short = (text: string): AIThreadItem[] => [
+			{ id: 'u', role: 'user', content: 'Hello' },
+			{ id: 'a', role: 'assistant', content: text }
+		];
+		const screen = await render(Harness, { props: { messages: short('Hi'), streaming: true } });
+		await settle();
+		await page.elementLocator(viewport()).wheel({ delta: { y: -100 } });
+		viewport().focus();
+		await userEvent.keyboard('{PageUp}');
+		await settle();
+		await screen.rerender({ messages: short('A long line of output. '.repeat(200)) });
+		await expect.poll(() => viewport().scrollHeight > viewport().clientHeight + 100).toBe(true);
+		await expect.poll(() => distanceToEnd()).toBeLessThan(2);
+		expect(scrollButton()).toBeNull();
+	});
+
 	test('an appended row is in place on the first painted frame, without a smooth slide', async () => {
 		const screen = await renderAtEnd({ messages: history(12) });
 		await screen.rerender({
@@ -339,6 +356,21 @@ describe('turn units and status rows', () => {
 		await expect
 			.poll(() => document.querySelector('[data-slot="ai-thread-follow-ups"]'))
 			.toBeNull();
+	});
+
+	test('a pick in the table of contents holds, from the end and while a reply streams', async () => {
+		const screen = await renderAtEnd({ showToc: true, streaming: true });
+		await expect.poll(() => document.querySelector('[data-slot="ai-thread-toc"]')).not.toBeNull();
+		document.querySelector<HTMLElement>('[data-slot="ai-thread-toc"] button')!.click();
+		await settle();
+		await settle();
+		expect(viewport().scrollTop).toBeLessThan(100);
+		await screen.rerender({
+			messages: [...history(12), { id: 'more', role: 'assistant', content: 'More output' }]
+		});
+		await settle();
+		expect(viewport().scrollTop).toBeLessThan(100);
+		expect(scrollButton()).not.toBeNull();
 	});
 
 	test('a narrow thread drops the table of contents and its gutter', async () => {

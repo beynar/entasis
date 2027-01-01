@@ -1,5 +1,4 @@
 import { createBindableStateClass } from '$lib/utils/state.svelte.js';
-import { Registry } from '$lib/utils/registry.svelte.js';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import { createVelocityTracker } from '$lib/utils/swipeVelocity.js';
 // import { useTheme } from '$lib/utils/theme.svelte.js';
@@ -41,7 +40,7 @@ import DialogBackdrop from './DialogBackdrop.svelte';
 /** The furthest a drawer follows a pull past fully open, in px, however far the finger goes. */
 const OVERDRAG_EXTENT = 48;
 
-export { DIALOG_Z_BASE, DIALOG_Z_STEP } from '../Theme/theme.layers.js';
+export { DIALOG_Z_BASE } from '../Theme/theme.layers.js';
 
 // Stacked dialogs sit above a single shared backdrop (at DIALOG_Z_BASE - 1),
 // each open dialog getting a z-index bump by its open order.
@@ -86,11 +85,6 @@ export type DialogOpenChangeInput = OpenChangeDetails | OpenChangeInit | Event;
 
 export class DialogState extends createBindableStateClass<DialogOptions>() implements DialogApi {
 	parent = getContext<DialogState | null>('dialog');
-	// Nested dialogs join while they mount and leave when torn down; see `Registry`.
-	readonly #children = new Registry<DialogState>();
-	get children(): readonly DialogState[] {
-		return this.#children.items;
-	}
 	theme = useTheme();
 	// Svelte plays no intro for a block that is already true when it is created, so a Dialog
 	// created open renders once it has mounted: it animates in like any other open (and is not
@@ -375,8 +369,6 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 		closeDetails: () => this.lastOpenChange
 	});
 
-	addChild = (child: DialogState) => () => this.#children.add(child);
-
 	constructor(options: DialogOptions) {
 		super(options);
 		setContext('dialog', this);
@@ -398,7 +390,6 @@ export class DialogState extends createBindableStateClass<DialogOptions>() imple
 				this.#appliedOpen = open;
 			});
 		});
-		if (this.parent) onMount(this.parent.addChild(this));
 		onMount(() => {
 			this.#mounted = true;
 		});

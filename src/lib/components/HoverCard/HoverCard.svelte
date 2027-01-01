@@ -200,6 +200,12 @@
 		if (openOnFocus) scheduleOpen();
 	};
 
+	// Focus moving within the card (a press on its text lands on the panel) closes nothing while
+	// the pointer is there: leaving with the pointer does.
+	const handleFocusOut = () => {
+		if (!pointerInside) scheduleClose();
+	};
+
 	const handleClick = () => {
 		if (openOnClick) toggleImmediately();
 	};
@@ -264,7 +270,7 @@
 				onpointerenter={handlePointerEnter}
 				onpointerleave={handlePointerLeave}
 				onfocusin={handleFocusIn}
-				onfocusout={scheduleClose}
+				onfocusout={handleFocusOut}
 				onclick={handleClick}
 				{...attachments}
 			>
@@ -282,7 +288,7 @@
 				onpointerenter={handlePointerEnter}
 				onpointerleave={handlePointerLeave}
 				onfocusin={handleFocusIn}
-				onfocusout={scheduleClose}
+				onfocusout={handleFocusOut}
 				onclick={isButtonTrigger(triggerContent) ? undefined : handleClick}
 				{...attachments}
 			>
@@ -323,7 +329,7 @@
 		}}
 		onpointerleave={handlePointerLeave}
 		onfocusin={handleFocusIn}
-		onfocusout={scheduleClose}
+		onfocusout={handleFocusOut}
 	>
 		{#snippet cardCover()}
 			<Slot render={cover} {payload} />

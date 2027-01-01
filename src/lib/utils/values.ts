@@ -32,3 +32,18 @@ export const deepEqual = (a: unknown, b: unknown): boolean => {
 
 export const valuesEqual = (a: unknown, b: unknown): boolean =>
 	(isEmptyValue(a) && isEmptyValue(b)) || deepEqual(a, b);
+
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Whether two objects hold the same values under the same names, one level deep. */
+export const sameEntries = (a: object | undefined, b: object): boolean => {
+	const left = Object.entries(a ?? {});
+	return (
+		left.length === Object.keys(b).length &&
+		left.every(
+			([name, value]) =>
+				Object.hasOwn(b, name) && Object.is(value, (b as Record<string, unknown>)[name])
+		)
+	);
+};

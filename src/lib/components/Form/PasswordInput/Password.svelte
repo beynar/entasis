@@ -23,7 +23,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldActionButton from '../Field/FieldActionButton.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { PasswordInputProps } from './passwordInput.props.js';
 	import {
 		getPasswordStrength,
@@ -41,16 +41,8 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		placeholder = '',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		autocomplete,
 		minLength,
 		strength = false,
@@ -71,57 +63,26 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, inputAttrs, generatedId));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => rest.onValueChange?.(v ?? ''),
+			// The field's own minimum replaces the built-in `password` schema's 6 characters (kept for
+			// custom password controls and `fieldSchemas`), so `isValid`, `validate()` and Form
+			// submission agree. An empty value reports presence alone, and `onValidate` runs only once
+			// the length passes.
+			get minLength() {
+				return resolvedMinLength;
+			},
+			type: 'password'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v ?? ''),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		// The field's own minimum replaces the built-in `password` schema's 6 characters (kept for
-		// custom password controls and `fieldSchemas`), so `isValid`, `validate()` and Form
-		// submission agree. An empty value reports presence alone, and `onValidate` runs only once
-		// the length passes.
-		get minLength() {
-			return resolvedMinLength;
-		},
-		type: 'password'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const classes = $derived(usePasswordInputTheme(theme));
 

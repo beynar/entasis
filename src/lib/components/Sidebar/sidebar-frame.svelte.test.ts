@@ -33,6 +33,6 @@ describe('sidebar page frame', () => {
 		render(SidebarFrameHarness, {
 			props: { variant: 'split', displayState: 'hidden', withActivityBar: true }
 		});
-		expect(main()).toHaveClass('md:pl-md');
+		expect(main()).toHaveClass('md:ps-md');
 	});
 });

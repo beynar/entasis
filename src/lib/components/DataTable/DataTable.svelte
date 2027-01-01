@@ -51,6 +51,7 @@
 	import { dataTableRowFlip } from './dataTableRowFlip.js';
 	import type { DataTableRowInstance } from './dataTable.table.js';
 	import { reorderList } from '$lib/utils/reorderList.js';
+	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import type {
 		DataTableApi,
@@ -66,7 +67,7 @@
 		columns,
 		getRowId,
 		height,
-		state: tableState = $bindable(),
+		state: boundState = $bindable(),
 
 		api = $bindable(),
 		initialState,
@@ -120,9 +121,12 @@
 	const density = $derived(useDefaultDensity(densityProp));
 
 	const pageSize = untrack(() => (pagination === false ? 25 : (pagination.pageSize ?? 25)));
-	if (!tableState) {
-		tableState = untrack(() => createDataTableState(columns, initialState, pageSize));
-	}
+	const stateBinding = createBindableValue(
+		() => boundState,
+		(next) => (boundState = next),
+		() => createDataTableState(columns, initialState, pageSize)
+	);
+	const tableState = $derived(stateBinding.value);
 
 	let viewportRef = $state<HTMLDivElement | null>(null);
 	let modelRevision = $state(0);
@@ -134,7 +138,7 @@
 				columns,
 				getRowId,
 				height,
-				state: tableState,
+				state: stateBinding.value,
 				initialState,
 				onStateChange,
 				interactionMode,
@@ -180,10 +184,10 @@
 			} as DataTableProps<TData>;
 		},
 		get state() {
-			return tableState!;
+			return stateBinding.value;
 		},
 		set state(value: DataTableState) {
-			tableState = value;
+			stateBinding.value = value;
 		}
 	});
 	model.reconcileProcessingMode();
@@ -242,10 +246,10 @@
 	const rowReorderActive = $derived.by(() => {
 		void [
 			modelRevision,
-			tableState!.sorting,
-			tableState!.grouping,
-			tableState!.columnFilters,
-			tableState!.globalFilter
+			tableState.sorting,
+			tableState.grouping,
+			tableState.columnFilters,
+			tableState.globalFilter
 		];
 		return model.rowReorderActive;
 	});
@@ -486,22 +490,9 @@
 			model.state.columnSizing,
 			model.state.columnVisibility
 		];
-		const leftCols = model.startPinnedColumns;
-		const rightCols = model.endPinnedColumns;
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- derived lookup table rebuilt whole
-		const map = new Map<
-			string,
-			{ side: 'left' | 'right' | false; boundary: 'left' | 'right' | 'none'; offset: number }
-		>();
-		for (let i = 0; i < renderedColumns.length; i++) {
-			const column = renderedColumns[i];
-			const side = model.getColumnPinning(column);
-			let boundary: 'left' | 'right' | 'none' = 'none';
-			if (side === 'left' && leftCols.at(-1)?.id === column.id) boundary = 'left';
-			if (side === 'right' && rightCols[0]?.id === column.id) boundary = 'right';
-			map.set(column.id, { side, boundary, offset: model.getColumnPinnedOffset(column) });
-		}
-		return map;
+		return new Map(
+			renderedColumns.map((column) => [column.id, model.getColumnPinnedLayout(column)] as const)
+		);
 	});
 
 	const measureRow: Attachment<HTMLElement> = (element) => {
@@ -543,6 +534,9 @@
 	const direction = useDirection(() => ref);
 
 	const navigateGrid = (rowIndex: number, columnIndex: number, event: KeyboardEvent) => {
+		// Past the first or the last cell of a row, Tab leaves the table.
+		const tabTo = columnIndex + (event.shiftKey ? -1 : 1);
+		if (event.key === 'Tab' && !model.table.getVisibleLeafColumns()[tabTo]) return;
 		event.preventDefault();
 		let nextRow = rowIndex;
 		let nextColumn = columnIndex;
@@ -552,7 +546,7 @@
 		const inlineStep = direction() === 'rtl' ? -1 : 1;
 		switch (event.key) {
 			case 'Tab':
-				nextColumn += event.shiftKey ? -1 : 1;
+				nextColumn = tabTo;
 				break;
 			case 'ArrowLeft':
 				nextColumn -= inlineStep;
@@ -595,31 +589,37 @@
 	};
 
 	const totalItems = $derived.by(() => {
-		void [modelRevision, tableState!.globalFilter, tableState!.columnFilters];
-		return processingMode === 'manual' ? (rowCount ?? 0) : model.filteredRows.length;
+		void modelRevision;
+		return processingMode === 'manual' ? (rowCount ?? 0) : model.rowTotal;
 	});
 	const expandedDetailCount = $derived.by(() => {
-		void tableState!.expanded;
+		void tableState.expanded;
 		if (!expandedContent) return 0;
-		return rows.filter((row) => tableState!.expanded[row.id] && !row.getIsGrouped()).length;
+		return rows.filter((row) => tableState.expanded[row.id] && !row.getIsGrouped()).length;
 	});
 	const rowAriaIndexes = $derived.by(() => {
 		let nextIndex = 2;
 		return rows.map((row) => {
 			const currentIndex = nextIndex;
 			nextIndex += 1;
-			if (expandedContent && tableState!.expanded[row.id] && !row.getIsGrouped()) nextIndex += 1;
+			if (expandedContent && tableState.expanded[row.id] && !row.getIsGrouped()) nextIndex += 1;
 			return currentIndex;
 		});
 	});
 	const totalPages = $derived(
-		Math.max(1, Math.ceil(totalItems / Math.max(1, tableState!.pagination.pageSize)))
+		Math.max(1, Math.ceil(totalItems / Math.max(1, tableState.pagination.pageSize)))
 	);
+	// Rows went away and took the page with them: the last one left shows. An empty table keeps its
+	// page, as its rows may still be on their way.
+	$effect(() => {
+		if (processingMode === 'manual' || pagination === false || !totalItems) return;
+		if (tableState.pagination.page > totalPages) untrack(() => model.setPage(totalPages));
+	});
 	const pageStart = $derived(
-		totalItems ? (tableState!.pagination.page - 1) * tableState!.pagination.pageSize + 1 : 0
+		totalItems ? (tableState.pagination.page - 1) * tableState.pagination.pageSize + 1 : 0
 	);
 	const pageEnd = $derived(
-		Math.min(totalItems, tableState!.pagination.page * tableState!.pagination.pageSize)
+		Math.min(totalItems, tableState.pagination.page * tableState.pagination.pageSize)
 	);
 	const paginationConfig = $derived.by((): DataTablePaginationConfig | null => {
 		if (pagination === false) return null;
@@ -629,7 +629,7 @@
 	// the select instead of leaving it on its placeholder.
 	const pageSizeItems = $derived.by(() => {
 		const sizes = paginationConfig?.pageSizes ?? [25, 50, 100];
-		const current = tableState!.pagination.pageSize;
+		const current = tableState.pagination.pageSize;
 		const offered = sizes.includes(current)
 			? sizes
 			: [...sizes, current].sort((left, right) => left - right);
@@ -701,7 +701,7 @@
 			return loading;
 		},
 		get hidden() {
-			return tableState!.columnVisibility;
+			return tableState.columnVisibility;
 		},
 		get pageRows() {
 			return rows as unknown as DataTableToolSource['pageRows'];
@@ -726,7 +726,7 @@
 		clearSelection: tableApi.clearSelection
 	});
 	const hasActiveFilters = $derived(
-		!!tableState!.globalFilter || tableState!.columnFilters.length > 0
+		!!tableState.globalFilter || tableState.columnFilters.length > 0
 	);
 </script>
 
@@ -908,7 +908,7 @@
 					{density}
 					triggerAttrs={{ 'aria-labelledby': rowsPerPageId }}
 					items={pageSizeItems}
-					value={String(tableState!.pagination.pageSize)}
+					value={String(tableState.pagination.pageSize)}
 					{disabled}
 					onValueChange={(value) => model.setPageSize(Number(value))}
 				/>
@@ -916,7 +916,7 @@
 			<Pagination
 				tool={false}
 				{totalPages}
-				value={Math.min(tableState!.pagination.page, totalPages)}
+				value={Math.min(tableState.pagination.page, totalPages)}
 				variant="pages"
 				controlVariant="ghost"
 				size="small"

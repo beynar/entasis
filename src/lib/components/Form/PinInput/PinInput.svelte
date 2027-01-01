@@ -11,7 +11,8 @@
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
+	import { type FieldValidatorResult } from '../Field/field.state.svelte.js';
 	import PinInputCells from './PinInputCells.svelte';
 	import type { PinInputProps } from './pinInput.props.js';
 	import {
@@ -26,7 +27,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		length = 6,
 		pattern = PIN_INPUT_DIGITS_PATTERN,
 		inputMode = 'numeric',
@@ -38,14 +38,7 @@
 		groups,
 		mask = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
 		onComplete,
-		visible,
 		label,
 		description,
 		id: idProp,
@@ -58,53 +51,29 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	const resolvedLength = () => (Number.isFinite(length) ? Math.max(1, Math.floor(length)) : 6);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => rest.onValueChange?.(v ?? ''),
+			onValidate: (currentValue): FieldValidatorResult => {
+				if (
+					rest.required &&
+					typeof currentValue === 'string' &&
+					currentValue.length < resolvedLength()
+				) {
+					return field.messages.incomplete(resolvedLength());
+				}
+				return rest.onValidate?.(currentValue) || false;
+			},
+			type: 'pin'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v ?? ''),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		onValidate: (currentValue): FieldValidatorResult => {
-			if (required && typeof currentValue === 'string' && currentValue.length < resolvedLength()) {
-				return field.messages.incomplete(resolvedLength());
-			}
-			return onValidate?.(currentValue) || false;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'pin'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const state = new PinInputState({
 		value: () => field.value,

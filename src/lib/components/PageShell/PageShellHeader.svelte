@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { back: en.back };
+</script>
+
 <script lang="ts">
 	import Button from '$lib/components/Button/Button.svelte';
 	import Breadcrumbs from '$lib/components/Breadcrumbs/Breadcrumbs.svelte';
@@ -26,6 +33,7 @@
 	} = $props();
 
 	const classes = $derived(usePageShellTheme(theme));
+	const t = $derived(useScopedI18n(I18N));
 
 	function isBackSnippet(back: PageShellBack): back is PageShellRegion {
 		return typeof back === 'function';
@@ -52,7 +60,7 @@
 								</div>
 							{:else}
 								{@const {
-									content: backLabel = 'Back',
+									content: backLabel = t.back,
 									label,
 									prefix = arrowLeftIcon,
 									variant = 'ghost',

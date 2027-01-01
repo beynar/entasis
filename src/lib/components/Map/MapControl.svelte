@@ -68,8 +68,8 @@
 		onError
 	}: Props<TData> = $props();
 
-	let isLocating = false;
-	let hasUserLocation = false;
+	let isLocating = $state(false);
+	let hasUserLocation = $state(false);
 	let actionList = $derived(resolveMapControlActions(controls));
 	const t = $derived(useScopedI18n(I18N));
 

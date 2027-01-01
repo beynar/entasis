@@ -14,7 +14,6 @@
 	import AIComposer from '../AIComposer/AIComposer.svelte';
 	import type {
 		AIComposerHandle,
-		AIComposerProps,
 		AIComposerQueuedMessage
 	} from '../AIComposer/aiComposer.props.js';
 	import AIContext from '../AIContext/AIContext.svelte';
@@ -22,53 +21,24 @@
 	import AIModelSelector from '../AIModelSelector/AIModelSelector.svelte';
 	import type { AIThreadAskUserQuestion, AIThreadItem } from '../AIThread/aiThread.props.js';
 	import Slot from '../Slot/Slot.svelte';
-	import type { AIChatProps } from './aiChat.props.js';
+	import type { AIChatComposerBehaviorProps, AIChatProps } from './aiChat.props.js';
 	import { useAIChatTheme } from './aiChat.theme.js';
 
-	type Props<TMessage extends AIThreadItem> = Pick<
-		AIChatProps<TMessage>,
-		| 'queue'
-		| 'controls'
-		| 'context'
-		| 'modelSelector'
-		| 'composer'
-		| 'models'
-		| 'modelGroups'
-		| 'maxTokens'
-		| 'showContext'
-		| 'showModelSelector'
-		| 'disabled'
-		| 'queueWhileBusy'
-		| 'fileDropzone'
-		| 'fileMultiple'
-		| 'accept'
-		| 'maxFiles'
-		| 'maxFileSize'
-		| 'commands'
-		| 'mentions'
-		| 'references'
-		| 'skills'
-		| 'onFilesRejected'
-		| 'onFileReject'
-		| 'onAttachmentAdd'
-		| 'onAttachmentRetry'
-		| 'onAttachmentRemove'
-		| 'onQueueChange'
-		| 'onQueuedMessageAdd'
-		| 'onQueuedMessageCancel'
-		| 'onQueuedMessageEditStart'
-		| 'onQueuedMessageEditCommit'
-		| 'onQueuedMessageEditCancel'
-		| 'onQueuedMessageReorder'
-		| 'onSteer'
-		| 'theme'
-	> & {
-		conversation: AIConversationState<TMessage>;
-		/** Composer submit shortcut; AIComposer's default (`'enter'`) when omitted. */
-		submitShortcut?: AIComposerProps['submitShortcut'];
-		/** Composer formatting toolbar; AIComposer's default (`'none'`) when omitted. */
-		toolbar?: AIComposerProps['toolbar'];
-	};
+	type Props<TMessage extends AIThreadItem> = AIChatComposerBehaviorProps &
+		Pick<
+			AIChatProps<TMessage>,
+			| 'queue'
+			| 'controls'
+			| 'context'
+			| 'modelSelector'
+			| 'composer'
+			| 'models'
+			| 'modelGroups'
+			| 'maxTokens'
+			| 'showContext'
+			| 'showModelSelector'
+			| 'theme'
+		> & { conversation: AIConversationState<TMessage> };
 
 	let {
 		conversation,
@@ -83,32 +53,9 @@
 		showContext = true,
 		showModelSelector = true,
 		disabled = false,
-		queueWhileBusy = true,
 		fileDropzone = true,
-		fileMultiple = true,
-		accept = [],
-		maxFiles = Number.POSITIVE_INFINITY,
-		maxFileSize = Number.POSITIVE_INFINITY,
-		commands,
-		mentions,
-		references,
-		skills,
-		onFilesRejected,
-		onFileReject,
-		onAttachmentAdd,
-		onAttachmentRetry,
-		onAttachmentRemove,
-		onQueueChange,
-		onQueuedMessageAdd,
-		onQueuedMessageCancel,
-		onQueuedMessageEditStart,
-		onQueuedMessageEditCommit,
-		onQueuedMessageEditCancel,
-		onQueuedMessageReorder,
-		onSteer,
-		submitShortcut,
-		toolbar,
-		theme
+		theme,
+		...composerProps
 	}: Props<TMessage> = $props();
 	const t = $derived(useScopedI18n(I18N));
 	const DEFAULT_MAX_TOKENS = 128_000;
@@ -199,32 +146,9 @@
 		<AIComposer
 			bind:this={composerHandle}
 			bind:queue
+			{...composerProps}
 			{disabled}
-			{queueWhileBusy}
 			{fileDropzone}
-			{fileMultiple}
-			{accept}
-			{maxFiles}
-			{maxFileSize}
-			{commands}
-			{mentions}
-			{references}
-			{skills}
-			{onFilesRejected}
-			{onFileReject}
-			{onAttachmentAdd}
-			{onAttachmentRetry}
-			{onAttachmentRemove}
-			{onQueueChange}
-			{onQueuedMessageAdd}
-			{onQueuedMessageCancel}
-			{onQueuedMessageEditStart}
-			{onQueuedMessageEditCommit}
-			{onQueuedMessageEditCancel}
-			{onQueuedMessageReorder}
-			{onSteer}
-			{submitShortcut}
-			{toolbar}
 			modelSelector={defaultControls}
 		/>
 	{/if}

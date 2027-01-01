@@ -1,18 +1,5 @@
 import type { PluginAPI } from 'tailwindcss/plugin';
-
-type CssRule = {
-	[key: string]: string | string[] | CssRule | CssRule[];
-};
-
-type UtilityRules = Record<string, CssRule | CssRule[]>;
-
-type BareValue = {
-	value: string;
-};
-
-type MatchUtilityValues = Record<string, string> & {
-	__BARE_VALUE__?: (value: BareValue) => string | undefined;
-};
+import { spacingValue, withBareValue, type CssRule, type UtilityRules } from './plugin.js';
 
 type EdgeFadeOptions = {
 	sizeVariable: string;
@@ -25,28 +12,8 @@ type EdgeFadeOptions = {
 	fallbackProperty: string;
 };
 
-const withBareValue = (
-	values: Record<string, string>,
-	getBareValue: (value: BareValue) => string | undefined
-) => {
-	// Tailwind declares __BARE_VALUE__ beside a string index signature; this hook is
-	// valid at runtime but impossible to express without a narrow assertion.
-	return {
-		...values,
-		__BARE_VALUE__: getBareValue
-	} as MatchUtilityValues;
-};
-
 const defaultFadeSize = 'var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))';
 const revealSize = 'var(--scroll-fade-reveal, calc(var(--spacing) * 24))';
-
-const isInteger = (value: string) => {
-	const number = Number(value);
-	return Number.isInteger(number) && number >= 0 && String(number) === value;
-};
-
-const spacingValue = ({ value }: BareValue) =>
-	isInteger(value) ? `calc(var(--spacing) * ${value})` : undefined;
 
 const maskProperties: CssRule = {
 	'-webkit-mask-composite': 'source-in',

@@ -150,6 +150,6 @@ export type SegmentedControlThemeProps = InferComponentTheme<SegmentedControlThe
 export const setSegmentedControlTheme =
 	setComponentTheme<SegmentedControlTheme>('segmented-control');
 export const useSegmentedControlTheme = useComponentTheme<SegmentedControlTheme>(
-	'segmentedControl',
+	'segmented-control',
 	segmentedControlTheme
 );

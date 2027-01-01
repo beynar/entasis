@@ -174,6 +174,6 @@ export type DocumentViewerTheme = typeof documentViewerTheme;
 export type DocumentViewerThemeProps = InferComponentTheme<DocumentViewerTheme>;
 export const setDocumentViewerTheme = setComponentTheme<DocumentViewerTheme>('document-viewer');
 export const useDocumentViewerTheme = useComponentTheme<DocumentViewerTheme>(
-	'documentViewer',
+	'document-viewer',
 	documentViewerTheme
 );

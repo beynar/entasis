@@ -1045,7 +1045,14 @@ function calcCriticalPath<T extends object, D extends object>(
 				message: `Dependency ${dep.id} cannot be evaluated because an endpoint is unscheduled.`
 			});
 		else {
-			const reqDate = shiftLag(pb, dep, taskCal(model, tasksById.get(dep.toTaskId)!), false, true);
+			// Only a start waits for the next working time: a finish at closing time is on time.
+			const reqDate = shiftLag(
+				pb,
+				dep,
+				taskCal(model, tasksById.get(dep.toTaskId)!),
+				false,
+				dep.type.endsWith('start')
+			);
 			if (sb < reqDate) {
 				const boundaryName =
 					dep.type === 'finish-start' || dep.type === 'start-start' ? 'start' : 'finish';

@@ -12,7 +12,6 @@
 		open = $bindable(),
 		defaultOpen = false,
 		trigger,
-		openOnClick = true,
 		adopt,
 		contents,
 		onReady,
@@ -59,7 +58,7 @@
 			{...buttonProps}
 			{...popover.triggerProps}
 			onclick={composeHandlers(onclick, (event) => {
-				if (openOnClick) popover.toggle(event);
+				if (popover.openOnClick) popover.toggle(event);
 			})}
 			children={children ?? content}
 			{@attach popover.reference}

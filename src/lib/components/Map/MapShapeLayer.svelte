@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { toMapLibreColor } from './map-css-color.js';
+	import { readMapPrimaryColor } from './map-css-color.js';
 	import { reportMapError, toMapError } from './map-errors.js';
 	import { removeAllMapShapes, syncMapShapeSourcesAndLayers } from './map-shape-sync.js';
 	import { normalizeMapShapes } from './map-shapes.js';
@@ -18,17 +18,6 @@
 	let mounted = false;
 	const appliedSignatures = new Map<string, string>();
 
-	function getDefaultColor(): string {
-		const element = document.createElement('span');
-		element.style.color = 'color-mix(in srgb, var(--primary) 100%, transparent)';
-		document.body.append(element);
-
-		const color = toMapLibreColor(getComputedStyle(element).color);
-		element.remove();
-
-		return color ?? '#0f172a';
-	}
-
 	function reportError(error: Error): void {
 		reportMapError(error, onError);
 	}
@@ -40,7 +29,7 @@
 
 		try {
 			const normalizedShapes = normalizeMapShapes(shapes, {
-				defaultColor: getDefaultColor(),
+				defaultColor: readMapPrimaryColor(),
 				reportError
 			});
 			syncMapShapeSourcesAndLayers(map, normalizedShapes, appliedSignatures);

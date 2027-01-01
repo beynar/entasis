@@ -50,7 +50,11 @@
 		if (kind === 'none') void tree.load();
 		else tree.warm();
 		// A submenu that opens under a pointer at rest is not hovered, from the first menu on.
-		return trackPointer();
+		const untrackPointer = trackPointer();
+		return () => {
+			untrackPointer();
+			gate.destroy();
+		};
 	});
 	$effect(() => {
 		if (!awake) return;

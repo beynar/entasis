@@ -18,6 +18,6 @@ export type SelectionMenuTheme = typeof selectionMenuTheme;
 export type SelectionMenuThemeProps = InferComponentTheme<SelectionMenuTheme>;
 export const setSelectionMenuTheme = setComponentTheme<SelectionMenuTheme>('selection-menu');
 export const useSelectionMenuTheme = useComponentTheme<SelectionMenuTheme>(
-	'selectionMenu',
+	'selection-menu',
 	selectionMenuTheme
 );

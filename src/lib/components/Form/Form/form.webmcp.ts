@@ -5,6 +5,7 @@
 import { tick } from 'svelte';
 import { jsonToolSchema, type JsonSchema } from '../JsonEditor/jsonEditor.schema.js';
 import { validateJson } from '../JsonEditor/jsonEditor.validate.js';
+import { parseLocalDate } from '$lib/utils/localDate.js';
 import { actAsAgent } from '$lib/utils/webmcp/webmcp.agent.js';
 import { isAgentOff } from '$lib/utils/webmcp/webmcp.dom.js';
 import type { WebMCPExpose } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
@@ -425,13 +426,8 @@ export function controlRefusal(
 export const controlAccepts = (input: FormValueInput, value: unknown, current: unknown): boolean =>
 	controlRefusal(input, value, current) === null;
 
-// A bare date is that day where the user is: `new Date('2026-11-03')` would be UTC midnight, the
-// day before in the Americas.
-function toDate(value: unknown): unknown {
-	if (typeof value !== 'string') return value;
-	const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-	return day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(value);
-}
+const toDate = (value: unknown): unknown =>
+	typeof value === 'string' ? parseLocalDate(value) : value;
 
 function toTime(value: unknown, unit: TimeInputValueUnit): unknown {
 	const parts = typeof value === 'string' ? /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value) : null;

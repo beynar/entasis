@@ -31,8 +31,4 @@ export class HoverIntentGroup {
 		for (const m of this.#open) if (!trigger || !m.contains?.(trigger)) return true;
 		return this.#lastClosedAt !== null && Date.now() - this.#lastClosedAt < this.windowMs;
 	}
-
-	resolveDelay(delay: number, trigger?: Node | null): number {
-		return this.isWarm(trigger) ? 0 : delay;
-	}
 }

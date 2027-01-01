@@ -84,6 +84,43 @@
 	}
 </script>
 
+<!-- Rewind, play, forward: in the bar, and floating over the picture when it is narrow. -->
+{#snippet transport(seekClass?: string, playClass?: string)}
+	{#if hasControl('seekBackward')}
+		<MediaIconButton
+			{size}
+			class={classes.controlButton({ size, className: seekClass })}
+			label={t.mediaRewind(seekStep)}
+			icon={rewindIcon}
+			disabled={disabled || !canSeek}
+			onPress={() => player.runInteraction(() => player.seekBy(-seekStep))}
+		/>
+	{/if}
+
+	{#if hasControl('play')}
+		{@const stopped = player.paused || player.ended}
+		<MediaIconButton
+			{size}
+			class={classes.controlButton({ size, className: playClass })}
+			label={stopped ? t.play : t.pause}
+			icon={stopped ? playIcon : pauseIcon}
+			{disabled}
+			onPress={() => player.runInteraction(() => player.togglePlay())}
+		/>
+	{/if}
+
+	{#if hasControl('seekForward')}
+		<MediaIconButton
+			{size}
+			class={classes.controlButton({ size, className: seekClass })}
+			label={t.mediaForward(seekStep)}
+			icon={fastForwardIcon}
+			disabled={disabled || !canSeek}
+			onPress={() => player.runInteraction(() => player.seekBy(seekStep))}
+		/>
+	{/if}
+{/snippet}
+
 <div
 	data-slot="video-player-controls"
 	class={classes.controls({ size, visible })}
@@ -94,41 +131,10 @@
 
 	{#if !statusShown && (hasControl('seekBackward') || hasControl('play') || hasControl('seekForward'))}
 		<div data-slot="video-player-compact-transport" class={classes.compactTransport()}>
-			{#if hasControl('seekBackward')}
-				<MediaIconButton
-					{size}
-					class={classes.controlButton({ size, className: '!size-8 !min-w-8 [&_svg]:!size-4' })}
-					label={t.mediaRewind(seekStep)}
-					icon={rewindIcon}
-					disabled={disabled || !canSeek}
-					onPress={() => player.runInteraction(() => player.seekBy(-seekStep))}
-				/>
-			{/if}
-
-			{#if hasControl('play')}
-				<MediaIconButton
-					{size}
-					class={classes.controlButton({
-						size,
-						className: '!size-10 !min-w-10 !rounded-full !bg-white/15 [&_svg]:!size-5'
-					})}
-					label={player.paused || player.ended ? t.play : t.pause}
-					icon={player.paused || player.ended ? playIcon : pauseIcon}
-					{disabled}
-					onPress={() => player.runInteraction(() => player.togglePlay())}
-				/>
-			{/if}
-
-			{#if hasControl('seekForward')}
-				<MediaIconButton
-					{size}
-					class={classes.controlButton({ size, className: '!size-8 !min-w-8 [&_svg]:!size-4' })}
-					label={t.mediaForward(seekStep)}
-					icon={fastForwardIcon}
-					disabled={disabled || !canSeek}
-					onPress={() => player.runInteraction(() => player.seekBy(seekStep))}
-				/>
-			{/if}
+			{@render transport(
+				'!size-8 !min-w-8 [&_svg]:!size-4',
+				'!size-10 !min-w-10 !rounded-full !bg-white/15 [&_svg]:!size-5'
+			)}
 		</div>
 	{/if}
 
@@ -163,38 +169,7 @@
 			</div>
 
 			<div data-slot="video-player-control-center" class={classes.controlCenter({ size })}>
-				{#if hasControl('seekBackward')}
-					<MediaIconButton
-						{size}
-						class={classes.controlButton({ size })}
-						label={t.mediaRewind(seekStep)}
-						icon={rewindIcon}
-						disabled={disabled || !canSeek}
-						onPress={() => player.runInteraction(() => player.seekBy(-seekStep))}
-					/>
-				{/if}
-
-				{#if hasControl('play')}
-					<MediaIconButton
-						{size}
-						class={classes.controlButton({ size })}
-						label={player.paused || player.ended ? t.play : t.pause}
-						icon={player.paused || player.ended ? playIcon : pauseIcon}
-						{disabled}
-						onPress={() => player.runInteraction(() => player.togglePlay())}
-					/>
-				{/if}
-
-				{#if hasControl('seekForward')}
-					<MediaIconButton
-						{size}
-						class={classes.controlButton({ size })}
-						label={t.mediaForward(seekStep)}
-						icon={fastForwardIcon}
-						disabled={disabled || !canSeek}
-						onPress={() => player.runInteraction(() => player.seekBy(seekStep))}
-					/>
-				{/if}
+				{@render transport()}
 			</div>
 
 			<div data-slot="video-player-control-end" class={classes.controlEnd({ size })}>

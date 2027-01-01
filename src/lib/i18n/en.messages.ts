@@ -38,6 +38,8 @@ export const transferInto = (label: string) => `Move to ${label}`;
 export const transferMoved = (count: number, label: string) => `Moved ${count} to ${label}`;
 export const transferHint =
 	'Space selects. Enter or the arrow towards the other list moves the selection.';
+export const suggestions = 'Suggestions';
+export const suggestionsLoadFailed = 'Could not load suggestions.';
 export const cropLabel = 'Crop image';
 export const cropMove = 'Move crop';
 export const cropKeys = 'Use arrows to move or resize, Shift for larger steps and + or − to zoom.';
@@ -267,6 +269,7 @@ export const paginationSummary = (
 	endItem: string | number,
 	totalItems: string | number
 ) => `${startItem}–${endItem} of ${totalItems}`;
+export const pageOf = (page: string | number, count: string | number) => `Page ${page} of ${count}`;
 export const currentPage = (page: string | number) => `Page ${page}, current page`;
 export const goToPage = (page: string | number) => `Go to page ${page}`;
 export const expandPanel = (index: string | number) => `Expand panel ${index}`;
@@ -635,6 +638,20 @@ export const chartMean = 'Mean';
 export const chartInterval = 'Interval';
 export const chartLegend = 'Chart legend';
 export const chartSeriesVisibility = 'Series visibility';
+export const chartResetZoom = 'Reset zoom';
+export const chartZoomed = 'Chart zoomed on the x axis.';
+export const chartZoomRange = 'Chart zoom range';
+export const chartZoomStart = 'Zoom range start';
+export const chartZoomEnd = 'Zoom range end';
+export const chartWeek = 'Week';
+export const chartDay = 'Day';
+export const chartIntervalUnavailable = 'Interval unavailable';
+export const chartObservations = (count: number) => `${count} observation${count === 1 ? '' : 's'}`;
+export const chartStandardDeviations = (count: number) =>
+	`${count} standard deviation${count === 1 ? '' : 's'}`;
+export const chartStandardErrors = (count: number) =>
+	`${count} standard error${count === 1 ? '' : 's'}`;
+export const chartConfidenceInterval = (level: string) => `${level} normal confidence interval`;
 // Data table
 export const dataTableSearchRows = 'Search rows';
 export const dataTableChooseColumns = 'Choose visible columns';
@@ -667,6 +684,8 @@ export const dataTableExpandGroup = 'Expand group';
 export const dataTableCollapseGroup = 'Collapse group';
 export const dataTableExpandRow = 'Expand row';
 export const dataTableCollapseRow = 'Collapse row';
+export const dataTableActions = 'Actions';
+export const dataTableSelection = 'Selection';
 export const dataTableSelectPage = 'Select current page';
 export const dataTableSelectRow = (index: string | number) => `Select row ${index}`;
 export const dataTableMoveRow = (index: string | number) =>

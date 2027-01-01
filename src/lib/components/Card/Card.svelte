@@ -68,6 +68,17 @@
 		return false;
 	};
 
+	// The control inside a link card keeps its own default action (a checkbox ticks, a label
+	// reaches its field, a link opens), so the click is not prevented: the card is not a link
+	// until it is over.
+	const suspendLink = () => {
+		const card = ref;
+		card?.removeAttribute('href');
+		setTimeout(() => {
+			if (card && link && !disabled) card.setAttribute('href', link);
+		});
+	};
+
 	const handleClick = (event: MouseEvent) => {
 		if (disabled) {
 			event.preventDefault();
@@ -76,8 +87,7 @@
 		}
 		if (event.defaultPrevented) return;
 		if (hitsInnerInteractive(event)) {
-			// Inner control owns this click; on link cards also stop the navigation.
-			if (link) event.preventDefault();
+			if (link) suspendLink();
 			return;
 		}
 		onclick?.(event);
@@ -143,38 +153,43 @@
 	aria-disabled={disabled || undefined}
 	{...attachments}
 >
-	<Slot render={cover} class={classes.cover()} />
+	<!-- A part that is not there mounts nothing and resolves no class. -->
+	{#if cover}<Slot render={cover} class={classes.cover()} />{/if}
 
-	<Slot
-		renderIf={hasHeader}
-		render={header}
-		attrs={{
-			'data-color': color
-		}}
-		class={classes.header({ density, hasAction, hasMedia, hasBorder: hasHeaderBorder, variant })}
-	>
-		<Slot render={media} class={classes.media({ twoLines: !!(title && description) })} />
-		<Slot render={title} class={classes.title({ size, variant, hasMedia })} />
-		<Slot render={description} class={classes.description({ size, variant, hasMedia })} />
-
-		{#if action}
-			{#if isButtonProps(action)}
-				{@const actionClass = classes.action({ hasMedia, class: action.class })}
-				{@const actionWithoutClass = { ...action, class: undefined }}
-				<Button size="small" variant="ghost" {...actionWithoutClass} class={actionClass} />
-			{:else}
-				<Slot render={action} class={classes.action({ hasMedia })} />
+	{#if hasHeader}<Slot
+			render={header}
+			attrs={{
+				'data-color': color
+			}}
+			class={classes.header({ density, hasAction, hasMedia, hasBorder: hasHeaderBorder, variant })}
+		>
+			{#if media}
+				<Slot render={media} class={classes.media({ twoLines: !!(title && description) })} />
 			{/if}
-		{/if}
-	</Slot>
+			{#if title}<Slot render={title} class={classes.title({ size, variant, hasMedia })} />{/if}
+			{#if description}
+				<Slot render={description} class={classes.description({ size, variant, hasMedia })} />
+			{/if}
 
-	<Slot
-		renderIf={hasContent}
-		render={content}
-		class={classes.content({ density, hasBorderBottom: false, hasBorderTop: false })}
-	>
-		<Slot render={children} />
-	</Slot>
+			{#if action}
+				{#if isButtonProps(action)}
+					{@const actionClass = classes.action({ hasMedia, class: action.class })}
+					{@const actionWithoutClass = { ...action, class: undefined }}
+					<Button size="small" variant="ghost" {...actionWithoutClass} class={actionClass} />
+				{:else}
+					<Slot render={action} class={classes.action({ hasMedia })} />
+				{/if}
+			{/if}
+		</Slot>{/if}
 
-	<Slot render={footer} class={classes.footer({ density, hasBorder: hasFooterBorder })} />
+	{#if hasContent}<Slot
+			render={content}
+			class={classes.content({ density, hasBorderBottom: false, hasBorderTop: false })}
+		>
+			<Slot render={children} />
+		</Slot>{/if}
+
+	{#if footer}
+		<Slot render={footer} class={classes.footer({ density, hasBorder: hasFooterBorder })} />
+	{/if}
 </svelte:element>

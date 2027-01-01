@@ -285,7 +285,7 @@
 	data-interaction-input={inter.gesture?.mode}
 	data-interaction-valid={inter.isValid ?? undefined}
 	class={classes.root({ ...cv, class: [ovfCls, className] })}
-	{@attach inter.slotHost}
+	{@attach inter.host}
 	{@attach calendar.scrollMode === 'page' ? inter.autoScroll('page') : null}
 >
 	{#if rest.header !== false}<EventCalendarHeader {calendar} />{/if}

@@ -102,8 +102,7 @@
 		enableHoverFocus: false,
 		orientation: 'horizontal',
 		disabledItemsFocusable: true,
-		focusableContainer: false,
-		preventKeyboardDefault: false
+		focusableContainer: false
 	});
 
 	function change(next: FilterQuery, nextView: string | null = null) {

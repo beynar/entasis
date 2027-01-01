@@ -38,7 +38,8 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { getSubmittedName } from '../Field/fieldNativeForm.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import TextInput from '../TextInput/TextInput.svelte';
 	import type {
 		AddressFieldConfig,
@@ -62,14 +63,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		size = 'normal',
 		density: densityProp,
 		labelPosition,
@@ -125,7 +118,7 @@
 	const requiredParts = $derived(
 		(
 			requiredFields ??
-			(required ? shownParts.filter((part) => part !== 'line2' && part !== 'region') : [])
+			(rest.required ? shownParts.filter((part) => part !== 'line2' && part !== 'region') : [])
 		).filter((part) => shown.has(part))
 	);
 
@@ -153,53 +146,24 @@
 	const missingParts = (address: Address | null | undefined) =>
 		hasContent(address) ? requiredParts.filter((part) => text(address?.[part]) === '') : [];
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			// The parts a started address still misses come first, then the app's own rule.
+			onValidate: (address) => {
+				const missing = missingParts(address).map((part) => t.addressPartRequired(partLabel(part)));
+				if (missing.length) return missing;
+				return rest.onValidate?.(address) ?? false;
+			},
+			type: 'address'
 		},
-		set value(nextValue) {
-			value = nextValue;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(nextErrors: string[] | boolean) {
-			errors = nextErrors;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(nextFocused: boolean) {
-			focused = nextFocused;
-		},
-		onValueChange: (nextValue) => onValueChange?.(nextValue),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		// The parts a started address still misses come first, then the app's own rule.
-		onValidate: (address) => {
-			const missing = missingParts(address).map((part) => t.addressPartRequired(partLabel(part)));
-			if (missing.length) return missing;
-			return onValidate?.(address) ?? false;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'address'
-	});
+		{
+			value: [() => value, (nextValue) => (value = nextValue)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	// The search: this field's own `provider`, else the one set for the app, else Google Places
 	// through the app's `/api/places` route. `null` at either level turns it off.
@@ -221,7 +185,11 @@
 		text(address.countryCode).toUpperCase() || defaultCountry?.toUpperCase() || ''
 	);
 
-	const commit = (next: Address) => field.setValue(hasContent(next) ? next : null);
+	const commit = (next: Address) => {
+		// What is written now stands: an address still being looked up no longer replaces it.
+		stopResolving();
+		field.setValue(hasContent(next) ? next : null);
+	};
 
 	/** A manual edit: the provider's id, coordinates and one-line address no longer describe it. */
 	const edit = (part: AddressField, input: string | null) => {
@@ -291,9 +259,15 @@
 		}));
 	};
 
+	const stopResolving = () => {
+		resolveController?.abort();
+		resolveController = null;
+		resolving = false;
+	};
+
 	const choose = async (suggestionId: string) => {
 		if (!provider) return;
-		resolveController?.abort();
+		stopResolving();
 		const controller = new AbortController();
 		resolveController = controller;
 		resolving = true;
@@ -355,7 +329,7 @@
 	// required address.
 	const missingShown = $derived.by(() => {
 		if (!field.hasError) return [];
-		if (!hasContent(field.value)) return required ? requiredParts : [];
+		if (!hasContent(field.value)) return rest.required ? requiredParts : [];
 		return missingParts(field.value);
 	});
 	// A missing part's input carries its own message, so it is described and marked invalid, but
@@ -364,22 +338,15 @@
 		missingShown.includes(part) ? [t.addressPartRequired(partLabel(part))] : [];
 	const partTheme = $derived({ errorsContainer: { base: classes.partErrors() } });
 	const partRequired = (part: AddressField) =>
-		requiredParts.includes(part) && (required || hasContent(field.value));
+		requiredParts.includes(part) && (rest.required || hasContent(field.value));
 	const partReadOnly = (part: AddressField) => field.readOnly || !editable.has(part);
 
 	// No part is the field's control: Field would mark it invalid and describe it by every error
 	// of the address. The parts a validation finds missing carry their own message instead, and a
 	// Form focuses the first part of an invalid address.
-	let frame = $state<HTMLElement | null>(null);
-	const onfocusin = () => (field.focused = true);
-	const onfocusout = (event: FocusEvent) => {
-		if (!frame?.contains(event.relatedTarget as Node | null)) field.focused = false;
-	};
 
 	// Submitted under `name[part]` (and `name[countryCode]`), only when the app named the field.
-	const baseName = $derived(
-		field.name === `${field.type}-input-${field.id}` ? undefined : field.name
-	);
+	const baseName = $derived(getSubmittedName(field));
 	const submitted = $derived(
 		baseName
 			? [...shownParts, 'countryCode' as const].map((part) => ({
@@ -402,14 +369,11 @@
 	{...rest}
 >
 	<div
-		bind:this={frame}
 		data-slot="address-input"
 		data-layout={layout}
 		data-resolving={resolving ? 'true' : undefined}
 		aria-busy={resolving || undefined}
 		class={classes.parts()}
-		{onfocusin}
-		{onfocusout}
 	>
 		{#if !showFields}
 			<div data-slot="address-search" class={classes.search()}>
@@ -424,7 +388,10 @@
 					readOnly={field.readOnly}
 					validationMode="submit"
 					errors={field.hasError}
-					onValueChange={(next) => (searchText = next ?? '')}
+					onValueChange={(next) => {
+						stopResolving();
+						searchText = next ?? '';
+					}}
 					onSelect={({ item }) => choose(item.value)}
 				/>
 				{#if !field.disabled && !field.readOnly}

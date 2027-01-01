@@ -38,13 +38,17 @@ export const sparklineDomain = (
 
 /**
  * Where each value sits, from the top of the box (0) to its bottom (100). A flat series, whose
- * scale has no height, sits in the middle; a value outside a fixed scale is held at its edge.
+ * scale has no height, sits at `rest` (the middle, or where bars stand), as does what is not a
+ * number; a value outside a fixed scale is held at its edge.
  */
-export const sparklineYs = (data: readonly number[], [low, high]: [number, number]) => {
+export const sparklineYs = (
+	data: readonly number[],
+	[low, high]: [number, number],
+	rest = SPARKLINE_BOX / 2
+) => {
 	const range = high - low;
 	return data.map((value) => {
-		if (!Number.isFinite(value)) return SPARKLINE_BOX / 2;
-		if (range === 0) return SPARKLINE_BOX / 2;
+		if (!Number.isFinite(value) || range === 0) return rest;
 		const share = Math.min(1, Math.max(0, (value - low) / range));
 		return SPARKLINE_BOX * (1 - share);
 	});

@@ -4,18 +4,21 @@
 	import Kanban from '../Kanban/Kanban.svelte';
 	import Empty from '../Empty/Empty.svelte';
 	import Stack from '../Stack/Stack.svelte';
+	import ToggleButton from '../ToggleButton/ToggleButton.svelte';
 	import type { ThemeProps } from './theme.props.js';
 
 	let {
 		components,
 		classGroups,
 		kanban = false,
+		toggle = false,
 		empty = false
 	}: {
 		components?: ThemeProps['components'];
 		classGroups?: ThemeProps['classGroups'];
 		empty?: boolean;
 		kanban?: boolean;
+		toggle?: boolean;
 	} = $props();
 </script>
 
@@ -28,6 +31,8 @@
 					scrollButtons
 					columns={['one', 'two', 'three', 'four'].map((id) => ({ id, title: id, cards: [] }))}
 				/>
+			{:else if toggle}
+				<ToggleButton label="Bold">B</ToggleButton>
 			{:else if empty}
 				<Empty mode="page"><span data-message>Empty</span></Empty>
 			{:else}

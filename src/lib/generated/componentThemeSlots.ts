@@ -279,7 +279,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'sheetSelection'
 	],
 	avatar: ['avatarImage', 'avatarInitials', 'avatarPrefix', 'avatarSuffix', 'root'],
-	avatarGroup: ['avatarGroupCount', 'root'],
+	'avatar-group': ['avatarGroupCount', 'root'],
 	background: ['canvas', 'root', 'still'],
 	'before-after': ['grip', 'handle', 'image', 'label', 'line', 'rail', 'root', 'side'],
 	borderBeam: ['beam', 'bloom', 'inner', 'stroke'],
@@ -302,7 +302,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'value'
 	],
 	button: ['prefix', 'root', 'suffix'],
-	buttonGroup: ['root'],
+	'button-group': ['root'],
 	calendar: [
 		'day',
 		'grid',
@@ -466,7 +466,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'virtualTable'
 	],
 	'date-input': ['input', 'inputContainer', 'period', 'popover'],
-	dateSelector: ['calendar', 'popover', 'preset', 'presets', 'root'],
+	'date-selector': ['calendar', 'popover', 'preset', 'presets', 'root'],
 	dialog: [
 		'align',
 		'backdrop',
@@ -554,7 +554,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'toggle',
 		'toolbar'
 	],
-	documentViewer: [
+	'document-viewer': [
 		'canvas',
 		'content',
 		'error',
@@ -593,7 +593,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'workspace'
 	],
 	empty: ['actions', 'content', 'description', 'footer', 'header', 'media', 'root', 'title'],
-	eventCalendar: [
+	'event-calendar': [
 		'actions',
 		'agenda',
 		'agendaDay',
@@ -904,7 +904,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 	markdown: ['root'],
 	marquee: ['inner', 'root'],
 	'masked-input': ['input', 'inputContainer'],
-	mediaVolumeControl: ['panel', 'popoverPanel', 'root', 'slider'],
+	'media-volume-control': ['panel', 'popoverPanel', 'root', 'slider'],
 	menu: [
 		'empty',
 		'footer',
@@ -952,7 +952,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'track'
 	],
 	'mini-calendar': ['day', 'dayMonth', 'dayNumber', 'days', 'navButton', 'root', 'track'],
-	multiStepForm: [
+	'multi-step-form': [
 		'multiStepFormContent',
 		'multiStepFormFooter',
 		'multiStepFormHeader',
@@ -981,8 +981,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'trigger',
 		'viewport'
 	],
-	'network-indicator': ['motion'],
-	networkIndicator: ['motion', 'root', 'segment'],
+	'network-indicator': ['motion', 'root', 'segment'],
 	'number-input': ['input', 'inputContainer'],
 	'number-ticker': ['digit', 'label', 'number', 'root', 'symbol'],
 	overlay: ['actions', 'body', 'content', 'description', 'header', 'root', 'scrim', 'title'],
@@ -1122,7 +1121,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'scrollbarX',
 		'viewport'
 	],
-	segmentedControl: ['indicator', 'item', 'root', 'staticIndicator'],
+	'segmented-control': ['indicator', 'item', 'root', 'staticIndicator'],
 	select: [
 		'content',
 		'empty',
@@ -1140,7 +1139,7 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'triggerIcon',
 		'value'
 	],
-	selectionMenu: ['content', 'popover'],
+	'selection-menu': ['content', 'popover'],
 	separator: ['label', 'root'],
 	sidebar: [
 		'actionSlot',
@@ -1237,9 +1236,8 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'trend'
 	],
 	spinner: ['indicator', 'label', 'root'],
-	'spinner-text': ['motion'],
+	'spinner-text': ['message', 'motion', 'root', 'sizer', 'sizerItem', 'spinner', 'viewport'],
 	spinnerOverlay: ['overlay', 'spinner', 'text'],
-	spinnerText: ['message', 'motion', 'root', 'sizer', 'sizerItem', 'spinner', 'viewport'],
 	stack: ['inner', 'root'],
 	stat: [
 		'action',
@@ -1347,9 +1345,9 @@ export const componentThemeSlots: Record<string, readonly string[]> = {
 		'title',
 		'toaster'
 	],
+	'toggle-button': ['prefix', 'root', 'suffix'],
+	'toggle-button-group': ['root'],
 	'toggle-menu': ['more', 'rail', 'root', 'unit'],
-	toggleButton: ['prefix', 'root', 'suffix'],
-	toggleButtonGroup: ['root'],
 	tooltip: ['motion', 'root'],
 	tour: [
 		'actions',

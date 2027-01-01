@@ -13,6 +13,7 @@
 
 <script lang="ts">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
+	import { parseLocalDate } from '$lib/utils/localDate.js';
 	import { safeHref } from '$lib/utils/safeHref.js';
 	import { slide } from 'svelte/transition';
 	import { useRevealSlide } from '$lib/utils/motion/index.js';
@@ -106,7 +107,8 @@
 			case 'number':
 				return typeof v === 'number' ? numberFormat.format(v) : String(v);
 			case 'date': {
-				const date = v instanceof Date ? v : new Date(v as string | number);
+				const date =
+					v instanceof Date ? v : typeof v === 'string' ? parseLocalDate(v) : new Date(v as number);
 				return isNaN(date.getTime()) ? String(v) : dateFormat.format(date);
 			}
 			case 'boolean':

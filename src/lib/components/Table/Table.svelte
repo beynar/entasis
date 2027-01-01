@@ -86,7 +86,7 @@
 						{:else if row.cells}
 							{#if headerKeys.length > 0}
 								{#each headerKeys as key (key)}
-									{#if row.cells[key]}
+									{#if row.cells[key] !== undefined}
 										{@render renderCell(row.cells[key]!, false)}
 									{/if}
 								{/each}
@@ -106,7 +106,7 @@
 				<tr class={classes.row({ density })}>
 					{#if headerKeys.length > 0}
 						{#each headerKeys as key (key)}
-							{#if footer[key]}
+							{#if footer[key] !== undefined}
 								{@render renderCell(footer[key]!, false)}
 							{/if}
 						{/each}

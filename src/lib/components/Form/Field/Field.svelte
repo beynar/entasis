@@ -1,22 +1,12 @@
 <script lang="ts" module>
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
-	import { ARIA_READONLY_ROLES, ARIA_REQUIRED_ROLES, splitIds } from './field.aria.js';
-	// Input types whose native `readonly` attribute the browser honours.
-	const TEXT_ENTRY_INPUT_TYPES = new Set([
-		'date',
-		'datetime-local',
-		'email',
-		'month',
-		'number',
-		'password',
-		'search',
-		'tel',
-		'text',
-		'time',
-		'url',
-		'week'
-	]);
+	import {
+		ARIA_READONLY_ROLES,
+		ARIA_REQUIRED_ROLES,
+		splitIds,
+		TEXT_ENTRY_INPUT_TYPES
+	} from './field.aria.js';
 	// Presses on these keep their own behaviour instead of focusing the field's control.
 	const INTERACTIVE =
 		'a[href], button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [role="slider"], [role="option"], [role="tab"], [role="menuitem"]';
@@ -93,6 +83,7 @@
 	import { easingBezierStrings } from '$lib/transitions/easingFunctions.js';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { provideFieldGroup } from './field.state.svelte.js';
+	import type { InputFieldProps } from './inputField.js';
 	import { useFieldMotion, useFieldTheme } from './field.theme.js';
 	import {
 		fieldNativeForm,
@@ -126,17 +117,33 @@
 		form,
 		validationMode,
 		validationDebounce,
+		// An input spreads its own props here: these are its field's, not attributes of the root.
+		/* eslint-disable @typescript-eslint/no-unused-vars */
+		disabled,
+		readOnly,
+		messages,
+		required,
+		name,
+		visible,
+		onValidate,
+		onValueChange,
+		/* eslint-enable @typescript-eslint/no-unused-vars */
 		...attachments
-	}: FieldProps<Type> = $props();
+	}: FieldProps<Type> & { [Key in keyof InputFieldProps<Type>]: unknown } = $props();
 
 	const density = $derived(densityProp ?? field.density);
 
 	// Controls forward their `validationMode` and `validationDebounce` props here.
-	if (untrack(() => validationMode !== undefined || validationDebounce !== undefined)) {
-		$effect.pre(() => {
-			field.configureValidation({ mode: validationMode, debounce: validationDebounce });
-		});
-	}
+	untrack(() =>
+		field.configureValidation({
+			get mode() {
+				return validationMode;
+			},
+			get debounce() {
+				return validationDebounce;
+			}
+		})
+	);
 
 	// Hidden inputs rendered inside the field read the `form` prop through its controller.
 	untrack(() => setFieldFormAttribute(field, () => form));

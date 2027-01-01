@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Minimal EventCalendar harness for the Playwright e2e suite (e2e/event-calendar.test.ts).
-	// It pins browser-only behavior jsdom cannot express: native HTML5 drag and drop,
-	// pointer-capture slot drags, document.elementsFromPoint hit-testing, and
+	// It pins browser-only behavior jsdom cannot express: drags with a real mouse,
+	// document.elementsFromPoint hit-testing, and
 	// layout-dependent month overflow. Everything is pinned to an explicit UTC week.
 	import { onMount } from 'svelte';
 	import {

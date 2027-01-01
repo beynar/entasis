@@ -93,9 +93,8 @@ export class SelectionMenuState {
 
 	private commitSelection(selection: SelectionMenuSelection | null) {
 		if (isSameSelection(this.selection, selection)) return;
-		if (selection && !isSameSelection(selection, this.dismissedSelection)) {
-			this.dismissedSelection = null;
-		}
+		// Selecting the same words again, after the selection went away, is asking for the menu again.
+		if (!isSameSelection(selection, this.dismissedSelection)) this.dismissedSelection = null;
 		this.selection = selection;
 		this.revision += 1;
 		this.optionsSource().onSelect?.(selection);

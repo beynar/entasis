@@ -505,6 +505,8 @@
 		if (fresh && target && target.anchor !== fresh) target.anchor = fresh;
 	};
 
+	const focusHost = () => hostEl?.focus({ preventScroll: true });
+
 	const closeEquationPanel = (restoreFocus = false) => {
 		const target = equationTarget;
 		// An inline equation left empty goes.
@@ -518,7 +520,7 @@
 				});
 		}
 		equationTarget = null;
-		if (restoreFocus) hostEl?.focus({ preventScroll: true });
+		if (restoreFocus) focusHost();
 	};
 
 	const openEquationTarget = (blockId: BlockId, atomId?: string, createdEmpty = false): boolean => {
@@ -960,7 +962,6 @@
 		const up = urlPaste;
 		const current = ed;
 		if (!up || !current) return [];
-		const focusHost = () => hostEl?.focus({ preventScroll: true });
 		/** The pasted line becomes a block of its own, in one step of the history. */
 		const become = (type: 'embed' | 'bookmark') => ({
 			id: type,
@@ -1128,7 +1129,10 @@
 			icons={calloutIconOptions?.icons}
 			columns={calloutIconOptions?.columns}
 			anchor={calloutPicker.anchor}
-			onClose={() => (calloutPicker = null)}
+			onClose={() => {
+				calloutPicker = null;
+				focusHost();
+			}}
 		/>
 	{/if}
 	{#if equationTarget && !isReadonly}
@@ -1185,7 +1189,10 @@
 			blockId={codeLangTarget.blockId}
 			current={String(ed.doc.block(codeLangTarget.blockId)?.data?.language ?? 'javascript')}
 			anchor={codeLangTarget.anchor}
-			onClose={() => (codeLangTarget = null)}
+			onClose={() => {
+				codeLangTarget = null;
+				focusHost();
+			}}
 		/>
 	{/if}
 	{#if tableMenu && !isReadonly}
@@ -1199,7 +1206,10 @@
 			kind={tableMenu.kind}
 			mode="menu"
 			anchor={tableMenu.anchor}
-			onClose={() => (tableMenu = null)}
+			onClose={() => {
+				tableMenu = null;
+				focusHost();
+			}}
 		/>
 	{/if}
 	{#if findCtrl}

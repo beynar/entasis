@@ -1,5 +1,5 @@
 // TanStack Table v9 wiring for DataTable. v9 ships no ambient feature set: every API the
-// component reaches for (sorting, filtering, faceting, grouping, aggregation, expansion,
+// component reaches for (sorting, filtering, grouping, aggregation, expansion,
 // pagination, selection, ordering, pinning, sizing, resizing, visibility) exists only when its
 // feature module is registered here, and each row-model stage is a `create*RowModel()` slot
 // instead of a `get*RowModel` table option.
@@ -11,7 +11,6 @@ import {
 	aggregationFn_min,
 	aggregationFn_sum,
 	aggregationFn_uniqueCount,
-	columnFacetingFeature,
 	columnFilteringFeature,
 	columnGroupingFeature,
 	columnOrderingFeature,
@@ -20,9 +19,6 @@ import {
 	columnSizingFeature,
 	columnVisibilityFeature,
 	createExpandedRowModel,
-	createFacetedMinMaxValues,
-	createFacetedRowModel,
-	createFacetedUniqueValues,
 	createFilteredRowModel,
 	createGroupedRowModel,
 	createPaginatedRowModel,
@@ -59,10 +55,9 @@ import type { DataTablePinning } from './dataTable.props.js';
 // pushes controlled state through `table.setOptions` and reads row models back synchronously.
 export const dataTableFeatures = tableFeatures({
 	coreReactivityFeature: storeReactivityBindings(),
-	// Column filtering is the prerequisite for global filtering and for faceting.
+	// Column filtering is the prerequisite for global filtering.
 	columnFilteringFeature,
 	globalFilteringFeature,
-	columnFacetingFeature,
 	columnGroupingFeature,
 	rowAggregationFeature,
 	columnOrderingFeature,
@@ -77,9 +72,6 @@ export const dataTableFeatures = tableFeatures({
 	rowSortingFeature,
 	// Row-model stages. The core model is built in and needs no slot.
 	filteredRowModel: createFilteredRowModel(),
-	facetedRowModel: createFacetedRowModel(),
-	facetedMinMaxValues: createFacetedMinMaxValues(),
-	facetedUniqueValues: createFacetedUniqueValues(),
 	groupedRowModel: createGroupedRowModel(),
 	sortedRowModel: createSortedRowModel(),
 	expandedRowModel: createExpandedRowModel(),

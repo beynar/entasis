@@ -1,5 +1,10 @@
 import { matchItem } from '$lib/utils/match.js';
-import type { MenuFilterMatchItem, MenuFilterOptions, MenuItem } from './menu.props.js';
+import type {
+	MenuFilterMatchItem,
+	MenuFilterOptions,
+	MenuItem,
+	MenuSubmenuItem
+} from './menu.props.js';
 
 /** The rows a group holds; a group is transparent to depth, keys and searches. */
 const childItems = (item: MenuItem): MenuItem[] => (item.type === 'group' ? item.items : []);
@@ -68,6 +73,21 @@ export const menuItemKeys = (items: readonly MenuItem[]): string[] => {
 		seen.set(named, count + 1);
 		return count === 0 ? named : `${named}~${count}`;
 	});
+};
+
+const submenusOf = (items: readonly MenuItem[]): MenuSubmenuItem[] =>
+	items.flatMap((item) => (item.type === 'submenu' ? [item] : submenusOf(childItems(item))));
+
+/** The key of a submenu row among the submenus of its level, groups included. */
+export const submenuKey = (level: readonly MenuItem[], item: MenuSubmenuItem) => {
+	const submenus = submenusOf(level);
+	return menuItemKeys(submenus)[submenus.indexOf(item)];
+};
+
+/** The submenu row of a level with this key. */
+export const findSubmenu = (level: readonly MenuItem[], key: string | undefined) => {
+	const submenus = submenusOf(level);
+	return key === undefined ? undefined : submenus[menuItemKeys(submenus).indexOf(key)];
 };
 
 /**

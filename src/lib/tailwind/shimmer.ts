@@ -1,44 +1,18 @@
 import type { PluginAPI } from 'tailwindcss/plugin';
-
-type CssRule = {
-	[key: string]: string | string[] | CssRule | CssRule[];
-};
-
-type UtilityRules = Record<string, CssRule | CssRule[]>;
-
-type BareValue = {
-	value: string;
-};
+import {
+	isInteger,
+	spacingValue,
+	withBareValue,
+	type BareValue,
+	type CssRule,
+	type UtilityRules
+} from './plugin.js';
 
 type MatchUtilityContext = {
 	modifier: string | null;
 };
 
-type MatchUtilityValues = Record<string, string> & {
-	__BARE_VALUE__?: (value: BareValue) => string | undefined;
-};
-
-const withBareValue = (
-	values: Record<string, string>,
-	getBareValue: (value: BareValue) => string | undefined
-) => {
-	// Tailwind declares __BARE_VALUE__ beside a string index signature; this hook is
-	// valid at runtime but impossible to express without a narrow assertion.
-	return {
-		...values,
-		__BARE_VALUE__: getBareValue
-	} as MatchUtilityValues;
-};
-
-const isInteger = (value: string) => {
-	const number = Number(value);
-	return Number.isInteger(number) && number >= 0 && String(number) === value;
-};
-
 const integerValue = ({ value }: BareValue) => (isInteger(value) ? value : undefined);
-
-const spacingValue = ({ value }: BareValue) =>
-	isInteger(value) ? `calc(var(--spacing) * ${value})` : undefined;
 
 const colorVariablePattern = /^var\(--color-(.+)\)$/;
 const colorMixSupport = '@supports (color: color-mix(in lab, red, red))';
@@ -161,7 +135,6 @@ const shimmerUtilities: UtilityRules = {
 		'background-size': 'calc(200% + var(--_spread) * 2) 100%',
 		'background-position': '0 0',
 		'background-clip': 'text',
-		'-webkit-surface-clip': 'text',
 		'-webkit-text-fill-color': 'var(--shimmer-text-fill, transparent)',
 		animation: 'tw-shimmer var(--shimmer-duration, 2s) linear infinite',
 		'html[data-theme="dark"] &, .dark &, [data-color-scheme="dark"] &': {

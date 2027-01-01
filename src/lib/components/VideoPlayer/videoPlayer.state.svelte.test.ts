@@ -600,6 +600,7 @@ describe('VideoPlayerState lifecycle', () => {
 
 	test('media events forward the snapshot to callbacks', () => {
 		const { player, element, callbacks } = createPlayer();
+		player.hasLoadedMetadata = true;
 		element.currentTime = 5;
 		player.handlePlay();
 		player.handlePause();

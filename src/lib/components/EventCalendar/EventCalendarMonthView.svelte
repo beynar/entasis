@@ -411,6 +411,7 @@
 			data-event-calendar-overflow-content
 			class="gap-xs grid"
 			aria-label={activeOverflow.dayLabel}
+			{@attach inter.host}
 		>
 			<div class="mb-xs font-medium">{activeOverflow.dayLabel}</div>
 			{#each activeOverflow.segments as seg (seg.occurrence.key)}{@render itemCard(

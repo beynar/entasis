@@ -18,8 +18,6 @@ export class Timer {
 	delay = $state(0);
 	remaining = $state(0);
 	elapsed = $state(0);
-	elapsedInSeconds = $derived(Math.round(Math.min(this.elapsed / 1000, this.delay / 1000)));
-	elapsedInPercent = $derived(Math.round(Math.min((this.elapsed / this.delay) * 100, 100)));
 
 	constructor(
 		callback: () => void,
@@ -148,18 +146,5 @@ export const watchWindowActivity = (
 		win.removeEventListener('blur', onBlur);
 		win.removeEventListener('focus', onFocus);
 		doc.removeEventListener('visibilitychange', onVis);
-	};
-};
-
-export const holdWhileWindowInactive = (
-	timer: Pick<Timer, 'hold' | 'release'>,
-	reason = WINDOW_INACTIVE_REASON
-): (() => void) => {
-	const stop = watchWindowActivity((inactive) =>
-		inactive ? timer.hold(reason) : timer.release(reason)
-	);
-	return () => {
-		stop();
-		timer.release(reason);
 	};
 };

@@ -4,6 +4,7 @@
 
 	const I18N = {
 		dataTableReorderRows: en.dataTableReorderRows,
+		dataTableSelection: en.dataTableSelection,
 		dataTableSelectPage: en.dataTableSelectPage
 	};
 </script>
@@ -50,13 +51,6 @@
 		return 'center';
 	};
 
-	const pinnedBoundaryFor = (column: DataTableColumnInstance<TData>) => {
-		const pinning = model.getColumnPinning(column);
-		if (pinning === 'left' && model.startPinnedColumns.at(-1)?.id === column.id) return 'left';
-		if (pinning === 'right' && model.endPinnedColumns[0]?.id === column.id) return 'right';
-		return 'none';
-	};
-
 	const reorderColumns = reorderList<DataTableColumn<TData>>({
 		items: () => orderedPublicColumns,
 		itemId: (column) => column.id,
@@ -72,7 +66,9 @@
 				(column) => column && pinRegion(column.id) === sourceRegion
 			);
 			if (!staysInRegion) return;
-			model.reorderColumns(next.filter((column) => pinRegion(column.id) === sourceRegion));
+			model.reorderColumns(
+				next.map((column) => column.id).filter((id) => pinRegion(id) === sourceRegion)
+			);
 		}
 	});
 
@@ -128,7 +124,7 @@
 						pinned: true,
 						class: [
 							classes.rowDragCell(),
-							classes.pinnedBoundary({ side: pinnedBoundaryFor(column) })
+							classes.pinnedBoundary({ side: model.getColumnPinnedLayout(column).boundary })
 						].join(' ')
 					})}
 					style:grid-column={gridColumn}
@@ -147,7 +143,7 @@
 						pinned: true,
 						class: [
 							classes.selectionCell(),
-							classes.pinnedBoundary({ side: pinnedBoundaryFor(column) })
+							classes.pinnedBoundary({ side: model.getColumnPinnedLayout(column).boundary })
 						].join(' ')
 					})}
 					style:grid-column={gridColumn}
@@ -164,7 +160,7 @@
 							{classes}
 						/>
 					{:else}
-						<span class="sr-only">Selection</span>
+						<span class="sr-only">{t.dataTableSelection}</span>
 					{/if}
 				</th>
 			{:else}

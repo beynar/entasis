@@ -1,6 +1,7 @@
 // How a string's format maps to a control, and to and from what that control holds. Dates stay the
 // text they are in JSON: the editor reads and writes their digits and never passes them through a
 // time zone, so `2024-05-01T23:30:00+02:00` keeps its offset whatever the browser's zone is.
+import { parseLocalDate } from '$lib/utils/localDate.js';
 import type { JsonSchemaObject } from './jsonEditor.schema.js';
 
 /** The control for a string. */
@@ -46,9 +47,8 @@ const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
 /** A `YYYY-MM-DD` as the local date a date picker holds, or `null`. */
 export const dateFromJson = (text: string): Date | null => {
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-	if (!match) return null;
-	const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+	const date = parseLocalDate(text);
 	return Number.isNaN(date.getTime()) ? null : date;
 };
 

@@ -1,13 +1,7 @@
 import type { FileTree, FileTreeMutationEvent, FileTreePreparedInput } from '@pierre/trees';
 import type { HTMLAttributes } from 'svelte/elements';
 import type { WithAttachments } from '$lib/types/props.js';
-import type {
-	TreeEventProps,
-	TreeInput,
-	TreeOptionProps,
-	TreeOptions,
-	TreeTuningProps
-} from './tree-input.js';
+import type { TreeEventProps, TreeInput, TreeOptionProps, TreeOptions } from './tree-input.js';
 import type { TreeRendererHooks } from './TreeRenderer.js';
 import type { TreeSnippetProps } from './TreeSnippetRenderer.js';
 import type { TreeThemeProps } from './tree.theme.js';
@@ -113,15 +107,6 @@ export function createTreeRendererHooks(props: TreePropValues): TreeRendererHook
 		onMutation: props.onMutation,
 		onReady: props.onReady,
 		setFileTree: props.setFileTree
-	};
-}
-
-export function createTreeTuningProps(props: TreePropValues): TreeTuningProps {
-	return {
-		density: props.density,
-		initialVisibleRowCount: props.initialVisibleRowCount,
-		itemHeight: props.itemHeight,
-		overscan: props.overscan
 	};
 }
 

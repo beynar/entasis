@@ -177,28 +177,3 @@ export type SharedThemeProps<T extends ComponentTheme> = {
 export type BoundTheme<T extends ComponentTheme> = {
 	[K in keyof ClassSlots<T>]: (props?: SlotProps<ClassSlots<T>[K]>) => string;
 };
-
-/**
- * The primitive behind a `use{Component}Theme(theme, shared)` resolver's second argument.
- *
- * Binds a component's variant values to every class slot at once, so a template reads
- * `slots.root()` instead of threading the same props into each call. A slot can still add its
- * own on top — `slots.panel({ placement: 'static' })`, `slots.root({ className })` — and a
- * slot ignores any shared variant it does not declare, exactly as `cva` always has.
- *
- * Every slot now sees every prop, so a theme override keyed on a variant the component used
- * to pass only to its root (`prefix: { color: { primary } }`) reaches the slot it names.
- * Each slot still resolves and merges its own classes; what this removes is the threading.
- */
-export const bindTheme = <T extends ComponentTheme>(
-	theme: T,
-	shared: SharedThemeProps<T>
-): BoundTheme<T> => {
-	const bound: Record<string, SlotFn> = {};
-	for (const slot in theme) {
-		if (slot === 'motion') continue;
-		const resolve = theme[slot] as SlotFn;
-		bound[slot] = (props) => resolve(props ? { ...shared, ...props } : shared);
-	}
-	return bound as BoundTheme<T>;
-};

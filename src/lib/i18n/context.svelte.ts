@@ -23,11 +23,10 @@ export const setI18nDirection = (direction: () => I18nDirection) =>
 	setContext(I18N_DIRECTION_KEY, direction);
 
 const getI18nContext = () => getContext<I18nInput | undefined>(I18N_KEY);
-const getI18nDirectionContext = () =>
-	getContext<(() => I18nDirection) | undefined>(I18N_DIRECTION_KEY);
 
 /** The direction getter installed by `setI18nDirection`, if any. Call during component init. */
-export const getI18nDirection = () => getI18nDirectionContext();
+export const getI18nDirection = () =>
+	getContext<(() => I18nDirection) | undefined>(I18N_DIRECTION_KEY);
 
 const mergedCache = new WeakMap<Partial<Messages>, Messages>();
 const mergeGlobal = (global: Partial<Messages>): Messages => {
@@ -84,4 +83,4 @@ export const useI18nLocale = (): string | undefined => {
 	return (typeof ctx === 'function' ? ctx() : ctx)?.locale;
 };
 
-export const useI18nDirection = (): I18nDirection | undefined => getI18nDirectionContext()?.();
+export const useI18nDirection = (): I18nDirection | undefined => getI18nDirection()?.();

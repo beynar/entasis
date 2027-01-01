@@ -4,7 +4,7 @@
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { RadioOption, RadioInputProps } from './radioInput.props.js';
 	import { useRadioInputTheme } from './radioInput.theme.js';
 	import Slot from '../../Slot/Slot.svelte';
@@ -17,18 +17,10 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		items,
 		mode = 'normal',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
 		label,
-		onValueChange,
 		fieldAttrs,
 		size = 'normal',
 		id: idProp,
@@ -39,50 +31,19 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => rest.onValueChange?.(v as Value | null),
+			type: 'radio'
 		},
-		set value(v) {
-			value = v as Value | null;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v as Value | null),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get name() {
-			return name;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'radio'
-	});
+		{
+			value: [() => value, (v) => (value = v as Value | null)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const componentTheme = $derived(useRadioInputTheme(theme));
 
@@ -109,7 +70,6 @@
 		enterActivates: false,
 		// Escape must reach the Dialog, Popover or Ask the group sits in; the arrows, Home, End and
 		// Space are still cancelled by the navigation itself.
-		preventKeyboardDefault: false,
 		enabled: () => !field.disabled,
 		// The one Tab stop: the checked option, else the first one that can take focus. Described
 		// here so `tabIndexAt` renders it in the server markup, before the options attach.

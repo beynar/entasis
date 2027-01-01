@@ -1062,18 +1062,6 @@ describe('interaction flags', () => {
 		expect(monthCell('2026-07-17', container)).toHaveAttribute('aria-selected', 'true');
 	});
 
-	test('drag controls whether items register as native draggables', () => {
-		const draggable = renderCalendar({ items: [planning] });
-		expect(part('item', draggable.container)).toHaveAttribute('draggable', 'true');
-		draggable.unmount();
-
-		const noDrag = renderCalendar({
-			items: [planning],
-			interactions: { drag: false }
-		});
-		expect(part('item', noDrag.container)).not.toHaveAttribute('draggable');
-	});
-
 	test('resize controls whether all-day items render resize handles', () => {
 		const allDayItem: EventCalendarItem = {
 			id: 'offsite',

@@ -6,6 +6,7 @@ import {
 	type RowSelectionState,
 	type Updater
 } from '@tanstack/table-core';
+import { parseLocalDate } from '$lib/utils/localDate.js';
 import { DataTableEditing } from './dataTable.editing.svelte.js';
 import { DataTableFocus } from './dataTable.focus.svelte.js';
 import type {
@@ -73,6 +74,10 @@ const asRecord = (value: ExpandedState): Record<string, boolean> => {
 const valuesEqual = (left: readonly string[], right: readonly string[]) =>
 	left.length === right.length && left.every((value, index) => value === right[index]);
 
+type Hour = [hours: number, minutes: number, seconds: number, milliseconds: number];
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy, read at once
+const edgeOfDay = (day: Date, ...hour: Hour) => new Date(day).setHours(...hour);
+
 export class DataTableModel<TData> {
 	readonly table: DataTableTableInstance<TData>;
 	readonly editTransactions = new DataTableEditing(this);
@@ -117,8 +122,9 @@ export class DataTableModel<TData> {
 		return this.table.getRowModel().rows;
 	}
 
-	get filteredRows() {
-		return this.table.getFilteredRowModel().flatRows;
+	/** The rows the pages share out: those of a closed group or parent are not among them. */
+	get rowTotal() {
+		return this.table.getPrePaginatedRowModel().rows.length;
 	}
 
 	/**
@@ -180,6 +186,23 @@ export class DataTableModel<TData> {
 		if (side === 'left') return column.getStart('start');
 		if (side === 'right') return column.getAfter('end');
 		return 0;
+	}
+
+	/** Where a column sticks: its side, whether it is the last one there, its distance to the edge. */
+	getColumnPinnedLayout(column: DataTableColumnInstance<TData>) {
+		const side = this.getColumnPinning(column);
+		const last = side === 'left' ? this.startPinnedColumns.at(-1) : this.endPinnedColumns[0];
+		return {
+			side,
+			boundary: side && last?.id === column.id ? side : ('none' as const),
+			offset: this.getColumnPinnedOffset(column)
+		};
+	}
+
+	/** What a column is called in a sentence: its header when that is text, else its id. */
+	getColumnTitle(columnId: string): string {
+		const header = this.getColumnConfig(columnId)?.header;
+		return typeof header === 'string' ? header : columnId;
 	}
 
 	get startPinnedColumns() {
@@ -386,35 +409,31 @@ export class DataTableModel<TData> {
 		this.table.setPageSize(pageSize);
 	}
 
-	reorderColumns(columns: readonly DataTableColumn<TData>[]) {
-		const reorderedIds = columns.map((column) => column.id);
-		let nextIndex = 0;
-		const columnOrder = this.state.columnOrder.map((columnId) => {
-			if (!reorderedIds.includes(columnId)) return columnId;
-			return reorderedIds[nextIndex++] ?? columnId;
+	/** Puts columns of one region in this order. A pinned region has an order of its own. */
+	reorderColumns(ids: readonly string[]) {
+		const place = (list: readonly string[]) => {
+			let next = 0;
+			return list.map((id) => (ids.includes(id) ? ids[next++] : id));
+		};
+		const { columnOrder, columnPinning } = this.state;
+		this.setState({
+			...this.state,
+			columnOrder: place(columnOrder),
+			columnPinning: { left: place(columnPinning.left), right: place(columnPinning.right) }
 		});
-		this.setState({ ...this.state, columnOrder });
 	}
 
 	moveColumn(columnId: string, offset: -1 | 1) {
-		let region = this.state.columnOrder.filter(
-			(id) =>
-				!this.state.columnPinning.left.includes(id) && !this.state.columnPinning.right.includes(id)
-		);
-		if (this.state.columnPinning.left.includes(columnId)) region = this.state.columnPinning.left;
-		if (this.state.columnPinning.right.includes(columnId)) region = this.state.columnPinning.right;
-		const currentIndex = region.indexOf(columnId);
-		const targetId = region[currentIndex + offset];
-		if (currentIndex < 0 || !targetId) return;
-		const columnOrder = [...this.state.columnOrder];
-		const sourceOrderIndex = columnOrder.indexOf(columnId);
-		const targetOrderIndex = columnOrder.indexOf(targetId);
-		if (sourceOrderIndex < 0 || targetOrderIndex < 0) return;
-		[columnOrder[sourceOrderIndex], columnOrder[targetOrderIndex]] = [
-			columnOrder[targetOrderIndex],
-			columnOrder[sourceOrderIndex]
-		];
-		this.setState({ ...this.state, columnOrder });
+		const { columnOrder, columnPinning, columnVisibility } = this.state;
+		const { left, right } = columnPinning;
+		// A step goes past the next column that shows, not past a hidden one.
+		const region = [left, right, columnOrder.filter((id) => ![...left, ...right].includes(id))]
+			.find((ids) => ids.includes(columnId))
+			?.filter((id) => id === columnId || columnVisibility[id] !== false);
+		const from = region?.indexOf(columnId) ?? -1;
+		if (!region?.[from + offset]) return;
+		[region[from], region[from + offset]] = [region[from + offset], region[from]];
+		this.reorderColumns(region);
 	}
 
 	setColumnSize(columnId: string, size: number) {
@@ -592,8 +611,11 @@ export class DataTableModel<TData> {
 						.toLocaleLowerCase()
 						.includes(String(filterValue ?? '').toLocaleLowerCase());
 				case 'number': {
-					const numericValue = Number(value);
 					const range = filterValue as { min?: number; max?: number } | undefined;
+					if (range?.min === undefined && range?.max === undefined) return true;
+					// An empty cell is not a zero, nor is "no".
+					const numericValue =
+						typeof value === 'boolean' || !String(value ?? '').trim() ? NaN : Number(value);
 					if (!Number.isFinite(numericValue)) return false;
 					if (range?.min !== undefined && numericValue < range.min) return false;
 					if (range?.max !== undefined && numericValue > range.max) return false;
@@ -607,18 +629,14 @@ export class DataTableModel<TData> {
 						: filterValue.map(String).includes(String(value));
 				case 'date': {
 					if (!filterValue) return true;
-					// `new Date(string)` and `Date.parse` share the same parsing algorithm, so working with
-					// timestamps keeps the comparisons identical without allocating a Date per row.
-					const candidateTime = value instanceof Date ? value.getTime() : Date.parse(String(value));
+					const candidateTime = (
+						value instanceof Date ? value : parseLocalDate(String(value))
+					).getTime();
 					const range = filterValue as { start?: Date; end?: Date };
 					if (Number.isNaN(candidateTime)) return false;
-					if (range.start && candidateTime < range.start.getTime()) return false;
-					if (range.end) {
-						// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Local end-of-day clone, never read reactively; SvelteDate would create/mutate state inside a derived filter.
-						const end = new Date(range.end);
-						end.setHours(23, 59, 59, 999);
-						if (candidateTime > end.getTime()) return false;
-					}
+					// Whole days, whatever the hour of either end.
+					if (range.start && candidateTime < edgeOfDay(range.start, 0, 0, 0, 0)) return false;
+					if (range.end && candidateTime > edgeOfDay(range.end, 23, 59, 59, 999)) return false;
 					return true;
 				}
 				case 'boolean':

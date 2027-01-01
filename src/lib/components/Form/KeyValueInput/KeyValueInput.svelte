@@ -9,8 +9,9 @@
 	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { KeyValueInputProps } from './keyValueInput.props.js';
 	import type { KeyValuePair } from '../Field/field.js';
 	import { useKeyValueInputTheme } from './keyValueInput.theme.js';
@@ -29,7 +30,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		size = 'normal',
 		keyPlaceholder,
 		valuePlaceholder,
@@ -37,13 +37,6 @@
 		maxRows,
 		i18n,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		prefix,
 		suffix,
 		description,
@@ -73,62 +66,35 @@
 	// Output pairs derived from the editor rows.
 	const pairs = $derived(rows.map((row) => ({ key: row.key, value: row.value })));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => {
+				rest.onValueChange?.(v ?? []);
+			},
+			type: 'keyvalue'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v ?? []);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'keyvalue'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const hasSamePairs = (left: KeyValuePair[], right: KeyValuePair[]) =>
 		left.length === right.length &&
 		left.every((pair, index) => pair.key === right[index].key && pair.value === right[index].value);
 
 	$effect(() => {
-		const nextValue = value;
+		// Each pair is read, so a push or an edit in place is seen like a new list.
+		const nextValue = (value ?? []).map((pair) => ({ key: pair.key, value: pair.value }));
 		untrack(() => {
-			if (hasSamePairs(nextValue ?? [], pairs)) return;
-			rows = (nextValue ?? []).map((pair) => ({ id: nextId(), ...pair }));
+			if (hasSamePairs(nextValue, pairs)) return;
+			rows = nextValue.map((pair, index) => {
+				const row = rows[index];
+				return row && hasSamePairs([row], [pair]) ? row : { id: nextId(), ...pair };
+			});
 		});
 	});
 
@@ -142,6 +108,8 @@
 	const atMaxRows = $derived(maxRows !== undefined && rows.length >= maxRows);
 	// Rows keep their own text, so a read-only field locks them rather than refusing edits late.
 	const locked = $derived(field.disabled || field.readOnly);
+
+	let addButton = $state<HTMLButtonElement | null>(null);
 
 	// Append a fresh empty row. Never mutates the array in place.
 	const addRow = async () => {
@@ -157,6 +125,18 @@
 	const removeRow = (rowId: string) => {
 		if (locked) return;
 		rows = rows.filter((row) => row.id !== rowId);
+	};
+
+	// The button goes with its row: the focus moves to the row that takes its place.
+	const removeFromButton = async (rowId: string, button: HTMLElement) => {
+		const held = button.matches(':focus');
+		const list = button.closest('ul');
+		const index = rows.findIndex((row) => row.id === rowId);
+		removeRow(rowId);
+		await tick();
+		if (!held || !list) return;
+		const left = list.querySelectorAll<HTMLElement>('li:not([inert]) button');
+		(left[index] ?? left[index - 1] ?? addButton)?.focus();
 	};
 
 	const registerInput = (rowId: string, field: InputField, input: HTMLInputElement) => {
@@ -207,8 +187,9 @@
 		const selectionStart = input.selectionStart;
 		const selectionEnd = input.selectionEnd;
 		if (rowIndex < 0 || selectionStart === null || selectionEnd === null) return;
+		const isRtl = getComputedStyle(input).direction === 'rtl';
 
-		if (event.key === 'ArrowRight') {
+		if (event.key === (isRtl ? 'ArrowLeft' : 'ArrowRight')) {
 			if (selectionStart !== selectionEnd || selectionEnd !== input.value.length) return;
 			const nextInput = getHorizontalInput(rowIndex, field, 1);
 			if (!nextInput) return;
@@ -217,7 +198,7 @@
 			return;
 		}
 
-		if (event.key === 'ArrowLeft') {
+		if (event.key === (isRtl ? 'ArrowRight' : 'ArrowLeft')) {
 			if (selectionStart !== selectionEnd || selectionStart !== 0) return;
 			const previousInput = getHorizontalInput(rowIndex, field, -1);
 			if (!previousInput) return;
@@ -265,6 +246,7 @@
 	theme={fieldTheme(theme, classes.inputContainer, { size })}
 	{...rest}
 >
+	<FieldHiddenInputs {field} value={field.value?.length ? JSON.stringify(field.value) : null} />
 	<ul role="list" class="contents">
 		{#each rows as row (row.id)}
 			<li
@@ -302,7 +284,7 @@
 					aria-label={t.remove(row.key || t.keyLabel)}
 					disabled={locked}
 					class={classes.removeButton({ size, disabled: locked })}
-					onclick={() => removeRow(row.id)}
+					onclick={(event) => void removeFromButton(row.id, event.currentTarget)}
 				>
 					{@render xIcon({ size: 16 })}
 				</button>
@@ -310,6 +292,7 @@
 		{/each}
 	</ul>
 	<button
+		bind:this={addButton}
 		type="button"
 		disabled={locked || atMaxRows}
 		class={classes.addButton({ size, disabled: locked || atMaxRows })}

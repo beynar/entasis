@@ -67,6 +67,7 @@
 		values: () => filtered.map((item) => item.id),
 		idPrefix: uid,
 		query: () => query,
+		anchor: () => current,
 		onSelect: pick
 	});
 

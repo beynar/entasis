@@ -363,7 +363,7 @@ export type EventCalendarApi<TItemFields extends object = Record<never, never>> 
 		key: string,
 		adjustment: EventCalendarUpdateAdjustment,
 		options?: { scope?: 'occurrence' | 'series' }
-	): void;
+	): boolean;
 	removeItem(id: string): void;
 	copySelection(): boolean;
 	paste(): boolean;

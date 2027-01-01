@@ -113,6 +113,16 @@
 		}
 	}
 
+	/* Right to left, the copies follow each other the other way. */
+	@keyframes marquee-left-rtl {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(calc(100% + var(--gap)));
+		}
+	}
+
 	@keyframes marquee-up {
 		from {
 			transform: translateY(0);
@@ -126,6 +136,10 @@
 		animation: marquee-left var(--animation-duration, 20s) linear infinite;
 		animation-direction: var(--marquee-animation-direction, normal);
 		animation-play-state: var(--marquee-animation-play-state, running);
+	}
+
+	:global(.animate-marquee-left:dir(rtl)) {
+		animation-name: marquee-left-rtl;
 	}
 
 	:global(.animate-marquee-up) {

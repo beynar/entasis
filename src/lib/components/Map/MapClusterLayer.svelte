@@ -104,9 +104,12 @@
 			appliedSourceSignature = syncResult.sourceSignature;
 			appliedMarkerLookup = normalizedMarkers.markerLookup;
 
-			if (syncResult.shouldRefreshVisibleFeatures || markerLookupChanged) {
+			if (syncResult.shouldRefreshVisibleFeatures) {
 				refreshVersion += 1;
 				queueVisibleFeatureRefresh();
+			} else if (markerLookupChanged) {
+				// The map has nothing to draw, so it would never report idle.
+				refreshVisibleFeatures();
 			}
 		} catch (error) {
 			reportError(toMapError(error, 'Failed to synchronize MapLibre cluster source or layer.'));

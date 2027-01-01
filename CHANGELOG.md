@@ -9,28 +9,74 @@ Unreleased section under the new version.
 ### Changed
 
 - **Lighter and faster**: a DataTable or a marketing page loads 37 % less code at first, a PopupMenu less than half, a Select 28 %, a page with a Form 21 %. An admin page with a sidebar, tabs, twelve fields and 50 rows, each with its menu, mounts in a fifth less time, holds a quarter less memory and is ready a quarter sooner on a slow machine. Nothing to change in your code; the lines below say where it comes from.
-- **PopupMenu, Popover, Select, date fields, DataTable**: what is only seen once open (the rows of a menu, the placement of a panel, the calendar, the fields of a cell or of a filter) is fetched when the browser is idle after the page has loaded, or at the first press if that comes sooner. A closed menu is its trigger and nothing else. A panel opens once what it shows is here, never empty. **In your tests**, wait for what a press opens: `await screen.findByRole('menu')`, not `getByRole` right after the click.
+- **PopupMenu, Popover, Select, date fields, DataTable**: what is only seen once open (the rows of a menu, the placement of a panel, the calendar, the fields of a cell or of a filter) is fetched when the browser is idle after the page has loaded, or at the first press if that comes sooner. A closed menu is its trigger and nothing else. An `inline` one open from the start is drawn by the browser, no longer by the server. A panel opens once what it shows is here, never empty. **In your tests**, wait for what a press opens: `await screen.findByRole('menu')`, not `getByRole` right after the click.
 - **Tabs, SegmentedControl, TextArea, ScrollArea**: many of them mounted together measure the page once, all at the same time, instead of once each. 200 text areas mount five times faster, 200 tab lists twice as fast.
 - **Interface texts**: a component brings its own English words, not the whole catalog. `<I18n>`, its locales and the `i18n` prop work as before.
 - **AnimatedNumber, Stat**: a number that has not changed yet is plain text in one element. Its first change cuts it into digits, in the same place. A `theme` for its digits or symbols cuts it from the start.
 - **Checkbox, CheckboxesInput**: the icons of a box come with its first mark.
-- **DataTable, JsonEditor**: rows and columns are dragged with the pointer itself instead of the browser's own drag and drop, so a finger moves them at once, without a long press first. In a table, a line still shows where the row lands and a copy of it follows the pointer; in a JSON list the row itself does, and the others make room. Escape puts it back. The whole drag and drop engine is no longer in a page with a Form or a table. SortableList, Kanban and `useDndList` keep it, in a lighter build.
+- **Chart**: it is drawn once as it mounts, not twice, and passing over it costs less than half.
+- **Dragging** (DataTable, JsonEditor, SortableList, Kanban, ResourceList, FilterBar, GanttChart, EventCalendar, `useDndList`): everything is now dragged by one engine of entasis' own, with the pointer itself instead of the browser's drag and drop. What is dragged keeps its look and follows the finger or the mouse, the others make room, the page and its lists scroll near their edges, and Escape puts everything back. A handle moves at once under a finger; without one, a long press starts the drag and the page still scrolls. From one list to another it works as before. The engines entasis installed before are gone, `@atlaskit/pragmatic-drag-and-drop` with them.
 - **DateInput, TimeInput, MaskedInput**: typing a date, an hour or a color with transparency runs on entasis' own code. A whole date pasted over another replaces it.
 - **ColorPicker, ColorInput**: colors are read and converted by entasis' own code, and names by the browser.
 - **RichTextInput**: the `title` of a trigger names its list of suggestions for a screen reader. It had no effect before.
 - **Class names**: the merge of Tailwind classes is entasis' own, made for its utilities. It answers as before.
-- `@maskito/kit` and `cn` are no longer installed with entasis.
-- **One way to do each thing**: behaviors that several components had each written for themselves (dragging, scrolling near an edge, Escape, pressing outside, moving in a list, time zones, field styles, remembered sizes) are now written once. Some 3 000 lines are gone and nothing changes in your code. `@date-fns/tz` is no longer installed with entasis.
+- `@maskito/kit`, `cn`, `melt` and `runed` are no longer installed with entasis.
+- **One way to do each thing**: behaviors that several components had each written for themselves (dragging, scrolling near an edge, Escape, pressing outside, moving in a list, time zones, field styles, remembered sizes, the wiring of each input, the rows of the menus) are now written once, and what nothing called is gone. Nothing changes in your code. `@date-fns/tz` is no longer installed with entasis.
+- **Globe**: a screen with two pixels per point draws the same globe with a quarter of the pixels.
 
 ### Fixed
 
 - **Escape during a drag** puts things back and does nothing more: in TransferList it no longer checks the row once the button is let go, in the tables of DocumentEditor it no longer closes what is around them.
-- **DocumentEditor**: the grip of a table row sits beside its row, and drags it. The page scrolls when a row or a column is dragged near its edge, and the line that shows where it lands has the focus color of your theme. The menu of a column says left and right as they are on screen in a right-to-left page, passes over what cannot run and takes Home and End. The list of code languages scrolls to the current one, for the keyboard and for screen readers. Copy says “Copied” only once the text is copied, and a block moved from the keyboard is announced in the language of the page.
+- **DocumentEditor**: the grip of a table row sits beside its row, and drags it. The page scrolls when a row or a column is dragged near its edge, and the line that shows where it lands has the focus color of your theme. The menu of a column says left and right as they are on screen in a right-to-left page, passes over what cannot run and takes Home and End. The list of code languages scrolls to the current one, for the keyboard and for screen readers. Copy says “Copied” only once the text is copied, and a block moved from the keyboard is announced in the language of the page. The languages of a code block open on the current one.
 - **DocumentViewer**: a PDF page slides in from the side it comes from, as `pageTransition` promises, also with the buttons of the toolbar. The tabs of a workbook follow the writing direction.
-- **Slider, AudioPlayer, VideoPlayer, Carousel, RatingInput, Calendar**: keys held with Alt, Ctrl or Command are left to the browser, so Alt and an arrow goes back a page again.
+- **Slider, AudioPlayer, VideoPlayer, Carousel, RatingInput, Calendar, Resizable, Sidebar**: keys held with Alt, Ctrl or Command are left to the browser, so Alt and an arrow goes back a page again.
 - **DateInput `timeZone`**: in zones 12 hours or more ahead of UTC, such as Auckland, an hour typed within half a day of a clock change was an hour off.
 - **GanttChart `timeZone`**: zones that changed their clocks twice in a month, such as Cairo in 2010, no longer throw, and Tunis in 1911 no longer hangs the page.
 - **I18n**: what is drawn from the direction of the page, such as the chevrons of MiniCalendar, is right from the start in Arabic, and follows a change of language.
+- **`set…Theme`**: the setters of ButtonGroup, ToggleButton, ToggleButtonGroup, SegmentedControl, AvatarGroup, SelectionMenu, NetworkIndicator, SpinnerText, DateSelector, MultiStepForm, DocumentViewer, EventCalendar and the media volume did nothing, and neither did their documented names under `<Theme components>` (`button-group`). Both work now, and the names that did (`buttonGroup`) still do.
+- **EventCalendar**: `allowOverlap={false}` refuses an event dropped on another; it only did for recurring ones. It also looks past the period on screen. An event of several days follows the day it is held by, an event shorter than the snap step can be moved, and Escape after a click on a day still closes what is around. `updateOccurrence` says whether the change was accepted, and browser agents are told of a refusal.
+- **GanttChart**: a disabled chart with a selection no longer throws, and Tab gets into the grid. “Fit project” stays within `validRange`, an empty project opens on today, a click on a header replaces the order the columns came with, and two tasks that must finish together may both finish at closing time. In a cell, progress is edited in percent, a value that cannot be read is refused and said so, and focus comes back to the grid after Enter, Escape or a deletion.
+- **GanttChart, EventCalendar**: a task or an event that leaves no longer takes the focus out of a field somebody is typing in.
+- **DataTable**: a table that keeps its own sorting, filters or selection no longer throws when its parent updates. Tab leaves the grid from its last cell. Pages count the rows on show, and an emptied page gives way to the last one. A column moves within its pinned side and skips hidden ones. An empty cell is not a zero for a number filter, and `2026-03-01` is that day in every time zone, as in MetadataList and FilterBar. A blank or a yes/no cell is not a number for a number filter, a date filter takes whole days whatever the hour of its dates, and the headers of the selection and of the actions are read in the language of the page.
+- **Table**: an empty cell keeps its column.
+- **SortableList, Kanban, `useDndList`**: an item dragged over a list that goes away, or deleted by its owner meanwhile, no longer lands in the wrong place or comes back.
+- **ResourceList**: a row moved to another section is still reached by the keyboard.
+- **Forms**: RatingInput, KeyValueInput, ColorPickerInput, VoiceInput, CalendarInput and DateSelectorInput submit their value in a plain `<form>`, and block it when they are required and empty, or hold one day of a range. A field can be made `disabled` or `readOnly` from the code that receives it. `reset()` reaches a field that was hidden then shown. DateInput, ColorInput and PhoneInput keep their picker closed when read-only.
+- **NumberInput, Autocomplete**: Shift with Home or End selects the text.
+- **MaskedInput**: a pasted value that starts like the mask's own characters is kept whole.
+- **Slider**: its thumb no longer takes a press through what covers it.
+- **KeyValueInput, VoiceInput, JsonEditor**: focus stays near what was removed. The arrows of KeyValueInput follow the reading direction, and it shows pairs the app adds. JsonEditor no longer breaks on two problems with the same words, and the cross beside a new key closes it.
+- **ColorPicker**: going through its text field changes nothing, black keeps its hue, and an empty field can take the color it starts on. `transparent`, percentages under 1 % and a hex still being typed are read right.
+- **Calendar**: an arrow across the end of a month keeps the focus, Home and End stay in the week, and Page Up and Page Down stop at the bounds.
+- **AddressInput**: what is typed while the chosen address loads is kept.
+- **Dialog**: Escape on a tab closes the dialog around the tabs.
+- **Tabs, Stepper**: panels slide the right way in a right-to-left page, and in one that changes direction.
+- **Toast**: two `toast.promise` with the same loading text each show their own result, and `prefix`, `suffix` and `closeIcon` given to the Toaster reach every toast.
+- **PopupMenu**: the submenus of a mobile sheet show what their items say now, and a row that changes its own words keeps the focus there too.
+- **Menus, Select, lists**: a space typed in the middle of a name is a letter of the search, not a press.
+- **Sidebar**: `side` works in a right-to-left page.
+- **TableOfContents**: it leaves the page where the reader scrolled it.
+- **Resizable**: a panel collapsed by default stays open after a reload once somebody opened it. Its arrows follow a page that changes direction.
+- **HoverCard**: a press on its text keeps it open.
+- **FloatingWindow**: Alt and an arrow move the caret of a field inside it, not the window.
+- **SelectionMenu**: it comes back when the same words are selected again.
+- **Breadcrumbs, Pagination, PageShell, Chart, MultiStepForm, RichTextInput**: every word follows the language of the page, and the button that holds the hidden crumbs has a name.
+- **Collapsible**: `icon="plus-minus"` shows a plus when closed and a minus when open.
+- **Chart**: the buttons of a legend leave with it, and with marks that no longer have a color each.
+- **Pagination**: in a container with padding, the pages come back as soon as they fit.
+- **Breadcrumbs, SegmentedControl, FilterBar, Timeline** and other lists moved by arrows: an arrow across the list scrolls the page again.
+- **Meter**: it takes a segment added after it is on screen, and its labels follow the reading direction.
+- **QRCode**: a JPEG keeps its white ground, and a downloaded code its logo.
+- **Globe**: it takes the props that change, and `scrollTo` faces the right place after somebody turned it. `onReady` is not called once it is gone.
+- **Map**: `minZoom` and `maxZoom` hold while the map follows its markers, the locate button works again after a refusal, and clusters follow the color of your theme.
+- **Marquee**: it leaves no gap in a right-to-left page.
+- **Card**: a control inside a card that is a link keeps its own action.
+- **Alert**: a disabled one cannot be closed.
+- **AIChat**: once your app has stopped a reply, the composer sends again. A question asked by the AI SDK can be answered. The contents list and a short thread no longer pull the reader back.
+- **RichTextInput, AIComposer**: Enter sends when the suggestions have nothing to offer. Enter in a link's address applies it, and does not send the form around. The address of a link no longer puts a form inside yours, and Escape while a word is being composed leaves it open.
+- **AIReasoning**: what the reader opens stays open when the thinking ends, also when they opened it before it began.
+- **AudioPlayer, VideoPlayer**: `currentTime` is where they start.
+- **DocumentViewer**: a workbook opens on the `sheet` asked for, and each sheet keeps its own sizes when zoomed. It stays on its sheet when the same file is read again, with its password for instance, and the pages of a PDF are named in the language of the page.
 
 ## 0.42.1 — 2026-12-29
 

@@ -21,7 +21,7 @@
 	import { useLiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 	import { presence } from '$lib/utils/stateAttributes.js';
 	import { boundDefault } from '$lib/utils/state.svelte.js';
-	import { createFieldState } from '../Form/Field/field.state.svelte.js';
+	import { createInputField } from '../Form/Field/inputField.js';
 	import { resolveControlId } from '../Form/Field/field.aria.js';
 	import Field from '../Form/Field/Field.svelte';
 	import FieldHiddenInputs from '../Form/Field/FieldHiddenInputs.svelte';
@@ -38,7 +38,6 @@
 		items,
 		value = $bindable(),
 		defaultValue = [],
-		onValueChange,
 		sourceLabel,
 		targetLabel,
 		searchable = true,
@@ -47,15 +46,8 @@
 		item,
 		errors = $bindable([]),
 		focused = $bindable(false),
-		disabled,
-		readOnly,
-		required = false,
-		messages,
-		name,
-		onValidate,
 		validationMode,
 		validationDebounce,
-		visible,
 		form,
 		id: idProp,
 		theme,
@@ -74,56 +66,25 @@
 	const color = $derived(useDefaultColor(colorProp));
 	const classes = $derived(useTransferListTheme(theme));
 	const announcer = useLiveAnnouncer(id);
-	const field = createFieldState({
-		id,
-		type: 'checkboxes',
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			type: 'checkboxes',
+			get validationMode() {
+				return validationMode;
+			},
+			get validationDebounce() {
+				return validationDebounce;
+			},
+			onValueChange: (next) => rest.onValueChange?.(next ?? [])
 		},
-		set value(next) {
-			value = next;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(next) {
-			errors = next;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(next) {
-			focused = next;
-		},
-		get name() {
-			return name;
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get required() {
-			return required;
-		},
-		get visible() {
-			return visible;
-		},
-		get messages() {
-			return messages;
-		},
-		get validationMode() {
-			return validationMode;
-		},
-		get validationDebounce() {
-			return validationDebounce;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		onValueChange: (next) => onValueChange?.(next ?? [])
-	});
+		{
+			value: [() => value, (next) => (value = next)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 	const sides = ['source', 'target'] as const;
 	const picks = { source: new SvelteSet<string>(), target: new SvelteSet<string>() };
 	const blocked = $derived(!!field.readOnly || !!field.disabled);

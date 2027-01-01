@@ -22,7 +22,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { SignatureInputProps } from './signatureInput.props.js';
 	import {
 		exportStrokes,
@@ -37,14 +37,6 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		size = 'normal',
 		format = 'png',
 		inkColor = '#000000',
@@ -65,50 +57,18 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	const statusId = `${id}-status`;
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			type: 'signature'
 		},
-		set value(nextValue) {
-			value = nextValue;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(nextErrors: string[] | boolean) {
-			errors = nextErrors;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(nextFocused: boolean) {
-			focused = nextFocused;
-		},
-		onValueChange: (nextValue) => onValueChange?.(nextValue),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'signature'
-	});
+		{
+			value: [() => value, (nextValue) => (value = nextValue)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const t = $derived(useScopedI18n(I18N, i18n));
 	const classes = $derived(useSignatureInputTheme(theme));

@@ -1,11 +1,6 @@
 <script lang="ts">
 	import Slot from '../Slot/Slot.svelte';
-	import {
-		layoutSpacingCssValues,
-		toLayoutSpacingKey,
-		type LayoutSpacing,
-		type LayoutSpacingKey
-	} from '../Layout/layoutSpacing.js';
+	import { cssSize, layoutSpacingCssValues, type LayoutSpacing } from '../Layout/layoutSpacing.js';
 	import { responsiveVariables } from '../Theme/responsive.js';
 	import type {
 		StackAlign,
@@ -64,11 +59,6 @@
 	const resolvedPaddingInline = $derived(paddingInline ?? padding);
 	const resolvedPaddingBlock = $derived(paddingBlock ?? padding);
 
-	const spacingKey = (value: LayoutSpacing | undefined): LayoutSpacingKey | undefined =>
-		value === undefined ? undefined : toLayoutSpacingKey(value);
-	const cssSize = (value: number | string | undefined) =>
-		typeof value === 'number' ? (Number.isFinite(value) ? `${value}px` : undefined) : value;
-
 	const flexDirection = { horizontal: 'row', vertical: 'column' } as const;
 	const alignItems = {
 		start: 'flex-start',
@@ -103,7 +93,7 @@
 				'stack-gap',
 				gap,
 				fallbacks.gap,
-				(value) => layoutSpacingCssValues[toLayoutSpacingKey(value)]
+				(value) => layoutSpacingCssValues[value]
 			),
 			...responsiveVariables('stack-align', align, fallbacks.align, (value) => alignItems[value]),
 			...responsiveVariables(
@@ -129,8 +119,8 @@
 	style:max-width={cssSize(maxWidth)}
 	style:min-height={cssSize(minHeight)}
 	class={classes.root({
-		paddingInline: spacingKey(resolvedPaddingInline),
-		paddingBlock: spacingKey(resolvedPaddingBlock),
+		paddingInline: resolvedPaddingInline,
+		paddingBlock: resolvedPaddingBlock,
 		scrollable,
 		container,
 		className

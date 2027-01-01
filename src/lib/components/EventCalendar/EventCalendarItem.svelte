@@ -74,8 +74,8 @@
 	const horizResize = $derived(view === 'month' || occ.allDay);
 	const describedBy = $derived(
 		[
-			((moveOk && inter.canAssist(occ, 'move', 'keyboard')) ||
-				(resizeOk && inter.canAssist(occ, 'resize-start', 'keyboard'))) &&
+			((moveOk && inter.canAssist(occ, 'move')) ||
+				(resizeOk && inter.canAssist(occ, 'resize-start'))) &&
 				`${a11y.liveRegionId}-instructions`,
 			hasTip && hoverOpen && tooltipId
 		]
@@ -171,8 +171,7 @@
 		}}
 		onclick={(e) => {
 			e.stopPropagation();
-			if (!inter.pickAssistPoint(e.clientX, e.clientY) && !inter.skipClick(occ.key))
-				cal.activateItem(occ, e);
+			cal.activateItem(occ, e);
 		}}
 		ondblclick={(e) => {
 			e.stopPropagation();

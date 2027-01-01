@@ -10,8 +10,9 @@ import {
 import { edgeScroll } from '$lib/utils/edgeScroll.js';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { useLiveAnnouncer, type LiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
+import { canMoveFocus } from '$lib/utils/focus.js';
 import { clampRovingKey } from '$lib/utils/useRovingRegistry.svelte.js';
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { GanttModelCommit } from './ganttChart.history.svelte.js';
 import { dateFmt, fail, GanttChartError, zonedTime } from './ganttChart.intl.js';
@@ -224,6 +225,9 @@ export class GanttChartInteractions<
 	#root: HTMLElement | null = null;
 	#rows: readonly string[] = [];
 	#cols: readonly string[] = [];
+	/** The cell Tab enters by, before any target is chosen. */
+	#firstRow = $state<string>();
+	#firstCol = $state<string>();
 	#deps: readonly string[] = [];
 	#rowH = 32;
 	#lastKey = '';
@@ -483,6 +487,7 @@ export class GanttChartInteractions<
 	) {
 		const prev = [this.#rows, this.#cols, this.#deps] as const;
 		[this.#rows, this.#cols, this.#deps, this.#rowH] = [[...rows], [...cols], [...deps], rowH];
+		[this.#firstRow, this.#firstCol] = [rows[0], cols[0]];
 		this.#reconcileFocus(prev[0], prev[1], prev[2]);
 	}
 
@@ -509,7 +514,7 @@ export class GanttChartInteractions<
 		const t = this.activeTarget;
 		return t?.kind === 'cell'
 			? t.taskId === taskId && t.columnId === colId
-			: !t && this.#rows[0] === taskId && this.#cols[0] === colId;
+			: !t && this.#firstRow === taskId && this.#firstCol === colId;
 	};
 	isTaskTabStop = (id: string) =>
 		this.activeTarget?.kind === 'task' && this.activeTarget.taskId === id;
@@ -1405,7 +1410,7 @@ export class GanttChartInteractions<
 
 	#setTarget(target: FocusTarget, sel: Sel) {
 		this.activeTarget = target;
-		this.c.select(sel);
+		if (!this.c.disabled) this.c.select(sel);
 	}
 	#focus(scrollTaskId: string | undefined, pred: (el: HTMLElement) => boolean): boolean {
 		if (scrollTaskId) this.c.scrollToTask(scrollTaskId);
@@ -1424,7 +1429,7 @@ export class GanttChartInteractions<
 			else if (k === 'z' && !e.shiftKey) ok = this.c.undo();
 			else return false;
 		} catch (err) {
-			this.#reportKbErr(err);
+			this.reportKbErr(err);
 			ok = true;
 		}
 		if (ok) e.preventDefault();
@@ -1434,15 +1439,12 @@ export class GanttChartInteractions<
 	#handleMode(e: KeyboardEvent) {
 		const mode = this.keyboardMode;
 		if (!mode) return;
-		if (e.key === 'Escape' || e.key === 'Enter') {
+		if (e.key === 'Enter') {
 			e.preventDefault();
-			if (e.key === 'Escape') this.cancelKeyboardMode();
-			else {
-				try {
-					this.#commitKb();
-				} finally {
-					this.focusTask(mode.taskId);
-				}
+			try {
+				this.#commitKb();
+			} finally {
+				this.focusTask(mode.taskId);
 			}
 			return;
 		}
@@ -1517,14 +1519,23 @@ export class GanttChartInteractions<
 		const s = this.c.selection;
 		if (s.kind === null) return;
 		e.preventDefault();
+		const target = this.activeTarget;
+		const [rows, cols, deps] = [this.#rows, this.#cols, this.#deps];
 		try {
 			const ok =
 				s.kind === 'dependency'
 					? this.c.removeDependencyFromKeyboard(s.dependencyId)
 					: this.c.removeTaskFromKeyboard(s.taskId);
-			if (!ok) this.announce(this.c.messages.ganttChartInvalidTarget('policy rejected deletion'));
+			if (!ok)
+				return this.announce(this.c.messages.ganttChartInvalidTarget('policy rejected deletion'));
+			// The selection went with it: the focus goes on from where it was.
+			void tick().then(() => {
+				if (this.activeTarget || this.#rows === rows) return;
+				this.activeTarget = target;
+				this.#reconcileFocus(rows, cols, deps);
+			});
 		} catch (err) {
-			this.#reportKbErr(err);
+			this.reportKbErr(err);
 		}
 	}
 
@@ -1535,12 +1546,7 @@ export class GanttChartInteractions<
 	) {
 		const t = this.activeTarget;
 		const ctrl = getSelTarget(this.c.selection, this.#rows, this.#cols, this.#deps);
-		if (ctrl && !sameTarget(t, ctrl)) {
-			if (ctrl.kind === 'task') this.focusTask(ctrl.taskId);
-			else if (ctrl.kind === 'dependency') this.focusDependency(ctrl.dependencyId);
-			else this.focusCell(ctrl.taskId, ctrl.columnId);
-			return;
-		}
+		if (ctrl && !sameTarget(t, ctrl)) return void this.#moveFocus(ctrl);
 		if (!t) return void (this.activeTarget = ctrl);
 		if (
 			t.kind === 'dependency'
@@ -1551,18 +1557,32 @@ export class GanttChartInteractions<
 		const depId =
 			t.kind === 'dependency' ? clampRovingKey(prevDeps, t.dependencyId, this.#deps) : null;
 		if (depId) {
-			this.focusDependency(depId);
-			return this.#announceRestored(depId);
+			if (this.#moveFocus({ kind: 'dependency', dependencyId: depId }))
+				this.#announceRestored(depId);
+			return;
 		}
 		const taskId = clampRovingKey(prevRows, t.kind === 'dependency' ? '' : t.taskId, this.#rows);
 		if (!taskId) return void (this.activeTarget = null);
-		if (t.kind === 'task') this.focusTask(taskId);
-		else
-			this.focusCell(
-				taskId,
-				clampRovingKey(prevCols, t.kind === 'cell' ? t.columnId : '', this.#cols) ?? 'title'
-			);
-		this.#announceRestored(taskId);
+		const columnId =
+			clampRovingKey(prevCols, t.kind === 'cell' ? t.columnId : '', this.#cols) ?? 'title';
+		if (
+			this.#moveFocus(
+				t.kind === 'task' ? { kind: 'task', taskId } : { kind: 'cell', taskId, columnId }
+			)
+		)
+			this.#announceRestored(taskId);
+	}
+
+	#moveFocus(target: FocusTarget): boolean {
+		if (this.c.disabled || !canMoveFocus('[data-task-id], [data-dependency-id]')) {
+			this.activeTarget = target;
+			return false;
+		}
+		return target.kind === 'task'
+			? this.focusTask(target.taskId)
+			: target.kind === 'dependency'
+				? this.focusDependency(target.dependencyId)
+				: this.focusCell(target.taskId, target.columnId);
 	}
 
 	#announceRestored = (id: string) =>
@@ -1593,7 +1613,7 @@ export class GanttChartInteractions<
 		this.#focusFrame = null;
 	}
 
-	#reportKbErr(err: unknown) {
+	reportKbErr(err: unknown) {
 		if (!(err instanceof GanttChartError)) throw err;
 		this.announce(this.c.messages.ganttChartInvalidTarget(err.message));
 		this.#block(blockReason(err), 'keyboard', err.message);

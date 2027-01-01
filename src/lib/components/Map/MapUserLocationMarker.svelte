@@ -7,10 +7,9 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { fromAction, type Attachment } from 'svelte/attachments';
-	import { resetMarkerRootAccessibility } from './map-marker-accessibility.js';
+	import { mapElement } from './map-marker-attachment.js';
 	import type { MapUserLocation, MapUserLocationSnippetArg } from './map-types.js';
-	import type { MapLibreMap, MapLibreMarker, MapLibreMarkerConstructor } from './maplibre-types.js';
+	import type { MapLibreMap, MapLibreMarkerConstructor } from './maplibre-types.js';
 
 	type Props = {
 		map: MapLibreMap;
@@ -19,71 +18,15 @@
 		content?: Snippet<[MapUserLocationSnippetArg]>;
 	};
 
-	type UserLocationMarkerAttachmentParams = {
-		map: MapLibreMap;
-		Marker: MapLibreMarkerConstructor;
-		lngLat: [number, number];
-	};
-
 	let { map, Marker, location, content }: Props = $props();
 
-	let lngLat = $derived(location.lngLat);
 	let snippetArg = $derived({ ...location, map });
 	const t = $derived(useScopedI18n(I18N));
 
-	function createUserLocationMarker(
-		node: HTMLDivElement,
-		params: UserLocationMarkerAttachmentParams
-	): MapLibreMarker {
-		const markerInstance = new params.Marker({ element: node, anchor: 'center' })
-			.setLngLat(params.lngLat)
-			.addTo(params.map);
-		resetMarkerRootAccessibility(node);
-		return markerInstance;
-	}
-
-	function attachUserLocationMarkerAction(
-		node: HTMLDivElement,
-		params: UserLocationMarkerAttachmentParams
-	) {
-		let currentParams = params;
-		let markerInstance = createUserLocationMarker(node, currentParams);
-
-		return {
-			update(nextParams: UserLocationMarkerAttachmentParams) {
-				const shouldRecreateMarker =
-					nextParams.map !== currentParams.map || nextParams.Marker !== currentParams.Marker;
-
-				if (shouldRecreateMarker) {
-					markerInstance.remove();
-					markerInstance = createUserLocationMarker(node, nextParams);
-				} else {
-					markerInstance.setLngLat(nextParams.lngLat);
-				}
-
-				currentParams = nextParams;
-			},
-			destroy() {
-				markerInstance.remove();
-			}
-		};
-	}
-
-	const attachUserLocationMarker: Attachment<HTMLDivElement> = fromAction(
-		attachUserLocationMarkerAction,
-		() => ({
-			map,
-			Marker,
-			lngLat
-		})
-	);
+	const attachMarker = mapElement('center', () => ({ map, Marker, lngLat: location.lngLat }));
 </script>
 
-<div
-	{@attach attachUserLocationMarker}
-	data-slot="map-user-location"
-	class="flex items-center justify-center"
->
+<div {@attach attachMarker} data-slot="map-user-location" class="flex items-center justify-center">
 	{#if content}
 		{@render content(snippetArg)}
 	{:else}

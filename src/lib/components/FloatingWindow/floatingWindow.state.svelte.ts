@@ -4,6 +4,7 @@ import { on } from 'svelte/events';
 import { createPointerDrag, type PointerDragPayload } from '$lib/utils/pointerDrag.js';
 import { withOptions } from '$lib/utils/state.svelte.js';
 import { useTheme } from '../Theme/theme.state.svelte.js';
+import { isTextField } from '$lib/utils/focus.js';
 import { useFocusScope } from '$lib/utils/useFocusScope.svelte.js';
 import { useScrollLock } from '$lib/utils/useScrollLock.svelte.js';
 import {
@@ -15,7 +16,12 @@ import {
 } from '$lib/utils/openChange.js';
 import type { FloatingWindowSurface } from '../Theme/theme.floatingWindows.js';
 import { FloatingWindowDockState } from './floatingWindow.dock.svelte.js';
-import { FLOATING_WINDOW_VIEWPORT_GAP, FloatingWindowGeometry } from './floatingWindow.geometry.js';
+import {
+	FLOATING_WINDOW_VIEWPORT_GAP,
+	FloatingWindowGeometry,
+	sameDimensions,
+	samePosition
+} from './floatingWindow.geometry.js';
 import type {
 	FloatingWindowDimensions,
 	FloatingWindowDockPlacement,
@@ -24,6 +30,7 @@ import type {
 	FloatingWindowPosition,
 	FloatingWindowResizeDirection
 } from './floatingWindow.props.js';
+import { plainMap } from '$lib/utils/plain.js';
 
 type FloatingWindowStateOptions = {
 	id: string;
@@ -53,15 +60,6 @@ const KEYBOARD_STEP = 10;
 
 // The resize-attachment cache is internal bookkeeping that no template reads, so it stays a plain
 // Map; this factory keeps that intent explicit instead of reaching for `svelte/reactivity`.
-const plainMap = <K, V>(entries?: Iterable<readonly [K, V]>): Map<K, V> => new Map(entries);
-
-const samePosition = (
-	a: FloatingWindowPosition | undefined,
-	b: FloatingWindowPosition | undefined
-) => a?.x === b?.x && a?.y === b?.y;
-
-const sameDimensions = (a: FloatingWindowDimensions, b: FloatingWindowDimensions) =>
-	a.width === b.width && a.height === b.height;
 
 const isInteractiveTarget = (target: EventTarget | null) =>
 	target instanceof Element &&
@@ -279,6 +277,8 @@ export class FloatingWindowState extends withOptions<FloatingWindowStateOptions>
 	handleWindowKeydown(event: KeyboardEvent) {
 		if (!this.draggable || !event.altKey || event.ctrlKey || event.metaKey || !this.position)
 			return;
+		// In a text field Alt with an arrow moves the caret.
+		if (event.defaultPrevented || isTextField(event.target as Element)) return;
 		const step = event.shiftKey ? KEYBOARD_STEP * 5 : KEYBOARD_STEP;
 		let deltaX = 0;
 		let deltaY = 0;

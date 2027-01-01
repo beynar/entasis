@@ -17,6 +17,8 @@
 	import type { SliderState } from './slider.state.svelte.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import type { FieldState } from '../Field/field.state.svelte.js';
+	import { getSubmittedName } from '../Field/fieldNativeForm.svelte.js';
+	import { THICK_EDGE_INSET, THUMB_HALF_SIZE } from './slider.geometry.js';
 	import SliderMarks from './SliderMarks.svelte';
 	import SliderThumb from './SliderThumb.svelte';
 	import type { useSliderTheme } from './slider.theme.js';
@@ -29,7 +31,7 @@
 		classes,
 		color,
 		variant,
-		size,
+		size = 'normal',
 		marks,
 		field,
 		groupLabelId,
@@ -53,34 +55,10 @@
 		t: SliderTrackMessages;
 	} = $props();
 
-	const getThickThumbHalfSize = () => {
-		if (size === 'small') return '10px';
-		if (size === 'large') return '18px';
-		return '14px';
-	};
 	const setFirstThumb = (node: HTMLInputElement | null) => {
 		onFirstThumbRef?.(node);
 	};
-	const getThickThumbSize = () => {
-		if (size === 'small') return '20px';
-		if (size === 'large') return '36px';
-		return '28px';
-	};
-	const getThickEdgeInset = () => '2px';
-	const getThickRangeMinimum = () =>
-		`calc(${getThickThumbSize()} + ${getThickEdgeInset()} + ${getThickEdgeInset()})`;
-	const getThickRangeEndOffset = () => `calc(${getThickThumbHalfSize()} + ${getThickEdgeInset()})`;
-	const getContainedRangeMinimum = () => {
-		if (size === 'small') return '5px';
-		if (size === 'large') return '8px';
-		return '6px';
-	};
-	const getContainedRangeEndOffset = () => getContainedRangeMinimum();
-	// FieldState names an unnamed field `${type}-input-${id}` so Form wiring stays unique. Only a
-	// name the app gave, directly or through Form, is submitted, as for a native control.
-	const submittedName = $derived(
-		field.name === `${field.type}-input-${field.id}` ? undefined : field.name
-	);
+	const submittedName = $derived(getSubmittedName(field));
 	const instructionsId = $derived(`${id}-instructions`);
 	const instructions = $derived(
 		slider.isRange ? t.sliderInstructionsRange : t.sliderInstructionsSingle
@@ -97,10 +75,13 @@
 	const rangeLengthPercentage = $derived(Math.max(0, rangeEndPercentage - rangeStartPercentage));
 	const getRangeLength = () => {
 		if (!shouldFillFromStart) return `${rangeLengthPercentage}%`;
-		if (variant === 'thick') {
-			return `clamp(${getThickRangeMinimum()}, calc(${rangeLengthPercentage}% + ${getThickRangeEndOffset()}), 100%)`;
-		}
-		return `clamp(${getContainedRangeMinimum()}, calc(${rangeLengthPercentage}% + ${getContainedRangeEndOffset()}), 100%)`;
+		// The fill reaches past the middle of the thumb, and holds it whole at the start.
+		const end =
+			variant === 'thick'
+				? THUMB_HALF_SIZE.thick[size] + THICK_EDGE_INSET
+				: { small: 5, normal: 6, large: 8 }[size];
+		const minimum = variant === 'thick' ? end * 2 : end;
+		return `clamp(${minimum}px, calc(${rangeLengthPercentage}% + ${end}px), 100%)`;
 	};
 	const rangeStyle = $derived(
 		slider.orientationValue === 'vertical'

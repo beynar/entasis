@@ -12,6 +12,7 @@
 	import type { GanttActiveInteraction } from './ganttChart.interactions.svelte.js';
 	import type { GanttChartProps } from './ganttChart.props.js';
 	import { isFocusVisible } from '$lib/utils/focus.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import { calRuntime } from './ganttChart.schedule.js';
 	import {
 		EMPTY_GANTT_SELECTION,
@@ -93,10 +94,6 @@
 	] as const;
 
 	const focusEditor = (el: HTMLInputElement) => queueMicrotask(() => (el.focus(), el.select()));
-	const cloneRange = (r: { start: Date; end: Date }) => ({
-		start: new Date(r.start),
-		end: new Date(r.end)
-	});
 	const boxStyle = (g: GanttTaskGeometry) =>
 		`left:${g.left}px;top:${g.top}px;width:${g.width}px;height:${g.height}px`;
 	const colStyle = (c: { width?: number; minWidth?: number; maxWidth?: number }) =>
@@ -439,6 +436,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
 	import GanttWorkloadPanel from './GanttWorkloadPanel.svelte';
+	import { cloneRange } from '$lib/utils/cloneRange.js';
 
 	const rootId = $props.id();
 
@@ -1289,7 +1287,10 @@
 		if (!col?.sortable || disabled) return;
 		const cur = col.sortDirection ?? null;
 		sortOverrides = {
-			...(additive ? sortOverrides : {}),
+			// Sorting by one column alone also replaces the order the columns came with.
+			...(additive
+				? sortOverrides
+				: Object.fromEntries(baseCols.filter((x) => x.sortDirection).map((x) => [x.id, null]))),
 			[id]: cur === null ? 'ascending' : cur === 'ascending' ? 'descending' : null
 		};
 	}
@@ -1377,16 +1378,28 @@
 		});
 	function beginEdit(n: Node<T>, col: Col<T, D, R, A>, val: unknown): void {
 		if (col.editable !== true || disabled || loading || n.task.readOnly) return;
-		editVal = val instanceof Date ? val.toISOString() : String(val ?? '');
+		editVal =
+			val instanceof Date
+				? val.toISOString()
+				: isPercent(col) && typeof val === 'number'
+					? String(Math.round(val * 1e4) / 100)
+					: String(val ?? '');
 		editing = { taskId: n.taskId, columnId: col.id };
 	}
-	function commitEdit(n: Node<T>, col: Col<T, D, R, A>): void {
-		if (
-			editing?.taskId === n.taskId &&
-			editing.columnId === col.id &&
-			chart.updateTaskFromColumn(n, col, editVal)
-		)
-			editing = null;
+	/** The progress column is shown, and edited, in percent. */
+	const isPercent = (col: Col<T, D, R, A>) => col.id === 'progress' && !col.applyEdit;
+	function commitEdit(n: Node<T>, col: Col<T, D, R, A>): boolean {
+		if (editing?.taskId !== n.taskId || editing.columnId !== col.id) return false;
+		const typed = editVal.trim().replace(/\s*%$/u, '').replace(',', '.');
+		const next = !isPercent(col) ? editVal : typed === '' ? NaN : Number(typed) / 100;
+		try {
+			if (!chart.updateTaskFromColumn(n, col, next)) return false;
+		} catch (err) {
+			ix.reportKbErr(err);
+			return false;
+		}
+		editing = null;
+		return true;
 	}
 	function onCellKey(
 		e: KeyboardEvent,
@@ -1398,10 +1411,11 @@
 	): void {
 		const k = e.key;
 		if (editing?.taskId === node.taskId && editing.columnId === col.id) {
-			if (k === 'Enter' || k === 'Escape') {
+			if ((k === 'Enter' || k === 'Escape') && !isCompositionKey(e)) {
 				e.preventDefault();
-				if (k === 'Enter') commitEdit(node, col);
-				else editing = null;
+				if (k === 'Escape') editing = null;
+				else if (!commitEdit(node, col)) return;
+				ix.focusCell(node.taskId, col.id);
 			}
 			return;
 		}
@@ -1451,7 +1465,8 @@
 						{
 							taskId: node.taskId,
 							targetTaskId: target.taskId,
-							position: k === 'ArrowUp' ? 'before' : 'after'
+							position: k === 'ArrowUp' ? 'before' : 'after',
+							nest: false
 						},
 						'keyboard'
 					)
@@ -1619,13 +1634,22 @@
 	}
 	function fitInViewport(): boolean {
 		if (!projRange) return false;
+		// The canvas stops at the valid range, and so does what fits in it.
+		const { validRange } = chart;
+		const range = !validRange
+			? projRange
+			: {
+					start: projRange.start > validRange.start ? projRange.start : validRange.start,
+					end: projRange.end < validRange.end ? projRange.end : validRange.end
+				};
+		if (range.start >= range.end) return false;
 		syncTlVpW();
-		const center = new Date((projRange.start.getTime() + projRange.end.getTime()) / 2);
-		const dur = projRange.end.getTime() - projRange.start.getTime();
+		const center = new Date((range.start.getTime() + range.end.getTime()) / 2);
+		const dur = range.end.getTime() - range.start.getTime();
 		let z: Zoom = chart.enabledZoomLevels.at(-1) ?? chart.zoom;
 		for (const cz of chart.enabledZoomLevels) {
 			const cs = createScale({
-				range: projRange,
+				range,
 				zoom: cz,
 				timeZone,
 				locale: m.locale,
@@ -1641,9 +1665,9 @@
 		}
 		const changed = z !== chart.zoom;
 		pendingAnchor = { date: center, offset: effW / 2 };
-		if (!chart.validRange) projCanvasRange = cloneRange(projRange);
+		if (!validRange) projCanvasRange = cloneRange(range);
 		if (changed) chart.setZoom(z, center);
-		fittedRange = cloneRange(projRange);
+		fittedRange = cloneRange(range);
 		if (!changed) void tick().then(() => applyAnchor(pendingAnchor));
 		return true;
 	}
@@ -1759,6 +1783,8 @@
 			closeDepEditor(true);
 			return;
 		}
+		// The cell editor's own: it gives the text up, and the cell gets the focus.
+		if (editing) return;
 		ix.scheduleDismissFocus();
 	}}
 	onkeydown={(e) => {
@@ -2294,7 +2320,10 @@
 				bind:value={editVal}
 				class={`border-color/45 bg-surface focus:ring-focus/50 min-w-0 flex-1 rounded border px-1 outline-none focus:ring-2 ${size === 'small' ? 'h-5' : size === 'large' ? 'h-7' : 'h-6'}`}
 				aria-label="{lbl}: {fmt}"
-				onblur={() => commitEdit(node, col)}
+				onblur={() => {
+					// What cannot be saved is said, and let go.
+					if (!commitEdit(node, col)) editing = null;
+				}}
 				onkeydown={(e) => {
 					e.stopPropagation();
 					onCellKey(e, rowIdx, ci, node, col, val);

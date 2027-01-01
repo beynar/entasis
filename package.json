@@ -29,11 +29,9 @@
 		"check:component-contract": "node tooling/component-contract/generate.mjs --check",
 		"generate:class-merge": "node tooling/class-merge/generate.mjs",
 		"check:class-merge": "node tooling/class-merge/generate.mjs --check",
-		"generate:drag-and-drop": "node tooling/drag-and-drop/bundle.mjs",
-		"check:drag-and-drop": "node tooling/drag-and-drop/bundle.mjs --check",
 		"check:declaration-size": "node tooling/check-declaration-size.mjs",
 		"check:packed-library": "node tooling/check-packed-library.mjs",
-		"test:contracts": "node --test tooling/component-contract/verify-checks.mjs tooling/test-coverage/coverage.test.mjs tooling/bundle-absent/graph.test.mjs tooling/shader-comments/strip.test.mjs && npm run check:class-merge && npm run check:drag-and-drop",
+		"test:contracts": "node --test tooling/component-contract/verify-checks.mjs tooling/test-coverage/coverage.test.mjs tooling/bundle-absent/graph.test.mjs tooling/shader-comments/strip.test.mjs && npm run check:class-merge",
 		"check:test-coverage": "node tooling/test-coverage/check.mjs",
 		"check:bundle-absent": "node tooling/bundle-absent/check.mjs",
 		"check:doc-fences": "node tooling/check-doc-fences.mjs",
@@ -130,8 +128,6 @@
 		"accessibility"
 	],
 	"dependencies": {
-		"@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
-		"@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.1",
 		"@blossom-carousel/core": "^1.2.0",
 		"@floating-ui/dom": "^1.8.0",
 		"@maskito/core": "^5.7.0",
@@ -145,8 +141,6 @@
 		"file-selector": "^5.0.3",
 		"glimm": "^0.5.0",
 		"lightgallery": "^3.0.0",
-		"melt": "^0.44.0",
-		"runed": "^0.38.0",
 		"svelte-streamdown": "^5.1.1",
 		"svelte-themes": "^2.0.10",
 		"valibot": "^1.6.0"

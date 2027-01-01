@@ -12,7 +12,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { ComboboxProps, ComboboxOption } from './combobox.props.js';
 
 	import { popupOpenClaim } from '../../Popover/popover.claims.js';
@@ -42,7 +42,6 @@
 		onAfterOpen,
 		onAfterClose,
 		mobileSheet = false,
-		required = false,
 		size = 'normal',
 		density: densityProp,
 		placeholder = '',
@@ -61,17 +60,11 @@
 		noOptionsText,
 		i18n,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		prefix,
 		suffix,
 		clearColor = 'danger',
 		description,
+		onValueChange,
 		id: idProp,
 		...rest
 	}: ComboboxProps = $props();
@@ -92,52 +85,21 @@
 	// Options resolved from an async source, for the label of the selected value.
 	let currentOption = $state<ComboboxOption | null>(null);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => {
+				onValueChange?.({ value: v, option: selectedOption });
+			},
+			type: 'combobox'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.({ value: v, option: selectedOption });
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'combobox'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const controller = new ComboboxController({
 		mobileSheet: () => mobileSheet,

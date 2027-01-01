@@ -13,7 +13,7 @@
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { TagsInputProps } from './tagsInput.props.js';
 	import type { ComboboxOption } from '../Combobox/combobox.props.js';
 	import TagToolbar from './TagToolbar.svelte';
@@ -42,7 +42,6 @@
 		onAfterOpen,
 		onAfterClose,
 		mobileSheet = false,
-		required = false,
 		size = 'normal',
 		density: densityProp,
 		placeholder = '',
@@ -64,13 +63,6 @@
 		noOptionsText,
 		i18n,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		prefix,
 		suffix,
 		description,
@@ -95,52 +87,21 @@
 	// Session cache of options resolved from the dropdown or getValueOption, used for label lookup.
 	const optionCache = new SvelteMap<string, ComboboxOption>();
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => {
+				rest.onValueChange?.(v ?? []);
+			},
+			type: 'tag'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v ?? []);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'tag'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	// null is treated as empty.
 	const tags = $derived(field.value ?? []);

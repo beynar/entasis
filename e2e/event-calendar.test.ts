@@ -1,6 +1,5 @@
-// Pins EventCalendar browser behavior that jsdom cannot express: native HTML5
-// drag and drop through pragmatic-drag-and-drop, pointer-capture slot drags,
-// real document.elementsFromPoint hit-testing, and layout-dependent month
+// Pins EventCalendar browser behavior that jsdom cannot express: drags with a real mouse
+// (items, their edges, slots, items from outside), real document.elementsFromPoint hit-testing, and layout-dependent month
 // overflow. Harness route: /__event-calendar-e2e (UTC, week of 2026-07-13).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -47,47 +46,19 @@ async function topCenter(locator: Locator, insetY = 2): Promise<Point> {
 	return { x: box.x + box.width / 2, y: box.y + Math.min(insetY, box.height / 2) };
 }
 
-const DRAG_EVENT_INIT = { bubbles: true, cancelable: true, composed: true } as const;
+/** Picks `source` up below its upper edge, which resizes, and leaves it held over `target`. */
+async function hold(page: Page, source: Locator, target: Locator, inset = 8) {
+	const from = await topCenter(source, inset);
+	const to = await topCenter(target, inset);
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(from.x, from.y + 8, { steps: 2 });
+	await page.mouse.move(to.x, to.y, { steps: 10 });
+}
 
-/**
- * Runs a native-style HTML5 drag: dragstart on the source, then
- * dragenter/dragover/drop on the target. pragmatic-drag-and-drop tracks the
- * drag through the bubbling events; EventCalendar resolves the drop target via
- * document.elementsFromPoint at the event coordinates, so `to` must land on the
- * real target element.
- */
-async function html5Drag(page: Page, source: Locator, target: Locator) {
-	const from = await topCenter(source);
-	const to = await topCenter(target);
-	const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
-	await source.dispatchEvent('dragstart', {
-		...DRAG_EVENT_INIT,
-		dataTransfer,
-		clientX: from.x,
-		clientY: from.y
-	});
-	await target.dispatchEvent('dragenter', {
-		...DRAG_EVENT_INIT,
-		dataTransfer,
-		clientX: to.x,
-		clientY: to.y
-	});
-	await target.dispatchEvent('dragover', {
-		...DRAG_EVENT_INIT,
-		dataTransfer,
-		clientX: to.x,
-		clientY: to.y
-	});
-	// The interaction controller coalesces drag updates through rAF; give it a
-	// frame so the drop target registration settles before the drop.
-	await page.waitForTimeout(60);
-	await target.dispatchEvent('drop', {
-		...DRAG_EVENT_INIT,
-		dataTransfer,
-		clientX: to.x,
-		clientY: to.y
-	});
-	await source.dispatchEvent('dragend', { ...DRAG_EVENT_INIT, dataTransfer });
+async function drag(page: Page, source: Locator, target: Locator, inset?: number) {
+	await hold(page, source, target, inset);
+	await page.mouse.up();
 }
 
 test.describe('EventCalendar browser interactions', () => {
@@ -114,10 +85,10 @@ test.describe('EventCalendar browser interactions', () => {
 		await page.mouse.up();
 	});
 
-	test('HTML5 drag of a timed item commits a move change', async ({ page }) => {
+	test('a drag of a timed item commits a move change', async ({ page }) => {
 		await gotoHarness(page);
 		// Drag "Move me" from Monday 09:00 to the Wednesday 13:00 slot.
-		await html5Drag(
+		await drag(
 			page,
 			itemElement(page, 'move-me'),
 			timedSlot(page, '2026-07-15', '2026-07-15T13:00:00.000Z')
@@ -135,9 +106,7 @@ test.describe('EventCalendar browser interactions', () => {
 
 	test('pointer drag across timed slots fires onSelect with drag-create', async ({ page }) => {
 		await gotoHarness(page);
-		// Real pointer events: slot-create uses pointer capture + a 5px activation
-		// distance, so page.mouse is required (synthetic dispatch cannot capture). Keep
-		// the path away from the scroll edges so auto-scroll timing cannot change its time.
+		// Keep the path away from the scroll edges so auto-scroll timing cannot change its time.
 		const start = await topCenter(timedSlot(page, '2026-07-16', '2026-07-16T11:00:00.000Z'), 1);
 		const end = await topCenter(timedSlot(page, '2026-07-16', '2026-07-16T12:00:00.000Z'), 1);
 		await page.mouse.move(start.x, start.y);
@@ -147,11 +116,10 @@ test.describe('EventCalendar browser interactions', () => {
 		await page.mouse.up();
 		await expect(lastSelect(page)).toContainText('"source":"drag-create"');
 		await expect(lastSelect(page)).toContainText('"allDay":false');
-		// Pointer sampling + snapping resolve deterministically to mid-slot instants.
-		await expect(lastSelect(page)).toContainText('"start":"2026-07-16T11:15:00.000Z"');
+		// From where the pointer was pressed to where it was let go, snapped to a quarter of an hour.
+		await expect(lastSelect(page)).toContainText('"start":"2026-07-16T11:00:00.000Z"');
 		await expect(lastSelect(page)).toContainText('"end":"2026-07-16T12:15:00.000Z"');
-		// The gesture ended; lastSelect above is the commit witness. The 11:15
-		// anchor is off-grid, so no slot button is marked pressed.
+		// The gesture ended; lastSelect above is the commit witness.
 		await expect(calendarRoot(page)).not.toHaveAttribute('data-interaction-kind', 'slot-create');
 	});
 
@@ -178,7 +146,7 @@ test.describe('EventCalendar browser interactions', () => {
 	test('externalEvent drag into a column commits an add with external-drop', async ({ page }) => {
 		await gotoHarness(page);
 		// Drag the harness' externalEvent source onto the Friday 14:00 slot.
-		await html5Drag(
+		await drag(
 			page,
 			page.getByTestId('external-source'),
 			timedSlot(page, '2026-07-17', '2026-07-17T14:00:00.000Z')
@@ -197,49 +165,30 @@ test.describe('EventCalendar browser interactions', () => {
 		expect(new Date(change.start).getTime()).toBeLessThan(Date.parse('2026-07-17T15:00:00.000Z'));
 	});
 
-	test('HTML5 drag of a resize handle commits a resize change', async ({ page }) => {
+	test('a drag of a resize handle commits a resize change', async ({ page }) => {
 		await gotoHarness(page);
 		// Drag "Resize me" (Tue 09:00-10:00) bottom edge down to the 12:00 slot.
 		const handle = itemElement(page, 'resize-me').locator(
 			'[data-event-calendar-part="resize-handle"][data-edge="end"]'
 		);
-		await html5Drag(page, handle, timedSlot(page, '2026-07-14', '2026-07-14T12:00:00.000Z'));
+		await drag(page, handle, timedSlot(page, '2026-07-14', '2026-07-14T12:00:00.000Z'), 2);
 		await expect(lastChange(page)).toContainText('"kind":"resize"');
 		await expect(lastChange(page)).toContainText('"source":"resize-end"');
 		await expect(lastChange(page)).toContainText('"itemId":"resize-me"');
 		await expect(lastChange(page)).toContainText('"end":"2026-07-14T12:00:00.000Z"');
 	});
 
-	test('Escape during a native drag cancels without committing', async ({ page }) => {
+	test('Escape during a drag cancels without committing', async ({ page }) => {
 		await gotoHarness(page);
-		const source = itemElement(page, 'move-me');
-		const target = timedSlot(page, '2026-07-15', '2026-07-15T13:00:00.000Z');
-		const from = await topCenter(source);
-		const to = await topCenter(target);
-		const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
-		await source.dispatchEvent('dragstart', {
-			...DRAG_EVENT_INIT,
-			dataTransfer,
-			clientX: from.x,
-			clientY: from.y
-		});
-		await target.dispatchEvent('dragover', {
-			...DRAG_EVENT_INIT,
-			dataTransfer,
-			clientX: to.x,
-			clientY: to.y
-		});
+		await hold(
+			page,
+			itemElement(page, 'move-me'),
+			timedSlot(page, '2026-07-15', '2026-07-15T13:00:00.000Z')
+		);
 		await expect(calendarRoot(page)).toHaveAttribute('data-interaction-kind', 'move');
 		await page.keyboard.press('Escape');
 		await expect(calendarRoot(page)).not.toHaveAttribute('data-interaction-kind', 'move');
-		// The late drop lands on a cancelled gesture and must not commit.
-		await target.dispatchEvent('drop', {
-			...DRAG_EVENT_INIT,
-			dataTransfer,
-			clientX: to.x,
-			clientY: to.y
-		});
-		await source.dispatchEvent('dragend', { ...DRAG_EVENT_INIT, dataTransfer });
+		await page.mouse.up();
 		await expect(lastChange(page)).toHaveText('none');
 		// The item never left the Monday column.
 		await expect(

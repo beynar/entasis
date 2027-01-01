@@ -153,9 +153,20 @@
 	// One merge engine per configuration. No process-wide registration or SSR state.
 	const classMerge = $derived(classGroups && createThemeMerge(classGroups));
 
+	// Names are kebab-case (`button-group`), and `buttonGroup` is the same component.
+	const componentThemes = $derived(
+		components &&
+			Object.fromEntries(
+				Object.entries(components).map(([name, theme]) => [
+					name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+					theme
+				])
+			)
+	);
+
 	if (DEV) {
 		$effect(() => {
-			for (const [key, theme] of Object.entries(components ?? {})) {
+			for (const [key, theme] of Object.entries(componentThemes ?? {})) {
 				const slots = componentThemeSlots[key];
 				if (!Object.hasOwn(componentThemeSlots, key)) {
 					console.warn(`[entasis] Unknown theme component "${key}".`);
@@ -200,7 +211,7 @@
 				return classMerge;
 			},
 			get componentThemes() {
-				return components;
+				return componentThemes;
 			},
 			get nonce() {
 				return nonce;

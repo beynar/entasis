@@ -9,7 +9,6 @@ import type { AIThreadItem, AIThreadPart, AIThreadToolPart } from './aiThread.pr
  */
 export function collectAIThreadMessageTools(
 	message: AIThreadItem,
-	_messageIndex: number,
 	messageKey: string,
 	includePartTools = true
 ): AIToolCall[] {

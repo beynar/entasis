@@ -69,7 +69,7 @@ const defaultPanel = cva({
 	variants: {
 		variant: {
 			admin:
-				'border-neutral-muted bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-r data-[side=right]:border-l',
+				'border-neutral-muted bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-e data-[side=right]:border-s',
 			floating:
 				'rounded-lg bg-surface raised-1 [--sidebar-icon-button-width:var(--sidebar-width-icon)]',
 			inset:
@@ -78,7 +78,7 @@ const defaultPanel = cva({
 				'rounded-lg bg-surface raised-1 [--sidebar-icon-button-width:var(--sidebar-width-icon)]',
 			// Admin geometry inside a raised card: the well is an inset of the card, not the canvas.
 			framed:
-				'border-neutral-muted bg-surface-recessed [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-r data-[side=right]:border-l'
+				'border-neutral-muted bg-surface-recessed [--sidebar-icon-button-width:calc(var(--sidebar-width-icon)-0.5rem)] data-[side=left]:border-e data-[side=right]:border-s'
 		},
 		placement: {
 			panel: 'w-[var(--sidebar-width)]',
@@ -798,14 +798,14 @@ const defaultSearch = cva({
 		// The left padding clears the absolutely positioned magnifier (its `left` offset plus its
 		// box plus a gap) so the placeholder never starts on top of the icon.
 		size: {
-			small: 'h-control-md pl-layout-md text-xs',
-			normal: 'h-control-lg pl-layout-lg text-sm',
-			large: 'h-row-md pl-layout-xl text-base'
+			small: 'h-control-md ps-layout-md text-xs',
+			normal: 'h-control-lg ps-layout-lg text-sm',
+			large: 'h-row-md ps-layout-xl text-base'
 		},
 		density: {
-			compact: 'pr-layout-md',
-			normal: 'pr-layout-lg',
-			comfortable: 'pr-layout-lg'
+			compact: 'pe-layout-md',
+			normal: 'pe-layout-lg',
+			comfortable: 'pe-layout-lg'
 		}
 	},
 	defaultVariants: {
@@ -823,9 +823,9 @@ const defaultSearchIcon = cva({
 			large: 'size-5'
 		},
 		density: {
-			compact: 'left-1.5',
-			normal: 'left-2',
-			comfortable: 'left-2.5'
+			compact: 'start-1.5',
+			normal: 'start-2',
+			comfortable: 'start-2.5'
 		}
 	},
 	defaultVariants: {
@@ -849,7 +849,7 @@ const defaultSeparator = cva({
 });
 
 const defaultRail = cva({
-	base: 'absolute z-20 hidden w-4 outline-none transition-[transform,translate] duration-normal ease-linear group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard after:absolute after:start-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:opacity-100 sm:flex',
+	base: 'absolute z-20 hidden w-4 outline-none transition-[transform,translate] duration-normal ease-linear group-data-[peek=true]:duration-moderate group-data-[peek=true]:ease-standard after:absolute after:left-1/2 after:-translate-x-1/2 after:transition-[height,width,background-color,opacity] after:duration-normal focus-visible:after:opacity-100 sm:flex',
 	variants: {
 		variant: {
 			admin: 'inset-y-0',
@@ -861,9 +861,9 @@ const defaultRail = cva({
 		// A peek widens the panel without widening the reserved column, so the rail has to travel
 		// the difference to stay on the panel's inner edge instead of being buried under it.
 		side: {
-			left: 'right-0 cursor-w-resize group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)]',
+			left: 'end-0 cursor-w-resize rtl:cursor-e-resize group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)]',
 			right:
-				'left-0 cursor-e-resize group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)]'
+				'start-0 cursor-e-resize rtl:cursor-w-resize group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)]'
 		},
 		appearance: {
 			line: 'after:inset-y-0 after:w-px after:bg-transparent hover:after:bg-neutral-muted',
@@ -872,17 +872,25 @@ const defaultRail = cva({
 		}
 	},
 	compoundVariants: [
-		{ variant: ['admin', 'framed', 'inset'], side: 'left', class: 'translate-x-1/2' },
-		{ variant: ['admin', 'framed', 'inset'], side: 'right', class: '-translate-x-1/2' },
+		{
+			variant: ['admin', 'framed', 'inset'],
+			side: 'left',
+			class: 'translate-x-1/2 rtl:-translate-x-1/2'
+		},
+		{
+			variant: ['admin', 'framed', 'inset'],
+			side: 'right',
+			class: '-translate-x-1/2 rtl:translate-x-1/2'
+		},
 		{
 			variant: ['floating', 'split'],
 			side: 'left',
-			class: 'right-[var(--space-md)] translate-x-1/2'
+			class: 'end-[var(--space-md)] translate-x-1/2 rtl:-translate-x-1/2'
 		},
 		{
 			variant: ['floating', 'split'],
 			side: 'right',
-			class: 'left-[var(--space-md)] -translate-x-1/2'
+			class: 'start-[var(--space-md)] -translate-x-1/2 rtl:translate-x-1/2'
 		},
 		// Floating and split reserve two extra gutters (`--space-md` each side) while collapsed, so
 		// their peek travel is that much shorter.
@@ -890,13 +898,13 @@ const defaultRail = cva({
 			variant: ['floating', 'split'],
 			side: 'left',
 			class:
-				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)]'
+				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)]'
 		},
 		{
 			variant: ['floating', 'split'],
 			side: 'right',
 			class:
-				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)]'
+				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)]'
 		}
 	],
 	defaultVariants: {
@@ -917,9 +925,9 @@ const defaultResizeHandle = cva({
 			framed: ''
 		},
 		side: {
-			left: 'right-0 group-data-[edge-revealed=true]:translate-x-[calc(var(--sidebar-width)_+_50%)] group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)]',
+			left: 'end-0 group-data-[edge-revealed=true]:translate-x-[calc(var(--sidebar-width)_+_50%)] rtl:group-data-[edge-revealed=true]:-translate-x-[calc(var(--sidebar-width)_+_50%)] group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_+_50%)]',
 			right:
-				'left-0 group-data-[edge-revealed=true]:translate-x-[calc(0px_-_var(--sidebar-width)_-_50%)] group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)]'
+				'start-0 group-data-[edge-revealed=true]:translate-x-[calc(0px_-_var(--sidebar-width)_-_50%)] rtl:group-data-[edge-revealed=true]:-translate-x-[calc(0px_-_var(--sidebar-width)_-_50%)] group-data-[peek=true]:z-40 group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width-icon)_-_var(--sidebar-width)_-_50%)]'
 		},
 		appearance: {
 			line: 'after:inset-y-0 after:w-px after:bg-transparent hover:after:bg-neutral/45',
@@ -940,29 +948,37 @@ const defaultResizeHandle = cva({
 		}
 	},
 	compoundVariants: [
-		{ variant: ['admin', 'framed', 'inset'], side: 'left', class: 'translate-x-1/2' },
-		{ variant: ['admin', 'framed', 'inset'], side: 'right', class: '-translate-x-1/2' },
+		{
+			variant: ['admin', 'framed', 'inset'],
+			side: 'left',
+			class: 'translate-x-1/2 rtl:-translate-x-1/2'
+		},
+		{
+			variant: ['admin', 'framed', 'inset'],
+			side: 'right',
+			class: '-translate-x-1/2 rtl:translate-x-1/2'
+		},
 		{
 			variant: ['floating', 'split'],
 			side: 'left',
-			class: 'right-[var(--space-md)] translate-x-1/2'
+			class: 'end-[var(--space-md)] translate-x-1/2 rtl:-translate-x-1/2'
 		},
 		{
 			variant: ['floating', 'split'],
 			side: 'right',
-			class: 'left-[var(--space-md)] -translate-x-1/2'
+			class: 'start-[var(--space-md)] -translate-x-1/2 rtl:translate-x-1/2'
 		},
 		{
 			variant: ['floating', 'split'],
 			side: 'left',
 			class:
-				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)]'
+				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width)_-_var(--sidebar-width-icon)_-_var(--space-md)*2_+_50%)]'
 		},
 		{
 			variant: ['floating', 'split'],
 			side: 'right',
 			class:
-				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)]'
+				'group-data-[peek=true]:translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)] rtl:group-data-[peek=true]:-translate-x-[calc(var(--sidebar-width-icon)_+_var(--space-md)*2_-_var(--sidebar-width)_-_50%)]'
 		}
 	],
 	defaultVariants: {
@@ -1017,22 +1033,22 @@ const defaultMain = cva({
 		{
 			variant: 'inset',
 			side: 'left',
-			class: 'md:rounded-l-[var(--panel-radius,var(--radius-lg))]'
+			class: 'md:rounded-s-[var(--panel-radius,var(--radius-lg))]'
 		},
 		{
 			variant: 'inset',
 			side: 'right',
-			class: 'md:rounded-r-[var(--panel-radius,var(--radius-lg))]'
+			class: 'md:rounded-e-[var(--panel-radius,var(--radius-lg))]'
 		},
 		{
 			variant: 'split',
 			side: 'left',
-			class: 'md:pr-md md:pl-0'
+			class: 'md:pe-md md:ps-0'
 		},
 		{
 			variant: 'split',
 			side: 'right',
-			class: 'md:pr-0 md:pl-md'
+			class: 'md:pe-0 md:ps-md'
 		},
 		{
 			variant: ['inset', 'split'],
@@ -1046,14 +1062,14 @@ const defaultMain = cva({
 			displayState: 'hidden',
 			flush: false,
 			side: 'left',
-			class: 'md:pl-md'
+			class: 'md:ps-md'
 		},
 		{
 			variant: 'split',
 			displayState: 'hidden',
 			flush: false,
 			side: 'right',
-			class: 'md:pr-md'
+			class: 'md:pe-md'
 		}
 	],
 	defaultVariants: {
@@ -1066,7 +1082,7 @@ const defaultMain = cva({
 });
 
 const defaultEdgeTrigger = cva({
-	base: 'absolute inset-y-0 z-50 hidden w-3 bg-transparent outline-none md:block after:absolute after:inset-y-0 after:w-px after:bg-transparent after:transition-[background-color] after:duration-normal after:ease-standard hover:after:bg-neutral/45 focus-visible:ring-2 focus-visible:ring-focus/50 data-[side=left]:left-0 data-[side=left]:cursor-e-resize data-[side=left]:after:left-0 data-[side=right]:right-0 data-[side=right]:cursor-w-resize data-[side=right]:after:right-0'
+	base: 'absolute inset-y-0 z-50 hidden w-3 bg-transparent outline-none md:block after:absolute after:inset-y-0 after:w-px after:bg-transparent after:transition-[background-color] after:duration-normal after:ease-standard hover:after:bg-neutral/45 focus-visible:ring-2 focus-visible:ring-focus/50 data-[side=left]:start-0 data-[side=left]:cursor-e-resize rtl:data-[side=left]:cursor-w-resize data-[side=left]:after:start-0 data-[side=right]:end-0 data-[side=right]:cursor-w-resize rtl:data-[side=right]:cursor-e-resize data-[side=right]:after:end-0'
 });
 
 const defaultOverlay = cva({
@@ -1161,14 +1177,14 @@ const defaultActivityBar = cva({
 			orientation: 'vertical',
 			variant: 'admin',
 			class:
-				'bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] border-neutral-muted data-[side=left]:border-r data-[side=right]:border-l'
+				'bg-[color:var(--sidebar-fill,var(--color-surface-canvas))] border-neutral-muted data-[side=left]:border-e data-[side=right]:border-s'
 		},
 		// In the card's recessed well with framed's panel, not on the canvas outside the card.
 		{
 			orientation: 'vertical',
 			variant: 'framed',
 			class:
-				'bg-surface-recessed border-neutral-muted data-[side=left]:border-r data-[side=right]:border-l'
+				'bg-surface-recessed border-neutral-muted data-[side=left]:border-e data-[side=right]:border-s'
 		},
 		// Borderless on the shell's fill, like inset's panel: a theme that tints the sidebar
 		// (`components.sidebar.fill`) would otherwise leave the rail a lighter strip, short of the
@@ -1190,7 +1206,7 @@ const defaultActivityBar = cva({
 			orientation: 'vertical',
 			variant: ['floating', 'split'],
 			placement: 'static',
-			class: 'my-md data-[side=left]:ml-md data-[side=right]:mr-md'
+			class: 'my-md data-[side=left]:ms-md data-[side=right]:me-md'
 		},
 		{
 			orientation: 'vertical',

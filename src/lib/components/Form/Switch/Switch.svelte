@@ -6,7 +6,7 @@
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { useFieldTheme } from '../Field/field.theme.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { SwitchProps } from './switch.props.js';
 	import { useSwitchTheme } from './switch.theme.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
@@ -17,18 +17,10 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
 		size = 'normal',
 		label,
 		labelPosition,
-		onValueChange,
 		inputValue = 'true',
 		inputAttrs,
 		id: idProp,
@@ -42,57 +34,29 @@
 	// directly or through Form, is submitted: an unnamed switch submits nothing, like a checkbox.
 	let generatedName: string | undefined;
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			get name() {
+				return rest.name || generatedName;
+			},
+			set name(v: string | undefined) {
+				generatedName = v;
+			},
+			// Required means the switch must be on, as for Checkbox: an off switch is not an answer.
+			onValidate: (checked) => {
+				if (rest.required && !checked) return true;
+				return rest.onValidate?.(checked) || false;
+			},
+			type: 'switch'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name || generatedName;
-		},
-		set name(v: string | undefined) {
-			generatedName = v;
-		},
-		// Required means the switch must be on, as for Checkbox: an off switch is not an answer.
-		onValidate: (checked) => {
-			if (required && !checked) return true;
-			return onValidate?.(checked) || false;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'switch'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const classes = $derived(useSwitchTheme(theme));
 	const fieldClasses = $derived(useFieldTheme(theme));

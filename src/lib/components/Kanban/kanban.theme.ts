@@ -219,7 +219,7 @@ const defaultKanbanColumnWrapper = cva({
 
 // The grip rendered by the DEFAULT card when cardHandle is on.
 const defaultKanbanCardHandle = cva({
-	base: 'text-neutral/70 hover:text-neutral mt-micro inline-flex shrink-0 cursor-grab items-center justify-center'
+	base: 'text-neutral/70 hover:text-neutral mt-micro inline-flex shrink-0 cursor-grab touch-none items-center justify-center'
 });
 
 const defaultFrame = cva({ base: 'relative w-full min-w-0 has-[>.h-full]:h-full' });

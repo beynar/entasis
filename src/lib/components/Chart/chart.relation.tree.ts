@@ -1,5 +1,5 @@
 import { stratify, tree } from 'd3-hierarchy';
-import { compileChannel } from './chart.channels.js';
+import { chartKeyIdentity, compileChannel } from './chart.channels.js';
 import type { CompiledMark } from './chart.cartesian.js';
 import type { ChartTreeRelationMark } from './chart.props.js';
 import type {
@@ -8,7 +8,6 @@ import type {
 	RelationNodeDatum,
 	RelationSourceNode
 } from './chart.relation.data.js';
-import { relationKeyIdentity } from './chart.relation.data.js';
 import { axisFraction, estimateLabelWidth, fitAxis, LABEL_LINE_BOX } from './chart.fit.js';
 import { compileRelationPointMarks } from './chart.relation.marks.js';
 
@@ -31,7 +30,7 @@ export function compileTreeRelation<TRow extends object>(
 	const sourceNodes: TreeSourceNode<TRow>[] = compiled.nodes.map((node) => {
 		const parentId = parent(node.datum, { index: node.index, data });
 		if (parentId === null || parentId === undefined) return { ...node, parentIdentity: null };
-		const parentIdentity = relationKeyIdentity(parentId);
+		const parentIdentity = chartKeyIdentity(parentId);
 		if (!compiled.nodeByIdentity.has(parentIdentity)) {
 			throw new TypeError(`[Chart] ${path}.parent references missing node ${String(parentId)}.`);
 		}

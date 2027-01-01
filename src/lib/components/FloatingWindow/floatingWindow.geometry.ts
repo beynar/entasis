@@ -25,10 +25,12 @@ const RESIZE_AXES: Record<
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-const samePosition = (a: FloatingWindowPosition | undefined, b: FloatingWindowPosition) =>
-	a?.x === b.x && a.y === b.y;
+export const samePosition = (
+	a: FloatingWindowPosition | undefined,
+	b: FloatingWindowPosition | undefined
+) => a?.x === b?.x && a?.y === b?.y;
 
-const sameDimensions = (a: FloatingWindowDimensions, b: FloatingWindowDimensions) =>
+export const sameDimensions = (a: FloatingWindowDimensions, b: FloatingWindowDimensions) =>
 	a.width === b.width && a.height === b.height;
 
 export class FloatingWindowGeometry {

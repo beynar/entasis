@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The rows of an object: the keys the schema declares, in its order, then whatever else the value
 	// holds. A key the user named keeps its row identity through a rename, so it keeps focus too.
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from '$lib/utils/motion.svelte.js';
 	import { plusIcon } from '../../Icons/plus.js';
@@ -130,9 +130,11 @@
 	};
 
 	const addKey = (key: string) => {
+		// The row of the new name was closed: the name goes with it.
+		if (!pending) return undefined;
 		const problem = nameProblem(key);
 		if (problem) return problem;
-		const rowId = pending ?? makeId();
+		const rowId = pending;
 		keyIds.set(key, rowId);
 		fresh.add(rowId);
 		pending = null;
@@ -148,6 +150,20 @@
 		editor.set([...path, key], undefined);
 		editor.touch(path);
 		if (after) void editor.focusRow(after);
+		else void focusAdd();
+	};
+
+	let addButton = $state<HTMLButtonElement | null>(null);
+	const focusAdd = async () => {
+		await tick();
+		(addButton ?? editor.addButtonOf(path))?.focus();
+	};
+
+	const cancelAdd = () => {
+		// A name left empty by going elsewhere does not call the focus back.
+		const held = editor.root?.contains(document.activeElement);
+		pending = null;
+		if (held) void focusAdd();
 	};
 
 	const flipParams = $derived({ duration: prefersReducedMotion() ? 0 : 160 });
@@ -193,7 +209,7 @@
 						placeholder={t.jsonPropertyName}
 						ariaLabel={t.jsonPropertyName}
 						onCommit={addKey}
-						onCancel={() => (pending = null)}
+						onCancel={cancelAdd}
 					/>
 				</div>
 			</div>
@@ -203,7 +219,8 @@
 					type="button"
 					class={classes.removeButton({ size })}
 					aria-label={t.close}
-					onclick={() => (pending = null)}
+					onmousedown={(event) => event.preventDefault()}
+					onclick={cancelAdd}
 				>
 					{@render xIcon({ size: iconSize })}
 				</button>
@@ -220,6 +237,7 @@
 		<div class={classes.addRow()}>
 			<JsonEditorGuides {depth} />
 			<button
+				bind:this={addButton}
 				type="button"
 				class={classes.addButton({ size })}
 				onclick={() => (pending = makeId())}

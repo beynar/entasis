@@ -3,7 +3,6 @@ import {
 	clampRange,
 	formatRangeValue,
 	rangeAriaAttributes,
-	rangeAriaValueText,
 	resolveRangeValue,
 	toPercent
 } from './range.js';
@@ -62,19 +61,22 @@ describe('resolveRangeValue', () => {
 });
 
 describe('ARIA value text and attributes', () => {
+	const valueText = (options: Parameters<typeof rangeAriaAttributes>[0]) =>
+		rangeAriaAttributes(options)['aria-valuetext'];
+
 	test('value text defaults to the formatted value', () => {
-		expect(rangeAriaValueText({ value: 30, locale: 'en-US' })).toBe('30%');
-		expect(rangeAriaValueText({ value: null })).toBeUndefined();
-		expect(rangeAriaValueText({ value: null, indeterminateText: 'Loading' })).toBe('Loading');
+		expect(valueText({ value: 30, locale: 'en-US' })).toBe('30%');
+		expect(valueText({ value: null })).toBeUndefined();
+		expect(valueText({ value: null, indeterminateText: 'Loading' })).toBe('Loading');
 	});
 
-	test('getAriaValueText receives the formatted and the raw value', () => {
-		const text = rangeAriaValueText({
+	test('getAriaValueText receives the formatted and the clamped value', () => {
+		const text = valueText({
 			value: 130,
 			locale: 'en-US',
-			getAriaValueText: (formatted, raw) => `${formatted} of ${raw}`
+			getAriaValueText: ({ formattedValue, value, max }) => `${formattedValue}, ${value} of ${max}`
 		});
-		expect(text).toBe('100% of 130');
+		expect(text).toBe('100%, 100 of 100');
 	});
 
 	test('attributes clamp aria-valuenow and drop it while indeterminate', () => {

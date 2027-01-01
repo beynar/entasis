@@ -69,6 +69,7 @@ import {
 	subtreeIds,
 	type DropTarget
 } from './ganttChart.view.js';
+import { cloneRange } from '$lib/utils/cloneRange.js';
 
 export const EMPTY_GANTT_SELECTION: Sel = Object.freeze({
 	kind: null,
@@ -308,7 +309,9 @@ export class GanttChartState<
 			return cloneRange(this.validRange);
 		}
 		const pr = this.schedule.analysis.projectRange;
-		return pr ? cloneRange(pr) : { start: new Date(-HALF_DEF_MS), end: new Date(HALF_DEF_MS) };
+		if (pr) return cloneRange(pr);
+		const today = Date.now();
+		return { start: new Date(today - HALF_DEF_MS), end: new Date(today + HALF_DEF_MS) };
 	}
 
 	readonly enabledZoomLevels: readonly Zoom[] = $derived.by(() => {
@@ -1280,7 +1283,6 @@ for (const k of READ_KEYS)
 		}
 	});
 
-const cloneRange = (r: Range): Range => ({ start: new Date(r.start), end: new Date(r.end) });
 const resolveKind = <K extends string>(
 	isModel: boolean,
 	explicit: K | undefined,

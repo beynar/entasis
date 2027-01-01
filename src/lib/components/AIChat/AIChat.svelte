@@ -31,54 +31,7 @@
 		streaming = $bindable(false),
 		activeAskUserQuestion = $bindable<AIThreadAskUserQuestion<TMessage> | null>(null),
 		labels,
-		models,
-		modelGroups,
-		maxTokens,
-		showContext,
-		showModelSelector,
-		showToc,
-		tocSide,
 		density: densityProp,
-		messageSize,
-		messageVariant,
-		messageColor,
-		contentWidth,
-		showFollowUps,
-		messageActions,
-		messageActionsVisibility,
-		messageCopyable,
-		messageEditable,
-		messageRetryable,
-		onMessageCopy,
-		onMessageEdit,
-		onMessageRetry,
-		disabled,
-		queueWhileBusy,
-		fileDropzone,
-		fileMultiple,
-		accept,
-		maxFiles,
-		maxFileSize,
-		commands,
-		mentions,
-		references,
-		skills,
-		onSelect,
-		onFilesRejected,
-		onFileReject,
-		onAttachmentAdd,
-		onAttachmentRetry,
-		onAttachmentRemove,
-		onQueueChange,
-		onQueuedMessageAdd,
-		onQueuedMessageCancel,
-		onQueuedMessageEditStart,
-		onQueuedMessageEditCommit,
-		onQueuedMessageEditCancel,
-		onQueuedMessageReorder,
-		onSteer,
-		submitShortcut,
-		toolbar,
 		onStatusChange,
 		onSubmit,
 		onStop,
@@ -102,26 +55,7 @@
 		onStreamingChange,
 		onActiveAskUserQuestionChange,
 		onAskUserQuestionStateChange,
-		header,
-		beforeThread,
-		controls,
-		context,
-		modelSelector,
-		children,
-		thread,
-		afterThread,
-		errorRegion,
-		empty,
-		message,
-		tool,
-		marker,
-		suggestionsRegion,
-		toc,
-		composer,
-		footer,
-		class: className,
-		theme,
-		...attachmentProps
+		...surface
 	}: AIChatProps<TMessage> = $props();
 
 	const density = $derived(useDefaultDensity(densityProp));
@@ -168,78 +102,6 @@
 	{onAskUserQuestionStateChange}
 >
 	{#if api}
-		<AIChatSurface
-			bind:ref
-			bind:queue
-			conversation={api}
-			{models}
-			{modelGroups}
-			{maxTokens}
-			{showContext}
-			{showModelSelector}
-			{showToc}
-			{tocSide}
-			{density}
-			{messageSize}
-			{messageVariant}
-			{messageColor}
-			{contentWidth}
-			{showFollowUps}
-			{messageActions}
-			{messageActionsVisibility}
-			{messageCopyable}
-			{messageEditable}
-			{messageRetryable}
-			{onMessageCopy}
-			{onMessageEdit}
-			{onMessageRetry}
-			{disabled}
-			{queueWhileBusy}
-			{fileDropzone}
-			{fileMultiple}
-			{accept}
-			{maxFiles}
-			{maxFileSize}
-			{commands}
-			{mentions}
-			{references}
-			{skills}
-			{onSelect}
-			{onFilesRejected}
-			{onFileReject}
-			{onAttachmentAdd}
-			{onAttachmentRetry}
-			{onAttachmentRemove}
-			{onQueueChange}
-			{onQueuedMessageAdd}
-			{onQueuedMessageCancel}
-			{onQueuedMessageEditStart}
-			{onQueuedMessageEditCommit}
-			{onQueuedMessageEditCancel}
-			{onQueuedMessageReorder}
-			{onSteer}
-			{submitShortcut}
-			{toolbar}
-			{header}
-			{beforeThread}
-			{controls}
-			{context}
-			{modelSelector}
-			{children}
-			{thread}
-			{afterThread}
-			{errorRegion}
-			{empty}
-			{message}
-			{tool}
-			{marker}
-			{suggestionsRegion}
-			{toc}
-			{composer}
-			{footer}
-			class={className}
-			{theme}
-			{...attachmentProps}
-		/>
+		<AIChatSurface bind:ref bind:queue conversation={api} {...surface} {density} />
 	{/if}
 </AIConversation>

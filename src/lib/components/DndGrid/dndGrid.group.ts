@@ -1,6 +1,6 @@
 // Opt-in inter-grid transfer registry: loaded only when a DndGrid sets `group`.
 import type { DndGridItem, DndGridRect } from './dndGrid.engine.js';
-import type { DndGridProps, DndGridResponsiveValue } from './dndGrid.props.js';
+import type { DndGridProps } from './dndGrid.props.js';
 
 export type Pt = [number, number];
 
@@ -10,6 +10,7 @@ export type GroupHost = {
 	c: () => readonly DndGridItem[];
 	cols: () => number;
 	gap: (width: number) => number;
+	row: (width: number) => number;
 	get: () => {
 		k: number;
 		i: DndGridItem | null;
@@ -51,25 +52,6 @@ const groups = new Map<string, Set<GroupPeer>>();
 
 const inRect = (p: Pt, r: DOMRect) =>
 	p[0] >= r.left && p[0] <= r.right && p[1] >= r.top && p[1] <= r.bottom;
-const respVal = (
-	v: DndGridResponsiveValue | undefined,
-	w: number,
-	fallback: number,
-	minVal: number
-): number => {
-	if (v === undefined) return fallback;
-	if (typeof v === 'number') return Math.max(minVal, Math.floor(v));
-	const entries = Object.entries(v)
-		.map(([k, n]) => [+k, Math.max(minVal, Math.floor(n))] as const)
-		.sort((a, b) => a[0] - b[0]);
-	if (!entries.length) return fallback;
-	if (w <= 0) return Math.max(...entries.map((e) => e[1]));
-	let m = entries[0][1];
-	for (const [k, n] of entries) if (k <= w) m = n;
-	return m;
-};
-const rowOf = (p: DndGridProps<DndGridItem>, w: number) => respVal(p.rowHeight, w, 64, 1);
-
 export const connectGroup = (group: string, host: GroupHost): GroupHandle => {
 	const peer: GroupPeer = {
 		h: host,
@@ -138,14 +120,14 @@ export const connectGroup = (group: string, host: GroupHost): GroupHandle => {
 				list.find((q) => {
 					const el = q.h.r()!,
 						a = el.getBoundingClientRect(),
-						qp = q.h.p();
+						w = el.clientWidth;
 					return inRect(
 						pt,
 						new DOMRect(
 							a.x,
 							a.y,
 							a.width,
-							a.height + Math.max(2, item.h) * (rowOf(qp, el.clientWidth) + q.h.gap(el.clientWidth))
+							a.height + Math.max(2, item.h) * (q.h.row(w) + q.h.gap(w))
 						)
 					);
 				}) ?? null

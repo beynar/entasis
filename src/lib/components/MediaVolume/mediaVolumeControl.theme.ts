@@ -56,6 +56,6 @@ export type MediaVolumeControlThemeProps = InferComponentTheme<MediaVolumeContro
 export const setMediaVolumeControlTheme =
 	setComponentTheme<MediaVolumeControlTheme>('media-volume-control');
 export const useMediaVolumeControlTheme = useComponentTheme(
-	'mediaVolumeControl',
+	'media-volume-control',
 	mediaVolumeControlTheme
 );

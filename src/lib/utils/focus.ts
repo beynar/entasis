@@ -34,6 +34,15 @@ export function getDeepActiveElement(root: Document | ShadowRoot = document): El
 	return active;
 }
 
+/**
+ * Whether focus may follow an item that moved: it was lost with it, or is still on one of its kind.
+ * Focus somebody has put elsewhere, in a field or on a button, stays there.
+ */
+export function canMoveFocus(items: string): boolean {
+	const active = getDeepActiveElement();
+	return !active || active === document.body || active.closest(items) !== null;
+}
+
 export function composedContains(container: Node, node: Node | null): boolean {
 	for (let cur: Node | null = node; cur; cur = cur.parentNode ?? (cur as ShadowRoot).host ?? null) {
 		if (cur === container) return true;

@@ -1,6 +1,5 @@
 import type { Messages } from '$lib/i18n/en.js';
 import * as en from '$lib/i18n/en.messages.js';
-import type { Colors } from '$lib/types/theme.js';
 import type { AIToolCall, AIToolStatus } from './aiTool.props.js';
 
 /** The English words of a tool's status and group summary; a component spreads them into its own. */
@@ -123,15 +122,6 @@ export function getAIToolStatusLabel(status: AIToolStatus, t: AIToolMessages): s
 		default:
 			return formatAIToolStatus(status);
 	}
-}
-
-export function getAIToolStatusColor(status: AIToolStatus): Colors {
-	const tone = getAIToolStatusTone(status);
-	if (tone === 'success') return 'success';
-	if (tone === 'error') return 'danger';
-	if (tone === 'awaiting') return 'warning';
-	if (tone === 'active') return 'info';
-	return 'neutral';
 }
 
 export function getAIToolStatusTone(status: AIToolStatus): AIToolStatusTone {

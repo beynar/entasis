@@ -81,8 +81,6 @@
 		orientation: () => orientation,
 		loop: true,
 		enableHoverFocus: false,
-		// Escape belongs to the layer around the rail: a square's popover, the mobile drawer.
-		preventKeyboardDefault: false,
 		defaultFocusedIndex: () => (activeIndex === -1 ? null : activeIndex),
 		// The squares as the rail renders them, so `tabIndexAt` puts its one Tab stop in the
 		// server markup: the active square, else the first that is not disabled.

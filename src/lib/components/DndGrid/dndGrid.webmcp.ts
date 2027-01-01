@@ -13,6 +13,7 @@ import {
 	type DndGridRect
 } from './dndGrid.engine.js';
 import { resizeRect } from './dndGrid.resize.js';
+import { allow, maxRowsOf } from './dndGrid.shared.js';
 import type { DndGridProps } from './dndGrid.props.js';
 
 export type DndGridToolSource = {
@@ -33,10 +34,6 @@ const whole = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : undefined;
 const handleFor = (dw: number, dh: number): DndGridHandle =>
 	!dw && dh ? 'bottom' : !dh && dw ? 'end' : 'bottom-end';
-const allow = (p: DndGridProps<DndGridItem>, i: DndGridItem, k: 'draggable' | 'resizable') =>
-	!p.readOnly && !i.static && (i[k] ?? p[k] ?? true);
-const maxRowsOf = (p: DndGridProps<DndGridItem>) =>
-	p.maxRows !== undefined && p.maxRows > 0 ? Math.floor(p.maxRows) : Infinity;
 
 function placeItem(source: DndGridToolSource, input: PlaceInput) {
 	const layout = source.layout;

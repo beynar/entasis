@@ -4,7 +4,6 @@ import {
 	type FileSizeMessages
 } from '$lib/utils/formatFileSize.js';
 import { fromEvent } from 'file-selector';
-import { untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { acceptFiles, isAcceptedFileType, type FileRejection } from './fileAcceptance.js';
 import { getFilesFromEvent, hasFileTransfer, resetFileInput } from './fileSelection.js';
@@ -12,29 +11,23 @@ import { getFilesFromEvent, hasFileTransfer, resetFileInput } from './fileSelect
 export type FileDropzoneState = 'idle' | 'potential' | 'valid' | 'invalid';
 
 export type FileDropzoneOptions = {
-	accept?: string;
-	types?: readonly string[];
-	mode?: 'single' | 'multiple';
-	multiple?: boolean;
+	/** The files held today: the owner keeps them. */
+	files: readonly File[];
+	/** Accepted extensions and MIME types; empty takes everything. */
+	types: readonly string[];
+	mode: 'single' | 'multiple';
 	maxFiles?: number;
 	maxSize?: number;
 	disabled?: boolean;
-	clickToOpen?: boolean;
 	clickable?: boolean;
-	files?: readonly File[];
-	onAccept?: (files: File[]) => void;
-	onValueChange?: (files: File[]) => void;
+	onValueChange: (files: File[]) => void;
 	onReject?: (rejections: FileRejection[]) => void;
-	onError?: (error: unknown) => void;
 };
-
-export type FileDropzoneOptionsSource = FileDropzoneOptions | (() => FileDropzoneOptions);
 
 type FileCandidate = File | DataTransferItem;
 type FileCandidateMatch = 'match' | 'mismatch' | 'unknown';
 
 export class FileDropzone {
-	files = $state<File[]>([]);
 	inputElement = $state<HTMLInputElement>();
 	state = $state<FileDropzoneState>('idle');
 
@@ -44,17 +37,9 @@ export class FileDropzone {
 	private dragDepth = 0;
 	private dragGeneration = 0;
 
-	constructor(private optionsSource: FileDropzoneOptionsSource) {
+	constructor(private optionsSource: () => FileDropzoneOptions) {
 		this.input = (node) => this.attachInput(node);
 		this.zone = (node) => this.attachZone(node);
-
-		$effect(() => {
-			const externalFiles = this.options.files;
-			if (!externalFiles || areSameFiles(externalFiles, this.files)) return;
-			untrack(() => {
-				this.files = [...externalFiles];
-			});
-		});
 	}
 
 	get isActive(): boolean {
@@ -73,10 +58,8 @@ export class FileDropzone {
 
 	removeFile(file: File): void {
 		if (this.isDisabled) return;
-		this.commitFiles(
-			this.currentFiles.filter((currentFile) => currentFile !== file),
-			[]
-		);
+		const { files, onValueChange } = this.options;
+		onValueChange(files.filter((held) => held !== file));
 	}
 
 	reset(): void {
@@ -91,11 +74,12 @@ export class FileDropzone {
 	}
 
 	private get options(): FileDropzoneOptions {
-		return typeof this.optionsSource === 'function' ? this.optionsSource() : this.optionsSource;
+		return this.optionsSource();
 	}
 
-	private get currentFiles(): readonly File[] {
-		return this.options.files ?? this.files;
+	/** The files a new pick adds to: none in single mode, where it replaces. */
+	private get keptFiles(): readonly File[] {
+		return this.isMultiple ? this.options.files : [];
 	}
 
 	private get isDisabled(): boolean {
@@ -103,24 +87,11 @@ export class FileDropzone {
 	}
 
 	private get isMultiple(): boolean {
-		if (this.options.mode) return this.options.mode === 'multiple';
-		return this.options.multiple ?? false;
+		return this.options.mode === 'multiple';
 	}
 
 	private get maxFiles(): number {
 		return this.isMultiple ? (this.options.maxFiles ?? Number.POSITIVE_INFINITY) : 1;
-	}
-
-	private get acceptedTypes(): string[] {
-		if (this.options.types) return Array.from(this.options.types);
-		return (this.options.accept ?? '')
-			.split(',')
-			.map((type) => type.trim())
-			.filter(Boolean);
-	}
-
-	private get shouldOpenOnClick(): boolean {
-		return this.options.clickToOpen ?? this.options.clickable ?? false;
 	}
 
 	private attachInput(node: HTMLInputElement): () => void {
@@ -164,13 +135,9 @@ export class FileDropzone {
 		this.state = 'potential';
 
 		const generation = ++this.dragGeneration;
-		try {
-			const candidates = await fromEvent(event);
-			if (generation !== this.dragGeneration) return;
-			this.state = this.getCandidateState(candidates);
-		} catch (error) {
-			this.handleError(error);
-		}
+		const candidates = await fromEvent(event);
+		if (generation !== this.dragGeneration) return;
+		this.state = this.getCandidateState(candidates);
 	};
 
 	private handleDragOver = (event: DragEvent): void => {
@@ -198,42 +165,33 @@ export class FileDropzone {
 	};
 
 	private handleClick = (event: MouseEvent): void => {
-		if (!this.shouldOpenOnClick || this.isDisabled || isInteractiveEvent(event)) return;
+		if (!this.options.clickable || this.isDisabled || isInteractiveEvent(event)) return;
 		this.open();
 	};
 
 	private handleKeydown = (event: KeyboardEvent): void => {
-		if (!this.shouldOpenOnClick || this.isDisabled || isInteractiveEvent(event)) return;
+		if (!this.options.clickable || this.isDisabled || isInteractiveEvent(event)) return;
 		if (event.key !== 'Enter' && event.key !== ' ') return;
 		event.preventDefault();
 		this.open();
 	};
 
 	private async intakeEvent(event: Event): Promise<void> {
-		try {
-			const files = await getFilesFromEvent(event);
-			this.acceptFiles(files);
-		} catch (error) {
-			this.handleError(error);
-		}
+		this.acceptFiles(await getFilesFromEvent(event));
 	}
 
 	private intakeFiles(files: readonly File[]): void {
-		const currentFiles = this.isMultiple ? this.currentFiles : [];
-		const acceptance = acceptFiles(files, {
-			types: this.acceptedTypes,
-			maxSize: this.options.maxSize,
-			maxFiles: this.maxFiles,
-			currentFiles
-		});
+		const { keptFiles } = this;
+		const { onValueChange, onReject } = this.options;
+		// One file at most in single mode: `maxFiles` is 1 there.
+		const { accepted, rejected } = this.sort(files, keptFiles);
+		if (accepted.length > 0) onValueChange([...keptFiles, ...accepted]);
+		if (rejected.length > 0) onReject?.(rejected);
+	}
 
-		if (acceptance.accepted.length > 0) {
-			const nextFiles = this.isMultiple
-				? [...currentFiles, ...acceptance.accepted]
-				: acceptance.accepted.slice(0, 1);
-			this.commitFiles(nextFiles, acceptance.accepted);
-		}
-		if (acceptance.rejected.length > 0) this.options.onReject?.(acceptance.rejected);
+	private sort(files: readonly File[], currentFiles: readonly File[]) {
+		const { types, maxSize } = this.options;
+		return acceptFiles(files, { types, maxSize, maxFiles: this.maxFiles, currentFiles });
 	}
 
 	private getCandidateState(candidates: FileCandidate[]): Exclude<FileDropzoneState, 'idle'> {
@@ -245,39 +203,17 @@ export class FileDropzone {
 			candidateFiles.push(file);
 		}
 		if (candidateFiles.length === candidates.length) {
-			const currentFiles = this.isMultiple ? this.currentFiles : [];
-			const acceptance = acceptFiles(candidateFiles, {
-				types: this.acceptedTypes,
-				maxSize: this.options.maxSize,
-				maxFiles: this.maxFiles,
-				currentFiles
-			});
-			return acceptance.rejected.length === 0 ? 'valid' : 'invalid';
+			return this.sort(candidateFiles, this.keptFiles).rejected.length === 0 ? 'valid' : 'invalid';
 		}
 
-		const currentFileCount = this.isMultiple ? this.currentFiles.length : 0;
-		if (candidates.length > this.maxFiles - currentFileCount) return 'invalid';
+		if (candidates.length > this.maxFiles - this.keptFiles.length) return 'invalid';
 		let hasUnknownCandidate = false;
 		for (const candidate of candidates) {
-			const match = matchCandidate(candidate, this.acceptedTypes);
+			const match = matchCandidate(candidate, this.options.types);
 			if (match === 'mismatch') return 'invalid';
 			if (match === 'unknown') hasUnknownCandidate = true;
 		}
 		return hasUnknownCandidate ? 'potential' : 'valid';
-	}
-
-	private commitFiles(nextFiles: readonly File[], acceptedFiles: File[]): void {
-		this.files = [...nextFiles];
-		if (acceptedFiles.length > 0) this.options.onAccept?.(acceptedFiles);
-		this.options.onValueChange?.([...this.files]);
-	}
-
-	private handleError(error: unknown): void {
-		if (this.options.onError) {
-			this.options.onError(error);
-			return;
-		}
-		throw error;
 	}
 }
 
@@ -314,8 +250,4 @@ function matchCandidate(
 	if (!candidate.type || mimeTypes.length === 0) return 'unknown';
 	if (isAcceptedFileType({ name: '', type: candidate.type }, mimeTypes)) return 'match';
 	return hasExtensionType ? 'unknown' : 'mismatch';
-}
-
-function areSameFiles(left: readonly File[], right: readonly File[]): boolean {
-	return left.length === right.length && left.every((file, index) => right[index] === file);
 }

@@ -42,10 +42,10 @@
 		menu: TriggerState | null;
 		caretAnchor: AnchoredReference | null;
 		suggestionGroups: CommandGroup<string>[];
-		suggestionTitle: string;
+		suggestionTitle: string | undefined;
 		suggestionStatus: RichTextInputSearchStatus;
 		suggestionError: unknown | null;
-		suggestionEmpty: string;
+		suggestionEmpty: string | undefined;
 		onAttach?: (editor: Editor, node: HTMLElement) => (() => void) | void;
 		onPaste?: (markdown: string) => void;
 		onFocus?: (event: FocusEvent) => void;

@@ -117,6 +117,22 @@ const sampleIds = (ids: readonly string[], limit = 12): string => {
 	return ids.length > limit ? `${shown}, … (${ids.length} total)` : shown;
 };
 
+const stateOf = (item: ResourceListToolItem) => ({
+	...(item.selected ? { selected: true } : {}),
+	...(item.active ? { active: true } : {}),
+	...(item.disabled ? { disabled: true } : {}),
+	...(item.href ? { href: item.href } : {}),
+	...(item.actions.length
+		? {
+				actions: item.actions.map((action) => ({
+					id: action.id,
+					label: action.label,
+					...(action.disabled ? { disabled: true } : {})
+				}))
+			}
+		: {})
+});
+
 export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => {
 	const opts = () => toolOptions(source.tool);
 	const exposure = () => ({
@@ -126,6 +142,24 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 	const title = () => toolText(source.label) || 'Resource list';
 
 	const canExpose = () => Boolean(source.root && !isAgentOff(source.root));
+
+	const unavailable = () => {
+		if (source.loading) return { status: 'refused', message: `"${title()}" is currently loading.` };
+		if (source.disabled) return { status: 'refused', message: `"${title()}" is disabled.` };
+	};
+
+	const noVisibleItem = (id: string, enabledIds: readonly string[]) => {
+		const section = findCollapsedSectionForItem(source, id);
+		return section
+			? {
+					status: 'refused',
+					message: `Item "${id}" is inside collapsed section "${section.id}". Expand it first with toggle_resource_list_section.`
+				}
+			: {
+					status: 'invalid',
+					message: `No visible item "${id}". Available visible ids: ${sampleIds(enabledIds)}.${collapsedSectionHint(source)}`
+				};
+	};
 
 	const stopRead = watchWebMCPTool(() => {
 		if (!canExpose()) return null;
@@ -192,19 +226,7 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 							id: item.id,
 							label: shown || item.label,
 							...(item.sectionId ? { sectionId: item.sectionId } : {}),
-							...(item.selected ? { selected: true } : {}),
-							...(item.active ? { active: true } : {}),
-							...(item.disabled ? { disabled: true } : {}),
-							...(item.href ? { href: item.href } : {}),
-							...(item.actions.length
-								? {
-										actions: item.actions.map((a) => ({
-											id: a.id,
-											label: a.label,
-											...(a.disabled ? { disabled: true } : {})
-										}))
-									}
-								: {})
+							...stateOf(item)
 						};
 					}
 					const mediaEl =
@@ -226,19 +248,7 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 						...(item.status ? { status: item.status } : {}),
 						...(leadingText ? { leading: leadingText } : {}),
 						...(trailingText ? { trailing: trailingText } : {}),
-						...(item.selected ? { selected: true } : {}),
-						...(item.active ? { active: true } : {}),
-						...(item.disabled ? { disabled: true } : {}),
-						...(item.href ? { href: item.href } : {}),
-						...(item.actions.length
-							? {
-									actions: item.actions.map((a) => ({
-										id: a.id,
-										label: a.label,
-										...(a.disabled ? { disabled: true } : {})
-									}))
-								}
-							: {})
+						...stateOf(item)
 					};
 				});
 
@@ -329,12 +339,8 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 				required: ['action']
 			},
 			execute: async (input: Record<string, unknown>) => {
-				if (source.loading) {
-					return { status: 'refused', message: `"${title()}" is currently loading.` };
-				}
-				if (source.disabled) {
-					return { status: 'refused', message: `"${title()}" is disabled.` };
-				}
+				const refusal = unavailable();
+				if (refusal) return refusal;
 				if (source.selectionMode === 'none') {
 					return { status: 'refused', message: `"${title()}" does not support selection.` };
 				}
@@ -383,19 +389,7 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 
 				for (const id of rawIds) {
 					const found = byId.get(id);
-					if (!found) {
-						const collapsedSec = findCollapsedSectionForItem(source, id);
-						if (collapsedSec) {
-							return {
-								status: 'refused',
-								message: `Item "${id}" is inside collapsed section "${collapsedSec.id}". Expand it first with toggle_resource_list_section.`
-							};
-						}
-						return {
-							status: 'invalid',
-							message: `No visible item "${id}". Available visible ids: ${sampleIds(enabledIds)}.${collapsedSectionHint(source)}`
-						};
-					}
+					if (!found) return noVisibleItem(id, enabledIds);
 					if (found.disabled) {
 						return {
 							status: 'refused',
@@ -442,29 +436,13 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 				required: ['id']
 			},
 			execute: async (input: Record<string, unknown>) => {
-				if (source.loading) {
-					return { status: 'refused', message: `"${title()}" is currently loading.` };
-				}
-				if (source.disabled) {
-					return { status: 'refused', message: `"${title()}" is disabled.` };
-				}
+				const refusal = unavailable();
+				if (refusal) return refusal;
 				const id = typeof input.id === 'string' ? input.id : '';
 				const visible = visibleEntriesOf(source);
 				const enabledIds = visible.filter((item) => !item.disabled).map((item) => item.id);
 				const item = visible.find((candidate) => candidate.id === id);
-				if (!item) {
-					const collapsedSec = findCollapsedSectionForItem(source, id);
-					if (collapsedSec) {
-						return {
-							status: 'refused',
-							message: `Item "${id}" is inside collapsed section "${collapsedSec.id}". Expand it first with toggle_resource_list_section.`
-						};
-					}
-					return {
-						status: 'invalid',
-						message: `No visible item "${id}". Available visible ids: ${sampleIds(enabledIds)}.${collapsedSectionHint(source)}`
-					};
-				}
+				if (!item) return noVisibleItem(id, enabledIds);
 				if (item.disabled) {
 					return {
 						status: 'refused',
@@ -534,12 +512,8 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 				required: ['sectionId']
 			},
 			execute: async (input: Record<string, unknown>) => {
-				if (source.loading) {
-					return { status: 'refused', message: `"${title()}" is currently loading.` };
-				}
-				if (source.disabled) {
-					return { status: 'refused', message: `"${title()}" is disabled.` };
-				}
+				const refusal = unavailable();
+				if (refusal) return refusal;
 				const sectionId = typeof input.sectionId === 'string' ? input.sectionId : '';
 				const collapsibleIds = source.sections
 					.filter((s) => s.hasHeader && s.collapsible)
@@ -594,12 +568,8 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 				required: ['sectionId', 'actionId']
 			},
 			execute: async (input: Record<string, unknown>) => {
-				if (source.loading) {
-					return { status: 'refused', message: `"${title()}" is currently loading.` };
-				}
-				if (source.disabled) {
-					return { status: 'refused', message: `"${title()}" is disabled.` };
-				}
+				const refusal = unavailable();
+				if (refusal) return refusal;
 				const sectionId = typeof input.sectionId === 'string' ? input.sectionId : '';
 				const actionId = typeof input.actionId === 'string' ? input.actionId : '';
 				const sectionsWithActions = source.sections.filter(
@@ -663,12 +633,8 @@ export const expose: WebMCPExpose<ResourceListToolSource> = (source, config) => 
 				required: ['actionId']
 			},
 			execute: async (input: Record<string, unknown>) => {
-				if (source.loading) {
-					return { status: 'refused', message: `"${title()}" is currently loading.` };
-				}
-				if (source.disabled) {
-					return { status: 'refused', message: `"${title()}" is disabled.` };
-				}
+				const refusal = unavailable();
+				if (refusal) return refusal;
 				if (source.existingSelectedIds.length === 0) {
 					return {
 						status: 'refused',

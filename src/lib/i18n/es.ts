@@ -28,6 +28,8 @@ export const es: Messages = {
 	transferMoved: (count: number, label: string) => `Se han movido ${count} a ${label}`,
 	transferHint:
 		'Espacio para seleccionar. Intro o la flecha hacia la otra lista para mover la selección.',
+	suggestions: 'Sugerencias',
+	suggestionsLoadFailed: 'No se pudieron cargar las sugerencias.',
 	cropLabel: 'Recortar imagen',
 	cropMove: 'Mover recorte',
 	cropKeys:
@@ -246,6 +248,7 @@ export const es: Messages = {
 		endItem: string | number,
 		totalItems: string | number
 	) => `${startItem}–${endItem} de ${totalItems}`,
+	pageOf: (page: string | number, count: string | number) => `Página ${page} de ${count}`,
 	currentPage: (page: string | number) => `Página ${page}, página actual`,
 	goToPage: (page: string | number) => `Ir a la página ${page}`,
 	expandPanel: (index: string | number) => `Expandir panel ${index}`,
@@ -605,6 +608,20 @@ export const es: Messages = {
 	chartInterval: 'Intervalo',
 	chartLegend: 'Leyenda del gráfico',
 	chartSeriesVisibility: 'Visibilidad de las series',
+	chartResetZoom: 'Restablecer el zoom',
+	chartZoomed: 'Gráfico ampliado en el eje horizontal.',
+	chartZoomRange: 'Rango de zoom del gráfico',
+	chartZoomStart: 'Inicio del rango de zoom',
+	chartZoomEnd: 'Fin del rango de zoom',
+	chartWeek: 'Semana',
+	chartDay: 'Día',
+	chartIntervalUnavailable: 'Intervalo no disponible',
+	chartObservations: (count: number) => `${count} ${count === 1 ? 'observación' : 'observaciones'}`,
+	chartStandardDeviations: (count: number) =>
+		`${count} ${count === 1 ? 'desviación estándar' : 'desviaciones estándar'}`,
+	chartStandardErrors: (count: number) =>
+		`${count} ${count === 1 ? 'error estándar' : 'errores estándar'}`,
+	chartConfidenceInterval: (level: string) => `Intervalo de confianza normal del ${level}`,
 	// Tabla de datos
 	dataTableSearchRows: 'Buscar filas',
 	dataTableChooseColumns: 'Elegir columnas visibles',
@@ -637,6 +654,8 @@ export const es: Messages = {
 	dataTableCollapseGroup: 'Contraer grupo',
 	dataTableExpandRow: 'Expandir fila',
 	dataTableCollapseRow: 'Contraer fila',
+	dataTableActions: 'Acciones',
+	dataTableSelection: 'Selección',
 	dataTableSelectPage: 'Seleccionar la página actual',
 	dataTableSelectRow: (index: string | number) => `Seleccionar la fila ${index}`,
 	dataTableMoveRow: (index: string | number) =>

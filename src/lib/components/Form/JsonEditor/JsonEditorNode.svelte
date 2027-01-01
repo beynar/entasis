@@ -202,6 +202,12 @@
 		else editor.set(path, undefined);
 	};
 
+	/** Clears a declared key; its button leaves with the value, so the row's control takes focus. */
+	const clear = () => {
+		editor.set(path, undefined);
+		if (rowId) void editor.focusRow(rowId);
+	};
+
 	let addRequested = $state(false);
 	const canAddKey = $derived(
 		type === 'object' && !isRoot && !locked && canAddProperty(flat, value, editor.free)
@@ -408,6 +414,7 @@
 							{#if canAddKey}
 								<button
 									type="button"
+									data-json-add
 									class={classes.inlineAdd({ size })}
 									aria-label={t.jsonAddProperty}
 									title={t.jsonAddProperty}
@@ -480,7 +487,7 @@
 				{#if description}
 					<p class={classes.description()}>{description}</p>
 				{/if}
-				{#each rowMessages as message (message)}
+				{#each rowMessages as message, index (index)}
 					<p class={classes.rowError()} role="alert">{message}</p>
 				{/each}
 			{/if}
@@ -493,7 +500,7 @@
 					class={classes.removeButton({ size })}
 					aria-label={removeLabel}
 					title={removeLabel}
-					onclick={() => (onRemove ? onRemove() : editor.set(path, undefined))}
+					onclick={() => (onRemove ? onRemove() : clear())}
 				>
 					{@render xIcon({ size: iconSize })}
 				</button>

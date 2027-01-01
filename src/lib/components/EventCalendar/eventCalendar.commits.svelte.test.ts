@@ -371,6 +371,49 @@ describe('commit phase — api mutation gates', () => {
 		expect(h.changes).toHaveLength(0);
 	});
 
+	test('an event shorter than the snap step still moves, and gets no shorter', () => {
+		const h = setup({
+			items: [timedItem('a', '2026-07-15T09:00:00.000Z', '2026-07-15T09:10:00.000Z')]
+		});
+		const move = (start: string, end: string) => {
+			const [{ key }] = h.calendar.getOccurrences();
+			const moved = h.calendar.updateOccurrence(key, {
+				start: new Date(start),
+				end: new Date(end)
+			});
+			flushSync();
+			return moved;
+		};
+		expect(move('2026-07-15T11:00:00.000Z', '2026-07-15T11:10:00.000Z')).toBe(true);
+		expect(h.items[0].start).toEqual(new Date('2026-07-15T11:00:00.000Z'));
+		expect(move('2026-07-15T11:00:00.000Z', '2026-07-15T11:05:00.000Z')).toBe(false);
+		expect(h.items[0].end).toEqual(new Date('2026-07-15T11:10:00.000Z'));
+	});
+
+	test('allowOverlap={false} holds, on screen and outside the period it shows', () => {
+		const h = setup({
+			view: 'week',
+			allowOverlap: false,
+			items: [
+				timedItem('a', '2026-07-15T09:00:00.000Z', '2026-07-15T10:00:00.000Z'),
+				timedItem('near', '2026-07-16T09:00:00.000Z', '2026-07-16T10:00:00.000Z'),
+				timedItem('far', '2026-08-15T09:00:00.000Z', '2026-08-15T10:00:00.000Z')
+			]
+		});
+		const moveTo = (day: string) =>
+			h.calendar.updateOccurrence('a', {
+				start: new Date(`${day}T09:30:00.000Z`),
+				end: new Date(`${day}T10:30:00.000Z`)
+			});
+		expect(moveTo('2026-07-16')).toBe(false);
+		expect(moveTo('2026-08-15')).toBe(false);
+		expect(blockedSummary(h)).toEqual([
+			{ reason: 'overlap', source: 'api' },
+			{ reason: 'overlap', source: 'api' }
+		]);
+		expect(moveTo('2026-08-16')).toBe(true);
+	});
+
 	test('a reentrant items write inside onItemUpdate aborts the commit as stale', () => {
 		let armed = false;
 		let replaceItems: ((next: EventCalendarItem[]) => void) | null = null;

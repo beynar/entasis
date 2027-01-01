@@ -80,11 +80,13 @@ function moveEvent(src: EventCalendarToolSource, input: Record<string, unknown>)
 	if (!src.canMove(occ)) return { status: 'refused', message: 'This event cannot be moved.' };
 	if (next.resized && !src.canResize(occ))
 		return { status: 'refused', message: 'The length of this event cannot change.' };
+	let moved = false;
 	try {
-		src.api.updateOccurrence(occ.key, next.adjustment);
+		moved = src.api.updateOccurrence(occ.key, next.adjustment);
 	} catch {
-		return { status: 'refused', message: 'This event cannot go there.' };
+		// Refused below.
 	}
+	if (!moved) return { status: 'refused', message: 'This event cannot go there.' };
 	return { status: 'done', key: occ.key };
 }
 

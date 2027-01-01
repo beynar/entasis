@@ -2,7 +2,7 @@ export const kanbanDescription = `
 # Kanban Component
 
 A column board with drag-and-drop cards, built on the \`useDndList\` attachment
-utility (Pragmatic drag and drop). Cards reorder within a column and move across
+utility. Cards reorder within a column and move across
 columns; columns themselves reorder by dragging their header. It supports a
 live placeholder preview or an insertion-line indicator; accept/reject logic and
 edge math come from the utility. Opt-in extras: swimlanes (\`lanes\`), keyboard moves
@@ -109,7 +109,9 @@ Every content slot is a \`Slot\`: pass a plain string for static text, or a snip
 - A column with \`limit\` rejects incoming drops when full (its own reorders still work); the header count renders "n / limit".
 - Cards from another Kanban instance on the same page are rejected automatically (list ids are namespaced per board).
 - Drop position uses the live preview by default: the dragged card sits dimmed ([data-kanban-preview]) at the slot it would land in and cards part to make room. With \`indicator\`, cards remain fixed and the shared line marks the insertion edge. The hovered column list also tints (data-dnd-over).
-- Drop targets are sticky: slightly overshooting a column's bounds keeps the preview at the last position and the drop still lands there (the preview always shows what a drop will do). A drag that never hovered another column drops as a no-op.
+- The pointer holds the card where it took it; let go, the card joins its place. Escape puts it back.
+- Beside a column the last place aimed at stays, and the drop still lands there (the preview always shows what a drop will do). The header and the footer of a column aim at its first and last place. Over a column that refuses the card, the preview returns to where the card was, the cursor says so, and a drop changes nothing.
+- On a touch screen, a finger that rests on a card picks it up and one that moves first scrolls; a grip (\`cardHandle\`) starts at once. The wheel scrolls what is under the pointer during a drag.
 - With \`columnHeight\` set (or any scrollable ancestor), dragging near a scroll container's edge auto-scrolls it; the board itself also auto-scrolls horizontally when dragging near its sides.
 - While the columns are wider than the board, the root becomes a named \`role="region"\` with \`tabindex="0"\` so the horizontal scroll is reachable from the keyboard; the tab stop disappears again once everything fits.
 

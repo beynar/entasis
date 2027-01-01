@@ -323,11 +323,13 @@
 			estimateSize: resolvedEstimateSize,
 			getItemOffset: (index) => virtualizer.getOffsetForIndex(index, 'start')?.[0],
 			getItemSize: (index) => virtualizer.measurementsCache[index]?.size,
-			scrollToIndex(index, behavior) {
-				virtualizer.scrollToIndex(index, { align: 'start', behavior });
+			scrollToIndex(index) {
+				leaveEnd();
+				virtualizer.scrollToIndex(index, { align: 'start', behavior: 'instant' });
 			},
-			scrollToOffset(offset, behavior) {
-				virtualizer.scrollToOffset(offset, { behavior });
+			scrollToOffset(offset) {
+				leaveEnd();
+				virtualizer.scrollToOffset(offset, { behavior: 'instant' });
 			}
 		});
 	});
@@ -606,6 +608,12 @@
 		cancelProgrammaticScroll();
 	}
 
+	// For a move up the reader asks for. A thread that fits on screen has nowhere to go, and no scroll
+	// would follow its output again.
+	function leaveEnd(): void {
+		if (viewport && viewport.scrollTop > 0) unpin();
+	}
+
 	// The virtualizer keeps steering a scrollToEnd/scrollToIndex toward its target for up to 5s,
 	// until the offset holds for a frame, and re-scrolls whenever measurements move that target. It
 	// also remembers an end adjustment the browser clamped, and re-applies it once the list grows.
@@ -653,7 +661,7 @@
 	// A wheel up stops following before its scroll lands, so no output appended in between pulls the
 	// view back down.
 	function handleWheel(event: WheelEvent): void {
-		if (event.deltaY < 0) unpin();
+		if (event.deltaY < 0) leaveEnd();
 	}
 
 	// The keys that scroll the transcript up stop following on keydown, like a wheel: a smooth
@@ -662,7 +670,7 @@
 	function handleViewportKeydown(event: KeyboardEvent): void {
 		if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
 			return;
-		if (scrollUpKeys.has(event.key) || (event.key === ' ' && event.shiftKey)) unpin();
+		if (scrollUpKeys.has(event.key) || (event.key === ' ' && event.shiftKey)) leaveEnd();
 	}
 
 	// Single ResizeObserver on the viewport: tracks the TOC width threshold without per-pixel
@@ -725,6 +733,7 @@
 	}
 
 	function scrollToStart(): void {
+		leaveEnd();
 		get(virtualizerStore).scrollToOffset(0, { behavior: 'instant' });
 		syncThreadPosition();
 	}

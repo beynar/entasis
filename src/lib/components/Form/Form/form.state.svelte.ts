@@ -3,6 +3,7 @@ import { setContext, tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { TEXT_ENTRY_INPUT_TYPES } from '../Field/field.aria.js';
 import type { FieldState, ValidationMode } from '../Field/field.state.svelte.js';
 import type { FieldType, FieldValue, InputType } from '../Field/field.js';
 import type {
@@ -19,6 +20,8 @@ import type {
 import { flattenFormInputs, getFormValueInputType } from './form.js';
 import { getFormInputDefinition } from './form.registry.js';
 import { isFieldVisible } from './visibility.js';
+import { sameEntries } from '$lib/utils/values.js';
+import { toMessages } from '../Field/field.messages.js';
 
 type FormStateOptions<I extends FormInputs> = {
 	inputs: I;
@@ -49,11 +52,6 @@ type ValidationPass = {
 	snapshot: [RegisteredField, unknown][];
 };
 
-const toMessages = (messages: string | string[] | null | undefined): string[] =>
-	(Array.isArray(messages) ? messages : messages ? [messages] : []).filter(
-		(message) => typeof message === 'string' && message !== ''
-	);
-
 type RegisteredField = FieldState<FieldType>;
 
 type NavigableField = {
@@ -63,21 +61,6 @@ type NavigableField = {
 
 const focusableControl =
 	'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
-
-const enterNavigationInputTypes = new Set([
-	'text',
-	'search',
-	'email',
-	'url',
-	'password',
-	'number',
-	'tel',
-	'date',
-	'datetime-local',
-	'time',
-	'month',
-	'week'
-]);
 
 const supportedInputTypes = new Set<InputType>([
 	'file',
@@ -116,18 +99,6 @@ const supportedInputTypes = new Set<InputType>([
 	'calendar',
 	'calendar-range'
 ]);
-
-const hasOwn = (value: object | undefined, key: string): boolean =>
-	value !== undefined && Object.prototype.hasOwnProperty.call(value, key);
-
-const areValuesEqual = (left: LiveFormValue<FormInputs> | undefined, right: object): boolean => {
-	const leftEntries = Object.entries(left ?? {});
-	const rightEntries = Object.entries(right);
-	if (leftEntries.length !== rightEntries.length) return false;
-	return rightEntries.every(
-		([name, value]) => hasOwn(left, name) && Object.is(left?.[name], value)
-	);
-};
 
 export class FormState<I extends FormInputs = FormInputs> {
 	// The annotation is explicit because an inferred type makes the declaration emitter inline
@@ -198,7 +169,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 			const externalValue = this.options.value;
 			untrack(() => {
 				const isExternalUpdate =
-					this.publishedValue !== undefined && !areValuesEqual(externalValue, this.publishedValue);
+					this.publishedValue !== undefined && !sameEntries(externalValue, this.publishedValue);
 				this.reconcileInputs(inputs, externalValue, isExternalUpdate);
 			});
 		});
@@ -207,7 +178,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 			const visibleValue = this.value;
 			untrack(() => {
 				this.publishedValue = visibleValue;
-				if (!areValuesEqual(this.options.value, visibleValue)) {
+				if (!sameEntries(this.options.value, visibleValue)) {
 					this.options.value = visibleValue;
 				}
 			});
@@ -224,7 +195,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 			this.defaultValues.set(field.name, field.value);
 		}
 
-		if (hasOwn(this.valueCache, field.name)) {
+		if (Object.hasOwn(this.valueCache, field.name)) {
 			const cachedValue = this.valueCache[field.name];
 			if (!Object.is(field.value, cachedValue)) {
 				field.syncValue(cachedValue as FieldValue<T> | null);
@@ -248,12 +219,17 @@ export class FormState<I extends FormInputs = FormInputs> {
 		};
 	}
 
+	/** @internal What a field starts from: the baseline it left with, when it was shown before. */
+	baselineOf<T>(name: string, value: T): T {
+		return this.initialValues.has(name) ? (this.initialValues.get(name) as T) : value;
+	}
+
 	updateFieldValue<T extends FieldType>(field: FieldState<T>, notify = false): void {
 		if (this.fields.get(field.name) !== (field as RegisteredField)) return;
 		const previousValue = this.value;
 		this.setCachedValue(field.name, field.value);
 		const visibleValue = this.value;
-		if (!notify || areValuesEqual(previousValue, visibleValue)) return;
+		if (!notify || sameEntries(previousValue, visibleValue)) return;
 		this.publishedValue = visibleValue;
 		this.options.value = visibleValue;
 		this.options.onValueChange?.(visibleValue);
@@ -433,7 +409,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 		for (const { name } of flattenFormInputs(this.options.inputs)) {
 			const field = this.fields.get(name);
 			let next: FieldValue<FieldType> | null | undefined;
-			if (given && hasOwn(given, name)) {
+			if (given && Object.hasOwn(given, name)) {
 				next = given[name];
 				this.initialValues.set(name, next);
 				this.defaultValues.set(name, next);
@@ -458,7 +434,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 		this.hasError = false;
 
 		const nextValue = this.value;
-		if (areValuesEqual(previousValue, nextValue)) return;
+		if (sameEntries(previousValue, nextValue)) return;
 		this.publishedValue = nextValue;
 		this.options.value = nextValue;
 		this.options.onValueChange?.(nextValue);
@@ -615,7 +591,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 				);
 			}
 
-			if (!hasOwn(externalValue, name)) continue;
+			if (!Object.hasOwn(externalValue ?? {}, name)) continue;
 			const nextValue = externalRecord?.[name];
 			const field = this.fields.get(name);
 			if (field && !Object.is(field.value, nextValue)) {
@@ -660,9 +636,9 @@ export class FormState<I extends FormInputs = FormInputs> {
 			const activeDefinition = activeDefinitionsByName.get(name);
 			const definition = activeDefinition ?? matchingDefinitions[0];
 			const { input } = definition;
-			const hasConfiguredValue = hasOwn(input, 'value');
+			const hasConfiguredValue = Object.hasOwn(input, 'value');
 			const configuredValue = hasConfiguredValue ? input.value : undefined;
-			const hasDefaultValue = hasOwn(input, 'defaultValue');
+			const hasDefaultValue = Object.hasOwn(input, 'defaultValue');
 			const defaultValue = hasDefaultValue ? input.defaultValue : undefined;
 			const previousConfiguredValue = this.configuredValues.get(name);
 			const configuredValueChanged =
@@ -675,7 +651,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 
 			let nextValue: FieldValue<FieldType> | null | undefined;
 			let shouldApplyValue = false;
-			if (hasOwn(externalValue, name)) {
+			if (Object.hasOwn(externalValue ?? {}, name)) {
 				nextValue = externalRecord?.[name];
 				shouldApplyValue = true;
 			} else if (isExternalUpdate && activeDefinition && previouslyVisibleNames.has(name)) {
@@ -685,7 +661,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 						? this.defaultValues.get(name)
 						: defaultValue;
 				shouldApplyValue = true;
-			} else if (!hasOwn(nextCache, name) && (hasConfiguredValue || hasDefaultValue)) {
+			} else if (!Object.hasOwn(nextCache, name) && (hasConfiguredValue || hasDefaultValue)) {
 				nextValue = hasConfiguredValue ? configuredValue : defaultValue;
 				shouldApplyValue = true;
 			} else if (activeDefinition && configuredValueChanged) {
@@ -708,7 +684,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 	private getVisibleValue(): LiveFormValue<I> {
 		const visibleValue: FormValueRecord = {};
 		for (const definition of this.getActiveFieldDefinitions()) {
-			if (!hasOwn(this.valueCache, definition.name)) {
+			if (!Object.hasOwn(this.valueCache, definition.name)) {
 				continue;
 			}
 			visibleValue[definition.name] = this.valueCache[definition.name];
@@ -751,7 +727,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 	}
 
 	private setCachedValue(name: string, value: FieldValue<FieldType> | null | undefined): void {
-		if (hasOwn(this.valueCache, name) && Object.is(this.valueCache[name], value)) return;
+		if (Object.hasOwn(this.valueCache, name) && Object.is(this.valueCache[name], value)) return;
 		this.valueCache = { ...this.valueCache, [name]: value };
 	}
 
@@ -802,7 +778,7 @@ export class FormState<I extends FormInputs = FormInputs> {
 			target instanceof HTMLInputElement &&
 			!target.disabled &&
 			!target.readOnly &&
-			enterNavigationInputTypes.has(target.type)
+			TEXT_ENTRY_INPUT_TYPES.has(target.type)
 		);
 	}
 }

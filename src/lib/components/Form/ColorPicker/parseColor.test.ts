@@ -20,6 +20,10 @@ describe('parseColor', () => {
 		['hsla(210 50% 40% / 0)', '#33669900'],
 		['oklch(0.7 0.15 30)', '#ed7665'],
 		['oklab(62.8% 0.225 0.126)', '#ff0000'],
+		['oklch(1% 0 0)', '#000000'],
+		['rgb(1 2 3 / 1%)', '#01020303'],
+		['transparent', '#00000000'],
+		['#ff0000a', '#ff0000'],
 		['tomato', '#ff6347'],
 		// Never more than the color is read out of a longer text.
 		['rgb(1, 2, 3);color:red', '#010203']

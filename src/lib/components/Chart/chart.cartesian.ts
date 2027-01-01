@@ -483,83 +483,58 @@ function compileAreaSeries<TRow extends object>(
 		strokeWidth: line ? (line.strokeWidth ?? mark.strokeWidth ?? 2) : undefined
 	};
 
+	const layout = compileStackLayout(mark.layout, `${path}.layout`);
+	let direction: 'vertical' | 'horizontal';
+	let compiled: CompiledMark;
 	if (mark.direction === undefined || mark.direction === 'vertical') {
-		const compiled = areaY(data, {
+		direction = 'vertical';
+		compiled = areaY(data, {
 			...style,
 			x: compileChannel(mark.x as ChartChannel<TRow, ChartValue>),
 			y: compileChannel(mark.y as ChartChannel<TRow, number>),
 			y1: compileNumberOrChannel(mark.baseline),
-			layout: compileStackLayout(mark.layout, `${path}.layout`),
+			layout,
 			curve: lineCurve
 		});
-		const area = applyAreaPresentation(compiled, 'vertical', areaGradients, {
-			curve: lineCurve,
-			strokeOpacity: line?.strokeOpacity ?? mark.strokeOpacity,
-			strokeDasharray: line?.strokeDasharray ?? mark.strokeDasharray,
-			hasLine: line !== undefined
-		});
-		const points = mark.points
-			? alignAreaPoints(
-					compileCartesianPoints(
-						data,
-						mark as CartesianPointMark<TRow>,
-						mark.points,
-						`${path}:points`,
-						fallbackSeries,
-						mark.fill ?? line?.stroke ?? mark.stroke,
-						false,
-						focusAxis
-					),
-					area
-				)
-			: undefined;
-		return {
-			marks: points ? [area, points] : [area],
-			annotationMarks: [area],
-			requiresX: true,
-			requiresY: true
-		};
-	}
-
-	if (mark.direction === 'horizontal') {
-		const compiled = areaX(data, {
+	} else if (mark.direction === 'horizontal') {
+		direction = 'horizontal';
+		compiled = areaX(data, {
 			...style,
 			x: compileChannel(mark.x as ChartChannel<TRow, number>),
 			x1: compileNumberOrChannel(mark.baseline),
 			y: compileChannel(mark.y as ChartChannel<TRow, ChartValue>),
-			layout: compileStackLayout(mark.layout, `${path}.layout`),
+			layout,
 			curve: curveFactory ? d3AreaXCurve(curveFactory) : undefined
 		});
-		const area = applyAreaPresentation(compiled, 'horizontal', areaGradients, {
-			curve: lineCurve,
-			strokeOpacity: line?.strokeOpacity ?? mark.strokeOpacity,
-			strokeDasharray: line?.strokeDasharray ?? mark.strokeDasharray,
-			hasLine: line !== undefined
-		});
-		const points = mark.points
-			? alignAreaPoints(
-					compileCartesianPoints(
-						data,
-						mark as CartesianPointMark<TRow>,
-						mark.points,
-						`${path}:points`,
-						fallbackSeries,
-						mark.fill ?? line?.stroke ?? mark.stroke,
-						false,
-						focusAxis
-					),
-					area
-				)
-			: undefined;
-		return {
-			marks: points ? [area, points] : [area],
-			annotationMarks: [area],
-			requiresX: true,
-			requiresY: true
-		};
-	}
+	} else return unsupportedDiscriminant(mark, `${path}.direction`);
 
-	return unsupportedDiscriminant(mark, `${path}.direction`);
+	const area = applyAreaPresentation(compiled, direction, areaGradients, {
+		curve: lineCurve,
+		strokeOpacity: line?.strokeOpacity ?? mark.strokeOpacity,
+		strokeDasharray: line?.strokeDasharray ?? mark.strokeDasharray,
+		hasLine: line !== undefined
+	});
+	const points = mark.points
+		? alignAreaPoints(
+				compileCartesianPoints(
+					data,
+					mark as CartesianPointMark<TRow>,
+					mark.points,
+					`${path}:points`,
+					fallbackSeries,
+					mark.fill ?? line?.stroke ?? mark.stroke,
+					false,
+					focusAxis
+				),
+				area
+			)
+		: undefined;
+	return {
+		marks: points ? [area, points] : [area],
+		annotationMarks: [area],
+		requiresX: true,
+		requiresY: true
+	};
 }
 
 export function compileBarMark<TRow extends object>(

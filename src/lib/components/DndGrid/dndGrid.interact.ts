@@ -1,6 +1,5 @@
-// Lazy-loaded interaction controller for DndGrid: pointer drag, 8-handle resize, auto-scroll,
-// keyboard grab/move/resize with live announcements, and live-layout gesture rebasing.
-// Never loaded during SSR, initial paint/hydration, or on `readOnly` grids (for pointer gestures).
+// The gestures of DndGrid: pointer drag, 8-handle resize, auto-scroll, keyboard grab, move and
+// resize with live announcements, and a gesture that follows a layout changing under it.
 import { tick } from 'svelte';
 import { on } from 'svelte/events';
 import { edgeScroll, findScroller } from '$lib/utils/edgeScroll.js';
@@ -15,12 +14,22 @@ import {
 	layoutBottom,
 	placeItem,
 	type DndGridConstraintContext,
-	type DndGridEngineOptions,
 	type DndGridHandle,
 	type DndGridItem,
 	type DndGridRect
 } from './dndGrid.engine.js';
 import { resizeRect } from './dndGrid.resize.js';
+import {
+	allow,
+	byId,
+	DIRS,
+	engineOptions,
+	ITEM_A,
+	itemElOf,
+	maxRowsOf,
+	rectOf,
+	rk
+} from './dndGrid.shared.js';
 import type { DndGridChangeReason, DndGridProps } from './dndGrid.props.js';
 import type { GroupHandle, GroupPeer, Pt } from './dndGrid.group.js';
 
@@ -77,19 +86,12 @@ export type InteractHost<I extends DndGridItem = DndGridItem> = {
 	setSync: (fn: () => void) => void;
 };
 
-const { max, min, round, floor } = Math;
+const { max, min, round } = Math;
 const fin = Number.isFinite;
 const spanPx = (n: number, unit: number, g: number) =>
 	fin(n) ? n * unit + max(0, n - 1) * g : Infinity;
-const ITEM_A = 'data-dnd-grid-item';
 const RESIZE_A = 'data-dnd-grid-resize-handle';
 const BE: DndGridHandle = 'bottom-end';
-const DIRS: Record<string, Pt> = {
-	ArrowUp: [0, -1],
-	ArrowDown: [0, 1],
-	ArrowLeft: [-1, 0],
-	ArrowRight: [1, 0]
-};
 const INTERACTIVE =
 	'button,a[href],input,textarea,select,option,label,summary,[contenteditable=""],[contenteditable="true"],' +
 	'button link checkbox switch slider textbox menuitem tab'
@@ -108,16 +110,8 @@ type Metrics = {
 	cy: number;
 };
 
-const rectOf = ({ x, y, w, h }: DndGridRect): DndGridRect => ({ x, y, w, h });
-const rk = ({ x, y, w, h }: DndGridRect) => `${x},${y},${w},${h}`;
-const byId = <I extends DndGridItem>(l: readonly I[], id: string | null | undefined) =>
-	id == null ? undefined : l.find((e) => e.id === id);
 const isGest = <I extends DndGridItem>(s: Session<I> | null): s is Gest<I> => !!s && s.k < 3;
 const isRtl = (el: HTMLElement) => getComputedStyle(el).direction === 'rtl';
-const maxRowsOf = (p: DndGridProps<DndGridItem>) =>
-	p.maxRows !== undefined && p.maxRows > 0 ? floor(p.maxRows) : Infinity;
-const allow = (p: DndGridProps<DndGridItem>, i: DndGridItem, k: 'draggable' | 'resizable') =>
-	!p.readOnly && !i.static && (i[k] ?? p[k] ?? true);
 const labelOf = (i: DndGridItem) => i.label ?? i.id;
 const lx = (x: number, m: Metrics) => (m.rtl ? m.r - x : x - m.l);
 
@@ -138,12 +132,6 @@ const edge = (
 	return [p, sz];
 };
 
-const itemElOf = (root: HTMLElement | null, target: EventTarget | null): HTMLElement | null => {
-	if (!root || !(target instanceof Element)) return null;
-	const el = target.closest<HTMLElement>(`[${ITEM_A}]`);
-	return el && el.closest('[data-dnd-grid]') === root ? el : null;
-};
-
 export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: InteractHost<I>) {
 	let ptr: Pt | null = null,
 		grab: Pt = [0, 0],
@@ -152,20 +140,10 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 		frame: number | null = null,
 		scroller: HTMLElement | null = null,
 		stopGest: (() => void) | null = null,
-		lastKey = '',
-		stopDrag: (() => void) | null = null;
+		lastKey = '';
 
 	const pd = () => h.P() as unknown as DndGridProps<DndGridItem>;
-	const eOpts = (): DndGridEngineOptions => {
-		const p = pd(),
-			collision = p.collision ?? 'push';
-		return {
-			columns: h.cols(),
-			collision,
-			compact: collision === 'overlap' ? 'none' : (p.compact ?? 'vertical'),
-			maxRows: maxRowsOf(p)
-		};
-	};
+	const eOpts = () => engineOptions(pd(), h.cols());
 	const metrics = (): Metrics | null => {
 		const r = h.R();
 		if (!r) return null;
@@ -477,89 +455,85 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 		finishGesture(s, keep);
 	};
 
-	const ensurePointer = () => {
-		if (stopDrag) return;
-		stopDrag =
-			createPointerDrag<HTMLElement>({
-				capture: 'on-activate',
-				escape: true,
-				canStart: (e) => {
-					pending = null;
-					if (e.defaultPrevented || h.getS()) return false;
-					const target = e.target instanceof Element ? e.target : null,
-						el = itemElOf(h.R(), target);
-					if (!target || !el) return false;
-					const item = byId(h.cur(), el.getAttribute(ITEM_A)),
-						p = pd();
-					if (!item) return false;
-					const touch = e.pointerType === 'touch';
-					const rh = target.closest<HTMLElement>(`[${RESIZE_A}]`);
-					if (rh && el.contains(rh)) {
-						return (
-							allow(p, item, 'resizable') &&
-							!!(pending = [item.id, el, rh.getAttribute(RESIZE_A) as DndGridHandle, touch])
-						);
-					}
-					if (!allow(p, item, 'draggable')) return false;
-					const grip = target.closest('[data-dnd-grid-handle]');
-					const needGrip = p.handle === true || (p.handle === 'touch' && touch);
-					if (needGrip && !(grip && el.contains(grip))) return false;
-					const ctrl = target.closest(INTERACTIVE);
-					return (
-						!(!grip && ctrl && el.contains(ctrl) && ctrl !== el) &&
-						!!(pending = [item.id, el, undefined, touch])
-					);
-				},
-				activation: () =>
-					pending?.[2] ? undefined : { distancePx: 4, touchDelayMs: 350, touchTolerancePx: 8 },
-				onDown: ({ x, y }) => {
-					const m = metrics();
-					if (!pending || !m) return;
-					const b = pending[1].getBoundingClientRect();
-					press = [lx(x, m), y - m.t];
-					grab = [m.rtl ? b.right - x : x - b.left, y - b.top];
-				},
-				onStart: ({ x, y }) => {
-					const pd0 = pending,
-						cur = h.cur(),
-						item = byId(cur, pd0?.[0]),
-						m = metrics();
-					if (!pd0 || !item || !m) return false;
-					if (pd0[3] && !pd0[2]) navigator.vibrate?.(10);
-					ptr = [x, y];
-					scroller = h.R() ? findScroller(h.R()!) : null;
-					const target = rectOf(item),
-						hd = pd0[2],
-						p = h.P();
-					h.setS({
-						k: hd ? 2 : 1,
-						kb: false,
-						i: item,
-						h: hd,
-						s: cur,
-						t: target,
-						p: cur,
-						b: boxOf(item, m)
-					});
-					if (hd) emit(p.onResizeStart, item, target, cur, false, { handle: hd });
-					else emit(p.onDragStart, item, target, cur, false);
-					lastKey = rk(target);
-					const offScroll = on(window, 'scroll', updatePointer, { capture: true, passive: true });
-					stopGest = () => {
-						offScroll();
-						if (frame !== null) cancelAnimationFrame(frame);
-						frame = null;
-					};
-					if (p.autoScroll ?? true) frame = requestAnimationFrame(autoScroll);
-				},
-				onMove: ({ x, y }) => {
-					ptr = [x, y];
-					updatePointer();
-				},
-				onEnd: () => finishPointer(true),
-				onCancel: () => finishPointer(false)
-			})(node) ?? null;
-	};
+	const stopDrag = createPointerDrag<HTMLElement>({
+		capture: 'on-activate',
+		escape: true,
+		canStart: (e) => {
+			pending = null;
+			if (e.defaultPrevented || h.getS()) return false;
+			const target = e.target instanceof Element ? e.target : null,
+				el = itemElOf(h.R(), target);
+			if (!target || !el) return false;
+			const item = byId(h.cur(), el.getAttribute(ITEM_A)),
+				p = pd();
+			if (!item) return false;
+			const touch = e.pointerType === 'touch';
+			const rh = target.closest<HTMLElement>(`[${RESIZE_A}]`);
+			if (rh && el.contains(rh)) {
+				return (
+					allow(p, item, 'resizable') &&
+					!!(pending = [item.id, el, rh.getAttribute(RESIZE_A) as DndGridHandle, touch])
+				);
+			}
+			if (!allow(p, item, 'draggable')) return false;
+			const grip = target.closest('[data-dnd-grid-handle]');
+			const needGrip = p.handle === true || (p.handle === 'touch' && touch);
+			if (needGrip && !(grip && el.contains(grip))) return false;
+			const ctrl = target.closest(INTERACTIVE);
+			return (
+				!(!grip && ctrl && el.contains(ctrl) && ctrl !== el) &&
+				!!(pending = [item.id, el, undefined, touch])
+			);
+		},
+		activation: () =>
+			pending?.[2] ? undefined : { distancePx: 4, touchDelayMs: 350, touchTolerancePx: 8 },
+		onDown: ({ x, y }) => {
+			const m = metrics();
+			if (!pending || !m) return;
+			const b = pending[1].getBoundingClientRect();
+			press = [lx(x, m), y - m.t];
+			grab = [m.rtl ? b.right - x : x - b.left, y - b.top];
+		},
+		onStart: ({ x, y }) => {
+			const pd0 = pending,
+				cur = h.cur(),
+				item = byId(cur, pd0?.[0]),
+				m = metrics();
+			if (!pd0 || !item || !m) return false;
+			if (pd0[3] && !pd0[2]) navigator.vibrate?.(10);
+			ptr = [x, y];
+			scroller = h.R() ? findScroller(h.R()!) : null;
+			const target = rectOf(item),
+				hd = pd0[2],
+				p = h.P();
+			h.setS({
+				k: hd ? 2 : 1,
+				kb: false,
+				i: item,
+				h: hd,
+				s: cur,
+				t: target,
+				p: cur,
+				b: boxOf(item, m)
+			});
+			if (hd) emit(p.onResizeStart, item, target, cur, false, { handle: hd });
+			else emit(p.onDragStart, item, target, cur, false);
+			lastKey = rk(target);
+			const offScroll = on(window, 'scroll', updatePointer, { capture: true, passive: true });
+			stopGest = () => {
+				offScroll();
+				if (frame !== null) cancelAnimationFrame(frame);
+				frame = null;
+			};
+			if (p.autoScroll ?? true) frame = requestAnimationFrame(autoScroll);
+		},
+		onMove: ({ x, y }) => {
+			ptr = [x, y];
+			updatePointer();
+		},
+		onEnd: () => finishPointer(true),
+		onCancel: () => finishPointer(false)
+	})(node);
 
 	// --- Keyboard grab, move & resize ----------------------------------------------------
 
@@ -673,13 +647,11 @@ export function createInteraction<I extends DndGridItem>(node: HTMLElement, h: I
 	};
 
 	return {
-		ensurePointer,
 		onKey,
 		onFocusOut,
 		stop: () => {
 			clearGest();
 			stopDrag?.();
-			stopDrag = null;
 		}
 	};
 }

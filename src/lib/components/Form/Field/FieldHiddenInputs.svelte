@@ -12,7 +12,11 @@
 	import { getFirstTabbable } from '$lib/utils/focus.js';
 	import { createListFilter } from '$lib/utils/listFilter.js';
 	import type { FieldType, FieldValue } from './field.js';
-	import { getFieldFormAttribute, mirrorFieldFiles } from './fieldNativeForm.svelte.js';
+	import {
+		getFieldFormAttribute,
+		getSubmittedName,
+		mirrorFieldFiles
+	} from './fieldNativeForm.svelte.js';
 	import type { FieldHiddenInputsProps } from './fieldHiddenInputs.props.js';
 
 	let {
@@ -59,9 +63,7 @@
 			isEmpty,
 			isRequired,
 			isDisabled,
-			// FieldState names an unnamed field `${type}-input-${id}` so Form wiring stays unique. Only
-			// a name the app gave, directly or through Form, is submitted, as for a native control.
-			name: name ?? (field.name === `${field.type}-input-${field.id}` ? undefined : field.name),
+			name: name ?? getSubmittedName(field),
 			form: form ?? getFieldFormAttribute(field),
 			reportId: id ?? `${field.id}-input`,
 			// What the browser treats as a missing value, and so a blocked submit.

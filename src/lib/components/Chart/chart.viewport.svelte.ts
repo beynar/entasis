@@ -1,10 +1,10 @@
-import type { ChartControl, ChartScene, ChartValue as TanStackValue } from '@tanstack/charts';
+import type { ChartControl, ChartScene } from '@tanstack/charts';
 import { untrack } from 'svelte';
 import { brushX, type BrushRange, type BrushXChange } from '@tanstack/charts/interaction/brush';
 import { controlledSignal } from '@tanstack/charts/interaction/signal';
 import type { ChartValue } from './chart.core.js';
 import type { ChartState } from './chart.state.svelte.js';
-import { resolveChartViewport, sameChartViewportDomain } from './chart.viewport.js';
+import { resolveChartViewport, sameChartViewportDomain, sameValue } from './chart.viewport.js';
 
 export class ChartViewportState<TRow extends object> {
 	readonly #chart: ChartState<TRow>;
@@ -27,7 +27,7 @@ export class ChartViewportState<TRow extends object> {
 	readonly showReset = $derived(this.configuration?.reset === true && this.isZoomed);
 	readonly animation = $derived(this.configuration?.animation);
 	readonly controls = $derived(this.createControls());
-	readonly status = $derived(this.isZoomed ? 'Chart zoomed on the x axis.' : '');
+	readonly status = $derived(this.isZoomed ? this.chart.words.chartZoomed : '');
 
 	/** Whether the x scale brushes categories or a continuous range. */
 	readonly #xKind = $derived(
@@ -81,9 +81,9 @@ export class ChartViewportState<TRow extends object> {
 		if (!this.configuration || !this.range) return undefined;
 		const isFullRange = sameRange(this.range, domainRange(this.currentDomain));
 		const options = {
-			label: 'Chart zoom range',
-			startAriaLabel: 'Zoom range start',
-			endAriaLabel: 'Zoom range end',
+			ariaLabel: this.chart.words.chartZoomRange,
+			startAriaLabel: this.chart.words.chartZoomStart,
+			endAriaLabel: this.chart.words.chartZoomEnd,
 			format: formatBrushValue,
 			selectionStyle: {
 				fill: 'var(--color-primary)',
@@ -175,13 +175,6 @@ function sameRange(
 	right: BrushRange<ChartValue> | undefined
 ): boolean {
 	return Boolean(right && sameValue(left.start, right.start) && sameValue(left.end, right.end));
-}
-
-function sameValue(left: ChartValue, right: TanStackValue | undefined): boolean {
-	if (left instanceof Date || right instanceof Date) {
-		return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
-	}
-	return Object.is(left, right);
 }
 
 function valueNumber(value: ChartValue | undefined): number {

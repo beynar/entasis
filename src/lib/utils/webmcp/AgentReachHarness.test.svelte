@@ -74,6 +74,7 @@
 		{#each Array.from({ length: count }, (_, index) => index) as index (index)}
 			<Button>{`Item ${index}`}</Button>
 		{/each}
+		<Button tool={{ consequential: true }}>Delete all</Button>
 	{:else if scenario === 'popover'}
 		<Popover transition={zero} trigger={{ content: 'Details' }} {onOpenChange}>
 			<p>Body</p>

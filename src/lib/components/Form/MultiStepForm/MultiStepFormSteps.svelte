@@ -49,7 +49,6 @@
 		orientation: 'horizontal',
 		loop: false,
 		enableHoverFocus: false,
-		preventKeyboardDefault: false,
 		disabledItemsFocusable: true,
 		defaultFocusedIndex: () => active,
 		renderedItems: () => ({ count: steps.length, isUnfocusable: locked })

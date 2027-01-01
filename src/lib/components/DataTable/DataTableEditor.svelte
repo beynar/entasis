@@ -218,7 +218,7 @@
 				{density}
 				class={classes.editorField()}
 				theme={fieldTheme}
-				label={t.dataTableEditColumn(typeof config?.header === 'string' ? config.header : columnId)}
+				label={t.dataTableEditColumn(model.getColumnTitle(columnId))}
 				items={[...editor.options]}
 				disabled={payload.pending}
 				value={payload.draft == null ? null : String(payload.draft)}

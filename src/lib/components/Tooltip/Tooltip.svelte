@@ -23,7 +23,12 @@
 	// The rest object from `$props()` stays reactive, so the primitive reads live option values.
 	// svelte-ignore state_referenced_locally
 	const attachTooltip = tooltip(options);
-	const attach: Attachment<HTMLElement> = (node) => attachTooltip(node, bindSurface);
+	const attach: Attachment<HTMLElement> = (node) => {
+		const detach = attachTooltip(node, bindSurface);
+		// A trigger that comes later may find its tooltip already asked to be open.
+		if (untrack(() => openState.value)) untrack(() => attachTooltip.wake());
+		return detach;
+	};
 
 	// What ties `open` to the surface every tooltip shares, from the first time someone reaches for
 	// this one, or its owner opens it.

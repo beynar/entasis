@@ -309,7 +309,7 @@ const MARKERS: Record<Exclude<MarkName, 'link'>, string> = {
 	code: '`'
 };
 
-function linkHrefOf(value: unknown): string {
+export function linkHrefOf(value: unknown): string {
 	if (typeof value === 'string') return value;
 	if (value && typeof value === 'object' && 'href' in value) {
 		const href = (value as { href?: unknown }).href;

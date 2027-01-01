@@ -21,7 +21,7 @@
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 
 	import type { PopoverApi } from '../../Popover/popover.api.js';
 	import ComboboxPopup from '../Combobox/ComboboxPopup.svelte';
@@ -43,7 +43,6 @@
 		onAfterOpen,
 		onAfterClose,
 		mobileSheet = false,
-		required = false,
 		size = 'normal',
 		density: densityProp,
 		placeholder = '',
@@ -65,13 +64,6 @@
 		inputAttrs,
 		i18n,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		prefix,
 		suffix,
 		description,
@@ -94,52 +86,18 @@
 	);
 	let loading = $state(false);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			type: 'text'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'text'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	// Only a name the app gave, directly or through Form, is submitted, as for a native input.
 	const submittedName = $derived(
@@ -324,8 +282,8 @@
 				acceptPreview();
 			}
 		}
-		// Home and End move the caret in a text field; they do not jump through the list.
-		if ((event.key === 'Home' || event.key === 'End') && !event.shiftKey) return;
+		// Home and End move the caret or select in a text field; they do not jump through the list.
+		if (event.key === 'Home' || event.key === 'End') return;
 		if (event.key !== 'Escape') holdCompletion = false;
 		controller.onKeydown(event);
 		const moved = controller.nav.highlightDetails;

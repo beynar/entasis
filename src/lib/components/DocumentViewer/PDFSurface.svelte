@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import * as en from '$lib/i18n/en.messages.js';
+	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
+
+	const I18N = { documentPages: en.documentPages };
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
@@ -30,6 +37,8 @@
 		classes: Classes;
 		pageTransition: boolean;
 	} = $props();
+
+	const t = $derived(useScopedI18n(I18N));
 
 	const pdf = new PDFViewerState({
 		get src() {
@@ -151,7 +160,7 @@
 <ScrollArea
 	type="hover"
 	class={classes.surface()}
-	label="PDF pages"
+	label={t.documentPages}
 	theme={documentViewerScrollAreaTheme}
 >
 	{#if pdf.mode === 'single'}

@@ -18,6 +18,7 @@ import type {
 	MultiStepFormItemsWithState,
 	MultiStepFormProps
 } from './multiStepForm.props.js';
+import { sameEntries } from '$lib/utils/values.js';
 
 type MultiStepFormValue<I extends MultiStepFormItems> = LiveFormValue<MergedMultiStepFormInputs<I>>;
 type MultiStepSubmitValue<I extends MultiStepFormItems> = InferFormValue<
@@ -39,19 +40,6 @@ type ValidatedSteps<I extends MultiStepFormItems> = {
 	mergedValue: MultiStepProgressValue<I>;
 	currentValue: InferFormValue<StepInputs<I>>;
 	currentForm: FormState<StepInputs<I>>;
-};
-
-const hasOwn = (value: object | undefined, key: string): boolean =>
-	value !== undefined && Object.prototype.hasOwnProperty.call(value, key);
-
-const areValuesEqual = (left: object | undefined, right: object): boolean => {
-	const leftEntries = Object.entries(left ?? {});
-	const rightEntries = Object.entries(right);
-	const leftRecord = left as Record<string, unknown> | undefined;
-	if (leftEntries.length !== rightEntries.length) return false;
-	return rightEntries.every(
-		([name, value]) => hasOwn(left, name) && Object.is(leftRecord?.[name], value)
-	);
 };
 
 export class MultiStepFormState<I extends MultiStepFormItems = FormStep[]> {
@@ -91,7 +79,7 @@ export class MultiStepFormState<I extends MultiStepFormItems = FormStep[]> {
 		$effect(() => {
 			const mergedValue = this.value;
 			untrack(() => {
-				if (!areValuesEqual(this.options.value, mergedValue)) {
+				if (!sameEntries(this.options.value, mergedValue)) {
 					this.options.value = mergedValue;
 				}
 			});
@@ -116,7 +104,7 @@ export class MultiStepFormState<I extends MultiStepFormItems = FormStep[]> {
 
 	setStepValue(index: number, value: LiveFormValue<FormInputs>, notify = false): void {
 		const currentValue = this.stepValues.get(index);
-		if (!areValuesEqual(currentValue, value)) this.stepValues.set(index, value);
+		if (!sameEntries(currentValue, value)) this.stepValues.set(index, value);
 		if (notify) {
 			const mergedValue = this.value;
 			this.options.value = mergedValue;
@@ -266,9 +254,9 @@ export class MultiStepFormState<I extends MultiStepFormItems = FormStep[]> {
 					throw new Error(`MultiStepForm field "${name}" is defined in more than one step.`);
 				}
 				fieldOwners.set(name, index);
-				if (hasOwn(externalValue, name)) currentValue[name] = externalRecord?.[name];
+				if (Object.hasOwn(externalValue ?? {}, name)) currentValue[name] = externalRecord?.[name];
 			}
-			if (!areValuesEqual(previousValue, currentValue)) {
+			if (!sameEntries(previousValue, currentValue)) {
 				this.stepValues.set(index, currentValue as LiveFormValue<FormInputs>);
 			}
 		});

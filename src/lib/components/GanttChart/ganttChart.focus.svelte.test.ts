@@ -111,13 +111,13 @@ const trackAnnouncements = () => {
 };
 
 describe('gantt chart roving focus', () => {
-	test('offers no tab stop until a target is chosen', async () => {
+	test('Tab enters by the first cell until a target is chosen', async () => {
 		render(Harness, { props: { tasks: [...tasks] } });
 		await tick();
 
-		// The first-cell fallback in `isCellTabStop` is read once, before the navigation model is
-		// published, and the model is not reactive — so nothing is tabbable until focus lands.
-		expect(tabStops()).toEqual([]);
+		const stops = tabStops();
+		expect(stops).toHaveLength(1);
+		expect(document.querySelector('[role="gridcell"]')).toHaveProperty('tabIndex', 0);
 	});
 
 	test('makes the focused task the only tab stop', async () => {

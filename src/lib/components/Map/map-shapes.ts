@@ -51,7 +51,7 @@ type NormalizeMapShapesOptions = {
 	reportError?: (error: Error) => void;
 };
 
-const DEFAULT_COLOR = 'var(--primary)';
+const DEFAULT_COLOR = 'var(--color-primary)';
 
 export function normalizeMapShapes(
 	shapes: readonly MapShape[] | undefined,

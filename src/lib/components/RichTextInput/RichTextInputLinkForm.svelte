@@ -17,6 +17,7 @@
 	import { linkBreakIcon } from '../Icons/linkBreak.js';
 	import { xIcon } from '../Icons/x.js';
 	import type { Sizes } from '$lib/types/theme.js';
+	import { isCompositionKey } from '$lib/utils/keyboard.js';
 	import type { RichTextInputThemeProps } from './richTextInput.theme.js';
 	import { useRichTextInputTheme } from './richTextInput.theme.js';
 	import RichTextInputToolbarButton from './RichTextInputToolbarButton.svelte';
@@ -44,19 +45,17 @@
 		return () => clearTimeout(focusTimeout);
 	};
 
-	function submitLink(event: SubmitEvent) {
-		event.preventDefault();
-		onApply(draftLink);
-	}
-
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
+		if (isCompositionKey(event)) return;
+		if (event.key !== 'Escape' && event.key !== 'Enter') return;
 		event.preventDefault();
-		onCancel();
+		if (event.key === 'Enter') onApply(draftLink);
+		else onCancel();
 	}
 </script>
 
-<form class={classes.linkForm({ size })} onsubmit={submitLink}>
+<!-- Not a form: it can sit inside the one the text belongs to. -->
+<div class={classes.linkForm({ size })}>
 	<input
 		{@attach autofocusLinkInput}
 		bind:value={draftLink}
@@ -91,4 +90,4 @@
 		active={false}
 		onSelect={onCancel}
 	/>
-</form>
+</div>

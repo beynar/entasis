@@ -124,7 +124,7 @@ export function createChoiceTool(options: WebMCPChoiceToolOptions) {
 				`[WebMCP] ${choices.length} options for ${options.name}; agents see ${options.limit}.`
 			);
 		}
-		choices.forEach(({ choice, source }, index) => {
+		for (const { choice, source } of choices) {
 			const consequential = Boolean(choice.consequential);
 			const key = `${choice.surface ?? ''}:${consequential}:${JSON.stringify(choice.exposedTo ?? null)}`;
 			let entry = groups.get(key);
@@ -138,13 +138,14 @@ export function createChoiceTool(options: WebMCPChoiceToolOptions) {
 				};
 				groups.set(key, entry);
 			}
-			if (index >= options.limit) {
+			// Each group has its own room: the page's buttons do not use up those of a dialog.
+			if (entry.choices.length >= options.limit) {
 				entry.omitted++;
-				return;
+				continue;
 			}
 			const id = idFor(choice, source, new Set(entry.choices.map((item) => item.id)));
 			if (id) entry.choices.push({ id, choice });
-		});
+		}
 		for (const [key, entry] of groups) {
 			if (options.read) separateHomonyms(entry);
 			if (!entry.choices.length) groups.delete(key);

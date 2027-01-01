@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
 import { bind } from '$lib/utils/state.svelte.js';
 import type { AIContextUsage } from '../AIContext/aiContext.props.js';
 import type {
@@ -293,6 +293,13 @@ export class AIConversationState<TMessage extends AIThreadItem = AIThreadItem>
 		bind(this, options);
 		this.status = this.deriveStatus();
 		setContext(AI_CONVERSATION_CONTEXT_KEY, this);
+		// An app that owns `streaming` ends it itself, without `stopStreaming`.
+		$effect(() => {
+			if (this.streaming) return;
+			untrack(() => {
+				if (this.status === 'stopping' || this.status === 'streaming') this.syncStatus();
+			});
+		});
 	}
 
 	appendMessage = (message: TMessage) => {

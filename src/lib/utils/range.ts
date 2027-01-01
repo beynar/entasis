@@ -55,22 +55,27 @@ export const formatRangeValue = (options: RangeValueOptions): string =>
 	resolveRangeValue(options).formatted;
 
 export type RangeAriaValueTextOptions = RangeValueOptions & {
-	getAriaValueText?: (formattedValue: string, value: number | null) => string;
+	/** Takes the clamped value, `null` while indeterminate. */
+	getAriaValueText?(payload: {
+		value: number | null;
+		formattedValue: string;
+		min: number;
+		max: number;
+	}): string;
 	indeterminateText?: string;
 };
 
 const ariaValueText = (resolved: ResolvedRangeValue, options: RangeAriaValueTextOptions) =>
 	options.getAriaValueText
-		? options.getAriaValueText(
-				resolved.formatted,
-				options.value == null || !Number.isFinite(options.value) ? null : options.value
-			)
+		? options.getAriaValueText({
+				value: resolved.value,
+				formattedValue: resolved.formatted,
+				min: options.min ?? 0,
+				max: options.max ?? 100
+			})
 		: resolved.status === 'indeterminate'
 			? options.indeterminateText
 			: resolved.formatted;
-
-export const rangeAriaValueText = (options: RangeAriaValueTextOptions): string | undefined =>
-	ariaValueText(resolveRangeValue(options), options);
 
 export type RangeAriaAttributes = {
 	'aria-valuemin': number;

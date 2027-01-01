@@ -21,8 +21,6 @@
 	const navigation = useNavigation({
 		orientation: 'horizontal',
 		enableHoverFocus: false,
-		// Escape belongs to the layer holding the viewer.
-		preventKeyboardDefault: false,
 		defaultFocusedIndex: () => viewer.sheet - 1,
 		renderedItems: () => ({ count: viewer.sheetNames.length }),
 		onKeyboardMove: (index) => viewer.setSheet(index + 1)

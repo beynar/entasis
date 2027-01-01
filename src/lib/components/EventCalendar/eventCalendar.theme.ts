@@ -456,7 +456,6 @@ export type EventCalendarTheme = typeof eventCalendarTheme;
 export type EventCalendarThemeProps = InferComponentTheme<EventCalendarTheme>;
 export const setEventCalendarTheme = setComponentTheme<EventCalendarTheme>('event-calendar');
 export const useEventCalendarTheme = useComponentTheme<EventCalendarTheme>(
-	'eventCalendar',
+	'event-calendar',
 	eventCalendarTheme
 );
-export type EventCalendarClasses = ReturnType<typeof useEventCalendarTheme>;

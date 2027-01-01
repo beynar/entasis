@@ -62,10 +62,10 @@
 	onerror={player.handleError}
 >
 	{#if src}
-		<source {src} type={srcType} />
+		<source {src} type={srcType} onerror={player.handleSourceError} />
 	{/if}
 	{#each sources as source (source.src)}
-		<source src={source.src} type={source.type} />
+		<source src={source.src} type={source.type} onerror={player.handleSourceError} />
 	{/each}
 	<SlotComponent render={children} />
 </audio>

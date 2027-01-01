@@ -121,8 +121,7 @@ const PELE_COLOR_VARIABLES = [
 /**
  * Sanitize raw mermaid source. Defensive against copy/paste artefacts: BOM,
  * unicode normalization, zero-width + control chars, CRLF, HTML entities, smart
- * quotes, stray whitespace, flowchart arrow spacing and trailing semicolons.
- * Ported nearly verbatim from svelte-streamdown.
+ * quotes, stray whitespace and trailing semicolons.
  */
 export const sanitizeMermaidCode = (code: string): string => {
 	try {
@@ -168,30 +167,25 @@ export const sanitizeMermaidCode = (code: string): string => {
 			.replace(/[\u2013\u2014]/g, '-')
 			.replace(/\u2026/g, '...');
 
-		// 8. Trim each line and drop empty lines
-		sanitized = sanitized
+		// 8. Drop empty lines, trailing spaces and the indentation every line shares. What is left of
+		//    it has a meaning (mindmap, kanban, timeline…)
+		const lines = sanitized
 			.split('\n')
-			.map((line) => line.trim())
-			.filter((line) => line.length > 0)
-			.join('\n');
+			.map((line) => line.trimEnd())
+			.filter((line) => line.length > 0);
+		const indent = Math.min(...lines.map((line) => line.length - line.trimStart().length));
+		sanitized = lines.map((line) => line.slice(indent)).join('\n');
 
-		// 9. Collapse runs of spaces/tabs to a single space
-		sanitized = sanitized.replace(/[ \t]+/g, ' ');
+		// 9. Collapse runs of spaces/tabs inside a line to a single space
+		sanitized = sanitized.replace(/(\S)[ \t]+/g, '$1 ');
 		// 10. Convert over-escaped double backslashes to single
 		sanitized = sanitized.replace(/\\\\(?![\\"])/g, '\\');
 		// 11. Normalize non-breaking / special spaces
 		sanitized = sanitized.replace(/[\u00A0\u1680\u180E\u2000-\u200A\u202F\u205F\u3000]/g, ' ');
-		// 12. Add a space after commas if missing
-		sanitized = sanitized.replace(/,([^\s])/g, ', $1');
-		// 13. Remove trailing semicolons that might break parsing
+		// 12. Remove trailing semicolons that might break parsing
 		sanitized = sanitized.replace(/;+\s*$/gm, '');
-		// 14. Ensure proper spacing in flowchart arrow syntax
-		sanitized = sanitized.replace(
-			/([A-Za-z0-9_]+)(--|-->|-\.-|-\.->|==|==>|=\.=>|=\.->)/g,
-			'$1 $2'
-		);
 
-		// 15. Final trim + single trailing newline
+		// 13. Final trim + single trailing newline
 		sanitized = sanitized.trim();
 		if (sanitized && !sanitized.endsWith('\n')) sanitized += '\n';
 		return sanitized;

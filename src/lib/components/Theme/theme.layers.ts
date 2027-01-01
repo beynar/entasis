@@ -14,4 +14,3 @@ export const LAYER_Z_STEP = 10;
 
 export const FLOATING_WINDOW_LAYER_Z_INDEX = 40;
 export const DIALOG_Z_BASE = LAYER_Z_BASE.dialog;
-export const DIALOG_Z_STEP = LAYER_Z_STEP;

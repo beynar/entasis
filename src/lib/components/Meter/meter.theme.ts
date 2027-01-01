@@ -27,10 +27,10 @@ const defaultMeterContainer = cva({
 	base: 'block relative',
 	variants: {
 		first: {
-			true: 'rounded-l-full'
+			true: 'rounded-s-full'
 		},
 		last: {
-			true: 'rounded-r-full'
+			true: 'rounded-e-full'
 		}
 	}
 });

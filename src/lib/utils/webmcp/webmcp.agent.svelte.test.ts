@@ -124,6 +124,9 @@ describe('refusals say what is there and what to do', () => {
 		const latest = await tool('click_button');
 		expect(latest.description).toMatch(/3 more are on the page but not listed/);
 		expect(latest.description).toMatch(/a search, a filter/);
+		// The buttons with consequences have a list of their own, which these do not fill.
+		const consequential = await tool('click_danger_button');
+		expect(consequential.inputSchema.properties.id.enum).toEqual(['delete_all']);
 	});
 });
 

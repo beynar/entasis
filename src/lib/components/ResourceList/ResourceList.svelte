@@ -346,30 +346,22 @@
 
 	const registerOption = (node: HTMLElement) => {
 		const id = node.dataset.rowId;
-		if (!id) return;
-		listState.registerOption(id, node);
-		return () => listState.registerOption(id, null);
+		return id ? listState.registerOption(id, node) : undefined;
 	};
 
 	const registerRow = (node: HTMLElement) => {
 		const id = node.dataset.rowId;
-		if (!id) return;
-		listState.registerRow(id, node);
-		return () => listState.registerRow(id, null);
+		return id ? listState.registerRow(id, node) : undefined;
 	};
 
 	const registerSectionHeader = (node: HTMLElement) => {
 		const sectionId = node.closest<HTMLElement>('[data-section]')?.dataset.section;
-		if (!sectionId) return;
-		listState.registerSectionHeader(sectionId, node);
-		return () => listState.registerSectionHeader(sectionId, null);
+		return sectionId ? listState.registerSectionHeader(sectionId, node) : undefined;
 	};
 
 	const registerSectionPrimary = (node: HTMLElement) => {
 		const sectionId = node.closest<HTMLElement>('[data-section]')?.dataset.section;
-		if (!sectionId) return;
-		listState.registerSectionPrimary(sectionId, node);
-		return () => listState.registerSectionPrimary(sectionId, null);
+		return sectionId ? listState.registerSectionPrimary(sectionId, node) : undefined;
 	};
 
 	const isPageLevelFocus = (doc: Document, active: Element | null): boolean =>

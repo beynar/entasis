@@ -25,10 +25,10 @@ const pages = import.meta.glob<string>('./*/+page.svelte', {
 const directoryOf = (file: string) => file.slice(0, file.lastIndexOf('/'));
 const componentName = (dir: string) => dir.slice(dir.lastIndexOf('/') + 1);
 
-/** Component directories whose own source declares or destructures `readOnly`. */
+/** Component directories whose own source declares `readOnly`, or hands it to its field. */
 const readOnlyDirs = new Set(
 	Object.entries(sources)
-		.filter(([, source]) => /^\s*readOnly(\??:|,|\s*=)/m.test(source))
+		.filter(([, source]) => /^\s*readOnly(\??:|,|\s*=)|createInputField(<.*>)?\(/m.test(source))
 		.map(([file]) => directoryOf(file))
 );
 

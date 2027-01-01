@@ -20,7 +20,8 @@
 	import { resolveControlId } from '../Field/field.aria.js';
 	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { useFieldTheme } from '../Field/field.theme.js';
-	import { createFieldState, type FieldValidatorResult } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
+	import { type FieldValidatorResult } from '../Field/field.state.svelte.js';
 	import type { NumberInputCommitReason, NumberInputProps } from './numberInput.props.js';
 	import { useNumberInputTheme } from './numberInput.theme.js';
 	import { composeHandlers } from '$lib/utils/handlers.js';
@@ -39,17 +40,9 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		placeholder = '',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
 		onValueCommit,
-		visible,
 		min,
 		max,
 		step,
@@ -86,58 +79,29 @@
 
 	const formatValue = (number: number | null) => formatNumber(number, activeLocale, displayFormat);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
-		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		onValidate: (val): FieldValidatorResult => {
-			if (typeof val === 'number') {
-				if (min !== undefined && val < min) {
-					return field.messages.rangeUnderflow(formatValue(min));
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValidate: (val): FieldValidatorResult => {
+				if (typeof val === 'number') {
+					if (min !== undefined && val < min) {
+						return field.messages.rangeUnderflow(formatValue(min));
+					}
+					if (max !== undefined && val > max) {
+						return field.messages.rangeOverflow(formatValue(max));
+					}
 				}
-				if (max !== undefined && val > max) {
-					return field.messages.rangeOverflow(formatValue(max));
-				}
-			}
-			return onValidate?.(val) || false;
+				return rest.onValidate?.(val) || false;
+			},
+			type: 'number'
 		},
-		get visible() {
-			return visible;
-		},
-		type: 'number'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const classes = $derived(useNumberInputTheme(theme));
 	const fieldClasses = $derived(useFieldTheme());
@@ -357,7 +321,8 @@
 			case 'Home':
 			case 'End': {
 				const bound = event.key === 'Home' ? min : max;
-				if (locked || bound === undefined) return;
+				// With Shift they select text, as everywhere.
+				if (locked || event.shiftKey || bound === undefined) return;
 				event.preventDefault();
 				setNumber(bound);
 				emitCommit('keyboard');

@@ -101,5 +101,3 @@ export const stateDataAttributes = {
 	'data-disabled': 'Present while disabled.',
 	'data-selected': 'Present while selected or checked.'
 } as const;
-
-export type StateDataAttribute = keyof typeof stateDataAttributes;

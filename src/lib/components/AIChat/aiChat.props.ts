@@ -47,7 +47,8 @@ export type AIChatToolPayload<TMessage extends AIThreadItem = AIThreadItem> = {
 	index: number;
 };
 
-type AIChatComposerBehaviorProps = Pick<
+/** What the chat hands as is to its default composer. */
+export type AIChatComposerBehaviorProps = Pick<
 	AIComposerProps,
 	| 'disabled'
 	| 'queueWhileBusy'

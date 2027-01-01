@@ -3,6 +3,7 @@
 	import type { GridProps } from './grid.props.js';
 	import { getGridVariables, toInlineVariables } from './gridTemplate.js';
 	import { useGridTheme } from './grid.theme.js';
+	import { cssSize } from '../Layout/layoutSpacing.js';
 
 	let {
 		ref = $bindable(null),
@@ -35,8 +36,6 @@
 			? `${rowHeight}px`
 			: undefined
 	);
-	const cssSize = (value: number | string | undefined) =>
-		typeof value === 'number' ? (Number.isFinite(value) ? `${value}px` : undefined) : value;
 </script>
 
 <div

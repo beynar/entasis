@@ -3,7 +3,12 @@
 	import { useScopedI18n } from '$lib/i18n/scoped.svelte.js';
 	import { PAGINATION_I18N } from './pagination.state.svelte.js';
 
-	const I18N = { ...PAGINATION_I18N, pagination: en.pagination };
+	const I18N = {
+		...PAGINATION_I18N,
+		pagination: en.pagination,
+		pageOf: en.pageOf,
+		paginationSummary: en.paginationSummary
+	};
 </script>
 
 <script lang="ts">
@@ -101,12 +106,18 @@
 	let tightenedAt = 0;
 	const fitPages = (list: HTMLElement) => {
 		const host = list.closest('nav')?.parentElement ?? list.parentElement;
-		const fit = (hostW?: number) => {
+		const measureHost = () => {
+			if (!host) return 0;
+			const { paddingLeft, paddingRight } = getComputedStyle(host);
+			return Math.round(
+				host.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0)
+			);
+		};
+		const fit = (available: number) => {
 			if (siblingCount <= 0) {
 				if (tight) tight = false;
 				return;
 			}
-			const available = hostW ?? host?.clientWidth ?? 0;
 			if (tight) {
 				if (available > tightenedAt) tight = false;
 				return;
@@ -121,10 +132,10 @@
 				tight = true;
 			}
 		};
-		untrack(() => fit());
+		let lastHostW = measureHost();
+		untrack(() => fit(lastHostW));
 		if (typeof ResizeObserver === 'undefined' || siblingCount <= 0) return;
 		let frame = 0;
-		let lastHostW = host?.clientWidth ?? 0;
 		let prevHostW = lastHostW;
 		let listResized = false;
 		const observer = new ResizeObserver((entries) => {
@@ -308,7 +319,7 @@
 </script>
 
 {#snippet defaultSummary(payload: PaginationSummaryPayload)}
-	{payload.startItem}-{payload.endItem} of {payload.totalItems}
+	{t.paginationSummary(payload.startItem, payload.endItem, payload.totalItems)}
 {/snippet}
 
 {#if pagination.hasPages}
@@ -443,7 +454,7 @@
 							/>
 						{:else}
 							<span aria-live="polite" class={classes.summary({ size })}>
-								Page {pagination.currentPage} of {pagination.pageCount}
+								{t.pageOf(pagination.currentPage, pagination.pageCount)}
 							</span>
 						{/if}
 					</li>

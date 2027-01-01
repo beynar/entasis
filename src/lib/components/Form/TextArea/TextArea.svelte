@@ -5,7 +5,7 @@
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { TextAreaProps } from './textArea.props.js';
 	import { useTextAreaTheme } from './textArea.theme.js';
 	import { autosize } from './autosize.svelte.js';
@@ -15,16 +15,8 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		placeholder = '',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
-		onValueChange,
 		rows = 3,
 		maxLength,
 		onPressEnter,
@@ -37,53 +29,22 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, textareaAttrs, generatedId));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => rest.onValueChange?.(v ?? ''),
+			type: 'textarea'
 		},
-		set value(v: string | null | undefined) {
-			value = v || '';
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.(v ?? ''),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'textarea'
-	});
+		{
+			value: [() => value, (v: string | null | undefined) => (value = v || '')],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const classes = $derived(useTextAreaTheme(theme));
-	const textareaAutosize = autosize(() => ({ value: field.value }));
+	const textareaAutosize = autosize(() => field.value);
 </script>
 
 <Field

@@ -173,11 +173,13 @@ const better = (a: Best, b: Best) =>
  * slot character, or dropped. Separators the text leaves out are written by the mask. The reading
  * drops as few slot characters as it can, then as few characters, then skips as few optional
  * slots; on a tie it fills the earliest slot, so a repeating slot takes every character it accepts.
+ * With `slotsOnly`, no character is a separator, as in the raw characters of a masked text.
  */
 export const readMaskPattern = (
 	value: string,
 	pattern: CompiledMaskPattern,
-	anyToken: (char: string) => boolean = () => false
+	anyToken: (char: string) => boolean = () => false,
+	slotsOnly = false
 ): MaskReading => {
 	const chars = Array.from(value);
 	const { items } = pattern;
@@ -198,7 +200,7 @@ export const readMaskPattern = (
 			const candidates: Best[] = [];
 			const consider = (candidate: Best) => candidates.push(candidate);
 			// Read the character here.
-			if (current?.kind === 'literal' && current.char === char) {
+			if (!slotsOnly && current?.kind === 'literal' && current.char === char) {
 				const next = best(position + 1, item + 1, false);
 				consider({
 					...next,
@@ -356,6 +358,8 @@ export type MaskEngine = {
 	transform: (value: string) => string;
 	/** What follows a clean text when the placeholder shows: empty slots and the separators between. */
 	tail: (clean: string) => string;
+	/** The raw characters set in the mask, or null when they are not all characters of slots. */
+	fromRaw: (raw: string) => string | null;
 	/** The masked text, raw characters and completeness of a clean text. */
 	details: (clean: string) => MaskedInputValueDetails;
 	/** True when every slot takes digits only, so a numeric keyboard fits. */
@@ -390,24 +394,28 @@ export const createMaskEngine = ({
 		return matcher;
 	};
 
-	const readFunction = (value: string, fn: (raw: string) => string): MaskReading => {
+	const readFunction = (
+		value: string,
+		fn: (raw: string) => string,
+		slotsOnly: boolean
+	): MaskReading => {
 		// The pattern depends on what was typed, which depends on the pattern: settle it in a few rounds.
 		let source = fn('');
-		let reading = readMaskPattern(value, compile(source), anyToken);
+		let reading = readMaskPattern(value, compile(source), anyToken, slotsOnly);
 		for (let round = 0; round < 4; round += 1) {
 			const next = fn(reading.looseRaw);
 			if (next === source) break;
 			source = next;
-			reading = readMaskPattern(value, compile(source), anyToken);
+			reading = readMaskPattern(value, compile(source), anyToken, slotsOnly);
 		}
 		return reading;
 	};
 
-	const read = (value: string): MaskReading => {
-		if (typeof mask === 'function') return readFunction(value, mask);
+	const read = (value: string, slotsOnly = false): MaskReading => {
+		if (typeof mask === 'function') return readFunction(value, mask, slotsOnly);
 		const sources: readonly string[] = typeof mask === 'string' ? [mask] : mask;
 		const readings = (sources.length > 0 ? sources : ['']).map((source) =>
-			readMaskPattern(value, compile(source), anyToken)
+			readMaskPattern(value, compile(source), anyToken, slotsOnly)
 		);
 		// The first pattern the text fits as typed, then the first it fits once separators of
 		// another pattern are set aside, then the one that drops the fewest characters.
@@ -432,7 +440,16 @@ export const createMaskEngine = ({
 		numericSources.some((source) => compile(source).items.some((item) => item.kind === 'slot'));
 
 	return {
-		read,
+		read: (value) => read(value),
+		fromRaw: (raw) => {
+			const { drops, expansion, covered, raw: slots } = read(raw, true);
+			if (drops > 0) return null;
+			const chars = Array.from(slots);
+			return expansion
+				.slice(0, covered)
+				.map((item) => (item.kind === 'literal' ? item.char : chars.shift()))
+				.join('');
+		},
 		numeric,
 		expression: (value) =>
 			read(value).expansion.map((item) => (item.kind === 'literal' ? item.char : matcherFor(item))),

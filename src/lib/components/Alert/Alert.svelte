@@ -86,6 +86,7 @@
 			type="button"
 			aria-label={t.dismiss}
 			class={classes.close({ size, variant })}
+			{disabled}
 			onclick={() => onDismiss?.()}
 		>
 			<Slot render={xIcon} />

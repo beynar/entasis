@@ -11,7 +11,7 @@
 	import { fieldTheme } from '../Field/fieldTheme.js';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { CheckboxOption, CheckboxesInputProps } from './checkboxesInput.props.js';
 	import { useCheckboxesInputTheme } from './checkboxesInput.theme.js';
 	import CheckboxLine from './CheckboxLine.svelte';
@@ -23,17 +23,9 @@
 		value = $bindable(),
 		errors = $bindable([]),
 		focused = $bindable(false),
-		required = false,
 		items,
 		mode = 'normal',
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		visible,
-		onValueChange,
 		label,
 		size = 'normal',
 		selectAll = false,
@@ -46,55 +38,27 @@
 	const generatedId = $props.id();
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
-		},
-		set value(v) {
-			value = v as Value[];
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => onValueChange?.((v ?? []) as Value[]),
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		onValidate: (value) => {
-			if (required) {
-				if (value.length === 0) {
-					return true;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => rest.onValueChange?.((v ?? []) as Value[]),
+			onValidate: (value) => {
+				if (rest.required) {
+					if (value.length === 0) {
+						return true;
+					}
 				}
-			}
-			return onValidate?.(value) || false;
+				return rest.onValidate?.(value) || false;
+			},
+			type: 'checkboxes'
 		},
-		get name() {
-			return name;
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'checkboxes'
-	});
+		{
+			value: [() => value, (v) => (value = v as Value[])],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const componentTheme = $derived(useCheckboxesInputTheme(theme));
 	const t = $derived(useScopedI18n(I18N));

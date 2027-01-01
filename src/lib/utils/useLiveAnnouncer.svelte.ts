@@ -152,5 +152,3 @@ export const useLiveRegions = (
 		}
 	};
 };
-
-export type LiveRegions = ReturnType<typeof useLiveRegions>;

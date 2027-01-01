@@ -77,7 +77,9 @@ export function createCircleCoordinates(
 				Math.cos(angularDistance) - Math.sin(latRadians) * Math.sin(pointLat)
 			);
 
-		ring.push([normalizeLng(toDegrees(pointLng)), toDegrees(pointLat)]);
+		// Longitudes past ±180° stay as they are: brought back in range, the ring would jump
+		// across the whole map.
+		ring.push([toDegrees(pointLng), toDegrees(pointLat)]);
 	}
 
 	ring.push(ring[0]);
@@ -276,8 +278,4 @@ function toRadians(degrees: number): number {
 
 function toDegrees(radians: number): number {
 	return (radians * 180) / Math.PI;
-}
-
-function normalizeLng(lng: number): number {
-	return ((((lng + 180) % 360) + 360) % 360) - 180;
 }

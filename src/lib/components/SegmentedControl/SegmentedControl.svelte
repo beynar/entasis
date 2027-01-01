@@ -76,8 +76,6 @@
 		id,
 		enabled: () => !disabled,
 		enableHoverFocus: false,
-		// Escape belongs to the layer holding the control.
-		preventKeyboardDefault: false,
 		defaultFocusedIndex: () => (selectedIndex >= 0 ? selectedIndex : null),
 		renderedItems: () => ({
 			count: items.length,

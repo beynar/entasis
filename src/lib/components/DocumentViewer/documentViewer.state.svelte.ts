@@ -272,10 +272,14 @@ export class DocumentViewerState extends DocumentViewerOptionsBase {
 		this.onWarning?.(message);
 	};
 
+	#source: DocumentViewerState['src'] | undefined;
+
 	resetDocument = () => {
 		this.totalPages = 0;
 		this.sheetNames = [];
-		this.sheet = 1;
+		// The first document opens on the sheet asked for, and one read again stays where it was.
+		if (this.#source && this.src !== this.#source) this.sheet = 1;
+		this.#source = this.src || this.#source;
 		this.warning = null;
 		this.warnings = [];
 		this.documentSearch.clear();
@@ -305,6 +309,13 @@ export class DocumentViewerState extends DocumentViewerOptionsBase {
 		if (this.model?.kind !== 'pdf') return;
 		this.totalPages = totalPages;
 		this.documentLoading.finishLoad();
+	};
+
+	/** Lets a task run on its own; the viewer shows what goes wrong in it. */
+	run = (task: Promise<void>) => {
+		void task.catch((error: unknown) =>
+			this.reportSurfaceError(error instanceof Error ? error : new Error(String(error)))
+		);
 	};
 
 	reportSurfaceError = (error: Error) => {

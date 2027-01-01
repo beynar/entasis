@@ -203,7 +203,7 @@
 	// Wrap matched character ranges in the text layer with highlight spans.
 	const applyHighlights = () => {
 		if (!textEl || !textDivs.length) return;
-		const { ranges, activeOnPage } = viewer.matchesForPage(pageNumber);
+		const { ranges, active } = viewer.matchesForPage(pageNumber);
 
 		// Reset any previously highlighted divs to plain text.
 		for (let i = 0; i < textDivs.length; i++) {
@@ -248,9 +248,11 @@
 			div.dataset.hl = '1';
 		}
 
-		if (activeOnPage) {
+		if (active && viewer.revealedMatch !== active) {
 			const activeEl = textEl.querySelector('[data-active]');
-			if (activeEl instanceof HTMLElement) viewer.scrollElementIntoView(activeEl);
+			if (!(activeEl instanceof HTMLElement)) return;
+			viewer.revealedMatch = active;
+			viewer.scrollElementIntoView(activeEl);
 		}
 	};
 </script>

@@ -66,7 +66,7 @@ import type {
 	ChartPalette,
 	ChartProps
 } from './chart.props.js';
-import type { ChartMessages } from './chart.tooltip.js';
+import { CHART_I18N, type ChartMessages } from './chart.messages.js';
 import {
 	compileChartTooltip,
 	resolveChartTooltipGroupBy,
@@ -538,7 +538,8 @@ function compileMark<TRow extends object>({
 				group: compileChannel(mark.group),
 				value: compileChannel(mark.value),
 				color: mark.color === undefined ? undefined : compileColor(mark.color),
-				domain: distributionDomain
+				domain: distributionDomain,
+				messages: configuration.messages ?? CHART_I18N
 			});
 			return {
 				marks: compiled.marks,
@@ -558,7 +559,13 @@ function compileMark<TRow extends object>({
 			return { marks, annotationMarks: marks.slice(0, 1), requiresX: false, requiresY: false };
 		}
 		case 'matrix':
-			return compileMatrixMark(data, mark, path, fallbackSeries);
+			return compileMatrixMark(
+				data,
+				mark,
+				path,
+				fallbackSeries,
+				configuration.messages ?? CHART_I18N
+			);
 		case 'facet': {
 			const nestedConfiguration = shareFacetPositionDomains(
 				data,

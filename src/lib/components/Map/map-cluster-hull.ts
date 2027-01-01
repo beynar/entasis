@@ -1,5 +1,5 @@
 import type { MapMarker } from './map-data.js';
-import { toMapLibreColor } from './map-css-color.js';
+import { readMapPrimaryColor } from './map-css-color.js';
 import type {
 	MapLibreFeatureCollection,
 	MapLibreMap,
@@ -67,7 +67,7 @@ export function removeMapClusterHull(map: MapLibreMap): void {
 }
 
 function ensureMapClusterHullLayers(map: MapLibreMap): void {
-	const color = readClusterHullColor();
+	const color = readMapPrimaryColor();
 
 	if (!map.getLayer(MAP_CLUSTER_HULL_FILL_LAYER_ID)) {
 		map.addLayer({
@@ -215,17 +215,4 @@ function cross(
 		(first[0] - origin[0]) * (second[1] - origin[1]) -
 		(first[1] - origin[1]) * (second[0] - origin[0])
 	);
-}
-
-function readClusterHullColor(): string {
-	const probe = document.createElement('span');
-	probe.style.color = 'color-mix(in srgb, var(--primary) 100%, transparent)';
-	probe.style.opacity = '0';
-	(document.body ?? document.documentElement).append(probe);
-
-	try {
-		return toMapLibreColor(getComputedStyle(probe).color) ?? 'rgb(15, 23, 42)';
-	} finally {
-		probe.remove();
-	}
 }

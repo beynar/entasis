@@ -582,6 +582,7 @@ export class PopoverState<Payload = unknown>
 							interaction: 'mouse'
 						});
 					},
+					joins: true,
 					delay: () => this.delay,
 					group: () => (this.openOnHover && !this.parent ? this.theme.hoverIntent : null),
 					isOpen: () => this.isOpen,

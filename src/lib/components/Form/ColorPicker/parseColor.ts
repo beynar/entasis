@@ -45,6 +45,9 @@ function parseFunction(input: string): ParsedColor | null {
 		const value = parseFloat(match[index]) || 0;
 		return { value: value * (TURN[match[index + 1]?.toLowerCase()] ?? 1), unit: match[index + 1] };
 	});
+	/** From 0 to 1. A number over 1 is taken for a percentage without its sign. */
+	const share = ({ value, unit }: typeof first) =>
+		unit === '%' || value > 1 ? value / 100 : value;
 	// 40 % of the way out is the edge of the axes a, b and of the chroma.
 	const chroma = ({ value, unit }: typeof first) => (unit ? value * 0.004 : value);
 	let rgb: Rgb;
@@ -56,7 +59,7 @@ function parseFunction(input: string): ParsedColor | null {
 	} else if (model === 'hsl')
 		rgb = hslToRgb(first.value, clamp(second.value, 100) / 100, clamp(third.value, 100) / 100);
 	else {
-		const light = first.value > 1 ? first.value / 100 : first.value;
+		const light = share(first);
 		if (model === 'oklab') rgb = oklabToRgb(light, chroma(second), chroma(third));
 		else {
 			const angle = (third.value * Math.PI) / 180;
@@ -64,7 +67,7 @@ function parseFunction(input: string): ParsedColor | null {
 			rgb = oklabToRgb(light, c * Math.cos(angle), c * Math.sin(angle));
 		}
 	}
-	const opacity = clamp(alpha.value > 1 ? alpha.value / 100 : alpha.value, 1);
+	const opacity = clamp(share(alpha), 1);
 	return match[8] && opacity < 1 ? { ...rgb, alpha: opacity } : rgb;
 }
 
@@ -73,6 +76,7 @@ let canvas: CanvasRenderingContext2D | null | undefined;
 /** The browser knows the names: it writes them back as `#rrggbb`. */
 function parseName(name: string): ParsedColor | null {
 	if (!/^[a-z]+$/i.test(name)) return null;
+	if (name.toLowerCase() === 'transparent') return { r: 0, g: 0, b: 0, alpha: 0 };
 	if (!BROWSER) return isValidColor(name) ? parseCSS(name, 'rgb') : null;
 	canvas ??= document.createElement('canvas').getContext('2d');
 	if (!canvas) return null;
@@ -90,8 +94,8 @@ export function parseColor(input: string): ParsedColor | null {
 	if (/^#([\da-f]{3,4}|[\da-f]{6,8})$/i.test(input)) {
 		const digits = input.length < 6 ? input.replace(/[^#]/g, '$&$&') : input;
 		const [r, g, b] = [1, 3, 5].map((index) => parseInt(digits.slice(index, index + 2), 16));
-		// `#f00a` is still being typed: only the long form carries its alpha.
-		const alpha = Math.round(parseInt(input.slice(7, 9) || 'ff', 16) / 2.55) / 100;
+		// `#f00a` and `#ff0000a` are still being typed: only the long form carries its alpha.
+		const alpha = Math.round(parseInt(input.length === 9 ? input.slice(7) : 'ff', 16) / 2.55) / 100;
 		return alpha < 1 ? { r, g, b, alpha } : { r, g, b };
 	}
 	return parseFunction(input) ?? parseName(input);

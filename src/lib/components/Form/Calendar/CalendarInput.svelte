@@ -3,9 +3,11 @@
 	import { boundDefault } from '$lib/utils/state.svelte.js';
 	import type { CalendarInputProps } from './calendarInput.props.js';
 	import Field from '../Field/Field.svelte';
+	import FieldHiddenInputs from '../Field/FieldHiddenInputs.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import type { FieldValue } from '../Field/field.js';
+	import { toFormDays } from './calendar.dates.js';
 	import CalendarPrimitive from './CalendarPrimitive.svelte';
 	import type { CalendarValue } from './useCalendar.svelte.js';
 
@@ -16,14 +18,6 @@
 		focused = $bindable(false),
 		type = 'calendar' as T,
 		granularity,
-		required = false,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		theme,
 		disabledDates = [],
 		view,
@@ -49,93 +43,54 @@
 	const id = untrack(() => resolveControlId(idProp, undefined, generatedId));
 	type CalendarFieldValue = FieldValue<T>;
 
-	const field = createFieldState<T>({
-		id,
-		get value() {
-			return value as CalendarFieldValue | null;
+	const field = createInputField<T>(
+		() => rest,
+		{
+			id,
+			onValueChange: (v) => {
+				rest.onValueChange?.(v as unknown as CalendarValue<T>);
+			},
+			get type() {
+				return (type || 'calendar') as T;
+			}
 		},
-		set value(nextValue: CalendarFieldValue | null | undefined) {
-			value = nextValue as typeof value;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v as unknown as CalendarValue<T>);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		get onValidate() {
-			return onValidate;
-		},
-		get visible() {
-			return visible;
-		},
-		get type() {
-			return (type || 'calendar') as T;
+		{
+			value: [
+				() => value as CalendarFieldValue | null,
+				(nextValue: CalendarFieldValue | null | undefined) => (value = nextValue as typeof value)
+			],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
 		}
-	});
+	);
 </script>
 
 <Field as="fieldset" {field} {label} theme={theme?.field} {...rest}>
-	<!-- display:contents wrapper: zero layout impact, catches bubbled focus so
-	     bind:focused works like on the text inputs. -->
-	<div
-		class="contents"
-		onfocusin={() => (field.focused = true)}
-		onfocusout={(e) => {
-			if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
-				field.focused = false;
-			}
+	<FieldHiddenInputs {field} value={toFormDays(field.value)} />
+	<CalendarPrimitive
+		onValueChange={(nextValue: CalendarValue<T>) => {
+			field.value = nextValue as unknown as CalendarFieldValue;
 		}}
-	>
-		<CalendarPrimitive
-			onValueChange={(nextValue: CalendarValue<T>) => {
-				field.value = nextValue as unknown as CalendarFieldValue;
-			}}
-			theme={theme?.calendar}
-			value={field.value as unknown as CalendarValue<T>}
-			type={type || 'calendar'}
-			{granularity}
-			{disabledDates}
-			{minDate}
-			{maxDate}
-			{view}
-			{weekStartsOnMonday}
-			{weekStartsOn}
-			{today}
-			{weekdayLength}
-			{locale}
-			label={typeof label === 'string' ? label : undefined}
-			disabled={field.disabled}
-			readOnly={field.readOnly}
-			{cell}
-			{buttons}
-			{header}
-			{todayBadge}
-			{onViewChange}
-		/>
-	</div>
+		theme={theme?.calendar}
+		value={field.value as unknown as CalendarValue<T>}
+		type={type || 'calendar'}
+		{granularity}
+		{disabledDates}
+		{minDate}
+		{maxDate}
+		{view}
+		{weekStartsOnMonday}
+		{weekStartsOn}
+		{today}
+		{weekdayLength}
+		{locale}
+		label={typeof label === 'string' ? label : undefined}
+		disabled={field.disabled}
+		readOnly={field.readOnly}
+		{cell}
+		{buttons}
+		{header}
+		{todayBadge}
+		{onViewChange}
+	/>
 </Field>

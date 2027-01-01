@@ -15,7 +15,7 @@
 	import Popover from '../../Popover/Popover.svelte';
 	import Field from '../Field/Field.svelte';
 	import { resolveControlId } from '../Field/field.aria.js';
-	import { createFieldState } from '../Field/field.state.svelte.js';
+	import { createInputField } from '../Field/inputField.js';
 	import {
 		loadIntlTelInputFromCdn,
 		type IntlTelInputInstance,
@@ -41,18 +41,10 @@
 		focused = $bindable(false),
 		country = $bindable('fr'),
 		iti = $bindable<IntlTelInputInstance | undefined>(),
-		required = false,
 		strict = true,
 		searchPlaceholder,
 		placeholder,
 		theme,
-		disabled,
-		readOnly,
-		messages,
-		name,
-		onValidate,
-		onValueChange,
-		visible,
 		id: idProp,
 		...rest
 	}: PhoneInputProps = $props();
@@ -85,55 +77,24 @@
 		getPhoneCountryOption(countryOptions, country) ?? getPhoneCountryOption(countryOptions, 'fr')
 	);
 
-	const field = createFieldState({
-		id,
-		get value() {
-			return value;
+	const field = createInputField(
+		() => rest,
+		{
+			id,
+			onValidate: (value) => {
+				const customErrors = rest.onValidate?.(value);
+				if (!iti || !library?.utils) return customErrors;
+				const isValid = Boolean(country && iti.isValidNumber());
+				return customErrors || (isValid ? [] : [t.invalidPhoneNumber]);
+			},
+			type: 'phone'
 		},
-		set value(v) {
-			value = v;
-		},
-		get errors() {
-			return errors;
-		},
-		set errors(v: string[] | boolean) {
-			errors = v;
-		},
-		get focused() {
-			return focused;
-		},
-		set focused(v: boolean) {
-			focused = v;
-		},
-		onValueChange: (v) => {
-			onValueChange?.(v);
-		},
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get messages() {
-			return messages;
-		},
-		get required() {
-			return required;
-		},
-		get name() {
-			return name;
-		},
-		onValidate: (value) => {
-			const customErrors = onValidate?.(value);
-			if (!iti || !library?.utils) return customErrors;
-			const isValid = Boolean(country && iti.isValidNumber());
-			return customErrors || (isValid ? [] : [t.invalidPhoneNumber]);
-		},
-		get visible() {
-			return visible;
-		},
-		type: 'phone'
-	});
+		{
+			value: [() => value, (v) => (value = v)],
+			errors: [() => errors, (v) => (errors = v)],
+			focused: [() => focused, (v) => (focused = v)]
+		}
+	);
 
 	const classes = $derived(usePhoneInputTheme(theme));
 
@@ -279,7 +240,7 @@
 			<PhoneInputCountryTrigger
 				country={selectedCountry}
 				open={countryPickerOpen}
-				disabled={field.disabled}
+				disabled={field.disabled || field.readOnly}
 				controls={countryPickerId}
 				size={rest.size}
 				{theme}

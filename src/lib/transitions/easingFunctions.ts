@@ -58,7 +58,6 @@ const bounceOut: EasingFunction = function (x) {
 	}
 };
 
-export const backInOutBezierString = 'cubic-bezier(0.68, -0.55, 0.27, 1.55)';
 export const easingBezierStrings = (<const>{
 	linear: 'linear',
 	quadIn: 'cubic-bezier(0.55, 0.085, 0.68, 0.53)',

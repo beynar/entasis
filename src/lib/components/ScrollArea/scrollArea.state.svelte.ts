@@ -47,7 +47,6 @@ export interface ScrollAreaOptions {
 export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	// Plain: what depends on them follows the measured boxes, so mounting invalidates nothing.
 	viewportElement: HTMLElement | undefined;
-	contentElement: HTMLElement | undefined;
 	scrollbarXElement = $state<HTMLElement>();
 	scrollbarYElement = $state<HTMLElement>();
 	scrollY = $state(0);
@@ -58,10 +57,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	private vpH = $state(0);
 	private scW = $state(0);
 	private scH = $state(0);
-
-	// Retained for backwards compatibility; updated alongside the per-axis scalars in `measure()`.
-	viewportDimensions = $state<{ width: number; height: number }>({ width: 0, height: 0 });
-	contentDimensions = $state<{ width: number; height: number }>({ width: 0, height: 0 });
 
 	// Bumped when the scroll extent moves.
 	measureVersion = $state(0);
@@ -408,9 +403,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		const viewportHeight = viewport.clientHeight;
 		const scrollWidth = viewport.scrollWidth;
 		const scrollHeight = viewport.scrollHeight;
-		const content = this.contentElement;
-		const contentWidth = content ? content.scrollWidth : scrollWidth;
-		const contentHeight = content ? content.scrollHeight : scrollHeight;
 		return () => {
 			if (rtl !== this.rtl) this.rtl = rtl;
 			this.scrollY = scrollY;
@@ -419,18 +411,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 			if (viewportHeight !== this.vpH) this.vpH = viewportHeight;
 			if (scrollWidth !== this.scW) this.scW = scrollWidth;
 			if (scrollHeight !== this.scH) this.scH = scrollHeight;
-			if (
-				viewportWidth !== this.viewportDimensions.width ||
-				viewportHeight !== this.viewportDimensions.height
-			) {
-				this.viewportDimensions = { width: viewportWidth, height: viewportHeight };
-			}
-			if (
-				contentWidth !== this.contentDimensions.width ||
-				contentHeight !== this.contentDimensions.height
-			) {
-				this.contentDimensions = { width: contentWidth, height: contentHeight };
-			}
 			// The scroll extent is what `overflowing` and the scrollbars are derived from, and it
 			// can change while both observed border-boxes stay identical. Bump only when it moves.
 			const extentY = scrollHeight - viewportHeight;
@@ -495,8 +475,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 	};
 
 	contentAttachment = (element: HTMLElement) => {
-		this.contentElement = element;
-
 		// Observe content resize (thumb sizing + overflow detection), coalesced with viewport resize.
 		const offResize = onResize(element, this.scheduleMeasureOnly);
 
@@ -523,7 +501,6 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 			offResize();
 			mutationObserver?.disconnect();
 			offSlotChange();
-			this.contentElement = undefined;
 			this.cancelScheduledMeasure();
 		};
 	};
@@ -561,36 +538,32 @@ export class ScrollArea extends createBindableStateClass<ScrollAreaOptions>() {
 		if (event.button === 0) event.preventDefault();
 	};
 
+	private listenToTrack(element: HTMLElement, onClick: (event: MouseEvent) => void) {
+		const offs = [
+			on(element, 'click', onClick),
+			on(element, 'wheel', this.forwardWheelToViewport, { passive: false }),
+			on(element, 'pointerdown', (event) => {
+				if (event.pointerType !== 'touch') this.keepFocusOnPress(event);
+			}),
+			on(element, 'mousedown', this.keepFocusOnPress)
+		];
+		return () => offs.forEach((off) => off());
+	}
+
 	trackAttachment = (element: HTMLElement) => {
 		this.trackYThickness = element.offsetWidth;
-		const offClick = on(element, 'click', this.handleTrackClick);
-		const offWheel = on(element, 'wheel', this.forwardWheelToViewport, { passive: false });
-		const offPointerDown = on(element, 'pointerdown', (event) => {
-			if (event.pointerType !== 'touch') this.keepFocusOnPress(event);
-		});
-		const offMouseDown = on(element, 'mousedown', this.keepFocusOnPress);
+		const stop = this.listenToTrack(element, this.handleTrackClick);
 		return () => {
-			offClick();
-			offWheel();
-			offPointerDown();
-			offMouseDown();
+			stop();
 			this.trackYThickness = 0;
 		};
 	};
 
 	trackAttachmentX = (element: HTMLElement) => {
 		this.trackXThickness = element.offsetHeight;
-		const offClick = on(element, 'click', this.handleTrackClickX);
-		const offWheel = on(element, 'wheel', this.forwardWheelToViewport, { passive: false });
-		const offPointerDown = on(element, 'pointerdown', (event) => {
-			if (event.pointerType !== 'touch') this.keepFocusOnPress(event);
-		});
-		const offMouseDown = on(element, 'mousedown', this.keepFocusOnPress);
+		const stop = this.listenToTrack(element, this.handleTrackClickX);
 		return () => {
-			offClick();
-			offWheel();
-			offPointerDown();
-			offMouseDown();
+			stop();
 			this.trackXThickness = 0;
 		};
 	};

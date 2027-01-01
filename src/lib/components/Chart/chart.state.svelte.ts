@@ -19,7 +19,7 @@ import type { ChartKey, ChartMark, ChartProps } from './chart.props.js';
 import { useChartMotion, useChartTheme } from './chart.theme.js';
 import { resolveChartSize } from './chart.validation.js';
 import { ChartViewportState } from './chart.viewport.svelte.js';
-import type { ChartMessages } from './chart.tooltip.js';
+import { CHART_I18N, type ChartMessages } from './chart.messages.js';
 
 interface ChartStateOptions<TRow extends object> {
 	readonly data: ChartProps<TRow>['data'];
@@ -64,6 +64,7 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 		this.#resolveMotion(undefined, { motion: this.theme?.motion }).in
 	);
 	readonly options = $derived(this.createOptions());
+	readonly words = $derived(this.messages ?? CHART_I18N);
 	readonly rootClass = $derived(this.classes.root({ className: this.className }));
 	readonly plotClass = $derived(this.classes.plot());
 	readonly size = $derived(resolveChartSize(this.height, this.aspectRatio));
@@ -92,7 +93,8 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 	#legendSignature: string | undefined;
 	#tooltipValue = $state<ChartKey | null>(null);
 	#scene = $state.raw<ChartScene<TRow, ChartValue, ChartValue> | undefined>();
-	#pointerFocused = false;
+	/** The point under the pointer, `null` over none, `undefined` when the pointer is not followed. */
+	#hovered: ChartPoint<TRow, ChartValue, ChartValue> | null | undefined;
 	/** Scene key of the pin this chart last painted, so unpinning can clear it once. */
 	#appliedPin: string | undefined;
 
@@ -102,12 +104,14 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 		this.#tooltipValue =
 			typeof this.tooltip === 'object' ? (this.tooltip.defaultValue ?? null) : null;
 		this.viewportState = new ChartViewportState(this);
-		this.#adapter = untrack(() => createChartAdapter(this.createOptions()));
+		const first = untrack(() => this.options);
+		this.#adapter = createChartAdapter(first);
 		this.initialMarkup = untrack(() => (this.size ? this.#adapter.prerender() : ''));
 
 		$effect(() => {
 			const options = this.options;
-			untrack(() => this.#adapter.update(options));
+			// The first ones are drawn already.
+			if (options !== first) untrack(() => this.#adapter.update(options));
 		});
 
 		// A pinned row is painted from the rendered scene, so it survives a data or size
@@ -117,7 +121,7 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 			void this.#scene;
 			void this.tooltipValue;
 			untrack(() => {
-				if (this.#pointerFocused) return;
+				if (this.#hovered) return;
 				const pinned = this.pinnedPoint();
 				if (pinned) {
 					this.#appliedPin = pinned.key;
@@ -157,7 +161,7 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 	};
 
 	clearPointerFocus = () => {
-		this.#pointerFocused = false;
+		this.#hovered = undefined;
 		this.restorePinnedFocus();
 	};
 
@@ -188,9 +192,12 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 		this.#legendSurface = surface;
 	};
 
-	readonly legendSurface = $derived(this.#legendSurface);
+	// The engine says nothing of a legend taken away, nor of one left without rows to read.
+	readonly legendSurface = $derived(
+		this.legend && this.data.length > 0 ? this.#legendSurface : undefined
+	);
 	readonly legendClass = $derived.by(() => {
-		const surface = this.#legendSurface;
+		const surface = this.legendSurface;
 		return this.classes.legend({
 			placement: surface?.placement,
 			align: surface?.align,
@@ -200,11 +207,9 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 	readonly legendItemClass = $derived(this.classes.legendItem());
 	/** Accessible name of the legend, falling back to the catalog for each of its two roles. */
 	readonly legendLabel = $derived.by(() => {
-		const surface = this.#legendSurface;
+		const surface = this.legendSurface;
 		if (surface?.label !== undefined) return surface.label;
-		return surface?.interactive
-			? (this.messages?.chartSeriesVisibility ?? 'Series visibility')
-			: (this.messages?.chartLegend ?? 'Chart legend');
+		return surface?.interactive ? this.words.chartSeriesVisibility : this.words.chartLegend;
 	});
 
 	/** The series colour chip, painted with the colour the mark resolved for that series. */
@@ -212,7 +217,7 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 
 	/** One toggle button per series: colour swatch, formatted label, pressed when visible. */
 	readonly legendItems: ToggleButtonGroupItems = $derived(
-		(this.#legendSurface?.items ?? []).map((item) => ({
+		(this.legendSurface?.items ?? []).map((item) => ({
 			value: item.key,
 			children: item.label,
 			prefix: this.legendSwatch(item.color)
@@ -225,14 +230,14 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 		return (
 			legend?.value ??
 			this.#legendValue ??
-			(this.#legendSurface?.items ?? []).map((item) => item.value)
+			(this.legendSurface?.items ?? []).map((item) => item.value)
 		);
 	});
 
 	/** Pressed toggle values, which are the series identities of the visible series. */
 	readonly legendPressed = $derived.by(() => {
 		const visible = this.legendVisible.map(legendItemKey);
-		return (this.#legendSurface?.items ?? [])
+		return (this.legendSurface?.items ?? [])
 			.filter((item) => visible.includes(item.key))
 			.map((item) => item.key);
 	});
@@ -240,7 +245,7 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 	/** Maps the pressed identities back to series keys, in the colour scale's own order. */
 	setLegendPressed = (pressed: readonly string[]) => {
 		this.setLegendValue(
-			(this.#legendSurface?.items ?? [])
+			(this.legendSurface?.items ?? [])
 				.filter((item) => pressed.includes(item.key))
 				.map((item) => item.value)
 		);
@@ -291,17 +296,18 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 	private handlePointerMove = (event: PointerEvent) => {
 		// Native controls consume hover too; forward it through native picking without click focus.
 		event.stopPropagation();
-		if (!this.tooltip || event.buttons || this.viewportState.isBrushing) {
-			this.clearPointerFocus();
-			return;
-		}
-		const focus = this.#interaction?.resolvePointer(event.clientX, event.clientY) ?? null;
-		this.#pointerFocused = focus !== null;
+		const follows = this.tooltip && !event.buttons && !this.viewportState.isBrushing;
+		const focus = follows ? this.#interaction?.resolvePointer(event.clientX, event.clientY) : null;
+		// Over the same point, or still over none, the engine would paint it all again.
+		const point = focus?.point ?? null;
+		if (point === this.#hovered) return;
+		this.#hovered = point;
 		if (focus) this.#interaction?.setControlledFocus(focus);
 		else this.restorePinnedFocus();
 	};
 
 	private createOptions() {
+		let hasLegend = false;
 		return {
 			...createChartOptions({
 				data: this.data,
@@ -318,7 +324,10 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 					typeof this.legend === 'object'
 						? (this.legend.value ?? this.#legendValue)
 						: this.#legendValue,
-				onLegendSurface: this.setLegendSurface,
+				onLegendSurface: (surface) => {
+					hasLegend = true;
+					this.setLegendSurface(surface);
+				},
 				tooltip: this.tooltip,
 				label: this.label,
 				ariaDescription: this.ariaDescription,
@@ -334,6 +343,8 @@ export class ChartState<TRow extends object> extends BoundChartOptions<ChartStat
 			onRender: ({ scene, interaction }: ChartRenderContext<TRow>) => {
 				this.#interaction = interaction;
 				this.#scene = scene;
+				// Marks without a color per series have no legend, and the engine never says so.
+				if (!hasLegend) this.setLegendSurface(undefined);
 				this.viewportState.syncScene(scene);
 			},
 			renderSvg: renderChartSvgWithResources

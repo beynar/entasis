@@ -1,4 +1,4 @@
-import { mix as mixSrgb } from 'colorizr';
+import { parseColor } from '../Form/ColorPicker/parseColor.js';
 import { observeThemeTokens } from '$lib/utils/observeThemeTokens.js';
 import { toMapLibreColor } from './map-css-color.js';
 import type { MapLibreStyleSpecification } from './maplibre-types.js';
@@ -209,6 +209,18 @@ function readMapStyleTokens(probe: HTMLElement): MapStyleTokens {
 	};
 }
 
+/** `weight` of the way from one color to the other. */
+function mixSrgb(from: string, to: string, weight: number): string {
+	const [start, end] = [from, to].map((color) => {
+		const { r, g, b, alpha = 1 } = parseColor(color)!;
+		return [r, g, b, alpha * 100];
+	});
+	const [r, g, b, alpha] = start.map((value, index) =>
+		Math.round(value + (end[index] - value) * weight)
+	);
+	return `rgb(${r} ${g} ${b}${alpha < 100 ? ` / ${alpha}%` : ''})`;
+}
+
 /** Pure derivation, exported for tests; `readMapStyleColors` feeds it the live tokens. */
 export function deriveMapStyleColors(
 	tokens: MapStyleTokens,
@@ -218,7 +230,7 @@ export function deriveMapStyleColors(
 	const mixed = Object.fromEntries(
 		Object.entries(recipe).map(([role, [token, weight]]) => [
 			role,
-			mixSrgb(tokens.surface, tokens[token], weight, { space: 'rgb', format: 'rgb' })
+			mixSrgb(tokens.surface, tokens[token], weight)
 		])
 	) as Omit<MapStyleColors, 'background' | 'halo'>;
 	return {
@@ -267,7 +279,7 @@ function getDynamicStyleColor(color: string, colors: MapStyleColors): string | u
 }
 
 function withAlpha(color: string, alpha: number): string {
-	// Accepts both `rgb(r, g, b)` (computed styles) and `rgb(r g b)` (colorizr output).
+	// Accepts both `rgb(r, g, b)` (computed styles) and `rgb(r g b)` (mixed ones).
 	const match = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(color);
 	if (!match || !Number.isFinite(alpha)) return color;
 	return `rgba(${match[1].trim()}, ${match[2].trim()}, ${match[3].trim()}, ${alpha})`;

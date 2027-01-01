@@ -72,16 +72,9 @@
 		return query ? '0 / 0' : '';
 	});
 
-	const runViewerTask = (task: Promise<void>) => {
-		void task.catch((taskError: unknown) => {
-			viewer.reportSurfaceError(
-				taskError instanceof Error ? taskError : new Error(String(taskError))
-			);
-		});
-	};
 	const runSearch = () => {
 		searchTimer = undefined;
-		runViewerTask(viewer.search(query));
+		viewer.run(viewer.search(query));
 	};
 	const onSearchInput = () => {
 		clearTimeout(searchTimer);
@@ -103,7 +96,7 @@
 			runSearch();
 			return;
 		}
-		runViewerTask(event.shiftKey ? viewer.previousMatch() : viewer.nextMatch());
+		viewer.run(event.shiftKey ? viewer.previousMatch() : viewer.nextMatch());
 	};
 	onDestroy(() => clearTimeout(searchTimer));
 </script>
@@ -143,7 +136,7 @@
 		{...buttonProps}
 		label={`${t.previous} ${t.match}`}
 		disabled={!viewer.matches.length}
-		onclick={() => runViewerTask(viewer.previousMatch())}
+		onclick={() => viewer.run(viewer.previousMatch())}
 		prefix={caretUpIcon}
 	/>
 	<Button
@@ -151,7 +144,7 @@
 		{...buttonProps}
 		label={`${t.next} ${t.match}`}
 		disabled={!viewer.matches.length}
-		onclick={() => runViewerTask(viewer.nextMatch())}
+		onclick={() => viewer.run(viewer.nextMatch())}
 		prefix={caretDownIcon}
 	/>
 </Popover>

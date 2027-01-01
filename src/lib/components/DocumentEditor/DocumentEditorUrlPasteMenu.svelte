@@ -67,8 +67,15 @@
 
 	// The editor keeps the focus: the keys of the menu are taken before they reach it.
 	const onkeydown = (event: KeyboardEvent) => {
-		if (isCompositionKey(event)) return;
-		if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) return;
+		if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+		// Any other key goes on with the text: the link stays as it was pasted.
+		if (
+			isCompositionKey(event) ||
+			!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)
+		) {
+			onClose?.();
+			return;
+		}
 		event.stopPropagation();
 		if (event.key !== 'Escape') return nav.onKeydown(event);
 		event.preventDefault();

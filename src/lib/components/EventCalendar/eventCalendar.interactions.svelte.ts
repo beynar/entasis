@@ -1,12 +1,8 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- DOM registries and immutable gesture snapshots do not require reactive collections. */
-import {
-	disableNativeDragPreview,
-	draggable,
-	dropTargetForElements,
-	monitorForElements,
-	type ElementEventPayloadMap
-} from '$lib/utils/pragmaticDragAndDrop.js';
-import { edgeScroll } from '$lib/utils/edgeScroll.js';
+import { liftCopy } from '$lib/utils/dragCopy.js';
+import { dragSession } from '$lib/utils/edgeScroll.js';
+import { canMoveFocus } from '$lib/utils/focus.js';
+import { gripActivation } from '$lib/utils/listDrag.js';
 import { createPointerDrag } from '$lib/utils/pointerDrag.js';
 import { useLiveAnnouncer, type LiveAnnouncer } from '$lib/utils/useLiveAnnouncer.svelte.js';
 import {
@@ -33,24 +29,8 @@ type Proposal<T extends object> = C.EventCalendarProposedUpdate<T>;
 type Slot = C.EventCalendarSlot;
 export type ItemOp = 'move' | 'resize-start' | 'resize-end';
 type Reason = C.EventCalendarInteractionBlockedInfo<object>['reason'];
-type DndData = Record<string, unknown>;
-type DndPayload = { data: DndData; targets: DndData[]; x: number; y: number; cancelled?: boolean };
-const toDndPayload = (
-	p:
-		| ElementEventPayloadMap['onDragStart']
-		| ElementEventPayloadMap['onDrag']
-		| ElementEventPayloadMap['onDropTargetChange']
-		| ElementEventPayloadMap['onDrop'],
-	cancelled?: boolean
-): DndPayload => ({
-	data: p.source.data,
-	targets: p.location.current.dropTargets.map((t) => t.data),
-	x: p.location.current.input.clientX,
-	y: p.location.current.input.clientY,
-	cancelled
-});
 type Status<T extends object> =
-	| { type: 'mode'; source: 'keyboard' | 'single-pointer'; operation: ItemOp; occurrence: Occ<T> }
+	| { type: 'mode'; operation: ItemOp; occurrence: Occ<T> }
 	| { type: 'proposal'; item: Item<T> }
 	| { type: 'invalid' }
 	| { type: 'commit' | 'revert' | 'cancel'; source: MutSource | 'drag-create'; item?: Item<T> };
@@ -83,7 +63,11 @@ type SlotGesture<T extends object> = BaseG<T> & {
 	anchor: Slot;
 	res: Dr.Res<Slot>;
 };
-type IntSrc = { kind: 'internal'; occKey: string; op: ItemOp; meta: Partial<ItemGesture<object>> };
+type ItemPart<T extends object> = {
+	seg: C.EventCalendarSegment<T>;
+	op: ItemOp;
+	resId: string | undefined;
+};
 export type AllDayInsertion = Readonly<{
 	occurrenceKey: string;
 	start: DateOnly;
@@ -103,20 +87,56 @@ export type TimeTarget = Readonly<{
 	itemKey?: string;
 }>;
 
-const MARK = 'entasis-event-calendar';
-const EXT_MARK = `${MARK}-external-event`;
+/** The calendars of the page, which an item from outside may be dropped on. */
+const mounted = new Set<{
+	enter: (item: Item<object>, x: number, y: number) => void;
+	moveItem: (x: number, y: number) => boolean;
+	drop: (x: number, y: number) => void;
+	leave: () => void;
+}>();
 
-export const externalEvent =
-	<T extends object = Record<never, never>>(createItem: () => Item<T>): Attachment<HTMLElement> =>
-	(el) =>
-		untrack(() =>
-			draggable({
-				element: el,
-				getInitialData: () => ({ mark: EXT_MARK, item: createItem() }),
-				onGenerateDragPreview: ({ nativeSetDragImage }) =>
-					disableNativeDragPreview({ nativeSetDragImage })
-			})
-		);
+export const externalEvent = <T extends object = Record<never, never>>(
+	createItem: () => Item<T>
+): Attachment<HTMLElement> => {
+	let copy: ReturnType<typeof liftCopy> | null = null;
+	const end = (taken: boolean, node: HTMLElement) => {
+		if (taken) copy?.element.remove();
+		else copy?.land(() => node);
+		copy = null;
+	};
+	return createPointerDrag({
+		capture: 'on-activate',
+		escape: true,
+		suppressClick: true,
+		canStart: (event) => !event.defaultPrevented,
+		activation: (event) => gripActivation(event, event.currentTarget as Element),
+		pressed: (event) => event.currentTarget as HTMLElement,
+		onStart: ({ node, startX, startY, x, y }) => {
+			const item = createItem() as Item<object>;
+			copy = liftCopy(node, node.parentElement ?? node, startX, startY);
+			for (const calendar of mounted) calendar.enter(item, x, y);
+		},
+		onMove: ({ x, y }) => {
+			let over = false;
+			for (const calendar of mounted) over = calendar.moveItem(x, y) || over;
+			copy?.move(x, y);
+			// Over a calendar, the place the item would take shows it.
+			if (copy) copy.element.style.opacity = over ? '0' : '';
+		},
+		onEnd: ({ node, x, y }) => {
+			let over = false;
+			for (const calendar of mounted) {
+				over = calendar.moveItem(x, y) || over;
+				calendar.drop(x, y);
+			}
+			end(over, node);
+		},
+		onCancel: ({ node }) => {
+			for (const calendar of mounted) calendar.leave();
+			end(false, node);
+		}
+	});
+};
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const resWith = <T>(p: T, r: Reason | null): Dr.Res<T> =>
@@ -131,54 +151,76 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 	private off: (() => void) | null = null;
 	private scEl: HTMLElement | null = null;
 	private scMode: C.EventCalendarScrollMode = 'contained';
-	private scRaf: number | null = null;
-	private supKey: string | null = null;
-	private supSlot = false;
+	private stopDrag: (() => void) | null = null;
 	private els = new Map<string, { el: HTMLElement; target: DropTarget }>();
-	readonly slotHost: Attachment<HTMLElement>;
-	private dRaf: number | null = null;
+	private parts = new WeakMap<Element, ItemPart<T>>();
+	/** What moves, resizes and draws by the pointer: on the calendar, and on what it opens elsewhere. */
+	readonly host: Attachment<HTMLElement>;
 	private pubKey: string | null = null;
-	private pDrag: { fb?: DropTarget; x: number; y: number } | null = null;
 	private extSeq = 0;
-	private didNativeCancel = false;
 
 	constructor(private readonly c: EventCalendarState<T, R>) {
-		this.slotHost = createPointerDrag({
-			disabled: () => c.disabled || c.loading || !c.interactions.selectSlot,
-			activation: () => c.createActivation,
+		let pressed: DropTarget | null = null;
+		this.host = createPointerDrag({
+			disabled: () => c.disabled || c.loading,
+			capture: 'on-activate',
+			activation: (e) => {
+				const grip = this.partAt(e);
+				return grip ? gripActivation(e, grip) : c.createActivation;
+			},
+			pressed: (e) => (this.partAt(e) ?? e.currentTarget) as HTMLElement,
+			escape: true,
+			suppressClick: true,
 			frameCoalesced: true,
 			stopPropagation: true,
-			canStart: (e) => this.ptrTarget(e) !== null,
-			onStart: (p) => {
-				const t = this.ptrTarget(p.event);
+			canStart: (e) => {
+				pressed = null;
+				const grip = this.partAt(e);
+				if (grip) {
+					const { seg, op } = this.parts.get(grip)!;
+					return this.canItem(seg.occurrence, op);
+				}
+				return (
+					c.interactions.selectSlot &&
+					(e.currentTarget as HTMLElement).dataset.eventCalendarPart === 'root' &&
+					(pressed = this.ptrTarget(e)) !== null
+				);
+			},
+			onStart: ({ startTarget, startX, startY, x, y }) => {
+				const grip = this.gripOf(startTarget as Element);
+				if (grip) return this.startItem(grip, startX, startY, x, y);
+				const t = pressed;
 				if (!t) return false;
 				this.resetPtrSlot();
-				const anchor = Dr.slotFromTarget(this.resolveTarget(t, p.y, true), c.view, c.snapDuration);
+				const anchor = Dr.slotFromTarget(
+					this.resolveTarget(t, startY, true),
+					c.view,
+					c.snapDuration
+				);
 				this.setSlotG(
 					'drag-create',
 					'pointer',
 					anchor,
 					resWith(anchor, c.validateSlot(anchor)),
 					t.key,
-					p.x,
-					p.y
+					x,
+					y
 				);
 				if (this.stale()) return false;
 				this.startScroll();
 				return true;
 			},
-			onMove: (p) => {
-				this.moveSlotPtr(p.x, p.y);
-				this.startScroll();
+			onMove: ({ x, y }) => {
+				if (this.itemG()) this.updateItem(this.targetAt(x, y), x, y);
+				else this.moveSlotPtr(x, y);
 			},
-			onEnd: (p) => {
-				this.supSlot = true;
-				setTimeout(() => (this.supSlot = false), 0);
-				this.moveSlotPtr(p.x, p.y);
+			onEnd: ({ x, y }) => {
+				if (this.itemG()) return this.dropItem(x, y);
+				this.moveSlotPtr(x, y);
 				this.finishSlot('drag-create');
 			},
 			onCancel: () => {
-				if (this.slotG('drag-create')?.mode === 'pointer') this.cancel();
+				if (this.gesture?.mode === 'pointer') this.cancel();
 			}
 		});
 		$effect.pre(() => {
@@ -205,19 +247,9 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		return this.slotG('keyboard')?.mode === 'assisted';
 	}
 
-	private clearDragRaf() {
-		if (this.dRaf !== null) cancelAnimationFrame(this.dRaf);
-		this.dRaf = this.pDrag = null;
-	}
-
-	private itemG(assisted = false, singlePtr = false) {
+	private itemG(assisted = false) {
 		const g = this.gesture;
-		return g &&
-			g.kind !== 'slot-create' &&
-			(!assisted || g.mode === 'assisted') &&
-			(!singlePtr || g.source === 'single-pointer')
-			? g
-			: null;
+		return g && g.kind !== 'slot-create' && (!assisted || g.mode === 'assisted') ? g : null;
 	}
 	private slotG(src?: SlotGesture<T>['source']) {
 		const g = this.gesture;
@@ -233,33 +265,17 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		if (this.off) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key !== 'Escape' || !this.gesture) return;
+			// A first click waiting for its second is let go on the way: Escape still closes what is
+			// open around the calendar.
+			if (this.slotG('single-pointer')) return this.resetPtrSlot();
 			e.preventDefault();
 			this.cancel();
-			this.resetPtrSlot();
 		};
-		const onDragEnd = (e: DragEvent) => {
-			if (e.dataTransfer?.dropEffect === 'none') this.didNativeCancel = true;
-		};
-		const stopMon = monitorForElements({
-			canMonitor: ({ source }) => this.readSrc(source.data) !== null,
-			onDragStart: (p) => {
-				this.didNativeCancel = false;
-				this.onDragStart(toDndPayload(p));
-			},
-			onDrag: (p) => this.onDrag(toDndPayload(p)),
-			onDropTargetChange: (p) => this.onDrag(toDndPayload(p)),
-			onDrop: (p) => {
-				const cancelled = this.didNativeCancel;
-				this.didNativeCancel = false;
-				this.onDrop(toDndPayload(p, cancelled));
-			}
-		});
 		document.addEventListener('keydown', onKey);
-		window.addEventListener('dragend', onDragEnd, true);
+		mounted.add(this);
 		this.off = () => {
-			stopMon();
+			mounted.delete(this);
 			document.removeEventListener('keydown', onKey);
-			window.removeEventListener('dragend', onDragEnd, true);
 		};
 	}
 
@@ -272,7 +288,6 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 	cancel(reason?: 'stale') {
 		const a = this.gesture;
 		this.gesture = this.pubKey = null;
-		this.clearDragRaf();
 		this.stopScroll();
 		if (!a) return;
 		if (!reason)
@@ -371,7 +386,7 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		event: MouseEvent,
 		allowed = !this.c.disabled
 	) {
-		if (this.c.a11y.pickTarget(t) || this.supSlot || !allowed) return;
+		if (!allowed) return;
 		(event.currentTarget as HTMLElement).focus();
 		const slot = Dr.slotFromTarget(t, view);
 		this.c.eventHandlers.onSlotClick?.({ slot: Dr.slotFromTarget(t, view), event });
@@ -416,7 +431,6 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		this.c.clearSelection();
 	}
 
-	skipClick = (k: string) => this.supKey === k;
 	isDragging = (k: string) => this.itemG()?.occ.key === k;
 	inOverflowDrag = (k: string) => {
 		const g = this.itemG();
@@ -424,17 +438,15 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 	};
 	canMove = (occ: Occ<T>) => this.canItem(occ, 'move');
 	canResize = (occ: Occ<T>) => this.canItem(occ, 'resize-start');
-	canAssist = (occ: Occ<T>, op: ItemOp, src: 'keyboard' | 'single-pointer') =>
-		(src === 'keyboard' ? this.c.interactions.keyboard : this.c.interactions.singlePointer) &&
-		this.canItem(occ, op);
+	canAssist = (occ: Occ<T>, op: ItemOp) => this.c.interactions.keyboard && this.canItem(occ, op);
 
-	startAssist(occ: Occ<T>, op: ItemOp, source: 'keyboard' | 'single-pointer', resId?: string) {
-		if (!this.canAssist(occ, op, source)) return false;
+	startAssist(occ: Occ<T>, op: ItemOp, resId?: string) {
+		if (!this.canAssist(occ, op)) return false;
 		this.resetPtrSlot();
 		if (this.gesture) this.cancel();
 		this.pubKey = null;
-		this.gesture = this.mkItemG(op, source, 'assisted', occ, { resId });
-		this.c.a11y.onStatus({ type: 'mode', source, operation: op, occurrence: occ });
+		this.gesture = this.mkItemG(op, 'keyboard', 'assisted', occ, { resId });
+		this.c.a11y.onStatus({ type: 'mode', operation: op, occurrence: occ });
 		return true;
 	}
 
@@ -491,22 +503,6 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		};
 		this.setG(next);
 		return next;
-	}
-
-	pickAssistTarget(t: DropTarget) {
-		const a = this.itemG(true, true);
-		if (!a) return false;
-		if (this.applyTarget(a, t, Number.NaN, true).res.state === 'accepted') this.commitAssist();
-		return true;
-	}
-
-	pickAssistPoint(x: number, y: number) {
-		const a = this.itemG(true, true);
-		if (!a) return false;
-		const t = this.targetAt(x, y);
-		if (t) return this.pickAssistTarget(t);
-		this.setG({ ...a, res: Dr.rejectInt('invalid-target'), tKey: null, px: x, py: y });
-		return true;
 	}
 
 	commitAssist() {
@@ -667,81 +663,122 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		return !s.allDay && t.kind === 'instant' && t.start < s.end && s.start < t.end;
 	}
 
-	draggableItem(
-		seg: C.EventCalendarSegment<T>,
-		op: ItemOp,
-		resId?: string
-	): Attachment<HTMLElement> {
-		const occ = seg.occurrence;
-		return (el) =>
-			untrack(() =>
-				draggable({
-					element: el,
-					canDrag: () => this.canItem(occ, op),
-					onGenerateDragPreview: ({ nativeSetDragImage }) =>
-						disableNativeDragPreview({ nativeSetDragImage }),
-					getInitialData: ({ input }) => {
-						const r = el.getBoundingClientRect();
-						const tz = this.c.timeZone;
-						const sDays = occ.allDay
-							? D.civilDayDiff(D.getZonedDay(seg.start, tz), D.getZonedDay(seg.end, tz))
-							: 0;
-						const rx = clamp((input.clientX - r.left) / Math.max(1, r.width), 0, 1);
-						const ry = clamp((input.clientY - r.top) / Math.max(1, r.height), 0, 1);
-						const move = op === 'move';
-						return {
-							mark: MARK,
-							calId: this.c.instanceId,
-							src: {
-								kind: 'internal',
-								occKey: occ.key,
-								op,
-								meta: {
-									offMs:
-										move && !occ.allDay
-											? seg.start.getTime() -
-												occ.start.getTime() +
-												ry * (seg.end.getTime() - seg.start.getTime())
-											: 0,
-									offDays: move
-										? (occ.allDay ? D.civilDayDiff(D.getZonedDay(occ.start, tz), seg.day) : 0) +
-											Math.min(
-												Math.max(0, sDays - 1),
-												Math.floor((this.c.direction === 'rtl' ? 1 - rx : rx) * sDays)
-											)
-										: 0,
-									sw: r.width || 1,
-									sh: r.height || 1,
-									sMinH: Number.parseFloat(getComputedStyle(el).minHeight) || 0,
-									ovf: Boolean(el.closest('[data-event-calendar-overflow-content]')),
-									resId
-								}
-							} satisfies IntSrc
-						};
-					}
-				})
-			);
+	/** Marks what moves or resizes an item. */
+	draggableItem =
+		(seg: C.EventCalendarSegment<T>, op: ItemOp, resId?: string): Attachment<HTMLElement> =>
+		(el) => {
+			this.parts.set(el, { seg, op, resId });
+			return () => this.parts.delete(el);
+		};
+
+	private gripOf(target: Element | null) {
+		for (let node = target; node; node = node.parentElement) if (this.parts.has(node)) return node;
+		return null;
+	}
+	private partAt = (e: PointerEvent) => this.gripOf(e.target as Element);
+
+	private startItem(el: Element, startX: number, startY: number, x: number, y: number) {
+		const { seg, op, resId } = this.parts.get(el)!;
+		const occ = this.c.getOccurrence(seg.occurrence.key);
+		if (!occ || !this.canItem(occ, op)) return false;
+		const r = el.getBoundingClientRect();
+		const tz = this.c.timeZone;
+		const lastDay = D.getZonedDay(new Date(seg.end.getTime() - 1), tz);
+		const sDays = D.civilDayDiff(D.getZonedDay(seg.start, tz), lastDay) + 1;
+		const rx = clamp((startX - r.left) / Math.max(1, r.width), 0, 1);
+		const ry = clamp((startY - r.top) / Math.max(1, r.height), 0, 1);
+		const move = op === 'move';
+		this.resetPtrSlot();
+		this.pubKey = null;
+		this.gesture = this.mkItemG(op, move ? 'drag' : op, 'pointer', occ, {
+			px: x,
+			py: y,
+			offMs:
+				move && !occ.allDay
+					? seg.start.getTime() -
+						occ.start.getTime() +
+						ry * (seg.end.getTime() - seg.start.getTime())
+					: 0,
+			offDays: move
+				? D.civilDayDiff(D.getZonedDay(occ.start, tz), seg.day) +
+					Math.min(
+						Math.max(0, sDays - 1),
+						Math.floor((this.c.direction === 'rtl' ? 1 - rx : rx) * sDays)
+					)
+				: 0,
+			sw: r.width || 1,
+			sh: r.height || 1,
+			sMinH: Number.parseFloat(getComputedStyle(el).minHeight) || 0,
+			ovf: Boolean(el.closest('[data-event-calendar-overflow-content]')),
+			resId
+		});
+		this.startScroll();
+		this.updateItem(this.targetAt(x, y), x, y);
+		return true;
 	}
 
-	registerTarget =
-		(t: DropTarget, drop = false): Attachment<HTMLElement> =>
-		(el) =>
-			untrack(() => {
-				this.els.set(t.key, { el, target: t });
-				const stopDrop = drop
-					? dropTargetForElements({
-							element: el,
-							canDrop: ({ source }) =>
-								this.readSrc(source.data) !== null && !this.c.disabled && !this.c.loading,
-							getData: () => ({ mark: MARK, calId: this.c.instanceId, target: t })
-						})
-					: null;
-				return () => {
-					stopDrop?.();
-					if (this.els.get(t.key)?.el === el) this.els.delete(t.key);
-				};
-			});
-	dropTarget = (t: DropTarget) => this.registerTarget(t, true);
+	/** An item from outside is being dragged on the page. */
+	enter(item: Item<object>, x: number, y: number) {
+		const { c } = this;
+		if (c.disabled || c.loading) return;
+		const it = item as Item<T>;
+		const tz = c.timeZone;
+		void c.getCandidateOccurrences([it]);
+		this.resetPtrSlot();
+		this.pubKey = null;
+		this.gesture = this.mkItemG(
+			'move',
+			'external-drop',
+			'pointer',
+			{
+				key: `external:${c.instanceId}:${++this.extSeq}:${it.id}`,
+				item: it,
+				start: it.allDay ? D.startOfZonedDay(it.start, tz) : it.start,
+				end: it.allDay ? D.startOfZonedDay(it.end, tz) : it.end,
+				allDay: it.allDay === true,
+				isRecurring: it.recurrence !== undefined,
+				originalStart: it.start instanceof Date ? new Date(it.start) : it.start
+			},
+			{ px: x, py: y }
+		);
+		this.startScroll();
+		this.moveItem(x, y);
+	}
+	/** Tells whether the item is over this calendar. */
+	moveItem(x: number, y: number) {
+		const a = this.itemG();
+		if (a?.source !== 'external-drop') return false;
+		const t = this.targetAt(x, y);
+		if (t || a.tKey) this.updateItem(t, x, y);
+		return t !== null;
+	}
+	leave() {
+		const a = this.itemG();
+		if (a?.source !== 'external-drop') return;
+		if (a.tKey) return this.cancel();
+		this.gesture = this.pubKey = null;
+		this.stopScroll();
+	}
+	drop(x: number, y: number) {
+		if (this.itemG()?.source === 'external-drop') this.dropItem(x, y);
+	}
+
+	private dropItem(x: number, y: number) {
+		this.stopScroll();
+		this.updateItem(this.targetAt(x, y), x, y);
+		if (this.stale()) return;
+		const cur = this.itemG();
+		if (cur) this.finishItem(cur, true);
+	}
+
+	dropTarget =
+		(t: DropTarget): Attachment<HTMLElement> =>
+		(el) => {
+			this.els.set(t.key, { el, target: t });
+			return () => {
+				if (this.els.get(t.key)?.el === el) this.els.delete(t.key);
+			};
+		};
 
 	autoScroll(mode: C.EventCalendarScrollMode): Attachment<HTMLElement> {
 		return (el) =>
@@ -781,88 +818,9 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		};
 	}
 
-	private hitDrop = (p: DndPayload) => this.targetAt(p.x, p.y) ?? this.dropData(p.targets) ?? null;
-
-	private onDragStart(p: DndPayload) {
-		const src = this.readSrc(p.data);
-		if (!src) return;
-		const ext = src.kind === 'external';
-		let occ: Occ<T> | null;
-		if (ext) {
-			const tz = this.c.timeZone;
-			const it = src.item;
-			void this.c.getCandidateOccurrences([it]);
-			occ = {
-				key: `external:${this.c.instanceId}:${++this.extSeq}:${it.id}`,
-				item: it,
-				start: it.allDay ? D.startOfZonedDay(it.start, tz) : it.start,
-				end: it.allDay ? D.startOfZonedDay(it.end, tz) : it.end,
-				allDay: it.allDay === true,
-				isRecurring: it.recurrence !== undefined,
-				originalStart: it.start instanceof Date ? new Date(it.start) : it.start
-			};
-		} else occ = this.c.getOccurrence(src.occKey);
-		const op = ext ? 'move' : src.op;
-		if (!occ || (!ext && !this.canItem(occ, op))) return;
-		this.resetPtrSlot();
-		this.pubKey = null;
-		this.gesture = this.mkItemG(
-			op,
-			ext ? 'external-drop' : op === 'move' ? 'drag' : op,
-			'pointer',
-			occ,
-			ext ? { px: p.x, py: p.y } : { px: p.x, py: p.y, ...src.meta }
-		);
-		if (!ext) this.startScroll();
-		this.updateItem(this.hitDrop(p), p.x, p.y);
-	}
-
-	private onDrag(p: DndPayload) {
-		const a = this.itemG();
-		if (!a) return;
-		const fb = this.dropData(p.targets);
-		if (a.source === 'external-drop' && !a.tKey && !fb && this.dRaf === null) return;
-		this.pDrag = { fb, x: p.x, y: p.y };
-		if (this.dRaf !== null) return;
-		this.dRaf = requestAnimationFrame(() => {
-			this.dRaf = null;
-			const d = this.pDrag;
-			this.pDrag = null;
-			if (!d) return;
-			this.updateItem(this.targetAt(d.x, d.y) ?? d.fb ?? null, d.x, d.y);
-			const g = this.itemG();
-			if (g && g.source !== 'external-drop') this.startScroll();
-		});
-	}
-
-	private onDrop(p: DndPayload) {
-		this.clearDragRaf();
-		this.stopScroll();
-		const a = this.itemG();
-		if (!a) return;
-		this.supKey = a.occ.key;
-		setTimeout(() => {
-			if (this.supKey === a.occ.key) this.supKey = null;
-		}, 0);
-		if (p.cancelled) {
-			this.gesture = this.pubKey = null;
-			if (a.source !== 'external-drop' || a.tKey)
-				this.c.a11y.onStatus({ type: 'cancel', source: a.source, item: a.occ.item });
-			return;
-		}
-		this.updateItem(this.hitDrop(p), p.x, p.y);
-		if (this.stale()) return;
-		const cur = this.itemG();
-		if (cur) this.finishItem(cur, true);
-	}
-
 	private updateItem(t: DropTarget | null, px: number, py: number) {
 		const a = this.itemG();
 		if (!a) return;
-		if (a.source === 'external-drop') {
-			if (t) this.startScroll();
-			else this.stopScroll();
-		}
 		if (!t) {
 			if (isRejInv(a.res, a.tKey)) {
 				this.gesture = { ...a, px, py };
@@ -943,15 +901,6 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		this.c.a11y.onStatus(ok ? { type: 'proposal', item: p.item } : { type: 'invalid' });
 	}
 
-	private readSrc = (d: DndData): IntSrc | { kind: 'external'; item: Item<T> } | null =>
-		d.mark === EXT_MARK && d.item && typeof d.item === 'object' && !Array.isArray(d.item)
-			? { kind: 'external', item: d.item as Item<T> }
-			: d.mark === MARK && d.calId === this.c.instanceId
-				? (d.src as IntSrc)
-				: null;
-	private dropData = (ts: DndData[]) =>
-		ts.find((r) => r.mark === MARK && r.calId === this.c.instanceId)?.target as
-			DropTarget | undefined;
 	private elTarget = (el: HTMLElement) =>
 		this.els.get(el.dataset.eventCalendarTargetKey ?? '')?.target ?? null;
 
@@ -1004,29 +953,28 @@ export class EventCalendarInteractionsController<T extends object, R extends obj
 		this.c.a11y.onStatus({ type: 'invalid' });
 	}
 
+	/** Scrolls near an edge, and aims again when the calendar moves under a pointer at rest. */
 	private startScroll() {
-		if (this.scRaf !== null) return;
-		const tick = () => {
-			this.scRaf = null;
-			const a = this.gesture;
-			if (a?.mode !== 'pointer') return;
-			if (!edgeScroll(this.scMode === 'page' ? null : this.scEl, a.px, a.py)) return;
-			if (a.kind === 'slot-create') this.moveSlotPtr(a.px, a.py);
-			else this.updateItem(this.targetAt(a.px, a.py), a.px, a.py);
-			const cur = this.gesture;
-			if (
-				cur &&
-				(cur.kind === 'slot-create' || cur.source !== 'external-drop' || cur.tKey) &&
-				!this.scRaf
-			)
-				this.scRaf = requestAnimationFrame(tick);
-		};
-		this.scRaf = requestAnimationFrame(tick);
+		this.stopDrag ??= dragSession({
+			element: () => this.scEl ?? document.body,
+			pointer: () => {
+				const a = this.gesture;
+				const away = a?.source === 'external-drop' && !a.tKey;
+				return !a || away ? [null, null] : [a.px, a.py];
+			},
+			onScroll: () => {
+				const a = this.gesture;
+				if (a?.mode !== 'pointer') return;
+				if (a.kind === 'slot-create') this.moveSlotPtr(a.px, a.py);
+				else if (a.source === 'external-drop') this.moveItem(a.px, a.py);
+				else this.updateItem(this.targetAt(a.px, a.py), a.px, a.py);
+			}
+		});
 	}
 
 	private stopScroll() {
-		if (this.scRaf !== null) cancelAnimationFrame(this.scRaf);
-		this.scRaf = null;
+		this.stopDrag?.();
+		this.stopDrag = null;
 	}
 }
 
@@ -1039,6 +987,7 @@ const PLACE_FMT: Intl.DateTimeFormatOptions = {
 	minute: '2-digit',
 	timeZoneName: 'shortOffset'
 };
+const OCC_PARTS = '[data-occurrence-key]';
 const OP_KEY: Record<string, ItemOp> = { m: 'move', s: 'resize-start', e: 'resize-end' };
 const OP_ACT = {
 	move: 'eventCalendarMoveAction',
@@ -1158,23 +1107,12 @@ export class EventCalendarA11y<
 		this.pOcc = this.oKey;
 	}
 
-	pickTarget(t: DropTarget) {
-		const k = this.assisted?.occ.key;
-		if (!this.c.interaction.pickAssistTarget(t)) return false;
-		if (!this.c.interaction.gesture && k) this.focusOcc(k);
-		return true;
-	}
-
 	onItemKey(e: KeyboardEvent, occ: Occ<T>, allowResize = true, resId?: string, allowMove = true) {
 		if (modKey(e)) return false;
 		const [g, inter, k] = [this.assisted, this.c.interaction, e.key];
 		if (!g) {
 			const op = OP_KEY[k.toLowerCase()];
-			if (
-				!op ||
-				(op === 'move' ? !allowMove : !allowResize) ||
-				!inter.startAssist(occ, op, 'keyboard', resId)
-			)
+			if (!op || (op === 'move' ? !allowMove : !allowResize) || !inter.startAssist(occ, op, resId))
 				return false;
 			this.oKey = occ.key;
 			e.preventDefault();
@@ -1232,7 +1170,7 @@ export class EventCalendarA11y<
 		const [day, tt, v] = [this.focusedDay, this.tAnchor, this.life];
 		this.oKey = this.pOcc = null;
 		void tick().then(() => {
-			if (v !== this.life) return;
+			if (v !== this.life || !canMoveFocus(OCC_PARTS)) return;
 			if (this.view === 'month' || this.view === 'agenda') {
 				const d =
 					this.view === 'agenda'
@@ -1438,10 +1376,11 @@ export class EventCalendarA11y<
 		const k = this.oKey;
 		if (this.prevCtx && this.prevCtx !== ctx && k) {
 			const occ = idx.getOccurrence(k);
-			if (occ) {
+			if (!occ) this.onOccRemoved(k);
+			else if (canMoveFocus(OCC_PARTS)) {
 				this.focusOcc(occ.key);
 				this.ann.announce(this.c.messages.eventCalendarFocusRestored(occ.item.title));
-			} else this.onOccRemoved(k);
+			}
 		}
 		this.prevCtx = ctx;
 		if (k && !idx.getOccurrence(k)) this.onOccRemoved(k);
@@ -1457,10 +1396,7 @@ export class EventCalendarA11y<
 		}
 		this.ann.announce(
 			s.type === 'mode'
-				? (s.source === 'keyboard' ? m.eventCalendarKeyboardMode : m.eventCalendarPointerMode)(
-						m[OP_ACT[s.operation]],
-						s.occurrence.item.title
-					)
+				? m.eventCalendarKeyboardMode(m[OP_ACT[s.operation]], s.occurrence.item.title)
 				: s.type === 'proposal'
 					? m.eventCalendarProposedPlacement(this.placeLabel(s.item))
 					: s.type === 'invalid'

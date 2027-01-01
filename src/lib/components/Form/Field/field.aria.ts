@@ -168,3 +168,19 @@ export const resolveControlId = (
 	const attrId = (attrs as { id?: unknown } | null | undefined)?.id;
 	return typeof attrId === 'string' && attrId !== '' ? attrId : generated;
 };
+
+/** Input types that take typed text: the browser honours their `readonly` attribute. */
+export const TEXT_ENTRY_INPUT_TYPES: ReadonlySet<string> = new Set([
+	'date',
+	'datetime-local',
+	'email',
+	'month',
+	'number',
+	'password',
+	'search',
+	'tel',
+	'text',
+	'time',
+	'url',
+	'week'
+]);

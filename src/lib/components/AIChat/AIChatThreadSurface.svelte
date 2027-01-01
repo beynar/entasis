@@ -51,26 +51,14 @@
 		tool,
 		marker,
 		suggestionsRegion,
-		toc,
-		showToc = false,
 		tocSide = 'right',
-		density,
-		messageSize = 'normal',
-		messageVariant = 'minimal',
-		messageColor,
-		showFollowUps = true,
-		showError = true,
-		messageActions,
-		messageActionsVisibility,
 		messageCopyable = true,
 		messageEditable = true,
 		messageRetryable = true,
-		onMessageCopy,
-		onMessageEdit,
-		onMessageRetry,
 		onSelect,
 		onComposerFocus,
-		theme
+		theme,
+		...threadProps
 	}: Props<TMessage> = $props();
 
 	const hasCustomEmpty = $derived(
@@ -116,22 +104,11 @@
 	</div>
 {:else}
 	<AIThread
-		{showToc}
+		{...threadProps}
 		{tocSide}
-		{density}
-		{messageSize}
-		{messageVariant}
-		{messageColor}
-		{showFollowUps}
-		{showError}
-		{messageActions}
-		{messageActionsVisibility}
 		{messageCopyable}
 		{messageEditable}
 		{messageRetryable}
-		{onMessageCopy}
-		{onMessageEdit}
-		{onMessageRetry}
 		renderAskUserQuestion={false}
 		suggestions={suggestionsRegion ? [] : conversation.suggestions}
 		onSelect={selectSuggestion}
@@ -139,7 +116,6 @@
 		message={message ? renderMessage : undefined}
 		tool={tool ? renderTool : undefined}
 		marker={marker ? renderMarker : undefined}
-		{toc}
 		class={classes.thread()}
 	/>
 {/if}

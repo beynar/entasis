@@ -110,7 +110,7 @@
 
 <DocPage
 	title="Dnd list"
-	subtitle="Two attachments that make any children of a container draggable, sortable, and droppable across lists — built on Pragmatic drag and drop."
+	subtitle="Two attachments that make any children of a container draggable, sortable, and droppable across lists."
 	features={[
 		'list + item attachments, nothing else',
 		'Cross-list accept/reject by list id',

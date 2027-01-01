@@ -1,5 +1,5 @@
 <script lang="ts">
-	import createGlobe from 'cobe';
+	import createGlobe, { type COBEOptions } from 'cobe';
 	import { Spring } from 'svelte/motion';
 	import { untrack } from 'svelte';
 	import { createPointerDrag } from '$lib/utils/pointerDrag.js';
@@ -87,8 +87,13 @@
 		) as [number, number];
 	};
 
-	// Rotate the globe so a lat/lng faces the viewer. Pins until the next drag.
+	// Rotate the globe so a lat/lng faces the viewer. Pins until the next drag. What dragging added
+	// becomes part of the angles the globe eases from, or it would stop that far from the target.
 	const scrollToCoordinate = (latitude: number, longitude: number) => {
+		phi += (dragX.current * dragSpeed) / 100;
+		currentTheta += (dragY.current * dragSpeed) / 100;
+		dragX.set(0, { instant: true });
+		dragY.set(0, { instant: true });
 		pinned = [Math.PI - ((longitude * Math.PI) / 180 - Math.PI / 2), (latitude * Math.PI) / 180];
 	};
 	// Publish the imperative handle on the write-only bindable prop; the identity guard
@@ -100,9 +105,27 @@
 
 	const globe = (canvas: HTMLCanvasElement) => {
 		return untrack(() => {
-			const rect = canvas.getBoundingClientRect();
-			const dpr = devicePixelRatio ?? (globalThis.devicePixelRatio || 1);
-			const size = Math.max(rect.width, rect.height) * dpr;
+			// In CSS pixels: cobe multiplies by the device pixel ratio itself.
+			const readSize = () => Math.max(canvas.offsetWidth, canvas.offsetHeight);
+			let size = readSize();
+			let resized = false;
+			const resizeObserver = new ResizeObserver(() => {
+				resized = true;
+			});
+			resizeObserver.observe(canvas);
+
+			// What the globe takes as given. Those that changed since the last frame go to cobe.
+			const readOptions = () => ({
+				diffuse,
+				scale,
+				mapSamples,
+				mapBrightness,
+				mapBaseBrightness,
+				opacity,
+				markers,
+				offset
+			});
+			let applied = readOptions();
 
 			const computeDark = () => (dark >= 0 ? dark : themeState.resolvedTheme === 'dark' ? 1 : 0);
 
@@ -119,15 +142,9 @@
 				phi: phiProp,
 				theta: thetaProp,
 				dark: cachedDark,
-				diffuse,
-				scale,
-				mapSamples,
-				mapBrightness,
-				mapBaseBrightness,
-				opacity,
-				markers,
+				...applied,
 				offset: resolveOffset(offset, size),
-				devicePixelRatio: dpr,
+				devicePixelRatio: devicePixelRatio ?? (globalThis.devicePixelRatio || 1),
 				baseColor: resolveColor(cachedBase),
 				markerColor: resolveColor(cachedMarker),
 				glowColor: resolveColor(cachedGlow)
@@ -135,14 +152,28 @@
 
 			// createGlobe drew the initial frame — reveal it now (fade in) rather than waiting on the
 			// rAF loop, which is paused in hidden/background tabs. setTimeout fires there; rAF doesn't.
-			setTimeout(() => {
+			const reveal = setTimeout(() => {
 				ready = true;
 				onReady?.();
 			}, 0);
 
 			const doublePi = Math.PI * 2;
 			let raf = requestAnimationFrame(function render() {
-				const update: Record<string, unknown> = {};
+				const update: Partial<COBEOptions> = {};
+				const options = readOptions();
+				for (const key of Object.keys(options) as (keyof typeof options)[]) {
+					if (options[key] !== applied[key]) Object.assign(update, { [key]: options[key] });
+				}
+				const nextSize = resized ? readSize() : size;
+				resized = false;
+				if (nextSize && nextSize !== size) {
+					size = nextSize;
+					update.width = update.height = size;
+				}
+				if (options.offset !== applied.offset || update.width) {
+					update.offset = resolveOffset(options.offset, size);
+				}
+				applied = options;
 				const themeChanged = themeState.resolvedTheme !== cachedTheme;
 
 				// Re-resolve colors on prop or theme change (theme changes their token values).
@@ -168,23 +199,25 @@
 				// Rotation: ease toward a pinned coordinate, else auto-rotate while not dragging.
 				if (pinned) {
 					const [targetPhi, targetTheta] = pinned;
-					const distPos = (targetPhi - phi + doublePi) % doublePi;
-					const distNeg = (phi - targetPhi + doublePi) % doublePi;
+					const distPos = (((targetPhi - phi) % doublePi) + doublePi) % doublePi;
+					const distNeg = (doublePi - distPos) % doublePi;
 					phi += distPos < distNeg ? distPos * 0.08 : -distNeg * 0.08;
 					currentTheta = currentTheta * 0.92 + targetTheta * 0.08;
 				} else if (pointerId === null) {
 					phi += autoRotate / 100;
 				}
 
-				update.phi = phi + dragX.current / (100 / dragSpeed);
-				update.theta = currentTheta + dragY.current / (100 / dragSpeed);
+				update.phi = phi + (dragX.current * dragSpeed) / 100;
+				update.theta = currentTheta + (dragY.current * dragSpeed) / 100;
 
 				instance.update(update);
 				raf = requestAnimationFrame(render);
 			});
 
 			return () => {
+				clearTimeout(reveal);
 				cancelAnimationFrame(raf);
+				resizeObserver.disconnect();
 				instance.destroy();
 			};
 		});

@@ -36,7 +36,7 @@
 	const config = $derived(model.getColumnConfig(column.id));
 	const t = $derived(useScopedI18n(I18N));
 	// The fields have no visible label, so the column name carries their accessible name.
-	const columnName = $derived(typeof config?.header === 'string' ? config.header : column.id);
+	const columnName = $derived(model.getColumnTitle(column.id));
 	const value = $derived(model.state.columnFilters.find((entry) => entry.id === column.id)?.value);
 	const active = $derived(
 		Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== ''
