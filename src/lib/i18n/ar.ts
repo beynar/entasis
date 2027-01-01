@@ -452,6 +452,7 @@ export const ar: Messages = {
 	fitToWidth: 'ملاءمة العرض',
 	exitFullscreen: 'الخروج من ملء الشاشة',
 	downloadSvg: 'تنزيل SVG',
+	formEditorFailed: 'تعذّر تحميل المحرر.',
 	formStep: (index: string | number) => `الخطوة ${index}`,
 	progress: 'التقدم',
 	settings: 'الإعدادات',
@@ -699,6 +700,7 @@ export const ar: Messages = {
 	markdownImageNoDescription: 'بلا وصف',
 	markdownPreviousSource: 'المصدر السابق',
 	markdownNextSource: 'المصدر التالي',
+	markdownFootnote: (label: string) => `حاشية ${label}`,
 	// محرّر الذكاء الاصطناعي
 	aiComposerPlaceholder: 'اسأل أي شيء...',
 	aiComposerSend: 'إرسال الرسالة',

@@ -490,6 +490,7 @@ export const zoomToFit = 'Zoom to fit';
 export const fitToWidth = 'Fit to width';
 export const exitFullscreen = 'Exit fullscreen';
 export const downloadSvg = 'Download SVG';
+export const formEditorFailed = 'The editor could not be loaded.';
 export const formStep = (index: string | number) => `Step ${index}`;
 export const progress = 'Progress';
 export const settings = 'Settings';
@@ -751,6 +752,7 @@ export const markdownImageBlocked = 'Image blocked';
 export const markdownImageNoDescription = 'no description';
 export const markdownPreviousSource = 'Previous source';
 export const markdownNextSource = 'Next source';
+export const markdownFootnote = (label: string) => `Footnote ${label}`;
 // AI composer
 export const aiComposerPlaceholder = 'Ask anything...';
 export const aiComposerSend = 'Send message';

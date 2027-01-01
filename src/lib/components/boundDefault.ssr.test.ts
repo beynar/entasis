@@ -136,3 +136,28 @@ describe('bound defaults on the server', () => {
 		15_000
 	);
 });
+
+// Their frame has bindings of its own (`RichTextInputFrame`, `JsonEditorFrame`): a default one of
+// them wrote would draw the whole input a second time, editor included.
+test.each<Case>([
+	['RichTextInput', './RichTextInput/RichTextInput.svelte'],
+	['JsonEditor', './Form/JsonEditor/JsonEditor.svelte'],
+	[
+		'JsonEditor with a schema',
+		'./Form/JsonEditor/JsonEditor.svelte',
+		{ schema: { type: 'object', properties: { on: { default: true } } } }
+	]
+])('%s draws itself once', async (_, path, props) => {
+	let drawn = 0;
+	const description = createRawSnippet(() => ({
+		render: () => {
+			drawn += 1;
+			return '<i>Once</i>';
+		}
+	}));
+	const component = await load(path);
+	const given = { label: 'L', ...props, description };
+	const { body } = await serverRender(component, given, undefined, 'api');
+	expect(body).toContain('<i>Once</i>');
+	expect(drawn).toBe(1);
+});

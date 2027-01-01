@@ -6,6 +6,18 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Form, MultiStepForm, Ask**: the editors of `rich-text` and `json` inputs are no longer part of every form. The page fetches them with the first form that has one, hidden fields and later steps included, and keeps them for the next ones. Every other form loads about 100 KB less, compressed. The label, the value, `required` and the room the editor takes are there from the start, and the server still draws the whole editor, so nothing moves when it arrives. A submit that comes first waits for the `json` editor to check its schema. `RichTextInput` and `JsonEditor` used on their own have not changed.
+- **Form**: in a test, a `rich-text` or `json` input is ready a moment after the form. Wait for it, with `await screen.findByRole('textbox')` for instance.
+- **ColorInput, ColorPicker, Map**: `colorizr`, which only the server uses there, is out of the browser's code with every version of Vite. 0.43.0 took it out with Vite 8.4 only.
+
+### Fixed
+
+- **PopupMenu**: the first press on a trigger with `{@attach popover.trigger}` opens the menu even when the menu's code arrives right after it. The press was lost then, mostly for a click without a pointer over the trigger first: a screen reader, a script, a test.
+- **PopupMenu**: a trigger whose own `onclick` calls `popover.open()` or `popover.toggle()` opens a menu that is still being fetched, instead of taking the request back.
+- **Markdown**: the bubble of a footnote is named "Footnote 1" for a screen reader, in the 8 languages, instead of "1".
+
 ## 0.44.0 — 2027-01-01
 
 ### Added

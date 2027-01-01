@@ -464,6 +464,7 @@ export const de: Messages = {
 	fitToWidth: 'An Breite anpassen',
 	exitFullscreen: 'Vollbild beenden',
 	downloadSvg: 'SVG herunterladen',
+	formEditorFailed: 'Der Editor konnte nicht geladen werden.',
 	formStep: (index: string | number) => `Schritt ${index}`,
 	progress: 'Fortschritt',
 	settings: 'Einstellungen',
@@ -719,6 +720,7 @@ export const de: Messages = {
 	markdownImageNoDescription: 'ohne Beschreibung',
 	markdownPreviousSource: 'Vorherige Quelle',
 	markdownNextSource: 'Nächste Quelle',
+	markdownFootnote: (label: string) => `Fußnote ${label}`,
 	// KI-Eingabe
 	aiComposerPlaceholder: 'Frag mich etwas...',
 	aiComposerSend: 'Nachricht senden',

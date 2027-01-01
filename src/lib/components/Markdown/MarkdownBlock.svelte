@@ -197,7 +197,7 @@
 {#snippet footnote(token: FootnoteRef)}
 	{#if token.label !== 'streamdown:footnote'}
 		{@const label = token.label.replace('^', '')}
-		<MarkdownNote {label} class={styles.footnoteRef.base} style={arrival()}>
+		<MarkdownNote label={labels.footnote(label)} class={styles.footnoteRef.base} style={arrival()}>
 			{#snippet mark()}{label}{/snippet}
 			{#snippet children(popover)}
 				{#if snippets.footnotePopover}

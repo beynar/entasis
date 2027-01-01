@@ -9,6 +9,7 @@
 		markdownCaution: en.markdownCaution,
 		markdownCopyTable: en.markdownCopyTable,
 		markdownDownloadTable: en.markdownDownloadTable,
+		markdownFootnote: en.markdownFootnote,
 		markdownImageBlocked: en.markdownImageBlocked,
 		markdownImageNoDescription: en.markdownImageNoDescription,
 		markdownImportant: en.markdownImportant,
@@ -42,6 +43,7 @@
 	const labels: MarkdownLabels = $derived({
 		taskComplete: t.taskComplete,
 		taskIncomplete: t.taskIncomplete,
+		footnote: t.markdownFootnote,
 		alert: {
 			note: t.markdownNote,
 			tip: t.markdownTip,

@@ -43,6 +43,14 @@ validation path.
 Value-bearing Form entries use `type: 'field'`, `fieldType`, and a `snippet` receiving `FieldState`.
 `type: 'custom'` remains display-only. Use `field.setValue` for accepted control edits; parent
 updates remain silent. Defaults initialize state once and must survive parent prop spreads.
+`RichTextInput` and `JsonEditor` are each a frame (`*Frame.svelte`: field, label, value, validation)
+around an editor (`RichTextInputEditor.svelte`, `JsonEditorBody.svelte`). Form renders the frames and
+fetches the editors through `form.editors.ts`; the server has them at once, through the `#form-editors`
+import of package.json, which gives a browser an empty file. `sourceImports` (`vite.config.ts`) does
+the same from source, and `check:bundle-absent` refuses any other static import of them. What only
+the server needs goes through such an import (`#color-names` too), never behind `if (!BROWSER)`: some
+bundlers leave the import in the browser's code. Its `default` stays an object, or svelte-package
+rewrites the import to a path.
 App-defined input types are named, serializable entries: apps type them by augmenting
 `FormInputRegistry` in `entasis/form` and supply the component with `registerFormInputs`. They
 render through the same FieldState path as `type: 'field'`, in Form and in `ask()`.

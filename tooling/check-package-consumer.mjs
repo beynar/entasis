@@ -1,7 +1,7 @@
 // Compiles every block against the packaged `dist` the way a real consumer would, and
 // checks that every bare module `dist` imports is one that consumer's install provides.
 // Documentation code fences are checked separately by `check-doc-fences.mjs`.
-import { cp, mkdir, readFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
 import { createConsumerFixture, listFiles, repositoryRoot } from './consumer-fixture.mjs';
@@ -84,6 +84,13 @@ const declared = new Set([
 	'entasis',
 	'svelte'
 ]);
+// A `#` import is the package's own: each file its package.json entry names has to be in `dist`.
+const filesOf = (target) =>
+	typeof target === 'string' ? [target] : Object.values(target).flatMap(filesOf);
+for (const [name, target] of Object.entries(manifest.imports ?? {})) {
+	for (const file of filesOf(target)) await access(path.join(repositoryRoot, file));
+	declared.add(name);
+}
 const optionalPeers = new Set(
 	Object.entries(manifest.peerDependenciesMeta ?? {})
 		.filter(([, meta]) => meta?.optional)

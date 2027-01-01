@@ -1,7 +1,7 @@
 <script lang="ts" generics="I extends FormInputs">
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
-	import { getContext } from 'svelte';
+	import { getContext, untrack } from 'svelte';
 	import { useCardTheme } from '$lib/components/Card/card.theme.js';
 	import Slot from '$lib/components/Slot/Slot.svelte';
 	import { cx } from '$lib/utils/cva/index.js';
@@ -13,6 +13,7 @@
 	import { useFormTheme } from './form.theme.js';
 	import { useForm, type FormState } from './form.state.svelte.js';
 	import { useWebMCPExposure } from '$lib/utils/webmcp/webmcp.exposure.svelte.js';
+	import { fetchFormEditors } from './form.editors.js';
 	import { isRegisteredFormInput } from './form.registry.js';
 	import { formCardSurfaceContextKey, type FormCardSurfaceContext } from './form.context.js';
 	import FieldGroup from '../Field/FieldGroup.svelte';
@@ -90,6 +91,7 @@
 		}
 	});
 	if (form !== formState) form = formState;
+	untrack(() => fetchFormEditors(inputs));
 	useWebMCPExposure(
 		() => import('./form.webmcp.js'),
 		{

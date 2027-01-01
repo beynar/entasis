@@ -453,6 +453,7 @@ export const ja: Messages = {
 	fitToWidth: '幅に合わせる',
 	exitFullscreen: '全画面を終了',
 	downloadSvg: 'SVG をダウンロード',
+	formEditorFailed: 'エディターを読み込めませんでした。',
 	formStep: (index: string | number) => `ステップ ${index}`,
 	progress: '進行状況',
 	settings: '設定',
@@ -697,6 +698,7 @@ export const ja: Messages = {
 	markdownImageNoDescription: '説明なし',
 	markdownPreviousSource: '前の出典',
 	markdownNextSource: '次の出典',
+	markdownFootnote: (label: string) => `脚注 ${label}`,
 	// AI コンポーザー
 	aiComposerPlaceholder: '何でも聞いてください...',
 	aiComposerSend: 'メッセージを送信',

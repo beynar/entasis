@@ -462,6 +462,7 @@ export const fr: Messages = {
 	fitToWidth: 'Ajuster à la largeur',
 	exitFullscreen: 'Quitter le plein écran',
 	downloadSvg: 'Télécharger le SVG',
+	formEditorFailed: 'L’éditeur n’a pas pu être chargé.',
 	formStep: (index: string | number) => `Étape ${index}`,
 	progress: 'Progression',
 	settings: 'Paramètres',
@@ -718,6 +719,7 @@ export const fr: Messages = {
 	markdownImageNoDescription: 'sans description',
 	markdownPreviousSource: 'Source précédente',
 	markdownNextSource: 'Source suivante',
+	markdownFootnote: (label: string) => `Note de bas de page ${label}`,
 	// Compositeur IA
 	aiComposerPlaceholder: 'Posez votre question...',
 	aiComposerSend: 'Envoyer le message',

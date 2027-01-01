@@ -47,6 +47,22 @@
 		"docs/components",
 		"skills"
 	],
+	"imports": {
+		"#color-names": {
+			"browser": "./dist/components/Form/ColorPicker/parseColor.names.browser.js",
+			"default": {
+				"types": "./dist/components/Form/ColorPicker/parseColor.names.server.d.ts",
+				"default": "./dist/components/Form/ColorPicker/parseColor.names.server.js"
+			}
+		},
+		"#form-editors": {
+			"browser": "./dist/components/Form/Form/form.editors.browser.js",
+			"default": {
+				"types": "./dist/components/Form/Form/form.editors.server.d.ts",
+				"default": "./dist/components/Form/Form/form.editors.server.js"
+			}
+		}
+	},
 	"sideEffects": [
 		"**/*.css",
 		"**/*.styles.js"

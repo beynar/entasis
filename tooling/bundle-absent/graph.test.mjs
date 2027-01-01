@@ -205,7 +205,7 @@ test('MapLibre and intl-tel-input are never imported, statically or dynamically'
 			assert.deepEqual(cdn.problems, [], 'a CDN URL is not a bundled module');
 		}
 	);
-	assert.equal(absentRules.length, 11);
+	assert.equal(absentRules.length, 13);
 });
 
 test('the dialog backdrop and the tooltip surface are imported by their owners only', async () => {
@@ -275,6 +275,25 @@ test('the loading overlay and the theme transitions are imported dynamically', a
 			);
 		}
 	);
+});
+
+test('Form reaches its rich text and JSON editors through import() and `#form-editors`', async () => {
+	const form = (editors) => ({
+		'components/Form/Form/index.js': "import './form.editors.js';",
+		'components/Form/Form/form.editors.js': `import { RichTextInputEditor } from '${editors}';\nexport const load = () => import('../../RichTextInput/RichTextInputEditor.svelte');`,
+		'components/Form/Form/form.editors.server.js':
+			"export { default as RichTextInputEditor } from '../../RichTextInput/RichTextInputEditor.svelte';",
+		'components/RichTextInput/RichTextInputEditor.svelte': '<div></div>'
+	});
+	const entry = 'components/Form/Form/index.js';
+	await fixture(form('#form-editors'), async (root) => {
+		const { problems } = await checkEntry(path.join(root, entry), root);
+		assert.deepEqual(problems, []);
+	});
+	await fixture(form('./form.editors.server.js'), async (root) => {
+		const { problems } = await checkEntry(path.join(root, entry), root);
+		assert.match(problems.join(), /A form fetches .*form\.editors\.server\.js \(static import\)/);
+	});
 });
 
 test('DocumentEditor reaches its collaborative half only through import()', async () => {

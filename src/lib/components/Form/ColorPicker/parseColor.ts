@@ -1,6 +1,5 @@
 // Reads any CSS color the color fields take: hex, rgb(), hsl(), oklab(), oklch() and names.
-import { BROWSER } from 'esm-env';
-import { isValidColor, parseCSS } from 'colorizr';
+import { parseColorName } from '#color-names';
 
 export type Rgb = { r: number; g: number; b: number };
 /** `alpha` is left out when the color does not say it, or says it is opaque. */
@@ -77,7 +76,7 @@ let canvas: CanvasRenderingContext2D | null | undefined;
 function parseName(name: string): ParsedColor | null {
 	if (!/^[a-z]+$/i.test(name)) return null;
 	if (name.toLowerCase() === 'transparent') return { r: 0, g: 0, b: 0, alpha: 0 };
-	if (!BROWSER) return isValidColor(name) ? parseCSS(name, 'rgb') : null;
+	if (parseColorName) return parseColorName(name);
 	canvas ??= document.createElement('canvas').getContext('2d');
 	if (!canvas) return null;
 	const read = (before: string) => {

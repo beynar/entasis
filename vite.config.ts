@@ -1,4 +1,5 @@
 import type { BackgroundProps } from './src/lib/components/Background/background.props.js';
+import type { FormInputs } from './src/lib/components/Form/Form/form.js';
 import type { ThemeDesignTokenMap } from './src/lib/components/Theme/theme.designTokens.js';
 import font from '@svelte-plugin/font';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,6 +9,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import type { BrowserCommandContext } from 'vitest/node';
 import { entasisPropsDocs } from './tooling/props-docs/plugin.js';
+import { sourceImports } from './tooling/source-imports/plugin.js';
 import { entasisStructureDocs } from './tooling/structure-docs/plugin.js';
 import { componentAliases } from './src/lib/generated/componentAliases.js';
 import { svelteOptions } from './svelte.options.js';
@@ -73,6 +75,7 @@ export default defineConfig(async ({ mode }) => ({
 			]
 		}),
 		tailwindcss(),
+		sourceImports(),
 		sveltekit({
 			...svelteOptions,
 			adapter: adapter(),
@@ -149,6 +152,12 @@ export default defineConfig(async ({ mode }) => ({
 									typeof import('./src/lib/testing/hydrationForm.test-helper.js')
 								>('/src/lib/testing/hydrationForm.test-helper.ts');
 								return renderForm();
+							},
+							async renderFormEditors({ project }: BrowserCommandContext, inputs: FormInputs) {
+								const { renderFormEditors } = await project.import<
+									typeof import('./src/lib/components/Form/Form/form.editors.test-helper.js')
+								>('/src/lib/components/Form/Form/form.editors.test-helper.ts');
+								return renderFormEditors(inputs);
 							},
 							async renderBackground(
 								{ project }: BrowserCommandContext,

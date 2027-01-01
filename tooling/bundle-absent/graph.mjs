@@ -46,6 +46,23 @@ export const absentRules = [
 		allowFrom: [/\/Theme\/index\.(js|ts)$/]
 	},
 	{
+		name: 'A form fetches its rich text and JSON editors with the first field that needs one',
+		// Form holds their frames and reaches the editors through `form.editors.ts`, dynamically in a
+		// browser and through `#form-editors` on the server. A static import would put both, and
+		// edytor with them, in every page that has a form. Nothing names the server's module by its
+		// path: that is what the package holds when svelte-package rewrites the `#` import.
+		file: /\/(?:RichTextInputEditor|JsonEditorBody)\.svelte$|\/form\.editors\.server\.(?:js|ts)$/,
+		allowFrom: [/\/RichTextInput\/RichTextInput\.svelte$/, /\/JsonEditor\/JsonEditor\.svelte$/]
+	},
+	{
+		name: 'A browser reads the names of colors itself, without colorizr',
+		// The color fields ask a canvas. The server has colorizr through `#color-names`, never by the
+		// path of its module; the Tailwind plugin computes its palettes with it, at build time.
+		file: /\/parseColor\.names\.server\.(?:js|ts)$/,
+		package: 'colorizr',
+		allowFrom: [/\/tailwind\/colors\.(js|ts)$/]
+	},
+	{
 		name: "DocumentEditor's collaborative half loads only with `collaboration`",
 		// DocumentEditor imports `documentEditor.collaboration.ts` (edytor's CollaborativeEdytor:
 		// Yjs, sync, presence) with `import()` once `collaboration` is set; the edytor rule below

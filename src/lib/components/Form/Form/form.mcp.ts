@@ -427,6 +427,12 @@ Errors fade and grow in; reduced motion and the Theme motion tokens apply (the f
 
 text, email, url, password, number, rating, voice, signature, address, slider, slider-range, textarea, rich-text, select, select-multiple, combobox, radio, checkboxes, checkbox, switch, phone, calendar, calendar-range, date, datetime, color, file, files, tag-group, tag, keyvalue, json, pin, and time.
 
+The editors inside \`rich-text\` and \`json\` inputs are fetched after the form, with the first form
+that has one; a page without them never loads them. The label, the value, \`required\` and the room
+the editor takes are there from the start, the server draws the whole editor, and a submit waits
+for a \`json\` editor to check its schema. A test that mounts such a form waits for the editor before
+it uses it, with \`await screen.findByRole('textbox')\` for instance.
+
 Alternative displays are display: 'selector' for date and calendar-range, and display: 'picker' for color.
 
 field is the custom value-bearing entry. group, action, and custom are structural visual nodes rather than value-bearing input types.

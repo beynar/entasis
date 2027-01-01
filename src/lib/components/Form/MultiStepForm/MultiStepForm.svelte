@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts" generics="I extends MultiStepFormItems">
+	import { untrack } from 'svelte';
 	import { useDefaultDensity } from '$lib/components/Theme/theme.state.svelte.js';
 	import { stepFormTool } from './multiStepForm.webmcp.js';
 	import { createBindableValue } from '$lib/utils/state.svelte.js';
@@ -14,6 +15,7 @@
 	import type { MultiStepFormItems, MultiStepFormProps } from './multiStepForm.props.js';
 	import { useMultiStepFormTheme } from './multiStepForm.theme.js';
 	import Form from '../Form/Form.svelte';
+	import { fetchFormEditors } from '../Form/form.editors.js';
 	import Meter from '$lib/components/Meter/Meter.svelte';
 	import { MultiStepFormState } from './multiStepForm.state.svelte.js';
 	import Button from '$lib/components/Button/Button.svelte';
@@ -65,6 +67,9 @@
 		},
 		() => defaultValue
 	);
+
+	// A later step has its editors by the time it shows.
+	untrack(() => items.forEach((item) => fetchFormEditors(item.inputs)));
 
 	let form = new MultiStepFormState({
 		get steps() {

@@ -39,6 +39,7 @@ describe('notes and citations', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => dialog()?.querySelector('strong')?.textContent).toBe('note');
 		expect(mark.getAttribute('aria-expanded')).toBe('true');
+		await expect.element(dialog()).toHaveAccessibleName('Footnote 1');
 		expect(dialog()!.querySelectorAll('li')).toHaveLength(2);
 		// The bubble has its own padding: no margin on top of it.
 		expect(getComputedStyle(dialog()!.querySelector('p')!).marginTop).toBe('0px');

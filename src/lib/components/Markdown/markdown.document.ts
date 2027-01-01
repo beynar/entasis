@@ -12,6 +12,7 @@ export type MdxPayload = { token: MdxToken; children: Snippet; props: MdxAttribu
 export type MarkdownLabels = {
 	taskComplete: string;
 	taskIncomplete: string;
+	footnote: (label: string) => string;
 	alert: Record<'note' | 'tip' | 'important' | 'warning' | 'caution', string>;
 	controls: Record<
 		| 'table'

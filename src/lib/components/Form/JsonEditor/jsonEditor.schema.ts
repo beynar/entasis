@@ -138,7 +138,7 @@ export const matchesJsonType = (value: unknown, type: JsonType): boolean => {
 	return actual === type;
 };
 
-const schemaObject = (schema: JsonSchema | undefined): JsonSchemaObject =>
+export const schemaObject = (schema: JsonSchema | undefined): JsonSchemaObject =>
 	schema === undefined || schema === true ? {} : schema === false ? { not: {} } : schema;
 
 const decodePointer = (segment: string) =>

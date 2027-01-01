@@ -448,6 +448,7 @@ export const zh: Messages = {
 	fitToWidth: '适应宽度',
 	exitFullscreen: '退出全屏',
 	downloadSvg: '下载 SVG',
+	formEditorFailed: '无法加载编辑器。',
 	formStep: (index: string | number) => `步骤 ${index}`,
 	progress: '进度',
 	settings: '设置',
@@ -689,6 +690,7 @@ export const zh: Messages = {
 	markdownImageNoDescription: '无描述',
 	markdownPreviousSource: '上一个来源',
 	markdownNextSource: '下一个来源',
+	markdownFootnote: (label: string) => `脚注 ${label}`,
 	// AI 编辑器
 	aiComposerPlaceholder: '随便问点什么...',
 	aiComposerSend: '发送消息',

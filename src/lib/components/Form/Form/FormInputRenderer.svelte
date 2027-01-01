@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Density, Sizes } from '$lib/types/theme.js';
 	import type { FieldLabelPosition } from '../Field/field.js';
-	import RichTextInput from '../../RichTextInput/RichTextInput.svelte';
+	import RichTextInputFrame from '../../RichTextInput/RichTextInputFrame.svelte';
 	import AddressInput from '../AddressInput/AddressInput.svelte';
 	import CalendarInput from '../Calendar/CalendarInput.svelte';
 	import Checkbox from '../Checkbox/Checkbox.svelte';
@@ -12,7 +12,7 @@
 	import DateInput from '../DateInput/DateInput.svelte';
 	import DateSelectorInput from '../DateSelector/DateSelectorInput.svelte';
 	import FileInput from '../File/FileInput.svelte';
-	import JsonEditor from '../JsonEditor/JsonEditor.svelte';
+	import JsonEditorFrame from '../JsonEditor/JsonEditorFrame.svelte';
 	import KeyValueInput from '../KeyValueInput/KeyValueInput.svelte';
 	import NumberInput from '../NumberInput/NumberInput.svelte';
 	import PasswordInput from '../PasswordInput/Password.svelte';
@@ -31,6 +31,8 @@
 	import TextInput from '../TextInput/TextInput.svelte';
 	import TimeInput from '../TimeInput/TimeInput.svelte';
 	import VoiceInput from '../VoiceInput/VoiceInput.svelte';
+	import FormJsonEditor from './FormJsonEditor.svelte';
+	import FormRichTextEditor from './FormRichTextEditor.svelte';
 	import type { FormFieldInput, FormInputProps } from './form.js';
 	import { prepareInputProps } from './visibility.js';
 
@@ -82,7 +84,11 @@
 {:else if input.type === 'textarea'}
 	<TextArea {...inputProps as FormInputProps<'textarea'>} {name} />
 {:else if input.type === 'rich-text'}
-	<RichTextInput {...inputProps as FormInputProps<'rich-text'>} {name} />
+	<RichTextInputFrame
+		{...inputProps as FormInputProps<'rich-text'>}
+		{name}
+		editor={FormRichTextEditor}
+	/>
 {:else if input.type === 'select'}
 	<Select {...inputProps as FormInputProps<'select'>} density={inheritedDensity} {name} />
 {:else if input.type === 'select-multiple'}
@@ -137,7 +143,7 @@
 {:else if input.type === 'keyvalue'}
 	<KeyValueInput {...inputProps as FormInputProps<'keyvalue'>} {name} />
 {:else if input.type === 'json'}
-	<JsonEditor {...inputProps as FormInputProps<'json'>} {name} />
+	<JsonEditorFrame {...inputProps as FormInputProps<'json'>} {name} editor={FormJsonEditor} />
 {:else if input.type === 'pin'}
 	<PinInput {...inputProps as FormInputProps<'pin'>} {name} />
 {:else if input.type === 'masked'}
