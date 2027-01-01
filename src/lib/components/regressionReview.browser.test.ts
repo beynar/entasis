@@ -125,6 +125,9 @@ describe('JsonEditor rows', () => {
 	});
 });
 
+const ZOOM = Object.getOwnPropertyDescriptor(Element.prototype, 'currentCSSZoom');
+const NO_ZOOM = { configurable: true, get: () => undefined };
+
 describe('SortableList drags', () => {
 	const row = (id: string) => document.querySelector<HTMLElement>(`[data-dnd-item="${id}"]`)!;
 
@@ -160,15 +163,24 @@ describe('SortableList drags', () => {
 		}
 	});
 
-	test('the copy has the size of its row in a zoomed page', async () => {
-		await mount('list', { style: 'zoom: 1.5' });
-		const { width, height } = row('a').getBoundingClientRect();
-		const held = await pickUp(row('a'));
-		const box = copy()!.getBoundingClientRect();
-		expect(Math.abs(box.width - width)).toBeLessThan(1.5);
-		expect(Math.abs(box.height - height)).toBeLessThan(1.5);
-		await held.cancel();
-	});
+	test.each([true, false])(
+		'the copy has the size of its row in a zoomed page (currentCSSZoom: %s)',
+		async (told) => {
+			// WebKit on Linux does not have it.
+			if (!told) Object.defineProperty(Element.prototype, 'currentCSSZoom', NO_ZOOM);
+			try {
+				await mount('list', { style: 'zoom: 1.5' });
+				const { width, height } = row('a').getBoundingClientRect();
+				const held = await pickUp(row('a'));
+				const box = copy()!.getBoundingClientRect();
+				expect(Math.abs(box.width - width)).toBeLessThan(1.5);
+				expect(Math.abs(box.height - height)).toBeLessThan(1.5);
+				await held.cancel();
+			} finally {
+				if (ZOOM) Object.defineProperty(Element.prototype, 'currentCSSZoom', ZOOM);
+			}
+		}
+	);
 
 	test('the copy does not take the place of the last row', async () => {
 		await mount('list');

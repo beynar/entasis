@@ -215,12 +215,14 @@ describe('keyboard inside a panel and along the bar', () => {
 	});
 
 	test('a switch slides the old panel out toward the side away from the new trigger', async () => {
-		// The default motion: the harness otherwise turns every transition off.
-		render(NavigationMenuHarness, { props: { menu: { transition: undefined } } });
+		// Slower than the default motion, which a runner without a GPU can go through in one frame.
+		render(NavigationMenuHarness, { props: { menu: { transition: { duration: 1000 } } } });
 		trigger('Product').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => expanded('Product')).toBe('true');
-		await expect.poll(() => popup()!.getAnimations({ subtree: true }).length).toBe(0);
+		await expect
+			.poll(() => popup()!.getAnimations({ subtree: true }).length, { timeout: 5000 })
+			.toBe(0);
 		const leaving = panelOf('Components');
 		// Sampled every frame rather than polled, which a slow runner can step over.
 		let shownTogether = false;
@@ -240,8 +242,8 @@ describe('keyboard inside a panel and along the bar', () => {
 		};
 		requestAnimationFrame(sample);
 		await userEvent.keyboard('{ArrowRight}');
-		await expect.poll(() => leftward, { timeout: 2000 }).toBe(true);
-		await expect.poll(() => shownPanels().length, { timeout: 2000 }).toBe(1);
+		await expect.poll(() => leftward, { timeout: 5000 }).toBe(true);
+		await expect.poll(() => shownPanels().length, { timeout: 5000 }).toBe(1);
 		sampling = false;
 		expect(shownTogether).toBe(true);
 		expect(leavingInert).toBe(true);

@@ -11,7 +11,11 @@ export const createCalendarDate = (year: number, month: number, day: number) => 
 export const addCalendarDays = (date: Date, amount: number) =>
 	createCalendarDate(date.getFullYear(), date.getMonth(), date.getDate() + amount);
 
-export const normalizeCalendarDate = (date: Date) => addCalendarDays(date, 0);
+export const normalizeCalendarDate = (date: Date) => {
+	const noon = addCalendarDays(date, 0);
+	// Noon may be past the last instant a `Date` holds, which apps use for a range without an end.
+	return Number.isNaN(noon.getTime()) ? date : noon;
+};
 
 export const isSameCalendarDay = (first: Date, second: Date) =>
 	first.getFullYear() === second.getFullYear() &&

@@ -14,11 +14,16 @@ const float = (parent: Element, style: string) => {
 	const element = parent.ownerDocument.createElement('div');
 	element.setAttribute('aria-hidden', 'true');
 	element.popover = 'manual';
-	// Its place is in pixels of the screen, whatever the page is zoomed to around it.
-	element.style.cssText = `position:fixed;inset:0 auto auto 0;margin:0;border:0;padding:0;background:none;color:inherit;overflow:visible;z-index:2147483647;zoom:${1 / (parent.currentCSSZoom || 1)};${style}`;
+	const base =
+		'position:fixed;inset:0 auto auto 0;margin:0;border:0;padding:0;background:none;color:inherit;overflow:visible;z-index:2147483647;';
+	element.style.cssText = `${base}width:100px`;
 	// Before the last child, which keeps the look of a last one: `last:border-b-0`, `space-y-*`.
 	parent.insertBefore(element, parent.childElementCount > 1 ? parent.lastElementChild : null);
 	element.showPopover?.();
+	// Its place is in pixels of the screen, whatever the page is zoomed to around it. The zoom is
+	// measured: `currentCSSZoom` is missing from some browsers.
+	const zoom = element.getBoundingClientRect().width / 100 || 1;
+	element.style.cssText = `${base}zoom:${1 / zoom};${style}`;
 	return element;
 };
 
