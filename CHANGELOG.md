@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.45.2 — 2027-01-02
+
 ### Fixed
 
 - **Sidebar**: in Safari and in Mac apps, a page that holds the library's CSS no longer pays for its whole size each time an element is added or removed. One rule, which hides the badge of a row while its action menu is open, made WebKit walk every element: about 1 ms a change in a page of 2,500. The badge behaves as before.
