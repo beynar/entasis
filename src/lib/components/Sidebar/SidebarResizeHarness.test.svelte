@@ -12,17 +12,15 @@
 		collapsible = 'offcanvas',
 		side = 'left',
 		resizable = true,
-		rail = false
+		rail = false,
+		items = [{ label: 'Workspace', items: [{ label: 'Inbox', href: '#inbox', icon: 'I' }] }]
 	}: {
 		collapsible?: SidebarCollapsible;
 		side?: SidebarSide;
 		resizable?: SidebarResizable;
 		rail?: boolean;
+		items?: SidebarGroup[];
 	} = $props();
-
-	const items: SidebarGroup[] = [
-		{ label: 'Workspace', items: [{ label: 'Inbox', href: '#inbox', icon: 'I' }] }
-	];
 </script>
 
 <Theme>

@@ -21,7 +21,12 @@
 	import SidebarFlyout from './SidebarFlyout.svelte';
 	import SidebarIcon from './SidebarIcon.svelte';
 	import SidebarTreeNodeComponent from './SidebarTreeNode.svelte';
-	import { useSidebarMotion, useSidebarTheme, type SidebarThemeProps } from './sidebar.theme.js';
+	import {
+		skipRowWhileResizing,
+		useSidebarMotion,
+		useSidebarTheme,
+		type SidebarThemeProps
+	} from './sidebar.theme.js';
 
 	let {
 		node,
@@ -90,7 +95,10 @@
 	bind:this={itemRef}
 	data-slot={isSubNode ? 'sidebar-menu-sub-item' : 'sidebar-menu-item'}
 	data-sidebar={isSubNode ? 'menu-sub-item' : 'menu-item'}
-	class={isSubNode ? 'group/menu-sub-item relative' : classes.menuItem()}
+	class={[
+		isSubNode ? 'group/menu-sub-item relative' : classes.menuItem(),
+		!hasChildren && !node.isActive && skipRowWhileResizing
+	]}
 >
 	{#if hasChildren}
 		{#if isIconCollapsed && !isSubNode}

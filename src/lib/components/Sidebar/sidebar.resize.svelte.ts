@@ -67,6 +67,8 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 	/** Set once a drag from the icon rail crosses the expand threshold, letting the open transition run until the pointer catches up to the expanded edge or collapses back. */
 	private didExpandFromIcons = $state(false);
 	private startWidth = 0;
+	/** `onLeft` of the panel, read once per drag: each read makes the browser restyle the page. */
+	private growsRight = true;
 	private didDrag = false;
 	private suppressNextClick = false;
 	private initialStorageKey: string | null = null;
@@ -214,6 +216,7 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 			node.focus();
 			this.resizeStartWidth ??= this.restingWidth;
 			this.startWidth = panelNode.getBoundingClientRect().width;
+			this.growsRight = this.onLeft(panelNode);
 			// A hover peek is already full width even though its state is still collapsed.
 			this.startedAtIcons = this.displayState === 'collapsed' && this.startWidth < this.minWidth;
 			this.didExpandFromIcons = false;
@@ -288,7 +291,7 @@ export class SidebarResizeState extends withOptions<SidebarResizeStateOptions>()
 		if (!this.didDrag && Math.abs(deltaX) < 3) return;
 
 		this.didDrag = true;
-		const delta = this.onLeft(this.panelNode) ? deltaX : -deltaX;
+		const delta = this.growsRight ? deltaX : -deltaX;
 		const requestedWidth = this.startWidth + delta;
 
 		if (this.displayState === 'collapsed' && this.startedAtIcons) {

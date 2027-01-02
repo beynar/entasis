@@ -37,7 +37,12 @@
 	import SidebarMenuSubItem from './SidebarMenuSubItem.svelte';
 	import SidebarMenuText from './SidebarMenuText.svelte';
 	import { useSidebarSuffixWidth } from './sidebar.suffix.svelte.js';
-	import { useSidebarMotion, useSidebarTheme, type SidebarThemeProps } from './sidebar.theme.js';
+	import {
+		skipRowWhileResizing,
+		useSidebarMotion,
+		useSidebarTheme,
+		type SidebarThemeProps
+	} from './sidebar.theme.js';
 
 	let {
 		item,
@@ -450,7 +455,10 @@
 	bind:this={itemRef}
 	data-slot="sidebar-menu-item"
 	data-sidebar="menu-item"
-	class={classes.menuItem()}
+	class={[
+		classes.menuItem(),
+		!item.isActive && !item.items?.some((sub) => sub.isActive) && skipRowWhileResizing
+	]}
 >
 	<div
 		class="group/menu-row relative"

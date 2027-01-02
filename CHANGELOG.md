@@ -6,6 +6,16 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+### Changed
+
+- **Accordion, Collapsible, Sidebar, ResourceList**: `--disclosure-panel-height` is set for the panel alone. What is inside the panel no longer inherits it, and is no longer restyled each time it changes: with a long list in the panel, that took WebKit as long as laying the list out.
+
+### Fixed
+
+- **Sidebar**: dragging the edge stays smooth with hundreds of rows. Each step laid out every row of the list; only those on screen are now, and the list does not move. With 1,000 rows, WebKit goes from about 30 ms a step to 4, Chromium from 13 to 4.
+- **Sidebar**: opening and closing a sidebar with many groups takes half the time in WebKit, whether from its button or by dragging its edge in.
+- **Accordion, Collapsible, Sidebar, ResourceList, JsonEditor**: panels that open or close together are measured together. Each one used to lay the whole page out again.
+
 ## 0.45.0 — 2027-01-01
 
 ### Changed

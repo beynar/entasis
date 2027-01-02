@@ -5,7 +5,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import type { SidebarGroup, SidebarMenuSubEntry } from './sidebar.props.js';
-import { sidebarTheme } from './sidebar.theme.js';
+import { sidebarTheme, skipRowWhileResizing } from './sidebar.theme.js';
 import SidebarSubItemHarness from './SidebarSubItemHarness.test.svelte';
 import SidebarSurfaceHarness from './SidebarSurfaceHarness.test.svelte';
 
@@ -130,7 +130,7 @@ describe('submenu entry without the new fields', () => {
 		});
 
 		const row = subRow('Plain');
-		expect(row.className).toBe('group/menu-sub-item relative');
+		expect(row.className).toBe(`group/menu-sub-item relative ${skipRowWhileResizing}`);
 		expect(row.children).toHaveLength(1);
 		const link = row.firstElementChild as HTMLElement;
 		expect(link.tagName).toBe('A');

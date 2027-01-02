@@ -13,6 +13,15 @@ import { motion, useComponentMotion } from '$lib/utils/motion/index.js';
 
 // The three active recipes, stacked behind `data-active-variant` so only the row's own attribute
 // decides which one paints. Shared by the menu rows and the submenu/tree rows.
+/**
+ * A row out of sight is not laid out while the panel is resized: with hundreds of rows, each step
+ * of the drag would otherwise lay all of them out, several frames' work in WebKit. `auto` keeps the
+ * height the row last had, so the list does not move. At rest nothing is contained, and the active
+ * row never is: a theme may give it a shadow, which containment would clip.
+ */
+export const skipRowWhileResizing =
+	'[contain-intrinsic-block-size:auto_2rem] group-data-[resizing=true]:[content-visibility:auto]';
+
 const activeVariants = {
 	// `--sidebar-active-fill`, `-ink` and `-shadow` let a theme paint the soft active row apart from
 	// the selection role (an opaque nav pill); unset, they fall back to the same soft recipe.

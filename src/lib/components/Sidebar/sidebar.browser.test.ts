@@ -363,6 +363,93 @@ describe('drag-to-collapse elastic content settle', () => {
 		expect(hitMid).toBe(grip);
 	});
 
+	test('a resize lays out the rows on screen only, and the list stays where it was', async () => {
+		const rows = (group: number) =>
+			Array.from({ length: 12 }, (_, i) => ({
+				label: `Page ${group}-${i}`,
+				href: `#${group}-${i}`
+			}));
+		render(SidebarResizeHarness, {
+			props: {
+				resizable: { minWidth: 200, maxWidth: 400 },
+				items: [
+					{
+						label: 'Groups',
+						items: Array.from({ length: 10 }, (_, group) => ({
+							label: `Group ${group}`,
+							collapsible: false,
+							items: rows(group)
+						}))
+					},
+					{
+						label: 'Pages',
+						items: rows(10).map((row, i) => ({
+							...row,
+							isActive: i === 11,
+							// Taller than the height a row never drawn is given.
+							description: i % 2 ? 'Two lines' : undefined
+						}))
+					}
+				]
+			}
+		});
+		document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!.style.height = '600px';
+		const grip = document.querySelector<HTMLElement>('[data-slot="sidebar-resize-handle"]')!;
+		const nav = document.querySelector<HTMLElement>('[data-slot="sidebar-nav"]')!;
+		const scroller = [nav, ...nav.querySelectorAll<HTMLElement>('*')].find(
+			(node) => node.scrollHeight > node.clientHeight + 200
+		)!;
+		const row = (label: string) => link(new RegExp(`^${label}( |$)`));
+		const isDrawn = (node: Element) => node.checkVisibility({ contentVisibilityAuto: true });
+		const drawn = (label: string) => isDrawn(row(label));
+		const onScreen = () =>
+			[...nav.querySelectorAll('a')].filter(
+				(node) => rect(node).bottom > rect(scroller).top && rect(node).top < rect(scroller).bottom
+			);
+		const frames = () =>
+			new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+		const dispatch = (type: string, clientX: number) =>
+			grip.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					pointerId: 1,
+					button: 0,
+					buttons: type === 'pointerup' ? 0 : 1,
+					clientX,
+					clientY: 40
+				})
+			);
+		const place = () => [
+			scroller.scrollHeight,
+			scroller.scrollTop,
+			rect(row('Page 5-0')).top,
+			rect(row('Page 10-11')).bottom
+		];
+
+		scroller.scrollTop = scroller.scrollHeight / 2;
+		await frames();
+		const before = place();
+		const start = rect(grip).left;
+		expect(drawn('Page 0-0')).toBe(true);
+
+		dispatch('pointerdown', start);
+		dispatch('pointermove', start + 30);
+		await frames();
+		expect(onScreen().length).toBeGreaterThan(5);
+		expect(onScreen().every(isDrawn)).toBe(true);
+		expect(drawn('Page 0-0')).toBe(false);
+		expect(drawn('Page 10-0')).toBe(false);
+		// The active row may carry a shadow, which a contained row would clip.
+		expect(drawn('Page 10-11')).toBe(true);
+		expect(place()).toEqual(before);
+
+		dispatch('pointerup', start + 30);
+		await frames();
+		expect(drawn('Page 0-0')).toBe(true);
+		expect(place()).toEqual(before);
+	});
+
 	test('overdragging past maxWidth stretches elastically without clipping panel children on the far edge', async () => {
 		render(SidebarResizeHarness, {
 			props: { collapsible: 'icon', rail: true, resizable: { minWidth: 200, maxWidth: 320 } }

@@ -14,7 +14,11 @@
 	import SidebarIcon from './SidebarIcon.svelte';
 	import SidebarMenuText from './SidebarMenuText.svelte';
 	import { useSidebarSuffixWidth } from './sidebar.suffix.svelte.js';
-	import { useSidebarTheme, type SidebarThemeProps } from './sidebar.theme.js';
+	import {
+		skipRowWhileResizing,
+		useSidebarTheme,
+		type SidebarThemeProps
+	} from './sidebar.theme.js';
 
 	let {
 		sub,
@@ -149,7 +153,7 @@
 	bind:this={itemRef}
 	data-slot="sidebar-menu-sub-item"
 	data-sidebar="menu-sub-item"
-	class="group/menu-sub-item relative"
+	class={['group/menu-sub-item relative', !sub.isActive && skipRowWhileResizing]}
 	style:--sidebar-suffix-width={sub.suffix ? suffixWidth.value : undefined}
 >
 	{#if safeHref(sub.href)}
