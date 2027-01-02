@@ -36,6 +36,34 @@ const compileThemeCss = async (candidates: string[] = []) => {
 	return compiler.build(candidates);
 };
 
+// Everything the library writes that can hold a `:has()`: its classes, and the styles of its
+// components.
+const libraryText = Object.entries(
+	import.meta.glob<string>('../**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true })
+)
+	.filter(([file]) => !/\.(test|test-helper)\./.test(file))
+	.map(([, text]) => text)
+	.join('\n');
+
+/** What each `name(` of a selector holds, up to the parenthesis that closes it. */
+const argumentsOf = (css: string, name: string) =>
+	[...css.matchAll(new RegExp(`:${name}\\(`, 'g'))].map(({ index, 0: opening }) => {
+		const start = index + opening.length;
+		let end = start;
+		for (let depth = 1; depth && end < css.length; end++) {
+			depth += css[end] === '(' ? 1 : css[end] === ')' ? -1 : 0;
+		}
+		return css.slice(start, end - 1).trim();
+	});
+
+/** The `:has()` arguments that hold a list (`:is`, `:where`, `:not`) with a combinator in it. */
+const wholePageHas = (css: string) =>
+	argumentsOf(css, 'has').filter((has) =>
+		argumentsOf(has, '(?:is|where|not)').some((list) =>
+			/[^\s,>+~][\s>+~]+[^\s,>+~]/.test(list.replace(/\[[^\]]*\]/g, '[]').replace(/\s*,\s*/g, ','))
+		)
+	);
+
 describe('theme plugin CSS', () => {
 	it('emits every theme palette under its own selector and never a bare declaration', async () => {
 		const css = await compileThemeCss();
@@ -59,6 +87,38 @@ describe('theme plugin CSS', () => {
 		expect(await compileThemeCss()).toMatch(
 			/@property --disclosure-panel-height \{\s*syntax: "\*";\s*inherits: false;\s*\}/
 		);
+	});
+
+	// Safari cannot bound `:has(:is(A B))` to the element it starts from, so a single rule of that
+	// form makes it walk the whole page for every node added or removed anywhere (1 ms in a page of
+	// 2,500 elements). Tailwind writes it for `group-has-[A_B]` and `peer-has-[A_B]`; a
+	// hand-written `[:where(…):has(A_B)_&]` costs nothing. Playwright's WebKit does not show it.
+	it('never asks Safari to walk the whole page on each change', async () => {
+		const row = '/row:opacity-0';
+		const css = await compileThemeCss([
+			`group-has-[[data-a]_[data-b]]${row}`,
+			`peer-has-[[data-a]>[data-b]]${row}`,
+			`group-has-[[data-c],[data-d]]${row}`,
+			`group-has-[[data-e]:hover]${row}`,
+			'[:where([data-f]):has([data-g]_[data-h])_&]:opacity-0'
+		]);
+		expect(wholePageHas(css)).toHaveLength(2);
+
+		// Each variant is compiled on its own: this sheet has no breakpoints, so a class that starts
+		// with `md:` would give no rule at all and pass unseen.
+		const variants = new Set(
+			libraryText
+				.split(/[\s'"`]+/)
+				.flatMap((word) => word.match(/(?:\[(?:[^[\]]|\[[^[\]]*\])*\]|[^:[\]])+/g) ?? [])
+				.filter((variant) => /^(?:[a-z-]+-)?has-\[.+\]|^\[.*:has\(.+\]$/.test(variant))
+		);
+		expect(variants.size).toBeGreaterThan(8);
+		for (const variant of variants) {
+			const compiled = await compileThemeCss([`${variant}:opacity-0`]);
+			expect(argumentsOf(compiled, 'has').length, variant).toBeGreaterThan(0);
+			expect(wholePageHas(compiled), variant).toEqual([]);
+		}
+		expect(wholePageHas(libraryText)).toEqual([]);
 	});
 
 	it('follows the system only where Theme has not said which theme is on', async () => {

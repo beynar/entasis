@@ -51,7 +51,7 @@ describe('row badge and action', () => {
 		for (const swap of [
 			'md:group-hover/menu-row:opacity-0',
 			'md:group-focus-within/menu-row:opacity-0',
-			'md:group-has-[[data-sidebar=menu-action]_[aria-expanded=true]]/menu-row:opacity-0'
+			'md:[:where([data-sidebar=menu-item]):has([data-sidebar=menu-action]_[aria-expanded=true])_&]:opacity-0'
 		]) {
 			expect(badge.className.split(' ')).toContain(swap);
 		}

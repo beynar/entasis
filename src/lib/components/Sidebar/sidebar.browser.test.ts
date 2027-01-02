@@ -61,6 +61,56 @@ beforeEach(async () => {
 	});
 });
 
+describe('row badges', () => {
+	test('a badge steps aside while the menu of its own row action is open, and no other does', async () => {
+		const action = (label: string) => ({ icon: '+', label });
+		render(SidebarRowsHarness, {
+			props: {
+				items: [
+					{
+						label: 'Pages',
+						items: [
+							{
+								label: 'Planning',
+								badge: 1,
+								action: action('Planning actions'),
+								collapsible: false,
+								items: [
+									{ label: 'Roadmap', href: '#a', badge: 2, action: action('Roadmap actions') },
+									{ label: 'Guide', href: '#b', badge: 3, action: action('Guide actions') }
+								]
+							},
+							{ label: 'Docs', href: '#c', badge: 4, action: action('Docs actions') }
+						]
+					}
+				]
+			}
+		});
+		const opacities = () =>
+			['menu-badge', 'menu-sub-badge']
+				.flatMap((name) => [...document.querySelectorAll(`[data-sidebar="${name}"]`)])
+				.map((badge) => `${badge.textContent?.trim()}:${getComputedStyle(badge).opacity}`)
+				.sort();
+		await expect.poll(opacities).toEqual(['1:1', '2:1', '3:1', '4:1']);
+
+		// What the trigger of an open menu carries, without the focus and the pointer that hide the
+		// badge too.
+		for (const [name, hidden] of [
+			[/Planning actions/, '1'],
+			[/Roadmap actions/, '2'],
+			[/Docs actions/, '4']
+		] as const) {
+			const trigger = button(name);
+			trigger.setAttribute('aria-expanded', 'true');
+			await expect
+				.poll(opacities)
+				.toEqual(['1', '2', '3', '4'].map((n) => `${n}:${n === hidden ? 0 : 1}`));
+			trigger.removeAttribute('aria-expanded');
+			await expect.poll(opacities).toEqual(['1:1', '2:1', '3:1', '4:1']);
+		}
+	});
+});
+
 describe('positions toward the page', () => {
 	test('a row menu of a left sidebar opens at its inline end', async () => {
 		render(SidebarRowsHarness, { props: { items: items() } });

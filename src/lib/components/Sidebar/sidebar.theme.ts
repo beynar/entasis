@@ -770,10 +770,12 @@ const defaultBadge = cva({
 			large: 'h-6 min-w-7 text-sm'
 		},
 		// Which row's action the badge makes way for; `none` when the row pins no action.
+		// The open menu is read with a hand-written `:has()`: Tailwind's `group-has-*` puts the pair in
+		// an `:is()`, and Safari then walks the whole page each time a node comes or goes anywhere.
 		action: {
 			none: '',
-			row: 'md:group-focus-within/menu-row:opacity-0 md:group-hover/menu-row:opacity-0 md:group-has-[[data-sidebar=menu-action]_[aria-expanded=true]]/menu-row:opacity-0',
-			sub: 'md:group-focus-within/menu-sub-item:opacity-0 md:group-hover/menu-sub-item:opacity-0 md:group-has-[[data-sidebar=menu-sub-action]_[aria-expanded=true]]/menu-sub-item:opacity-0'
+			row: 'md:group-focus-within/menu-row:opacity-0 md:group-hover/menu-row:opacity-0 md:[:where([data-sidebar=menu-item]):has([data-sidebar=menu-action]_[aria-expanded=true])_&]:opacity-0',
+			sub: 'md:group-focus-within/menu-sub-item:opacity-0 md:group-hover/menu-sub-item:opacity-0 md:[:where([data-sidebar=menu-sub-item]):has([data-sidebar=menu-sub-action]_[aria-expanded=true])_&]:opacity-0'
 		}
 	},
 	defaultVariants: {
