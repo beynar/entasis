@@ -184,7 +184,7 @@ Attributes are presence attributes (set while the state holds, omitted otherwise
 - \`data-variant\`: On the root: \`peek\` with \`variant="peek"\`.
 
 **CSS variables**
-- \`--disclosure-panel-height\`: On the panel: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
+- \`--disclosure-panel-height\`: On the panel, not inherited by its content: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
 
 The typed maps \`collapsibleDataAttributes\` and \`collapsibleCssVariables\` (from \`entasis/collapsible\`) list each name with its meaning.
 

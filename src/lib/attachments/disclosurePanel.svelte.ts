@@ -56,6 +56,26 @@ const overrideStyle = (el: HTMLElement, prop: string, val: string) => {
 		prev === '' ? el.style.removeProperty(prop) : el.style.setProperty(prop, prev, prio);
 };
 
+/**
+ * Panels that change together start together: each step runs for all of them before the next one,
+ * so their sizes are read in one layout. Started one after the other, every read would come right
+ * after the previous panel's write, and lay the whole page out again for each panel.
+ */
+let starting: Generator<void, void, void>[] | null = null;
+
+const startTogether = (steps: Generator<void, void, void>) => {
+	if (starting) {
+		starting.push(steps);
+		return;
+	}
+	starting = [steps];
+	queueMicrotask(() => {
+		let running = starting ?? [];
+		starting = null;
+		while (running.length) running = running.filter((panel) => !panel.next().done);
+	});
+};
+
 export class DisclosurePanel {
 	readonly #opts: DisclosurePanelOptions;
 	readonly #theme: ThemeState | undefined;
@@ -65,6 +85,8 @@ export class DisclosurePanel {
 	#pending: 'open' | 'close' | null = null;
 	#anim: Animation | null = null;
 	#animId = 0;
+	/** Numbers the start under way; whatever replaces or settles it changes the number. */
+	#startId = 0;
 	#lingering: Animation | null = null;
 	#restoreOverflow: (() => void) | null = null;
 	#skipOpen = false;
@@ -125,6 +147,7 @@ export class DisclosurePanel {
 				this.#cancelReveal();
 				if (this.#el !== el) return;
 				this.#el = null;
+				this.#startId++;
 				this.#stopAnimation();
 				if (this.#pending === 'close') this.#finish();
 			};
@@ -140,8 +163,6 @@ export class DisclosurePanel {
 			if (!open) this.#finish();
 			return;
 		}
-		const current = this.#anim || this.#lingering ? readBox(el) : null;
-		this.#stopAnimation();
 		const skip = open && this.#skipOpen;
 		this.#skipOpen = false;
 		const reduced = this.#theme ? this.#theme.preferReducesMotion : prefersReducedMotion();
@@ -150,20 +171,45 @@ export class DisclosurePanel {
 		const tokens = this.#theme?.motion ?? defaultMotionTokens;
 		const duration = reduced ? 0 : (params.duration ?? tokens.duration.normal);
 		if (skip || duration <= 0) {
+			this.#stopAnimation();
 			this.#finish();
 			return;
 		}
+		startTogether(
+			this.#start(el, open, ++this.#startId, {
+				duration,
+				delay: params.delay ?? 0,
+				easing: easingBezierStrings[params.easing ?? tokens.easing.standard],
+				fill: 'both'
+			})
+		);
+	}
+
+	/** Reads and writes in turn; `startTogether` runs each turn for every panel at once. */
+	*#start(
+		el: HTMLElement,
+		open: boolean,
+		startId: number,
+		options: KeyframeAnimationOptions
+	): Generator<void, void, void> {
+		if (startId !== this.#startId) return;
+		const current = this.#anim || this.#lingering ? readBox(el) : null;
+		yield;
+		if (startId !== this.#startId) return;
+		this.#stopAnimation();
 		el.style.setProperty(DISCLOSURE_PANEL_HEIGHT_VARIABLE, 'auto');
+		yield;
+		if (startId !== this.#startId) return;
 		const natural = readBox(el);
+		yield;
+		if (startId !== this.#startId) return;
 		el.style.setProperty(DISCLOSURE_PANEL_HEIGHT_VARIABLE, `${parseFloat(natural.height) || 0}px`);
 		this.#restoreOverflow = overrideStyle(el, 'overflow', 'hidden');
 		const id = ++this.#animId;
-		const anim = el.animate([current ?? (open ? COLLAPSED : natural), open ? natural : COLLAPSED], {
-			duration,
-			delay: params.delay ?? 0,
-			easing: easingBezierStrings[params.easing ?? tokens.easing.standard],
-			fill: 'both'
-		});
+		const anim = el.animate(
+			[current ?? (open ? COLLAPSED : natural), open ? natural : COLLAPSED],
+			options
+		);
 		this.#anim = anim;
 		anim.onfinish = () => {
 			if (id === this.#animId) this.#finish();
@@ -171,6 +217,7 @@ export class DisclosurePanel {
 	}
 
 	#finish() {
+		this.#startId++;
 		const open = this.#target;
 		const el = this.#el;
 		const collapse = !open && el ? this.#anim : null;

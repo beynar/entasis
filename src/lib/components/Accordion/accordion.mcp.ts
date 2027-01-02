@@ -299,7 +299,7 @@ Attributes are presence attributes (set while the state holds, omitted otherwise
 - \`data-variant\`: On the root: the resolved \`variant\`.
 
 **CSS variables**
-- \`--disclosure-panel-height\`: On a panel: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
+- \`--disclosure-panel-height\`: On a panel, not inherited by its content: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
 
 The typed maps \`accordionDataAttributes\` and \`accordionCssVariables\` (from \`entasis/accordion\`) list each name with its meaning.
 

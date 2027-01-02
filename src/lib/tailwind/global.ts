@@ -257,6 +257,11 @@ export const applyGlobalEngine = (api: PluginAPI, options?: GlobalEngineOptions)
 		}
 	});
 
+	// DISCLOSURE PANELS — the height a panel animates to, set on the panel for the panel alone. Left
+	// inheritable, each of its changes restyled everything inside: with a long list in the panel,
+	// WebKit spent as long on that as on laying the list out.
+	addBase({ '@property --disclosure-panel-height': { syntax: '"*"', inherits: 'false' } });
+
 	// DYNAMIC WINDOW UTILITIES
 	addUtilities({
 		'.h-window': {

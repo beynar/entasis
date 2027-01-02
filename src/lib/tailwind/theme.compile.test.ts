@@ -55,6 +55,12 @@ describe('theme plugin CSS', () => {
 		expect(bare).toEqual([]);
 	});
 
+	it('keeps the height of a disclosure panel to the panel, so its content is not restyled', async () => {
+		expect(await compileThemeCss()).toMatch(
+			/@property --disclosure-panel-height \{\s*syntax: "\*";\s*inherits: false;\s*\}/
+		);
+	});
+
 	it('follows the system only where Theme has not said which theme is on', async () => {
 		const css = await compileThemeCss();
 		expect(css).toMatch(

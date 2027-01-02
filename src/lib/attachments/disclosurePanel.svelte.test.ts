@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { tick } from 'svelte';
+import { flushSync, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DisclosurePanelHarness from './DisclosurePanelHarness.test.svelte';
 import DisclosurePanelThemeHarness from './DisclosurePanelThemeHarness.test.svelte';
@@ -183,6 +183,45 @@ describe('disclosurePanel', () => {
 		expect(onAfterOpen).not.toHaveBeenCalled();
 		expect(onAfterClose).not.toHaveBeenCalled();
 		animations[1].finish();
+		await tick();
+		expect(onAfterOpen).not.toHaveBeenCalled();
+		expect(onAfterClose).toHaveBeenCalledOnce();
+		expect(panel()).toHaveAttribute('hidden', '');
+	});
+
+	test('panels that change together are all measured before any of them moves', async () => {
+		const order: string[] = [];
+		const measure = vi.mocked(window.getComputedStyle).getMockImplementation()!;
+		vi.mocked(window.getComputedStyle).mockImplementation((element, pseudo) => {
+			if ((element as HTMLElement).dataset?.testid === 'panel') order.push('measure');
+			return measure(element, pseudo);
+		});
+		const animate = vi.mocked(Element.prototype.animate).getMockImplementation()!;
+		vi.mocked(Element.prototype.animate).mockImplementation(function (this: Element, ...args) {
+			order.push('animate');
+			return animate.apply(this, args);
+		});
+		for (let i = 0; i < 3; i++) render(DisclosurePanelHarness, { keepMounted: true });
+		for (const button of screen.getAllByRole('button', { name: 'Toggle' })) button.click();
+		await tick();
+		expect(order.filter((step, i) => step !== order[i - 1])).toEqual(['measure', 'animate']);
+		expect(animations).toHaveLength(3);
+		expect(animations.every((animation) => animation.keyframes[1].height === '120px')).toBe(true);
+	});
+
+	test('a change taken back before it started moves nothing', async () => {
+		const onAfterOpen = vi.fn();
+		const onAfterClose = vi.fn();
+		render(DisclosurePanelHarness, { keepMounted: true, onAfterOpen, onAfterClose });
+		const button = screen.getByRole('button', { name: 'Toggle' });
+		button.click();
+		flushSync();
+		button.click();
+		flushSync();
+		await tick();
+		expect(animations).toHaveLength(1);
+		expect(animations[0].keyframes[1]).toEqual(COLLAPSED);
+		animations[0].finish();
 		await tick();
 		expect(onAfterOpen).not.toHaveBeenCalled();
 		expect(onAfterClose).toHaveBeenCalledOnce();

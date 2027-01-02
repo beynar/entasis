@@ -25,7 +25,7 @@ export type AccordionDataAttribute = keyof typeof accordionDataAttributes;
 
 export const accordionCssVariables = {
 	'--disclosure-panel-height':
-		'On a panel: its measured height in px while it animates, `auto` once open and `0px` once closed.'
+		'On a panel, not inherited by its content: its measured height in px while it animates, `auto` once open and `0px` once closed.'
 } as const;
 
 /** The name of an Accordion CSS variable. */

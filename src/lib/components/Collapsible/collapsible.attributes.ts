@@ -22,7 +22,7 @@ export type CollapsibleDataAttribute = keyof typeof collapsibleDataAttributes;
 
 export const collapsibleCssVariables = {
 	'--disclosure-panel-height':
-		'On the panel: its measured height in px while it animates, `auto` once open and `0px` once closed.'
+		'On the panel, not inherited by its content: its measured height in px while it animates, `auto` once open and `0px` once closed.'
 } as const;
 
 /** The name of a Collapsible CSS variable. */

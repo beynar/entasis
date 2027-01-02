@@ -353,7 +353,7 @@ Attributes are presence attributes (set while the state holds, omitted otherwise
 - \`--sidebar-width-icon\`: On the root: the width of the collapsed icon rail.
 - \`--sidebar-width-mobile\`: On the root: the width of the mobile drawer.
 - \`--sidebar-suffix-width\`: On a row with a \`suffix\` (its \`menu-item\` row wrapper or \`menu-sub-item\`): the suffix's measured width in px, reserved at the row's end so the label truncates before it.
-- \`--disclosure-panel-height\`: On a group, submenu or tree branch panel: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
+- \`--disclosure-panel-height\`: On a group, submenu or tree branch panel, not inherited by its content: its measured height in px while it animates, \`auto\` once open and \`0px\` once closed.
 
 The typed maps \`sidebarDataAttributes\` and \`sidebarCssVariables\` (from \`entasis/sidebar\`) list each name with its meaning.
 

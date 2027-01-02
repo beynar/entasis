@@ -41,7 +41,7 @@ export const sidebarCssVariables = {
 	'--sidebar-suffix-width':
 		"On a row with a `suffix` (its `menu-item` row wrapper or `menu-sub-item`): the suffix's measured width in px, reserved at the row's end so the label truncates before it.",
 	'--disclosure-panel-height':
-		'On a group, submenu or tree branch panel: its measured height in px while it animates, `auto` once open and `0px` once closed.'
+		'On a group, submenu or tree branch panel, not inherited by its content: its measured height in px while it animates, `auto` once open and `0px` once closed.'
 } as const;
 
 /** The name of a Sidebar CSS variable. */
