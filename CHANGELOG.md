@@ -6,6 +6,8 @@ Unreleased section under the new version.
 
 ## Unreleased
 
+## 0.45.1 — 2027-01-02
+
 ### Changed
 
 - **Accordion, Collapsible, Sidebar, ResourceList**: `--disclosure-panel-height` is set for the panel alone. What is inside the panel no longer inherits it, and is no longer restyled each time it changes: with a long list in the panel, that took WebKit as long as laying the list out.
